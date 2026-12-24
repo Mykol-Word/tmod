@@ -8,6 +8,7 @@ public enum UserMessage
 	Shake = 9,
 	Fade = 10,
 	Damage = 14,
+	Lua = 23,
 	AmmoPickup = 25,
 	WeaponPickup = 26,
 	NetworkVar = 27

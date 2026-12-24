@@ -35,6 +35,9 @@ public sealed partial class LuaThread
 			}
 			else
 			{
+				if ( target.Reference is LuaUserdata userdata && userdata.TryGet( key, out var known ) )
+					return known;
+
 				handler = Runtime.GetEvent( target, LuaEvent.Index );
 
 				if ( handler.IsNil )
@@ -74,6 +77,9 @@ public sealed partial class LuaThread
 			}
 			else
 			{
+				if ( target.Reference is LuaUserdata userdata && userdata.TrySet( key, value ) )
+					return;
+
 				handler = Runtime.GetEvent( target, LuaEvent.NewIndex );
 
 				if ( handler.IsNil )

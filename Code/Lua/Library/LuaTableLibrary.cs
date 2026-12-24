@@ -89,7 +89,7 @@ public static class LuaTableLibrary
 		if ( place >= 1 && place <= length && !value.IsNil )
 		{
 			table.Insert( place, value );
-			return call.Return();
+			return call.Return( place );
 		}
 
 		for ( var i = length + 1; i > place; i-- )
@@ -98,7 +98,7 @@ public static class LuaTableLibrary
 		}
 
 		table.Set( place, value );
-		return call.Return();
+		return call.Return( place );
 	}
 
 	private static int MaxNumber( LuaCall call )

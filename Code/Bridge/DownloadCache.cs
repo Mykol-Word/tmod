@@ -5,6 +5,8 @@ public sealed class DownloadCache : IContentSource
 
 	private readonly string folder;
 
+	public IEnumerable<string> Files => FileSystem.Data.DirectoryExists( folder ) ? FileSystem.Data.FindFile( folder, "*", true ) : Enumerable.Empty<string>();
+
 	public DownloadCache( string address )
 	{
 		folder = $"{ROOT}/{ContentPath.Clean( address.Replace( ':', '_' ) )}";

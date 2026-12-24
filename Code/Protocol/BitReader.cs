@@ -6,13 +6,20 @@ using System.Text;
 public sealed class BitReader
 {
 	private readonly byte[] data;
+	private readonly int length;
 
 	public int Position { get; private set; }
-	public int Remaining => data.Length * 8 - Position;
+	public int Remaining => length - Position;
 
-	public BitReader( byte[] data )
+	public BitReader( byte[] data ) : this( data, data.Length * 8 )
+	{
+	}
+
+	// reads data whose last byte may be only partly used
+	public BitReader( byte[] data, int bits )
 	{
 		this.data = data;
+		length = bits;
 	}
 
 	// returns the next bits as an unsigned number, throwing past the end of the data

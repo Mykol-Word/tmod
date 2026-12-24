@@ -11,8 +11,10 @@ public sealed class BspCollision
 	private const int SIDE_SIZE = 8;
 	private const int MODEL_SIZE = 48;
 	private const int WATER = 0x20 | 0x10;
+	private const int AREA_PORTAL = 0x8000;
 
 	// solid, window, grate, moving parts, clips and npcs
+	private const int SOLID = 0x1;
 	private const int BLOCKS_PLAYERS = 0x1 | 0x2 | 0x8 | 0x4000 | 0x10000 | 0x2000000;
 
 	// a piece of terrain, whose triangles are only looked at near it
@@ -25,6 +27,7 @@ public sealed class BspCollision
 	private readonly ByteView models;
 	private readonly int leaf_size;
 	private readonly ConvexShape[] brushes;
+	private readonly int[] contents;
 	private readonly int[] seen;
 	private readonly List<Terrain> terrain;
 	private int search;
@@ -37,15 +40,20 @@ public sealed class BspCollision
 		this.leaf_brushes = new ByteView( leaf_brushes );
 		this.models = new ByteView( models );
 		this.leaf_size = leaf_size;
+		contents = ReadContents( new ByteView( brushes ) );
 		this.brushes = ReadBrushes( new ByteView( brushes ), new ByteView( sides ) );
 		seen = new int[this.brushes.Length];
 		this.terrain = terrain.Select( MakeTerrain ).ToList();
 	}
 
-	// shortens the path of a box, given by its middle and half its size, if the world is in the way
-	public void Clip( ref MoveTrace trace, Vector start, Vector end, Vector half )
+	// shortens the path of a box, given by its middle and half its size, if anything of the world with these contents is in the way
+	public void Clip( ref MoveTrace trace, Vector start, Vector end, Vector half, int mask = BLOCKS_PLAYERS )
 	{
-		Clip( ref trace, start, end, half, 0 );
+		ClipModel( ref trace, start, end, half, 0, mask );
+
+		if ( (mask & SOLID) == 0 )
+			return;
+
 		var low = Vector.Min( start, end ) - half - Vector.One;
 		var high = Vector.Max( start, end ) + half + Vector.One;
 
@@ -63,7 +71,7 @@ public sealed class BspCollision
 	}
 
 	// does the same for one of the map's moving parts, with the path given relative to it
-	public void Clip( ref MoveTrace trace, Vector start, Vector end, Vector half, int model )
+	public void ClipModel( ref MoveTrace trace, Vector start, Vector end, Vector half, int model, int mask = BLOCKS_PLAYERS )
 	{
 		search++;
 		var low = Vector.Min( start, end ) - half - Vector.One;
@@ -78,7 +86,7 @@ public sealed class BspCollision
 
 			if ( node < 0 )
 			{
-				ClipLeaf( ref trace, start, end, half, low, high, -1 - node );
+				ClipLeaf( ref trace, start, end, half, low, high, -1 - node, mask );
 				continue;
 			}
 
@@ -97,6 +105,12 @@ public sealed class BspCollision
 	// returns true if a point is in water or slime
 	public bool IsWater( Vector point )
 	{
+		return (GetContents( point ) & WATER) != 0;
+	}
+
+	// returns what fills the space around a point, as flags
+	public int GetContents( Vector point )
+	{
 		var node = 0;
 
 		// a well formed tree is never deeper than its node count
@@ -106,10 +120,10 @@ public sealed class BspCollision
 			node = nodes.Int( node * NODE_SIZE + (Vector.Dot( point, normal ) < distance ? 8 : 4) );
 		}
 
-		return node < 0 && (leaves.Int( (-1 - node) * leaf_size ) & WATER) != 0;
+		return node < 0 ? leaves.Int( (-1 - node) * leaf_size ) : 0;
 	}
 
-	private void ClipLeaf( ref MoveTrace trace, Vector start, Vector end, Vector half, Vector low, Vector high, int leaf )
+	private void ClipLeaf( ref MoveTrace trace, Vector start, Vector end, Vector half, Vector low, Vector high, int leaf, int mask )
 	{
 		var first = leaves.UShort( leaf * leaf_size + 24 );
 		var count = leaves.UShort( leaf * leaf_size + 26 );
@@ -123,12 +137,17 @@ public sealed class BspCollision
 
 			seen[index] = search;
 
-			if ( brushes[index] is { } brush && brush.Overlaps( low, high ) )
+			if ( (contents[index] & mask) != 0 && brushes[index] is { } brush && brush.Overlaps( low, high ) )
 				brush.Clip( ref trace, start, end, half );
 		}
 	}
 
-	// returns every brush, with null for those players pass through
+	private static int[] ReadContents( ByteView brushes )
+	{
+		return Enumerable.Range( 0, brushes.Length / BRUSH_SIZE ).Select( i => brushes.Int( i * BRUSH_SIZE + 8 ) ).ToArray();
+	}
+
+	// returns every brush, with null for those nothing touches
 	private ConvexShape[] ReadBrushes( ByteView brushes, ByteView sides )
 	{
 		var shapes = new ConvexShape[brushes.Length / BRUSH_SIZE];
@@ -138,7 +157,7 @@ public sealed class BspCollision
 			var first = brushes.Int( i * BRUSH_SIZE );
 			var count = brushes.Int( i * BRUSH_SIZE + 4 );
 
-			if ( (brushes.Int( i * BRUSH_SIZE + 8 ) & BLOCKS_PLAYERS) == 0 )
+			if ( (contents[i] & ~AREA_PORTAL) == 0 )
 				continue;
 
 			sides.Slice( first * SIDE_SIZE, count * SIDE_SIZE );

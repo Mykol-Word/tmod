@@ -16,6 +16,7 @@ public sealed class StringTable
 	}
 
 	private readonly List<Entry> entries = new();
+	private readonly Dictionary<string, int> places = new();
 	private readonly int max_entries;
 	private readonly int fixed_data_bits;
 
@@ -46,7 +47,10 @@ public sealed class StringTable
 			var data = reader.ReadBit() ? ReadData( reader ) : null;
 
 			if ( index == entries.Count )
+			{
 				entries.Add( new Entry { Name = name ?? "", Data = data } );
+				places.TryAdd( name ?? "", index );
+			}
 			else if ( data is not null )
 				entries[index].Data = data;
 
@@ -55,6 +59,12 @@ public sealed class StringTable
 
 			history.Add( entries[index].Name );
 		}
+	}
+
+	// returns the number of the first entry with a name, or 0
+	public int Find( string name )
+	{
+		return places.GetValueOrDefault( name );
 	}
 
 	// returns a name, which may reuse the start of a recent one

@@ -46,7 +46,15 @@ public sealed class LuaRuntime
 	// returns a file as a function that runs it, throwing if its source is malformed
 	public LuaClosure Load( byte[] source, string file )
 	{
-		return new LuaClosure { Prototype = LuaCompiler.Compile( source, file ), Captures = Array.Empty<LuaCell>(), Environment = Globals };
+		try
+		{
+			return new LuaClosure { Prototype = LuaCompiler.Compile( source, file ), Captures = Array.Empty<LuaCell>(), Environment = Globals };
+		}
+		catch ( LuaSyntaxException error )
+		{
+			error.File = file;
+			throw;
+		}
 	}
 
 	// returns a native function lua can call

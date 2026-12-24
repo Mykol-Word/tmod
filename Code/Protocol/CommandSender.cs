@@ -18,6 +18,9 @@ public sealed class CommandSender
 	// what is held right now, where a weapon, impulse or wheel turn only counts once
 	public UserCommand Input { get; set; }
 
+	// changes each command before it is sent, if set
+	public Func<UserCommand, UserCommand> Change { get; set; }
+
 	// raised with each command as it is made, in order
 	public event Action<UserCommand> OnCommand;
 
@@ -43,6 +46,7 @@ public sealed class CommandSender
 			var last = recent.LastOrDefault();
 			var command = Input with { Number = last.Number + 1, Tick = Math.Max( last.Tick + 1, server_tick ) };
 			Input = Input with { Weapon = 0, Impulse = 0, Wheel = 0, MouseX = 0, MouseY = 0 };
+			command = Change?.Invoke( command ) ?? command;
 			recent.Add( command );
 			OnCommand?.Invoke( command );
 		}

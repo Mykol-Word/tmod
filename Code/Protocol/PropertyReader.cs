@@ -35,7 +35,7 @@ public static class PropertyReader
 			case PropertyType.Array:
 				return new PropertyValue { Object = ReadArray( property, reader ) };
 			case PropertyType.GmodTable:
-				return new PropertyValue { Object = ReadGmodTable( reader, last.Object as IReadOnlyDictionary<int, PropertyValue> ) };
+				return new PropertyValue { Object = ReadGmodTable( reader, last.Object as IReadOnlyDictionary<int, GmodValue> ) };
 			default:
 				throw new InvalidDataException( $"property {property.Name} cannot be sent" );
 		}
@@ -160,11 +160,11 @@ public static class PropertyReader
 	}
 
 	// returns the variables lua has networked on an entity, by the number of their name
-	private static Dictionary<int, PropertyValue> ReadGmodTable( BitReader reader, IReadOnlyDictionary<int, PropertyValue> last )
+	private static Dictionary<int, GmodValue> ReadGmodTable( BitReader reader, IReadOnlyDictionary<int, GmodValue> last )
 	{
 		var count = reader.ReadBits( GMOD_ENTRY_BITS );
 		var is_complete = reader.ReadBit();
-		var values = is_complete || last is null ? new Dictionary<int, PropertyValue>() : new Dictionary<int, PropertyValue>( last );
+		var values = is_complete || last is null ? new Dictionary<int, GmodValue>() : new Dictionary<int, GmodValue>( last );
 
 		for ( var i = 0; i < count; i++ )
 		{
@@ -175,25 +175,19 @@ public static class PropertyReader
 	}
 
 	// returns one lua value after the number that tells its type
-	private static PropertyValue ReadGmodValue( BitReader reader )
+	private static GmodValue ReadGmodValue( BitReader reader )
 	{
-		switch ( reader.ReadBits( GMOD_TYPE_BITS ) )
+		var type = (GmodValueType)reader.ReadBits( GMOD_TYPE_BITS );
+
+		return new GmodValue( type, type switch
 		{
-			case 0:
-				return default;
-			case 1:
-				return new PropertyValue { Vector = new Vector( reader.ReadFloat(), 0, 0 ) };
-			case 2:
-				return new PropertyValue { Int = reader.ReadInt() };
-			case 3:
-				return new PropertyValue { Int = reader.ReadBit() ? 1 : 0 };
-			case 4:
-			case 5:
-				return new PropertyValue { Vector = new Vector( reader.ReadFloat(), reader.ReadFloat(), reader.ReadFloat() ) };
-			case 6:
-				return new PropertyValue { Int = (int)reader.ReadBits( HANDLE_BITS ) };
-			default:
-				return new PropertyValue { Object = ReadText( reader ) };
-		}
+			GmodValueType.None => default,
+			GmodValueType.Float => new PropertyValue { Vector = new Vector( reader.ReadFloat(), 0, 0 ) },
+			GmodValueType.Int => new PropertyValue { Int = reader.ReadInt() },
+			GmodValueType.Bool => new PropertyValue { Int = reader.ReadBit() ? 1 : 0 },
+			GmodValueType.Vector or GmodValueType.Angle => new PropertyValue { Vector = new Vector( reader.ReadFloat(), reader.ReadFloat(), reader.ReadFloat() ) },
+			GmodValueType.Entity => new PropertyValue { Int = (int)reader.ReadBits( HANDLE_BITS ) },
+			_ => new PropertyValue { Object = ReadText( reader ) }
+		} );
 	}
 }

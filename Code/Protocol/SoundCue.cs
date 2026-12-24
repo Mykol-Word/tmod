@@ -20,16 +20,19 @@ public sealed record SoundCue
 	private const float LATE_DELAY_SCALE = 10f;
 	private const float NORMAL_PITCH = 100f;
 
-	public int Entity { get; private init; }
-	public int Number { get; private init; }
-	public SoundFlags Flags { get; private init; }
-	public int Channel { get; private init; } = 6;
-	public bool IsSentence { get; private init; }
-	public float Volume { get; private init; } = 1;
-	public int Level { get; private init; } = 75;
-	public float Pitch { get; private init; } = 1;
-	public float Delay { get; private init; }
-	public Vector Origin { get; private init; }
+	public int Entity { get; init; }
+	public int Number { get; init; }
+
+	// the sound's file, for those that lua names instead of the server
+	public string Path { get; init; }
+	public SoundFlags Flags { get; init; }
+	public int Channel { get; init; } = 6;
+	public bool IsSentence { get; init; }
+	public float Volume { get; init; } = 1;
+	public int Level { get; init; } = 75;
+	public float Pitch { get; init; } = 1;
+	public float Delay { get; init; }
+	public Vector Origin { get; init; }
 
 	// returns the sounds in a message, throwing if it is malformed
 	public static List<SoundCue> Read( BitReader reader )

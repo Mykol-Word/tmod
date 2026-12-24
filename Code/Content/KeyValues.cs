@@ -13,12 +13,12 @@ public sealed class KeyValues
 	public string Value { get; init; }
 	public List<KeyValues> Children { get; } = new();
 
-	// returns the top level entries of a file as the children of one block
-	public static KeyValues Parse( string text )
+	// returns the top level entries of a file as the children of one block, where backslashes can stand for other letters
+	public static KeyValues Parse( string text, bool has_escapes = false )
 	{
 		var root = new KeyValues();
 		var at = 0;
-		ReadBlock( text, ref at, root, 0 );
+		ReadBlock( text, ref at, root, 0, has_escapes );
 		return root;
 	}
 
@@ -35,24 +35,32 @@ public sealed class KeyValues
 	}
 
 	// adds entries until the block or the file ends
-	private static void ReadBlock( string text, ref int at, KeyValues block, int depth )
+	private static void ReadBlock( string text, ref int at, KeyValues block, int depth, bool has_escapes )
 	{
 		if ( depth > MAX_DEPTH )
 			throw new InvalidDataException( "blocks are nested too deep" );
 
-		while ( ReadToken( text, ref at, out var name, out var is_quoted ) )
+		while ( ReadToken( text, ref at, has_escapes, out var name, out var is_quoted ) )
 		{
 			if ( !is_quoted && name == "}" )
 				return;
 
-			// a condition like [$x360] after an entry
-			if ( !is_quoted && (name == "{" || name.StartsWith( '[' )) )
+			// a condition like [$x360] after an entry, which is only true for what does not run on a console
+			if ( !is_quoted && name.StartsWith( '[' ) )
+			{
+				if ( block.Children.Count > 0 && name.StartsWith( "[$X", StringComparison.OrdinalIgnoreCase ) )
+					block.Children.RemoveAt( block.Children.Count - 1 );
+
+				continue;
+			}
+
+			if ( !is_quoted && name == "{" )
 				continue;
 
-			if ( !ReadToken( text, ref at, out var value, out is_quoted ) )
+			if ( !ReadToken( text, ref at, has_escapes, out var value, out is_quoted ) )
 				return;
 
-			if ( !is_quoted && value.StartsWith( '[' ) && !ReadToken( text, ref at, out value, out is_quoted ) )
+			if ( !is_quoted && value.StartsWith( '[' ) && !ReadToken( text, ref at, has_escapes, out value, out is_quoted ) )
 				return;
 
 			if ( !is_quoted && value == "}" )
@@ -66,12 +74,12 @@ public sealed class KeyValues
 
 			var child = new KeyValues { Name = name };
 			block.Children.Add( child );
-			ReadBlock( text, ref at, child, depth + 1 );
+			ReadBlock( text, ref at, child, depth + 1, has_escapes );
 		}
 	}
 
 	// reads the next word, brace or quoted text, returning false at the end
-	private static bool ReadToken( string text, ref int at, out string token, out bool is_quoted )
+	private static bool ReadToken( string text, ref int at, bool has_escapes, out string token, out bool is_quoted )
 	{
 		SkipSpace( text, ref at );
 		token = "";
@@ -95,6 +103,19 @@ public sealed class KeyValues
 
 		while ( at < text.Length && !IsEnd( text[at], is_quoted ) )
 		{
+			if ( is_quoted && has_escapes && text[at] == '\\' && at + 1 < text.Length )
+			{
+				at++;
+				word.Append( text[at] switch
+				{
+					'n' => '\n',
+					't' => '\t',
+					var letter => letter
+				} );
+				at++;
+				continue;
+			}
+
 			word.Append( text[at++] );
 		}
 

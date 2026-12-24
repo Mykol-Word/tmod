@@ -1,8 +1,7 @@
 // who a player on the server is
-public sealed record PlayerInfo( string Name, long SteamId )
+public sealed record PlayerInfo( string Name, long SteamId, int UserId, string NetworkId )
 {
 	private const int NAME_SIZE = 128;
-	private const int USER_ID_SIZE = 4;
 	private const long FIRST_ACCOUNT = 76561197960265728;
 
 	// reads a player's entry in the server's player table, whose steam id is 0 for bots
@@ -10,8 +9,10 @@ public sealed record PlayerInfo( string Name, long SteamId )
 	{
 		var name = new BitReader( data ).ReadString();
 		var reader = new BitReader( data );
-		reader.ReadBytes( NAME_SIZE + USER_ID_SIZE );
-		return new PlayerInfo( name, ReadSteamId( reader.ReadString() ) );
+		reader.ReadBytes( NAME_SIZE );
+		var user_id = reader.ReadInt();
+		var network_id = reader.ReadString();
+		return new PlayerInfo( name, ReadSteamId( network_id ), user_id, network_id );
 	}
 
 	// returns the 64 bit form of an id like STEAM_0:1:2345, or 0 if it is something else

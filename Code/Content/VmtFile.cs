@@ -12,6 +12,9 @@ public sealed class VmtFile
 
 	public string Shader { get; private set; } = "";
 
+	// every setting by its name
+	public IReadOnlyDictionary<string, string> Values => values;
+
 	// returns a material by its path without folder or ending, or null if nothing provides it
 	public static VmtFile Load( string name, ContentFiles files )
 	{

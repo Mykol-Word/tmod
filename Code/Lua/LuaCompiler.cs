@@ -279,7 +279,7 @@ public sealed class LuaCompiler
 		if ( target is LuaLocalExpression { Local.IsCaptured: false } local )
 		{
 			// these write their target before they are done reading
-			if ( value is LuaLogicalExpression or LuaTableExpression or LuaBracketExpression )
+			if ( value is LuaLogicalExpression or LuaTableExpression or LuaBracketExpression or LuaCallExpression )
 				Emit( LuaOp.Move, local.Local.Register, AddAny( value ) );
 			else
 				AddTo( value, local.Local.Register );

@@ -24,6 +24,12 @@ public sealed class LuaFiles
 			throw new InvalidDataException( $"{path} does not match its hash" );
 
 		// the server hashes and sends a closing zero byte that is not part of the file
-		files[path] = contents.AsSpan( 0, contents.Length - 1 ).ToArray();
+		Set( path, contents.AsSpan( 0, contents.Length - 1 ).ToArray() );
+	}
+
+	// adds a file that is not packed
+	public void Set( string path, byte[] contents )
+	{
+		files[path] = contents;
 	}
 }

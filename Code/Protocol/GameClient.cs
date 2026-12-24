@@ -25,6 +25,8 @@ public sealed class GameClient
 	private const string MODEL_TABLE = "modelprecache";
 	private const string SOUND_TABLE = "soundprecache";
 	private const string NAME_TABLE = "networkstring";
+	private const string MATERIAL_TABLE = "Materials";
+	private const string VARIABLE_TABLE = "networkvars";
 	private const string CLASS_PROPERTY = "m_RealClassName";
 
 	// gmod build this client matches, for servers that do not say which they run
@@ -100,8 +102,14 @@ public sealed class GameClient
 	// raised when the server leaves the map, before anything of the next one arrives
 	public event Action OnMapLeft;
 
-	// raised with the id and contents of each lua net message
-	public event Action<ushort, BitReader> OnNetMessage;
+	// raised when all files are here, before the server puts the player on the map
+	public event Action OnSpawning;
+
+	// raised with each lua net message, which starts with the number of its name
+	public event Action<BitReader> OnNetMessage;
+
+	// raised with the contents of each message in the form lua used before net messages
+	public event Action<BitReader> OnLuaUserMessage;
 
 	// raised with lua the server wants run right away
 	public event Action<string> OnLuaCommand;
@@ -197,8 +205,7 @@ public sealed class GameClient
 	// sends a lua net message, returning false if the server's lua does not know its name
 	public bool SendNetMessage( string name, BitWriter contents )
 	{
-		var names = FindTable( NAME_TABLE ).Entries;
-		var id = Enumerable.Range( 0, names.Count ).FirstOrDefault( i => names[i].Name == name );
+		var id = FindNetworkString( name );
 
 		if ( id == 0 )
 			return false;
@@ -216,6 +223,10 @@ public sealed class GameClient
 	public void SetUserInfo( string name, string value )
 	{
 		UserInfo[name] = value;
+
+		// joining sends every setting
+		if ( channel is null )
+			return;
 
 		var writer = Begin( ClientMessage.SetConVar );
 		writer.WriteByte( 1 );
@@ -241,6 +252,26 @@ public sealed class GameClient
 	public string GetModelName( Entity entity )
 	{
 		return GetEntry( MODEL_TABLE, entity.GetInt( "m_nModelIndex" ) );
+	}
+
+	// returns the path of a numbered material, or nothing if there is no such material
+	public string GetMaterialName( int number )
+	{
+		return GetEntry( MATERIAL_TABLE, number );
+	}
+
+	// returns the name of a numbered variable lua networks on entities
+	public string GetVariableName( int number )
+	{
+		return FindTable( VARIABLE_TABLE ).Entries.ElementAtOrDefault( number )?.Name ?? "";
+	}
+
+	// returns the number of a variable lua networks on entities, or -1 if there is none with that name
+	public int FindVariable( string name )
+	{
+		var table = FindTable( VARIABLE_TABLE );
+		var number = table.Find( name );
+		return number < table.Entries.Count && table.Entries[number].Name == name ? number : -1;
 	}
 
 	// returns the path of a numbered sound, or nothing if there is no such sound
@@ -418,7 +449,8 @@ public sealed class GameClient
 				AnswerConVar( reader );
 				break;
 			case ServerMessage.Gmod:
-				ReadGmod( new BitReader( reader.ReadPacked( (int)reader.ReadBits( GMOD_LENGTH_BITS ) ) ) );
+				var length = (int)reader.ReadBits( GMOD_LENGTH_BITS );
+				ReadGmod( new BitReader( reader.ReadPacked( length ), length ) );
 				break;
 			default:
 				LogOnce( $"message not supported: {message}" );
@@ -575,6 +607,9 @@ public sealed class GameClient
 		var writer = new BitWriter();
 		WriteSignonState( writer, state );
 		channel.SendReliable( writer );
+
+		if ( state == SignonState.Spawn )
+			OnSpawning?.Invoke();
 	}
 
 	// goes back to where joining starts, keeping the connection
@@ -701,6 +736,12 @@ public sealed class GameClient
 		OnViewAngles?.Invoke( is_relative ? input.Pitch + pitch : pitch, is_relative ? input.Yaw + yaw : yaw );
 	}
 
+	// turns the player to a direction
+	public void Turn( float pitch, float yaw )
+	{
+		OnViewAngles?.Invoke( pitch, yaw );
+	}
+
 	// returns an angle from -180 to 180 degrees
 	private static float ReadAngle( BitReader reader )
 	{
@@ -767,6 +808,9 @@ public sealed class GameClient
 				break;
 			case UserMessage.Fade:
 				OnFade?.Invoke( new ScreenFade( reader.ReadFloat(), reader.ReadFloat(), (FadeFlags)reader.ReadUShort(), reader.ReadBits( 32 ) ) );
+				break;
+			case UserMessage.Lua:
+				OnLuaUserMessage?.Invoke( reader );
 				break;
 			case UserMessage.NetworkVar:
 				NetworkVars.Read( reader );
@@ -857,8 +901,13 @@ public sealed class GameClient
 	// returns the name behind the number of a lua message
 	public string GetNetworkString( int id )
 	{
-		var names = FindTable( NAME_TABLE ).Entries;
-		return id < names.Count ? names[id].Name : "";
+		return GetEntry( NAME_TABLE, id );
+	}
+
+	// returns the number of a name the server's lua knows, or 0
+	public int FindNetworkString( string name )
+	{
+		return FindTable( NAME_TABLE ).Find( name );
 	}
 
 	// handles one of gmod's own messages
@@ -869,7 +918,7 @@ public sealed class GameClient
 		switch ( message )
 		{
 			case GmodMessage.Net:
-				OnNetMessage?.Invoke( reader.ReadUShort(), reader );
+				OnNetMessage?.Invoke( reader );
 				break;
 			case GmodMessage.LuaFile:
 				var path = FindTable( LUA_TABLE ).Entries[reader.ReadUShort()].Name;

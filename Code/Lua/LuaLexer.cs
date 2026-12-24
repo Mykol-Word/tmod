@@ -21,6 +21,10 @@ public sealed class LuaLexer
 		"+", "-", "*", "/", "%", "^", "#", "<", ">", "=", "(", ")", "{", "}", "[", "]", ";", ":", ",", ".", "!"
 	};
 
+	// what gmod replaces with source of its own before compiling
+	private const string BASE_CLASS = "DEFINE_BASECLASS";
+	private static readonly byte[] BASE_CLASS_SOURCE = Encoding.ASCII.GetBytes( "local BaseClass = baseclass.Get" );
+
 	private static readonly Dictionary<string, string> ALIASES = new()
 	{
 		["&&"] = "and",
@@ -49,9 +53,14 @@ public sealed class LuaLexer
 
 		do
 		{
-			tokens.Add( lexer.Next() );
+			var token = lexer.Next();
+
+			if ( token is { Type: LuaTokenType.Name, Text: BASE_CLASS } )
+				tokens.AddRange( Tokenize( BASE_CLASS_SOURCE ).SkipLast( 1 ).Select( part => part with { Line = token.Line } ) );
+			else
+				tokens.Add( token );
 		}
-		while ( tokens[^1].Type != LuaTokenType.End );
+		while ( tokens.Count == 0 || tokens[^1].Type != LuaTokenType.End );
 
 		return tokens;
 	}

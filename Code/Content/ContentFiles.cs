@@ -38,6 +38,17 @@ public sealed class ContentFiles : IDisposable
 		return TryClean( path, out var clean ) ? sources.Find( source => source.Contains( clean ) )?.Read( clean ) : null;
 	}
 
+	// returns the names of what is directly in a folder, where those of folders end with a slash
+	public IEnumerable<string> GetNames( string folder )
+	{
+		var start = folder.Length > 0 ? folder.ToLowerInvariant() + "/" : "";
+		return sources.SelectMany( source => source.Files ).Where( path => path.StartsWith( start, StringComparison.OrdinalIgnoreCase ) ).Select( path =>
+		{
+			var end = path.IndexOf( '/', start.Length );
+			return end < 0 ? path[start.Length..] : path[start.Length..(end + 1)];
+		} ).Distinct( StringComparer.OrdinalIgnoreCase );
+	}
+
 	// returns false for paths that no file can have
 	private static bool TryClean( string path, out string clean )
 	{
