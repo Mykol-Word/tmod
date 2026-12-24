@@ -18,8 +18,21 @@ public static class StandIn
 		("sniper", new( "m700", "m700", "sniper", "m700", "rifle", Crosshairs.Pistol, "weapons/crossbow/fire1.wav" )),
 		("frag", new( "grenade", "he_grenade", "grenade", "grenade", "holditem", Crosshairs.Grenade )),
 		("grenade", new( "grenade", "he_grenade", "grenade", "grenade", "holditem", Crosshairs.Grenade )),
+		("knife", new( "crowbar", "crowbar", "crowbar", "crowbar", "melee_weapons", Crosshairs.Grenade )),
+		("melee", new( "crowbar", "crowbar", "crowbar", "crowbar", "melee_weapons", Crosshairs.Grenade )),
+		("pist_", new( "usp", "usp", "usp", "up_45", "pistol", Crosshairs.Pistol )),
+		("rif_", new( "m4a1", "m4a1", "m4a1", "ar_4", "rifle", Crosshairs.Rifle )),
+		("shot_", new( "shotgun", "spaghellim4", "shotgun", "spaghelli_m4", "shotgun", Crosshairs.Shotgun )),
+		("snip_", new( "m700", "m700", "sniper", "m700", "rifle", Crosshairs.Pistol )),
+		("mach_", new( "m4a1", "m4a1", "m4a1", "ar_4", "rifle", Crosshairs.Rifle )),
 		("rpg", new( "rpg", "recoillessrifle", "rpg", "ashford_r_7", "rpg", Crosshairs.Rpg, "weapons/rpg/rocketfire1.wav" ))
 	};
+
+	// returns what to show for a weapon by its class, or else by its model, or null if nothing resembles it
+	public static WeaponStandIn ForWeapon( string class_name, string model )
+	{
+		return ForWeapon( class_name ) ?? ForWeapon( model[(model.LastIndexOf( '/' ) + 1)..] );
+	}
 
 	// returns what to show for a weapon class, or null if nothing resembles it
 	public static WeaponStandIn ForWeapon( string class_name )

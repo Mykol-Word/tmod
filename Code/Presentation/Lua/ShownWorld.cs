@@ -13,12 +13,14 @@ public sealed class ShownWorld : IGameWorld
 
 	private readonly PlayerControl player;
 	private readonly SoundView sounds;
+	private readonly EffectView effects;
 	private readonly Dictionary<string, ShownModel> models = new( StringComparer.OrdinalIgnoreCase );
 
 	private WorldView World => player.World;
 
-	public ShownWorld( PlayerControl player, SoundView sounds )
+	public ShownWorld( PlayerControl player, SoundView sounds, EffectView effects )
 	{
+		this.effects = effects;
 		this.player = player;
 		this.sounds = sounds;
 	}
@@ -157,6 +159,21 @@ public sealed class ShownWorld : IGameWorld
 		return sounds.GetLength( name );
 	}
 
+	public void ShowEffect( in EffectRequest request )
+	{
+		effects.Show( request );
+	}
+
+	public void ShowDecal( in DecalRequest request )
+	{
+		effects.Show( request );
+	}
+
+	public void PlayGesture( Entity entity, PlayerGesture gesture )
+	{
+		World.FindIndex( entity.Index )?.Character?.Play( gesture );
+	}
+
 	private static bool IsSolid( EntityView view, uint mask )
 	{
 		var entity = view.Entity;
@@ -189,7 +206,7 @@ public sealed class ShownModel : IModelInfo
 	public int SkinCount { get; } = 1;
 	public IReadOnlyList<string> Bones { get; } = [];
 	public IReadOnlyList<string> Attachments { get; } = [];
-	public IReadOnlyDictionary<int, string> Sequences { get; } = new Dictionary<int, string>();
+	public IReadOnlyDictionary<int, SequenceInfo> Sequences { get; } = new Dictionary<int, SequenceInfo>();
 	public IReadOnlyList<(string Name, int Count)> BodyGroups { get; } = [];
 
 	// describes a model the server gave

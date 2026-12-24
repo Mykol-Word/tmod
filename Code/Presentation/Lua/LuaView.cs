@@ -91,14 +91,14 @@ public sealed class LuaView : Component, IHudEvents
 	}
 
 	// lets scripts reach the world, once it is there
-	public void Show( PlayerControl player, SoundView sounds )
+	public void Show( PlayerControl player, SoundView sounds, EffectView effects )
 	{
 		this.player = player;
-		Lua.World = new ShownWorld( player, sounds );
+		Lua.World = new ShownWorld( player, sounds, effects );
 		images.World = player.World;
 		player.World.Lua = Lua;
 		player.World.Images = images;
-		stage = new LuaStage( new GameObject( GameObject, true, "lua models" ), images ) { World = player.World };
+		stage = new LuaStage( new GameObject( GameObject, true, "lua models" ), images ) { World = player.World, ViewWeapon = player.ViewWeapon };
 	}
 
 	protected override void OnDestroy()
@@ -175,6 +175,12 @@ public sealed class LuaView : Component, IHudEvents
 		return (view.Position, new Angles( view.Angles.X, view.Angles.Y, view.Angles.Z ), view.FieldOfView);
 	}
 
+	// returns how much of the usual the mouse turns the player
+	public float GetSensitivity()
+	{
+		return has_started ? Lua.GetSensitivity() : 1;
+	}
+
 	// returns true if lua keeps one of the game's inputs from doing anything
 	public bool Blocks( string action )
 	{
@@ -228,6 +234,12 @@ public sealed class LuaView : Component, IHudEvents
 			if ( Lua.RunHook( "HUDShouldDraw", name ) is { IsNil: false, IsTrue: false } )
 				hidden |= element;
 		}
+
+		if ( Lua.Weapon.HidesCrosshair )
+			hidden |= HudElement.Crosshair;
+
+		if ( Lua.Weapon.Scripted?.Table["DrawAmmo"] is { IsNil: false, IsTrue: false } )
+			hidden |= HudElement.Ammo;
 
 		foreach ( var (name, element) in LUA_PARTS )
 		{

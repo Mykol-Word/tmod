@@ -23,6 +23,9 @@ public sealed class GameClient
 	private const string DOWNLOAD_TABLE = "downloadables";
 	private const string BASELINE_TABLE = "instancebaseline";
 	private const string MODEL_TABLE = "modelprecache";
+	private const string EFFECT_TABLE = "EffectDispatch";
+	private const string DECAL_TABLE = "decalprecache";
+	private const string PARTICLE_TABLE = "ParticleEffectNames";
 	private const string SOUND_TABLE = "soundprecache";
 	private const string NAME_TABLE = "networkstring";
 	private const string MATERIAL_TABLE = "Materials";
@@ -62,6 +65,10 @@ public sealed class GameClient
 		["cl_cmdrate"] = "66",
 		["cl_interp"] = "0.1",
 		["cl_interp_ratio"] = "2",
+
+		// keeps servers from sending back what the player's own weapons do, which lua here already did
+		["cl_predict"] = "1",
+		["cl_predictweapons"] = "1",
 		["gmod_language"] = "en",
 		["cl_defaultweapon"] = "weapon_physgun"
 	};
@@ -254,6 +261,12 @@ public sealed class GameClient
 		return GetEntry( MODEL_TABLE, entity.GetInt( "m_nModelIndex" ) );
 	}
 
+	// returns the path of the model a weapon has in others' hands
+	public string GetWorldModelName( Entity weapon )
+	{
+		return GetEntry( MODEL_TABLE, weapon.GetInt( "m_iWorldModelIndex" ) );
+	}
+
 	// returns the path of a numbered material, or nothing if there is no such material
 	public string GetMaterialName( int number )
 	{
@@ -278,6 +291,22 @@ public sealed class GameClient
 	public string GetSoundName( int number )
 	{
 		return GetEntry( SOUND_TABLE, number );
+	}
+
+	// returns the name of a numbered effect, decal or particle system, or nothing if there is no such one
+	public string GetEffectName( int number )
+	{
+		return GetEntry( EFFECT_TABLE, number );
+	}
+
+	public string GetDecalName( int number )
+	{
+		return GetEntry( DECAL_TABLE, number );
+	}
+
+	public string GetParticleName( int number )
+	{
+		return GetEntry( PARTICLE_TABLE, number );
 	}
 
 	// returns the name of a table's entry, or nothing if there is no such entry

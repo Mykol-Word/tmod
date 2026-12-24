@@ -18,10 +18,11 @@ public sealed class CharacterView
 	private Physgun beam;
 	private readonly BorrowedMotion motion;
 	private readonly List<SkinnedModelRenderer> shirts = new();
-	private string held = "";
+	private (string Name, ContentModel Model) held = ("", null);
+	private HeldWeapon weapon;
 
-	// the weapon in the character's hand, or null
-	public BaseWeaponModel Weapon { get; private set; }
+	// the shipped weapon in the character's hand, or null
+	public BaseWeaponModel Weapon => weapon?.StandIn;
 
 	// dresses like the model if it is not here, with the entity index deciding the rest
 	public CharacterView( GameObject body, WorldView world, int index, string model, SkinnedModelRenderer real )
@@ -144,27 +145,51 @@ public sealed class CharacterView
 		}
 	}
 
+	// returns where the barrel of what the character holds ends, or null without a weapon
+	public Transform? GetMuzzle()
+	{
+		return weapon?.GetMuzzle();
+	}
+
 	// puts a weapon in the character's hand, or empties it
 	private void ShowWeapon( Entity entity )
 	{
 		var name = entity is null ? "" : world.Client.GetClassName( entity );
+		var model = entity is null ? "" : world.Client.GetWorldModelName( entity );
+		var real = model.Length > 0 && !world.Lua.StockWeapons.ContainsKey( name ) ? world.Content.Models.Find( model ) : null;
 
-		if ( name != held )
+		if ( (name, real) != held )
 		{
-			var stand_in = StandIn.ForWeapon( name );
-			held = name;
-			Weapon?.DestroyGameObject();
-			Weapon = null;
-
-			if ( stand_in is not null )
-				Weapon = GameObject.Clone( stand_in.WorldPath, new CloneConfig { Parent = body, StartEnabled = true } ).GetComponent<BaseWeaponModel>();
-
+			var stand_in = StandIn.ForWeapon( name, model );
+			held = (name, real);
+			weapon?.Delete();
+			weapon = real is not null ? new HeldWeapon( body, real ) : stand_in is not null ? new HeldWeapon( body, stand_in ) : null;
 			beam = name == PlayerControl.PHYSGUN ? Weapon.AddComponent<Physgun>() : null;
-			renderer.Animation.Parameters.TrySet( "holdtype", stand_in?.HoldType ?? "none" );
+			renderer.Animation.Parameters.TrySet( "holdtype", FindHoldType( entity, stand_in ) );
 		}
 
-		if ( Weapon.IsValid() && renderer.TryGetBoneTransform( HAND, out var hand ) )
-			Weapon.WorldTransform = motion?.MoveToHand( hand ) ?? hand;
+		if ( weapon is not null && renderer.TryGetBoneTransform( HAND, out var hand ) )
+			weapon.Refresh( motion?.MoveToHand( hand ) ?? hand, world.FindIndex( entity.Index )?.IsReplacedByLua != true );
+	}
+
+	// returns how a person holds a weapon, from what gmod calls that
+	private string FindHoldType( Entity entity, WeaponStandIn stand_in )
+	{
+		if ( entity is null )
+			return "none";
+
+		return entity.Get( "m_strHoldType" ).Text?.ToLowerInvariant() switch
+		{
+			"pistol" or "revolver" or "duel" => "pistol",
+			"smg" or "ar2" or "crossbow" => "rifle",
+			"shotgun" => "shotgun",
+			"rpg" => "rpg",
+			"grenade" or "slam" => "holditem",
+			"melee" or "melee2" or "knife" => "melee_weapons",
+			"physgun" => "physgun",
+			"normal" or "passive" or "fist" or "magic" or "camera" => "none",
+			_ => stand_in?.HoldType ?? "none"
+		};
 	}
 
 	// returns the colour a player chose, brightened as it only tints clothes that are not white here

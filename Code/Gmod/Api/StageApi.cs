@@ -563,6 +563,15 @@ public sealed class StageApi
 		shape.Clear();
 	}
 
+	// draws triangles of the game's own making with one of lua's materials
+	public void DrawTriangles( LuaMaterial look, List<StageCorner> corners )
+	{
+		drawn_corners += corners.Count;
+
+		if ( Stage is not null && corners.Count > 0 && drawn_corners < MAX_CORNERS )
+			Stage.DrawTriangles( look, corners.ToArray(), look.IgnoresDepth );
+	}
+
 	private static Paint ReadColour( LuaCall call, int index )
 	{
 		return call[index].Table is { } table ? SurfaceApi.ReadColour( table ) : new Paint( FULL, FULL, FULL );

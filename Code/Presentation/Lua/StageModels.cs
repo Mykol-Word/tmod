@@ -16,6 +16,9 @@ public sealed class StageModels
 		public int Sequence { get; set; } = -1;
 	}
 
+	// the weapon in the player's own view, which hands are drawn on
+	public ViewWeapon ViewWeapon { get; set; }
+
 	private readonly GameObject root;
 	private readonly ClientLua lua;
 	private readonly ServerContent content;
@@ -106,14 +109,14 @@ public sealed class StageModels
 		if ( model.Renderer is not SkinnedModelRenderer skinned )
 			return;
 
-		skinned.BoneMergeTarget = ((int)EntityApi.GetNumber( entity, "m_fEffects" ) & BONE_MERGE) != 0 ? FindRenderer( entity.Parent ) : null;
+		skinned.BoneMergeTarget = ((int)EntityApi.GetNumber( entity, "m_fEffects" ) & BONE_MERGE) != 0 ? FindRenderer( EntityApi.GetParent( lua, entity ) ) : null;
 		var sequence = (int)EntityApi.GetNumber( entity, "m_nSequence" );
 
-		if ( !model.Real.Sequences.TryGetValue( sequence, out var name ) )
+		if ( !model.Real.Sequences.TryGetValue( sequence, out var found ) )
 			return;
 
 		if ( sequence != model.Sequence )
-			skinned.Sequence.Name = name;
+			skinned.Sequence.Name = found.Name;
 
 		model.Sequence = sequence;
 
@@ -125,8 +128,8 @@ public sealed class StageModels
 	// returns what shows an entity's body, or null if nothing with bones does
 	private SkinnedModelRenderer FindRenderer( LuaEntity entity )
 	{
-		if ( entity is null )
-			return null;
+		if ( entity == SequenceApi.GetViewModel( lua ) )
+			return ViewWeapon?.Real?.Renderer;
 
 		return (entity.Source is null ? shown.GetValueOrDefault( (entity, 0) )?.Renderer : images.World?.FindIndex( entity.Index )?.Renderer) as SkinnedModelRenderer;
 	}

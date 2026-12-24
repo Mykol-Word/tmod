@@ -6,6 +6,7 @@ public sealed class StreamedSound : IGameSound
 {
 	private readonly MusicPlayer player;
 	private bool is_over;
+	private bool is_deleted;
 
 	public StreamedSound( string address, bool has_place )
 	{
@@ -55,6 +56,11 @@ public sealed class StreamedSound : IGameSound
 	public void Stop()
 	{
 		is_over = true;
+
+		if ( is_deleted )
+			return;
+
+		is_deleted = true;
 		player.Stop();
 		player.Dispose();
 	}

@@ -19,6 +19,9 @@ public sealed class LuaApi
 		Runtime = runtime;
 	}
 
+	// the number of the player's command that lua is running for, or 0 while it runs for something else
+	public int Command { get; set; }
+
 	// adds the function an address like "surface.DrawRect", "Global.CurTime" or "Entity:GetPos" stands for
 	public void Add( string address, LuaCallback callback )
 	{

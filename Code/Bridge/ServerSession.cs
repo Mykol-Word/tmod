@@ -171,9 +171,6 @@ public static class ServerSession
 		beam.View = view;
 		beam.Player = player;
 
-		var actions = new GameObject( target, true, "actions" ).AddComponent<ActionView>();
-		actions.Player = player;
-
 		var sounds = new GameObject( target, true, "sounds" ).AddComponent<SoundView>();
 		sounds.World = world;
 		view.Sounds = sounds;
@@ -182,16 +179,24 @@ public static class ServerSession
 		steps.Player = player;
 		steps.Sounds = sounds;
 
-		var effects = new ScreenEffects();
-		client.OnShake += effects.Add;
-		client.OnFade += effects.Add;
-		client.OnHudText += effects.Add;
+		var effects = new GameObject( target, true, "effects" ).AddComponent<EffectView>();
+		effects.Player = player;
+		effects.Sounds = sounds;
 
-		player.Effects = effects;
+		var actions = new GameObject( target, true, "actions" ).AddComponent<ActionView>();
+		actions.Player = player;
+		view.Actions = actions;
+
+		var screen = new ScreenEffects();
+		client.OnShake += screen.Add;
+		client.OnFade += screen.Add;
+		client.OnHudText += screen.Add;
+
+		player.Effects = screen;
 		player.ViewWeapon = view;
 		player.Beam = beam;
 		player.Lua = Lua;
-		Lua.Show( player, sounds );
+		Lua.Show( player, sounds, effects );
 		return player;
 	}
 

@@ -47,17 +47,13 @@ public static class TraceApi
 		var start = ReadVector( trace, "start" );
 		var end = ReadVector( trace, "endpos" );
 		var mask = trace["mask"].TryNumber( out var number ) ? (uint)(long)number : MASK_SOLID;
-		var hit = lua.World.Trace( new TraceQuery( start, end, mins, maxs, mask, trace["ignoreworld"].IsTrue, MakeFilter( lua, trace ) ) );
-		var result = trace["output"].Table ?? new LuaTable();
-		Write( lua, result, start, end, hit );
-		return call.Return( result );
+		var hit = lua.World.Trace( new TraceQuery( start, end, mins, maxs, mask, trace["ignoreworld"].IsTrue, MakeFilter( lua, trace["filter"], trace["whitelist"].IsTrue ) ) );
+		return call.Return( Describe( lua, start, end, hit, trace["output"].Table ) );
 	}
 
 	// returns what tells whether a trace stops at an entity
-	private static Func<Entity, bool> MakeFilter( ClientLua lua, LuaTable trace )
+	public static Func<Entity, bool> MakeFilter( ClientLua lua, LuaValue filter, bool is_whitelist )
 	{
-		var filter = trace["filter"];
-
 		if ( filter.Reference is LuaEntity only )
 			return entity => entity != only.Source;
 
@@ -79,12 +75,13 @@ public static class TraceApi
 				classes.Add( name.Text );
 		}
 
-		var is_whitelist = trace["whitelist"].IsTrue;
 		return entity => (skipped.Contains( entity ) || classes.Count > 0 && classes.Contains( lua.Entities.Find( entity ).ClassName )) == is_whitelist;
 	}
 
-	private static void Write( ClientLua lua, LuaTable result, Vector start, Vector end, TraceHit hit )
+	// returns what a trace found as the table lua reads it from, which can be one it has
+	public static LuaTable Describe( ClientLua lua, Vector start, Vector end, in TraceHit hit, LuaTable output = null )
 	{
+		var result = output ?? new LuaTable();
 		var api = lua.Api;
 		var is_world = hit is { IsHit: true, Entity: null };
 		result["Entity"] = is_world ? lua.Entities.FindIndex( 0 ) : lua.Entities.Find( hit.Entity );
@@ -110,5 +107,6 @@ public static class TraceApi
 		result["SurfaceFlags"] = hit.SurfaceFlags;
 		result["DispFlags"] = 0;
 		result["Contents"] = hit.Contents;
+		return result;
 	}
 }

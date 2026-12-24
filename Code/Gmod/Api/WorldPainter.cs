@@ -28,7 +28,7 @@ public sealed class WorldPainter
 
 		foreach ( var entity in lua.Entities.All.ToList() )
 		{
-			if ( IsDrawn( entity ) )
+			if ( entity.ClassName != EffectApi.CLASS && IsDrawn( entity ) )
 				painters.Add( entity );
 		}
 
@@ -44,10 +44,14 @@ public sealed class WorldPainter
 		lua.RunHook( "PreDrawTranslucentRenderables", false, false, false );
 		DrawEntities( true );
 		DrawPlayers( stage );
+		DrawWeapons( stage );
+		lua.Effects.Draw();
+		lua.Particles.Draw();
 		lua.RunHook( "PostDrawTranslucentRenderables", false, false, false );
 		lua.RunHook( "PreDrawEffects" );
 		lua.RunHook( "PreDrawHalos" );
 		lua.RunHook( "PostDrawEffects" );
+		DrawViewModel( stage );
 	}
 
 	private void DrawEntities( bool is_translucent )
@@ -90,6 +94,47 @@ public sealed class WorldPainter
 			else
 				lua.RunHook( "PostPlayerDraw", player, STUDIO_RENDER );
 		}
+	}
+
+	// lets weapons that have a way of their own draw what is seen of them in hands and on the ground
+	private void DrawWeapons( IStage stage )
+	{
+		var usual = lua.CallLibrary( "weapons", "GetStored", "weapon_base" ).Table?["DrawWorldModel"].Function;
+
+		foreach ( var weapon in painters.Where( entity => entity.Kind == "Weapon" && entity.IsValid ) )
+		{
+			if ( weapon.Table["DrawWorldModel"].Function is not { } function || function == usual || !IsSeenHeld( weapon ) )
+				continue;
+
+			stage.HideModel( weapon );
+			lua.Call( weapon.Table["DrawWorldModel"], weapon, STUDIO_RENDER );
+		}
+	}
+
+	// returns true if a weapon is on the ground, or in the hand it is used with of someone who is seen
+	private bool IsSeenHeld( LuaEntity weapon )
+	{
+		var owner = EntityApi.GetHandle( lua, weapon, "m_hOwner" );
+		return !owner.IsValid || EntityApi.GetHandle( lua, owner, "m_hActiveWeapon" ) == weapon && (owner != lua.LocalPlayer || lua.World.IsPlayerShown);
+	}
+
+	// draws the player's own weapon the way scripts want
+	private void DrawViewModel( IStage stage )
+	{
+		var view = SequenceApi.GetViewModel( lua );
+
+		if ( !view.IsValid || lua.World.IsPlayerShown || lua.World.HidesViewModel )
+			return;
+
+		var player = lua.LocalPlayer;
+		var weapon = EntityApi.GetHandle( lua, player, "m_hActiveWeapon" );
+		stage.HideModel( view );
+
+		if ( lua.Weapon.Call( "ShouldDrawViewModel" ) is not { IsNil: false, IsTrue: false } && !lua.RunHook( "PreDrawViewModel", view, player, weapon, STUDIO_RENDER ).IsTrue )
+			lua.Stage.DrawModel( view );
+
+		lua.Weapon.Call( "ViewModelDrawn", view );
+		lua.RunHook( "PostDrawViewModel", view, player, weapon, STUDIO_RENDER );
 	}
 
 	private static bool DrawsItself( LuaEntity entity )

@@ -108,7 +108,7 @@ public static class EntityApi
 		Get( "GetOwner", entity => GetHandle( lua, entity, "m_hOwnerEntity" ) );
 		api.Add( "Entity:SetOwner", call =>
 		{
-			call.Entity( 1 ).Variables["m_hOwnerEntity"] = call[2];
+			call.Entity( 1 ).Set( "m_hOwnerEntity", call[2] );
 			return call.Return();
 		} );
 		Get( "GetName", entity => "" );
@@ -191,7 +191,7 @@ public static class EntityApi
 			var parent = call[2].Reference is LuaEntity { IsValid: true } found && found != entity && !IsOn( found, entity ) ? found : null;
 			var place = lua.GetPlace( entity );
 			entity.Parent = parent;
-			entity.Numbers["m_iParentAttachment"] = call.Integer( 3, 0 );
+			entity.Set( "m_iParentAttachment", (double)call.Integer( 3, 0 ) );
 
 			if ( entity.Source is null )
 				(entity.Position, entity.Angles) = parent is null ? place : ToLocal( lua.GetParentPlace( entity, parent ), place );
@@ -261,7 +261,7 @@ public static class EntityApi
 		add_number( "ModelScale", "m_flModelScale", false, 1 );
 		add_number( "RenderMode", "m_nRenderMode" );
 		add_number( "RenderFX", "m_nRenderFX" );
-		add_number( "Sequence", "m_nSequence" );
+		get( "GetSequence", entity => GetNumber( entity, "m_nSequence" ) );
 		add_number( "Cycle", "m_flCycle", false );
 		add_number( "PlaybackRate", "m_flPlaybackRate", false, 1 );
 		add_number( "RenderGroup", "render_group", true, 7 );
@@ -353,16 +353,6 @@ public static class EntityApi
 			return call.Return( new LuaTable { ["Pos"] = VectorApi.Make( api, place.Position ), ["Ang"] = AngleApi.Make( api, place.Angles ), ["Bone"] = 0 } );
 		} );
 
-		get( "GetSequenceCount", entity => lua.FindModel( entity )?.Sequences.Count ?? 0 );
-		api.Add( "Entity:GetSequenceName", call => call.Return( lua.FindModel( call.Entity( 1 ) )?.Sequences.GetValueOrDefault( call.Integer( 2 ) ) ?? "Unknown" ) );
-		api.Add( "Entity:LookupSequence", call =>
-		{
-			var sequences = lua.FindModel( call.Entity( 1 ) )?.Sequences;
-			var name = call.String( 2 );
-			var found = sequences?.Where( pair => pair.Value.Equals( name, StringComparison.OrdinalIgnoreCase ) ).Select( pair => pair.Key ).DefaultIfEmpty( -1 ).First() ?? -1;
-			return call.Return( found, 0 );
-		} );
-
 		get( "GetNumBodyGroups", entity => lua.FindModel( entity )?.BodyGroups.Count ?? 0 );
 		api.Add( "Entity:GetBodygroupName", call => call.Return( lua.FindModel( call.Entity( 1 ) )?.BodyGroups.ElementAtOrDefault( call.Integer( 2 ) ).Name ?? "" ) );
 		api.Add( "Entity:GetBodygroupCount", call => call.Return( lua.FindModel( call.Entity( 1 ) )?.BodyGroups.ElementAtOrDefault( call.Integer( 2 ) ).Count ?? 0 ) );
@@ -406,7 +396,7 @@ public static class EntityApi
 	{
 		api.Add( address, call =>
 		{
-			call.Entity( 1 ).Numbers[property] = call[2].IsNumber ? call[2].Number : call[2].IsTrue ? 1 : 0;
+			call.Entity( 1 ).Set( property, call[2].IsNumber ? call[2].Number : call[2].IsTrue ? 1 : 0, api.Command );
 			return call.Return();
 		} );
 	}
@@ -424,7 +414,7 @@ public static class EntityApi
 		api.AddGet( $"{type}:Get{name}", entity => entity.Variables.TryGetValue( property, out var changed ) ? changed : VectorApi.Make( api, entity.Source?.GetVector( property ) ?? default ) );
 		api.Add( $"{type}:Set{name}", call =>
 		{
-			call.Entity( 1 ).Variables[property] = VectorApi.Make( api, call.Vector( 2 ) );
+			call.Entity( 1 ).Set( property, VectorApi.Make( api, call.Vector( 2 ) ), api.Command );
 			return call.Return();
 		} );
 	}
@@ -518,11 +508,12 @@ public static class EntityApi
 	private static int ChangeFlags( LuaCall call, string property, Func<long, long, long> change )
 	{
 		var entity = call.Entity( 1 );
-		entity.Numbers[property] = change( (long)GetNumber( entity, property ), (long)call.Number( 2 ) );
+		entity.Set( property, (double)change( (long)GetNumber( entity, property ), (long)call.Number( 2 ) ) );
 		return call.Return();
 	}
 
-	private static LuaEntity GetParent( ClientLua lua, LuaEntity entity )
+	// returns what an entity is on, or NULL
+	public static LuaEntity GetParent( ClientLua lua, LuaEntity entity )
 	{
 		return entity.Parent ?? GetHandle( lua, entity, "moveparent" );
 	}

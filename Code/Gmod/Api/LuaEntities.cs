@@ -99,7 +99,13 @@ public sealed class LuaEntities
 			lua.RunHook( "NetworkEntityCreated", entity );
 		}
 
-		foreach ( var entity in All.Where( entity => !entity.Table["Think"].IsNil && !entity.ClassName.StartsWith( "weapon_" ) ).ToList() )
+		foreach ( var entity in known.Values )
+		{
+			entity.Settle( lua.Client.ProcessedCommand );
+		}
+
+		// weapons think with the player's commands, and effects say by it whether they are done
+		foreach ( var entity in All.Where( entity => !entity.Table["Think"].IsNil && entity.Kind != "Weapon" && entity.ClassName != EffectApi.CLASS ).ToList() )
 		{
 			CallScript( entity, "Think" );
 		}

@@ -8,10 +8,28 @@ public sealed class ViewWeapon : Component
 	private const int FLAG_ON_GROUND = 1;
 	private const string EMPTY = "weapons/clipempty_rifle.wav";
 	private const int MOVE_WALK = 2;
+	private const string MUZZLE = "muzzle";
+
+	// parts of the names of activities that look like an attack
+	private static readonly string[] ATTACKS = ["ATTACK", "FIRE", "SHOOT", "HIT", "MISS", "THROW", "RECOIL"];
+
+	// what gmod's own guns fire
+	private static readonly Dictionary<string, Shot> SHOTS = new()
+	{
+		["weapon_pistol"] = new( 1, 0.03f, 0.03f ),
+		["weapon_357"] = new( 1, 0, 0 ),
+		["weapon_smg1"] = new( 1, 0.04362f, 0.04362f ),
+		["weapon_ar2"] = new( 1, 0.02618f, 0.02618f ),
+		["weapon_shotgun"] = new( 7, 0.08716f, 0.08716f )
+	};
 
 	private readonly ViewModelMotion motion = new();
 	private ViewModel model;
-	private string shown = "";
+	private RealViewModel real;
+	private (string Name, string Model) shown = ("", "");
+	private bool is_drawn_by_lua = true;
+	private bool has_arms;
+	private int last_restarts;
 	private double last_attack;
 	private int last_clip;
 	private bool is_loading;
@@ -20,7 +38,16 @@ public sealed class ViewWeapon : Component
 
 	public PlayerControl Player { get; set; }
 	public SoundView Sounds { get; set; }
+	public ActionView Actions { get; set; }
+
+	private ClientLua Lua => Player.World.Lua;
 	public ViewModel Model => model;
+
+	// the server's own model, if that is what is seen
+	public RealViewModel Real => real;
+
+	// true while there is a weapon in view for lua to draw on
+	public bool IsVisible => model.IsValid() || real is not null;
 
 	// true while lua does not want the weapon to be seen
 	public bool IsHidden { get; set; }
@@ -30,34 +57,90 @@ public sealed class ViewWeapon : Component
 	{
 		var entity = Player.IsAlive && !Player.IsSeated && !IsHidden && !Player.World.ShowsPlayer ? Player.Weapon : null;
 		var name = entity is null ? "" : Player.Client.GetClassName( entity );
+		var path = entity is null ? "" : Lua.GetModel( SequenceApi.GetViewModel( Lua ) );
+		var found = IsScripted( name ) && path.Length > 0 ? Player.World.Content.Models.Find( path ) : null;
 
-		if ( name != shown )
-			Show( name, entity );
+		if ( (name, path) != shown || found != real?.Model )
+			Show( name, path, found, entity );
+
+		var player = Player.Client.Player;
+		var is_on_ground = (player.GetInt( "m_fFlags" ) & FLAG_ON_GROUND) != 0;
+		real?.Refresh( Scene.Camera, motion, velocity, is_on_ground, Player.Eyes.FieldOfView );
 
 		if ( !model.IsValid() )
 			return;
 
-		Animate( entity, velocity );
-		var player = Player.Client.Player;
-		var is_on_ground = (player.GetInt( "m_fFlags" ) & FLAG_ON_GROUND) != 0;
+		if ( IsScripted( name ) )
+			AnimateScripted( Lua.Entities.Find( entity ) );
+		else
+			Animate( entity, velocity );
+
 		model.Refresh( Scene.Camera, motion, velocity, is_on_ground, player.GetInt( "movetype" ) == MOVE_WALK );
+	}
+
+	// takes the weapon and the arms out of view until lua draws them
+	public void ResetLua()
+	{
+		is_drawn_by_lua = false;
+		has_arms = false;
+	}
+
+	// draws the weapon in lua's own look
+	public void DrawByLua( Color colour, Material material )
+	{
+		is_drawn_by_lua = true;
+		real?.SetSurface( colour, material );
+	}
+
+	// draws the arms that hold the weapon
+	public void DrawArms()
+	{
+		has_arms = true;
+	}
+
+	// takes in what lua drew, once it is done with the frame
+	public void FinishLua()
+	{
+		real?.Show( is_drawn_by_lua, has_arms );
+
+		if ( !model.IsValid() )
+			return;
+
+		foreach ( var renderer in model.GetComponentsInChildren<ModelRenderer>( true ) )
+		{
+			renderer.SceneObject?.RenderingEnabled = is_drawn_by_lua;
+		}
 	}
 
 	// returns where the barrel ends, or the camera if there is no weapon to see
 	public Transform GetMuzzle()
 	{
+		if ( real is not null )
+			return real.GetAttachment( MUZZLE ) ?? real.GetAttachment( "1" ) ?? Scene.Camera.WorldTransform;
+
 		return model.IsValid() ? model.GetMuzzleTransform() : Scene.Camera.WorldTransform;
 	}
 
 	// changes which weapon is held
-	private void Show( string name, Entity entity )
+	private void Show( string name, string path, ContentModel found, Entity entity )
 	{
 		model?.DestroyGameObject();
 		model = null;
-		shown = name;
+		real?.Delete();
+		real = null;
+		shown = (name, path);
 
-		if ( StandIn.ForWeapon( name ) is not { } stand_in )
+		if ( found is not null )
+		{
+			real = new RealViewModel( GameObject, found, Lua, Lua.Entities.Find( entity ) );
 			return;
+		}
+
+		// scripts without a view model want nothing to be seen, and one that is here only needs to be read
+		if ( IsScripted( name ) && (path.Length == 0 || Player.World.Content.Files.Contains( path )) || StandIn.ForWeapon( name, path ) is not { } stand_in )
+			return;
+
+		last_restarts = Lua.Entities.Find( entity ).Restarts;
 
 		model = GameObject.Clone( stand_in.ViewPath, new CloneConfig { Parent = GameObject, StartEnabled = true } ).GetComponent<ViewModel>();
 		model.OnDeploy();
@@ -69,6 +152,31 @@ public sealed class ViewWeapon : Component
 			model.AddComponent<PhysgunScreen>();
 		else if ( Player.Client.UserInfo.ContainsKey( TOOL_SETTING ) && ToolText.For( Player ) is not null )
 			model.AddComponent<Toolgun>();
+	}
+
+	// plays what a script told its weapon to
+	private void AnimateScripted( LuaEntity weapon )
+	{
+		if ( weapon.Restarts == last_restarts )
+			return;
+
+		last_restarts = weapon.Restarts;
+		var activity = SequenceApi.FindActivityName( Lua, (int)EntityApi.GetNumber( weapon, "activity" ) ) ?? "";
+
+		if ( activity.Contains( "DRYFIRE" ) )
+			model.OnDryFire();
+		else if ( activity.Contains( "RELOAD" ) )
+			model.OnReloadStart();
+		else if ( activity.Contains( "DRAW" ) || activity.Contains( "DEPLOY" ) )
+			model.OnDeploy();
+		else if ( ATTACKS.Any( activity.Contains ) )
+			model.OnAttack();
+	}
+
+	// returns true if a class is of a weapon that scripts make work
+	private bool IsScripted( string name )
+	{
+		return name.Length > 0 && !Lua.StockWeapons.ContainsKey( name );
 	}
 
 	// plays the animations for what the weapon just did
@@ -108,8 +216,11 @@ public sealed class ViewWeapon : Component
 		is_loading = false;
 		model.OnAttack();
 
-		if ( StandIn.ForWeapon( shown ).Shot is { } shot )
-			Sounds.PlayOwn( shot );
+		if ( StandIn.ForWeapon( shown.Name, shown.Model ).Shot is { } sound )
+			Sounds.PlayOwn( sound );
+
+		if ( SHOTS.TryGetValue( shown.Name, out var shot ) )
+			Actions.ShowOwnShot( shot );
 	}
 
 	// shows a use of the tool gun, which gmod's client also does without waiting for the server

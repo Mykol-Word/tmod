@@ -99,13 +99,13 @@ public static class NetworkVarApi
 			var entity = call.Entity( 1 );
 			var index = call.Integer( 2 );
 
-			if ( entity.Variables.TryGetValue( $"{property}.{index}", out var changed ) )
-				return call.Return( changed );
-
 			if ( type == "String" && index is < 0 or >= STRING_COUNT )
 				throw call.Fail( 2, "slot out of range" );
 
-			var value = entity.Source?.Get( type == "String" ? $"{property}{index}" : $"{property}.{index:000}" ) ?? default;
+			if ( entity.Variables.TryGetValue( GetSlot( property, index ), out var changed ) )
+				return call.Return( changed );
+
+			var value = entity.Source?.Get( GetSlot( property, index ) ) ?? default;
 			return call.Return( type switch
 			{
 				"Bool" => value.Int != 0,
@@ -119,14 +119,20 @@ public static class NetworkVarApi
 		} );
 		lua.Api.Add( $"Entity:SetDT{type}", call =>
 		{
-			call.Entity( 1 ).Variables[$"{property}.{call.Integer( 2 )}"] = call[3];
+			call.Entity( 1 ).Set( GetSlot( property, call.Integer( 2 ) ), call[3], lua.Api.Command );
 			return call.Return();
 		} );
 	}
 
+	// returns the property one of the numbered variables is kept in
+	private static string GetSlot( string property, int index )
+	{
+		return property.EndsWith( "String" ) ? $"{property}{index}" : $"{property}.{index:000}";
+	}
+
 	private static int Set( LuaCall call, LuaEntity entity, string mark, int first )
 	{
-		entity.Variables[mark + call.String( first )] = call[first + 1];
+		entity.Set( mark + call.String( first ), call[first + 1] );
 		return call.Return();
 	}
 

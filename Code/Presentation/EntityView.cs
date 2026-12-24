@@ -35,6 +35,12 @@ public sealed class EntityView : Component
 	// what shows the entity's model, if that is one thing
 	public ModelRenderer Renderer => renderer;
 
+	// true while lua draws the entity in its own way instead of having it seen
+	public bool IsReplacedByLua => IsKeptHidden;
+
+	// true while this only shows as part of what it is on, like a weapon in a hand
+	public bool IsMerged => ((int)EntityApi.GetNumber( Lua, "m_fEffects" ) & EFFECT_BONE_MERGE) != 0;
+
 	// true once lua drew the entity's model in this frame
 	public bool IsDrawnByLua => lua_frame == World.Lua.FrameNumber && !is_kept_hidden;
 
@@ -298,8 +304,8 @@ public sealed class EntityView : Component
 		body.LocalScale = scale > 0 ? scale : 1;
 		real.SetLook( renderer, World.Lua, Lua );
 
-		if ( Character is null && renderer is SkinnedModelRenderer skinned && real.Sequences.TryGetValue( Entity.GetInt( "m_nSequence" ), out var name ) )
-			Animate( skinned.Sequence, name );
+		if ( Character is null && renderer is SkinnedModelRenderer skinned && real.Sequences.TryGetValue( Entity.GetInt( "m_nSequence" ), out var sequence ) )
+			Animate( skinned.Sequence, sequence.Name );
 	}
 
 	// plays the entity's animation from where the server last said it was
@@ -328,7 +334,7 @@ public sealed class EntityView : Component
 			return;
 		}
 
-		if ( Entity.Class.FindSlot( "m_hOwner" ) >= 0 && StandIn.ForWeapon( World.Client.GetClassName( Entity ) ) is { } weapon )
+		if ( Entity.Class.FindSlot( "m_hOwner" ) >= 0 && StandIn.ForWeapon( World.Client.GetClassName( Entity ), path ) is { } weapon )
 		{
 			ShowModel( weapon.WorldModel, global::Transform.Zero );
 			return;

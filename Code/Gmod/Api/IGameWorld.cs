@@ -30,7 +30,7 @@ public interface IModelInfo
 	int SkinCount { get; }
 	IReadOnlyList<string> Bones { get; }
 	IReadOnlyList<string> Attachments { get; }
-	IReadOnlyDictionary<int, string> Sequences { get; }
+	IReadOnlyDictionary<int, SequenceInfo> Sequences { get; }
 	IReadOnlyList<(string Name, int Count)> BodyGroups { get; }
 }
 
@@ -63,6 +63,13 @@ public interface IGameWorld
 	// plays a file or what is at an address without anything stopping it, returning null if that is not possible
 	IGameSound OpenSound( string path, bool is_online, bool has_place );
 	double GetSoundLength( string name );
+
+	// shows one of gmod's own effects as something of the game's
+	void ShowEffect( in EffectRequest request );
+	void ShowDecal( in DecalRequest request );
+
+	// has a player's body do something, which only others see otherwise
+	void PlayGesture( Entity player, PlayerGesture gesture );
 }
 
 // a world that is only what the server says, for running lua without showing anything
@@ -132,5 +139,17 @@ public sealed class BareWorld : IGameWorld
 	public double GetSoundLength( string name )
 	{
 		return 0;
+	}
+
+	public void ShowEffect( in EffectRequest request )
+	{
+	}
+
+	public void ShowDecal( in DecalRequest request )
+	{
+	}
+
+	public void PlayGesture( Entity player, PlayerGesture gesture )
+	{
 	}
 }

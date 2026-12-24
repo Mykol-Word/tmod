@@ -124,9 +124,14 @@ public sealed class ContentModels
 			builder.AddCollisionHull( hull.Corners.Select( corner => (Vector3)corner ).ToList() );
 		}
 
-		var sequences = animations.ToDictionary( animation => animation.Sequence.Index, animation => animation.Sequence.Name );
+		var sequences = animations.ToDictionary( animation => animation.Sequence.Index, animation => Describe( animation.Sequence ) );
 		var groups = file.BodyGroups.Select( ( name, i ) => (name, meshes.Where( mesh => mesh.BodyGroup == i ).Select( mesh => mesh.Choice + 1 ).DefaultIfEmpty( 1 ).Max()) ).ToList();
 		return new ContentModel( builder.Create(), sequences, groups, hulls );
+	}
+
+	private static SequenceInfo Describe( MdlSequence sequence )
+	{
+		return new SequenceInfo( sequence.Name, sequence.Activity, sequence.Weight, (sequence.FrameCount - 1) / sequence.FrameRate, sequence.IsLooping );
 	}
 
 	private Mesh MakeMesh( MdlFile file, MdlMesh source )

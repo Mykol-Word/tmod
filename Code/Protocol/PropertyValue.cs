@@ -2,7 +2,7 @@ using System;
 using Vector = System.Numerics.Vector3;
 
 // the value of one entity property, zero until the server says otherwise
-public readonly struct PropertyValue
+public readonly record struct PropertyValue
 {
 	public int Int { get; init; }
 	public Vector Vector { get; init; }

@@ -27,6 +27,11 @@ public sealed class ClientLua
 	public NetApi Net { get; }
 	public SqlApi Sql { get; }
 	public SoundApi Sounds { get; }
+	public EffectApi Effects { get; }
+	public ParticleApi Particles { get; }
+
+	// the weapon in the player's hand
+	public WeaponRunner Weapon { get; }
 
 	// everything the server and its addons provide
 	public ContentFiles Files { get; init; } = new();
@@ -78,7 +83,7 @@ public sealed class ClientLua
 	public LuaEntity LocalPlayer => Entities.Find( Client.Player );
 
 	// the server's time as lua sees it, and the seconds between the last two frames
-	public double Time { get; private set; }
+	public double Time { get; set; }
 	public double FrameTime { get; private set; }
 
 	// seconds since lua started, and how many frames there have been
@@ -90,6 +95,7 @@ public sealed class ClientLua
 	public event Action<string> OnWarning;
 
 	private string unfinished_line = "";
+	private LuaValue hook_list;
 
 	public ClientLua( GameClient client, IDataFolder data, IDataFolder settings )
 	{
@@ -132,8 +138,14 @@ public sealed class ClientLua
 		Net = new NetApi( this );
 		Sql = new SqlApi( this );
 		Sounds = new SoundApi( this );
+		SequenceApi.Add( this );
+		BulletApi.Add( this );
+		DecalApi.Add( this );
+		Effects = new EffectApi( this );
+		Particles = new ParticleApi( this );
+		Weapon = new WeaponRunner( this );
 
-		client.Commands.OnCommand += ReadButtons;
+		client.Commands.OnCommand += TakeCommand;
 	}
 
 	// tells scripts that the server is left, keeping what they saved
@@ -143,7 +155,7 @@ public sealed class ClientLua
 		Sql.Save();
 		Sounds.Stop();
 		Entities.Stop();
-		Client.Commands.OnCommand -= ReadButtons;
+		Client.Commands.OnCommand -= TakeCommand;
 	}
 
 	// puts something of the game in place of a gamemode's own function, like "base:ScoreboardShow", or a library's, like "notification.Kill"
@@ -215,6 +227,8 @@ public sealed class ClientLua
 		Entities.Update();
 		Timers.Run();
 		Sounds.Update();
+		Effects.Think();
+		Particles.Think();
 		RunHook( "Think" );
 		RunHook( "Tick" );
 		Panels.Think();
@@ -238,15 +252,34 @@ public sealed class ClientLua
 	public Viewpoint GetView( in Viewpoint view, float near, float far )
 	{
 		var player = LocalPlayer;
-		var answer = RunHook( "CalcView", player, VectorApi.Make( Api, view.Position ), AngleApi.Make( Api, view.Angles ), view.FieldOfView, near, far ).Table;
+		var width = Weapon.Call( "TranslateFOV", view.FieldOfView ) is { IsNumber: true } chosen ? (float)chosen.Number : view.FieldOfView;
+		var answer = RunHook( "CalcView", player, VectorApi.Make( Api, view.Position ), AngleApi.Make( Api, view.Angles ), width, near, far ).Table;
 		var is_shown = RunHook( "ShouldDrawLocalPlayer", player );
 		var field = answer?["fov"] ?? default;
 
 		return new Viewpoint(
 			answer?["origin"].Reference is LuaVector position ? position.Value : view.Position,
 			answer?["angles"].Reference is LuaVector angles ? angles.Value : view.Angles,
-			field.IsNumber ? (float)field.Number : view.FieldOfView,
+			field.IsNumber ? (float)field.Number : width,
 			is_shown.IsNil ? answer is not null && answer["drawviewer"].IsTrue : is_shown.IsTrue );
+	}
+
+	// returns where scripts put the weapon in the player's view, given the eyes and where it would be
+	public (Vector Position, Vector Angles) GetViewModelPlace( Vector eyes, Vector look, Vector position, Vector angles )
+	{
+		var view = SequenceApi.GetViewModel( this );
+		var answer = RunHooks( "CalcViewModelView", EntityApi.GetHandle( this, LocalPlayer, "m_hActiveWeapon" ), view, VectorApi.Make( Api, eyes ), AngleApi.Make( Api, look ), VectorApi.Make( Api, position ), AngleApi.Make( Api, angles ) );
+		return (answer?[1].Reference is LuaVector place ? place.Value : position, answer?[2].Reference is LuaVector turn ? turn.Value : angles);
+	}
+
+	// returns how much of the usual the mouse turns the player, which is nothing while the weapon uses it
+	public float GetSensitivity()
+	{
+		if ( Weapon.Call( "FreezeMovement" ).IsTrue )
+			return 0;
+
+		var field = World.Eyes.FieldOfView;
+		return RunHook( "AdjustMouseSensitivity", 1, field, field ).TryNumber( out var share ) && share > 0 ? (float)share : 1;
 	}
 
 	// returns text from lua as it should be shown, with phrases like #close replaced
@@ -291,7 +324,10 @@ public sealed class ClientLua
 		Surface.Draw( canvas, () =>
 		{
 			RunHook( "HUDPaintBackground" );
+			Weapon.Call( "DrawHUDBackground" );
 			RunHook( "HUDPaint" );
+			Weapon.Call( "DrawHUD" );
+			Weapon.DrawCrosshair();
 			RunHook( "HUDDrawScoreBoard" );
 			Panels.PaintHud();
 		} );
@@ -425,6 +461,15 @@ public sealed class ClientLua
 		return CallLibrary( "hook", "Run", all );
 	}
 
+	// runs a hook like the above, but returns everything it was answered with as a list, or null
+	private LuaTable RunHooks( string name, params ReadOnlySpan<LuaValue> arguments )
+	{
+		if ( hook_list.IsNil )
+			hook_list = Runtime.Call( Runtime.Load( "return function( ... ) return { hook.Run( ... ) } end"u8.ToArray(), "hooks" ) );
+
+		return Call( hook_list, [name, .. arguments] ).Table;
+	}
+
 	// calls a function of a lua library, giving nil if either does not exist or it fails
 	public LuaValue CallLibrary( string library, string name, params ReadOnlySpan<LuaValue> arguments )
 	{
@@ -510,10 +555,11 @@ public sealed class ClientLua
 		}
 	}
 
-	private void ReadButtons( UserCommand command )
+	private void TakeCommand( UserCommand command )
 	{
 		LastButtons = Buttons;
 		Buttons = command.Buttons;
+		Weapon.Run( command );
 	}
 
 	private void ReplaceLibraries()

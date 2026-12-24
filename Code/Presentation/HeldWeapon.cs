@@ -1,0 +1,55 @@
+using System;
+
+// a weapon in a person's hand: the server's model if it gave one, or a shipped one like it
+public sealed class HeldWeapon
+{
+	private const string HAND = "ValveBiped.Bip01_R_Hand";
+	private const string MUZZLE = "muzzle";
+
+	private readonly GameObject body;
+	private readonly ModelRenderer renderer;
+	private readonly Vector3 grip;
+
+	// the shipped weapon, or null if this is the server's model
+	public BaseWeaponModel StandIn { get; }
+
+	public HeldWeapon( GameObject parent, WeaponStandIn stand_in )
+	{
+		body = GameObject.Clone( stand_in.WorldPath, new CloneConfig { Parent = parent, StartEnabled = true } );
+		StandIn = body.GetComponent<BaseWeaponModel>();
+	}
+
+	public HeldWeapon( GameObject parent, ContentModel model )
+	{
+		body = new GameObject( parent, true, "weapon" );
+		renderer = model.Model.BoneCount > 0 ? body.AddComponent<SkinnedModelRenderer>() : body.AddComponent<ModelRenderer>();
+		renderer.Model = model.Model;
+
+		if ( renderer is SkinnedModelRenderer skinned )
+			skinned.UseAnimGraph = false;
+
+		// weapons made for gmod have the bone of the hand they are held by
+		grip = model.Model.Bones.GetBone( HAND )?.LocalTransform.Position ?? Vector3.Zero;
+	}
+
+	// puts it in a hand
+	public void Refresh( Transform hand, bool is_shown )
+	{
+		body.Enabled = is_shown;
+		body.WorldTransform = StandIn.IsValid() ? hand : hand.WithPosition( hand.Position - hand.Rotation * grip );
+	}
+
+	// returns where its barrel ends
+	public Transform GetMuzzle()
+	{
+		if ( StandIn.IsValid() )
+			return StandIn.GetMuzzleTransform();
+
+		return (renderer as SkinnedModelRenderer)?.GetAttachment( MUZZLE ) ?? new Transform( body.WorldTransform.PointToWorld( renderer.Model.Bounds.Center ), body.WorldRotation );
+	}
+
+	public void Delete()
+	{
+		body.Destroy();
+	}
+}

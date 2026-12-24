@@ -9,6 +9,7 @@ public sealed class PlayerControl : Component
 	private const float DEFAULT_FOV = 75f;
 	private const float SOURCE_ASPECT = 4f / 3f;
 	private const float PICK_SECONDS = 3f;
+	private const float PUNCH_SPEED = 30f;
 	private const int MAX_WEAPONS = 256;
 	private const byte FLASHLIGHT_IMPULSE = 100;
 	private const byte NOCLIP_IMPULSE = 154;
@@ -38,6 +39,7 @@ public sealed class PlayerControl : Component
 	private PlayerPrediction prediction;
 	private Angles look;
 	private RealTimeSince since_pick;
+	private Vector3 punch;
 
 	public WorldView World { get; set; }
 	public ViewWeapon ViewWeapon { get; set; }
@@ -113,6 +115,7 @@ public sealed class PlayerControl : Component
 		Effects.Update();
 		eyes += rotation * Effects.Offset;
 		rotation *= Rotation.FromRoll( Effects.Roll );
+		rotation = (rotation.Angles() + GetPunch()).ToRotation();
 
 		Eyes = Lua.GetView( eyes, rotation.Angles(), GetFieldOfView() );
 		Scene.Camera.WorldPosition = Eyes.Position;
@@ -176,7 +179,7 @@ public sealed class PlayerControl : Component
 			return;
 		}
 
-		look += Input.AnalogLook;
+		look += Input.AnalogLook * Lua.GetSensitivity();
 		look.pitch = look.pitch.Clamp( -MAX_PITCH, MAX_PITCH );
 		look.yaw = look.yaw.NormalizeDegrees();
 		look.roll = 0;
@@ -282,11 +285,33 @@ public sealed class PlayerControl : Component
 		return Client.Player.GetFloat( $"m_vecViewOffset[{axis}]" );
 	}
 
-	// returns the field of view the server wants, which is the horizontal one of a 4:3 screen
+	// returns the field of view the server or lua wants, which is the horizontal one of a 4:3 screen
 	private float GetFieldOfView()
 	{
-		var wanted = Client.Player.GetFloat( "m_iFOV" );
-		return wanted > 0 ? wanted : DEFAULT_FOV;
+		var player = Lua.Lua.LocalPlayer;
+		var wanted = OrUsual( EntityApi.GetNumber( player, "m_iFOV", false ) );
+		var seconds = EntityApi.GetNumber( player, "m_flFOVRate", false );
+
+		if ( seconds <= 0 )
+			return wanted;
+
+		var start = player.Numbers.TryGetValue( "m_flFOVTime", out var changed ) ? changed : Client.Player.GetTime( "m_flFOVTime" );
+		var share = (World.Now - start) / seconds;
+		return share >= 1 ? wanted : MathX.Lerp( OrUsual( EntityApi.GetNumber( player, "m_iFOVStart", false ) ), wanted, (float)share );
+	}
+
+	// returns a field of view, where 0 stands for the usual one
+	private static float OrUsual( double field )
+	{
+		return field > 0 ? (float)field : DEFAULT_FOV;
+	}
+
+	// returns how far recoil turns the view, which the server only says once a tick
+	private Angles GetPunch()
+	{
+		var wanted = Client.Player.GetVector( "m_vecPunchAngle" );
+		punch = Vector3.Lerp( punch, wanted, (Time.Delta * PUNCH_SPEED).Clamp( 0, 1 ) );
+		return new Angles( punch.x, punch.y, punch.z );
 	}
 
 	// lets go of what lua does not let the player press

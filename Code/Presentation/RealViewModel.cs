@@ -1,0 +1,134 @@
+using System;
+
+// shows the view model the server gave for a weapon, animated and placed the way its scripts want
+public sealed class RealViewModel
+{
+	private const string BODY_FOV = "ViewModelFOV";
+	private const float STANDARD_FOV = 54;
+	private const float ANSWER_SECONDS = 1;
+	private const float MIN_FOV = 5;
+	private const float MAX_FOV = 170;
+
+	private readonly GameObject holder;
+	private readonly SkinnedModelRenderer renderer;
+	private readonly BorrowedArms arms;
+	private readonly LuaEntity weapon;
+	private readonly ClientLua lua;
+	private int sequence = -1;
+	private int parity;
+	private int restarts;
+	private int unanswered;
+	private RealTimeSince since_restart;
+
+	public ContentModel Model { get; }
+	public SkinnedModelRenderer Renderer => renderer;
+
+	public RealViewModel( GameObject parent, ContentModel model, ClientLua lua, LuaEntity weapon )
+	{
+		Model = model;
+		this.lua = lua;
+		this.weapon = weapon;
+		holder = new GameObject( parent, true, "real view model" );
+		renderer = holder.AddComponent<SkinnedModelRenderer>();
+		renderer.Model = model.Model;
+		renderer.UseAnimGraph = false;
+		renderer.RenderType = ModelRenderer.ShadowRenderType.Off;
+		arms = BorrowedArms.Create( renderer );
+	}
+
+	public void Delete()
+	{
+		holder.Destroy();
+	}
+
+	// moves the model to where the camera is now and plays what the weapon does
+	public void Refresh( CameraComponent camera, ViewModelMotion motion, Vector3 velocity, bool is_on_ground, float field_of_view )
+	{
+		var view = SequenceApi.GetViewModel( lua );
+		Animate( view );
+		Model.SetLook( renderer, lua, view );
+
+		var eyes = camera.WorldTransform;
+		var (vertical, lateral) = is_on_ground ? motion.GetBob( velocity ) : default;
+		var bob = GetNumber( "BobScale", 1 );
+		var place = eyes.Position + motion.GetSway( eyes.Rotation ) * GetNumber( "SwayScale", 1 );
+		place += (eyes.Rotation.Forward + Vector3.Up) * vertical * bob * 0.1f + eyes.Rotation.Right * lateral * bob * 0.8f;
+
+		var look = ShownWorld.ToVector( eyes.Rotation );
+		var (position, angles) = lua.GetViewModelPlace( eyes.Position, look, place, look );
+
+		// a narrower view than the camera's looks like the model is flatter towards it
+		var wanted = GetNumber( BODY_FOV, STANDARD_FOV ).Clamp( MIN_FOV, MAX_FOV );
+		var depth = MathF.Tan( wanted.DegreeToRadian() / 2 ) / MathF.Tan( field_of_view.DegreeToRadian() / 2 );
+		var side = weapon.Table["ViewModelFlip"].IsTrue ? -1 : 1;
+		var local = eyes.ToLocal( new Transform( position, Rotation.From( angles.X, angles.Y, angles.Z ) ) );
+		holder.WorldTransform = eyes.WithScale( new Vector3( depth, side, 1 ) ).ToWorld( local );
+		arms?.Update();
+	}
+
+	// gives the model lua's own look
+	public void SetSurface( Color colour, Material material )
+	{
+		renderer.Tint = colour;
+		renderer.MaterialOverride = material;
+	}
+
+	// shows or hides the model and the arms that hold it
+	public void Show( bool is_shown, bool has_arms )
+	{
+		renderer.Enabled = is_shown;
+		arms?.Show( has_arms );
+	}
+
+	// returns where one of the model's attachments is in the world, or null if it has none by that name
+	public Transform? GetAttachment( string name )
+	{
+		return renderer.GetAttachment( name );
+	}
+
+	// starts an animation when lua or the server does, whoever is first
+	private void Animate( LuaEntity view )
+	{
+		var wanted = (int)EntityApi.GetNumber( view, "m_nSequence" );
+		var sent = view.Source.GetInt( "m_nNewSequenceParity" );
+		var starts = wanted != sequence;
+
+		if ( view.Restarts != restarts )
+		{
+			starts = true;
+			unanswered = since_restart > ANSWER_SECONDS ? 1 : unanswered + 1;
+			since_restart = 0;
+		}
+		else if ( sent != parity && (unanswered == 0 || since_restart > ANSWER_SECONDS) )
+		{
+			starts = true;
+		}
+
+		if ( sent != parity )
+			unanswered = Math.Max( 0, unanswered - 1 );
+
+		restarts = view.Restarts;
+		parity = sent;
+		renderer.Sequence.PlaybackRate = (float)EntityApi.GetNumber( view, "m_flPlaybackRate", false, 1 );
+
+		// what is not on screen yet has nothing to animate
+		if ( !renderer.SceneModel.IsValid() )
+		{
+			sequence = -1;
+			return;
+		}
+
+		if ( !starts || !Model.Sequences.TryGetValue( wanted, out var found ) )
+			return;
+
+		sequence = wanted;
+		renderer.Sequence.Name = found.Name;
+		renderer.Sequence.Looping = found.IsLooping;
+		renderer.Sequence.TimeNormalized = 0;
+	}
+
+	private float GetNumber( string key, float standard )
+	{
+		return weapon.Table[key].TryNumber( out var number ) ? (float)number : standard;
+	}
+}

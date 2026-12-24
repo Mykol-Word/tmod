@@ -4,6 +4,8 @@ using Vector = System.Numerics.Vector3;
 // shows what lua draws in a scene
 public sealed class LuaStage : IStage
 {
+	private const string HANDS = "gmod_hands";
+
 	private readonly Scene scene;
 	private readonly LuaImages images;
 	private readonly StageShapes shapes;
@@ -17,6 +19,9 @@ public sealed class LuaStage : IStage
 
 	// the server's entities as they are shown here, or null if they are not
 	public WorldView World { get; set; }
+
+	// the weapon in the player's own view
+	public ViewWeapon ViewWeapon { get => models.ViewWeapon; set => models.ViewWeapon = value; }
 
 	public LuaStage( GameObject root, LuaImages images )
 	{
@@ -40,6 +45,7 @@ public sealed class LuaStage : IStage
 	public void Finish()
 	{
 		models.Finish();
+		ViewWeapon?.FinishLua();
 
 		foreach ( var view in changed.Where( view => view.IsValid() ) )
 		{
@@ -83,7 +89,23 @@ public sealed class LuaStage : IStage
 
 	public void DrawModel( in StageModel model )
 	{
-		if ( World?.FindIndex( model.Entity.Index ) is not { IsDrawnByLua: false } view )
+		if ( model.Entity == SequenceApi.GetViewModel( images.Lua ) )
+		{
+			var colour = model.Colour;
+			ViewWeapon?.DrawByLua( new Color32( colour.Red, colour.Green, colour.Blue, colour.Alpha ), images.FindSurface( model.Material ) );
+			return;
+		}
+
+		if ( model.Entity.ClassName == HANDS && images.Content.Models.Find( images.Lua.GetModel( model.Entity ) ) is null )
+		{
+			ViewWeapon?.DrawArms();
+			return;
+		}
+
+		var view = World?.FindIndex( model.Entity.Index );
+
+		// what is held shows in the hand, unless lua put it somewhere itself
+		if ( view is null || view.IsDrawnByLua || view.IsMerged && (model.Entity.Kind != "Weapon" || model.Entity.Position is not null) )
 		{
 			models.Draw( model );
 			return;
@@ -95,6 +117,12 @@ public sealed class LuaStage : IStage
 
 	public void HideModel( LuaEntity entity )
 	{
+		if ( entity == SequenceApi.GetViewModel( images.Lua ) )
+		{
+			ViewWeapon?.ResetLua();
+			return;
+		}
+
 		if ( World?.FindIndex( entity.Index ) is not { } view )
 			return;
 

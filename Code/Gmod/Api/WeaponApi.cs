@@ -8,6 +8,7 @@ public static class WeaponApi
 {
 	private const int NO_AMMO = 511;
 	private const int NONE = -1;
+	private const string MUZZLE_FLASH = "MuzzleFlash";
 
 	public static void Add( ClientLua lua )
 	{
@@ -60,7 +61,7 @@ public static class WeaponApi
 		} );
 		api.Add( "Weapon:SetHoldType", call =>
 		{
-			call.Entity( 1 ).Variables["hold_type"] = call.String( 2 );
+			call.Entity( 1 ).Set( "hold_type", (LuaValue)call.String( 2 ) );
 			lua.Entities.CallScript( call.Entity( 1 ), "SetWeaponHoldType", call.String( 2 ) );
 			return call.Return();
 		} );
@@ -69,8 +70,14 @@ public static class WeaponApi
 		{
 			var clip = $"m_iClip{index + 1}";
 			var next = $"m_flNext{name}Attack";
-			Get( $"Clip{index + 1}", weapon => weapon.Numbers.TryGetValue( clip, out var changed ) ? changed : (weapon.Source?.GetInt( clip ) ?? 0) - 1 );
-			api.AddSet( $"Weapon:SetClip{index + 1}", clip );
+
+			// the server sends one more than is loaded, so that zero can mean no clip
+			Get( $"Clip{index + 1}", weapon => EntityApi.GetNumber( weapon, clip ) - 1 );
+			api.Add( $"Weapon:SetClip{index + 1}", call =>
+			{
+				call.Entity( 1 ).Set( clip, call.Number( 2 ) + 1, api.Command );
+				return call.Return();
+			} );
 			Get( $"Get{name}AmmoType", weapon => EntityApi.GetNumber( weapon, $"m_i{name}AmmoType" ) is var type && type == NO_AMMO ? NONE : type );
 			Get( $"GetNext{name}Fire", weapon => weapon.Numbers.TryGetValue( next, out var changed ) ? changed : weapon.Source?.GetTime( next ) ?? 0 );
 			api.AddSet( $"Weapon:SetNext{name}Fire", next );
@@ -85,18 +92,25 @@ public static class WeaponApi
 		Get( "LastShootTime", weapon => EntityApi.GetNumber( weapon, "last_shot" ) );
 		api.Add( "Weapon:SetLastShootTime", call =>
 		{
-			call.Entity( 1 ).Numbers["last_shot"] = call.Number( 2, lua.Time );
+			call.Entity( 1 ).Set( "last_shot", call.Number( 2, lua.Time ) );
 			return call.Return();
 		} );
 		api.Add( "Weapon:SendWeaponAnim", call =>
 		{
-			call.Entity( 1 ).Numbers["activity"] = call.Number( 2 );
-			return call.Return();
+			Animate( lua, call.Entity( 1 ), call.Integer( 2 ) );
+			return call.Return( LuaValue.True );
 		} );
 		Get( "GetDeploySpeed", weapon => EntityApi.GetNumber( weapon, "deploy_speed", false, 1 ) );
 		api.AddSet( "Weapon:SetDeploySpeed", "deploy_speed" );
 		api.Add( "Weapon:CallOnClient", call => call.Return() );
-		Get( "DefaultReload", _ => LuaValue.False );
+		api.Add( "Weapon:DefaultReload", call => call.Return( Reload( lua, call.Entity( 1 ), call.Integer( 2 ) ) ) );
+		api.Add( "Entity:MuzzleFlash", call =>
+		{
+			var entity = call.Entity( 1 );
+			var weapon = EntityApi.GetHandle( lua, entity, "m_hActiveWeapon" );
+			lua.World.ShowEffect( new EffectRequest( MUZZLE_FLASH, lua.GetEyes( entity ).Position ) { Entity = weapon.IsValid ? weapon : entity, Attachment = 1 } );
+			return call.Return();
+		} );
 
 		api.AddGet( "Vehicle:GetDriver", vehicle => EntityApi.GetHandle( lua, vehicle, "m_hPlayer" ) );
 		api.Add( "Vehicle:GetPassenger", call => call.Return( call.Integer( 2 ) == 0 ? EntityApi.GetHandle( lua, call.Entity( 1 ), "m_hPlayer" ) : lua.Entities.Null ) );
@@ -109,6 +123,39 @@ public static class WeaponApi
 	{
 		return text.Split( '\n', StringSplitOptions.RemoveEmptyEntries ).Select( line => line.TrimEnd().Split( ' ' ) ).ToDictionary( parts => parts[0], parts =>
 			new StockWeapon( parts[1], parts[2], int.Parse( parts[3] ), int.Parse( parts[4] ), int.Parse( parts[5] ), int.Parse( parts[6] ), int.Parse( parts[7] ), parts[10], parts[11] ) );
+	}
+
+	// plays the animation a weapon has for an activity
+	private static void Animate( ClientLua lua, LuaEntity weapon, int activity )
+	{
+		weapon.Set( "activity", (double)activity );
+		weapon.Restarts++;
+
+		if ( SequenceApi.GetViewModel( lua ) is { IsValid: true } view )
+			SequenceApi.PlayActivity( lua, view, activity );
+	}
+
+	// starts filling a weapon's clip, which the server finishes, returning false if there is nothing to do
+	private static bool Reload( ClientLua lua, LuaEntity weapon, int activity )
+	{
+		var owner = GetOwner( lua, weapon );
+		var size = (weapon.Table["Primary"].Table?["ClipSize"] ?? default).TryNumber( out var number ) ? number : NONE;
+		var type = (int)EntityApi.GetNumber( weapon, "m_iPrimaryAmmoType", true, NO_AMMO );
+		var ready = EntityApi.GetNumber( weapon, "reload_end" );
+
+		if ( !owner.IsValid || lua.Time < ready || EntityApi.GetNumber( weapon, "m_iClip1" ) - 1 >= size || type == NO_AMMO || PlayerApi.GetAmmo( owner, type ) <= 0 )
+			return false;
+
+		Animate( lua, weapon, activity );
+		var end = lua.Time + SequenceApi.GetSeconds( lua, weapon );
+		weapon.Set( "reload_end", end );
+		weapon.Set( "m_flNextPrimaryAttack", end, lua.Api.Command );
+		weapon.Set( "m_flNextSecondaryAttack", end, lua.Api.Command );
+
+		if ( owner.Source is { } source )
+			lua.World.PlayGesture( source, PlayerGesture.Reload );
+
+		return true;
 	}
 
 	private static LuaEntity GetOwner( ClientLua lua, LuaEntity weapon )

@@ -4,6 +4,9 @@ using Vector = System.Numerics.Vector3;
 // what gmod's player class tells about a player
 public static class PlayerApi
 {
+	private const int PLAYER_JUMP = 2;
+	private const int PLAYER_ATTACK = 5;
+	private const int PLAYER_RELOAD = 7;
 	private const string RESOURCE_PROPERTY = "m_iPing.000";
 	private const int MAX_INFO = 259;
 	private const int DUCKING = 2;
@@ -108,12 +111,7 @@ public static class PlayerApi
 		Get( "IsDrivingEntity", player => EntityApi.GetHandle( lua, player, "m_Driving" ).IsValid );
 		Get( "InVehicle", player => EntityApi.GetHandle( lua, player, "m_hVehicle" ).IsValid );
 		Get( "GetViewEntity", player => EntityApi.GetHandle( lua, player, "m_hViewEntity" ) is { IsValid: true } view ? view : player );
-		api.Add( "Player:GetViewModel", call =>
-		{
-			var index = call.Integer( 2, 0 );
-			var view = index is >= 0 and < 3 && call.Entity( 1 ).Source is { } source ? entities.FindHandle( source.Class.FindSlot( $"m_hViewModel.{index:000}" ) >= 0 ? source.GetInt( $"m_hViewModel.{index:000}" ) : Entity.NO_HANDLE ) : entities.Null;
-			return call.Return( view );
-		} );
+		api.Add( "Player:GetViewModel", call => call.Return( SequenceApi.GetViewModel( lua, call.Entity( 1 ), call.Integer( 2, 0 ) ) ) );
 
 		Get( "GetWeapons", player => ToList( GetWeapons( lua, player ) ) );
 		api.Add( "Player:GetWeapon", call => call.Return( FindWeapon( lua, call ) ?? entities.Null ) );
@@ -133,13 +131,13 @@ public static class PlayerApi
 		} );
 		api.Add( "Player:SetAmmo", call =>
 		{
-			call.Entity( 1 ).Numbers[$"m_iAmmo.{lua.Ammo.FindType( call, 3 ):000}"] = call.Number( 2 );
+			call.Entity( 1 ).Set( $"m_iAmmo.{lua.Ammo.FindType( call, 3 ):000}", call.Number( 2 ), api.Command );
 			return call.Return();
 		} );
 		api.Add( "Player:RemoveAmmo", call =>
 		{
 			var type = lua.Ammo.FindType( call, 3 );
-			call.Entity( 1 ).Numbers[$"m_iAmmo.{type:000}"] = Math.Max( GetAmmo( call.Entity( 1 ), type ) - call.Number( 2 ), 0 );
+			call.Entity( 1 ).Set( $"m_iAmmo.{type:000}", Math.Max( GetAmmo( call.Entity( 1 ), type ) - call.Number( 2 ), 0 ), api.Command );
 			return call.Return();
 		} );
 
@@ -148,6 +146,19 @@ public static class PlayerApi
 		Get( "LocalEyeAngles", player => AngleApi.Make( api, lua.GetEyes( player ).Angles ) );
 		Get( "GetRenderAngles", player => AngleApi.Make( api, lua.GetPlace( player ).Angles ) );
 		Get( "GetFOV", player => player == lua.LocalPlayer ? lua.World.Eyes.FieldOfView : EntityApi.GetNumber( player, "m_iFOV", false ) );
+		api.Add( "Player:SetFOV", call =>
+		{
+			SetFieldOfView( lua, call.Entity( 1 ), call.Number( 2, 0 ), call.Number( 3, 0 ) );
+			return call.Return();
+		} );
+
+		// the server moves the view and rewinds others by itself, and tells the player about the first
+		foreach ( var name in new[] { "ViewPunch", "ViewPunchReset", "SetViewPunchAngles", "SetViewPunchVelocity", "LagCompensation" } )
+		{
+			api.Add( $"Player:{name}", call => call.Return() );
+		}
+
+		AddGestures( lua );
 		Get( "GetViewPunchAngles", player => AngleApi.Make( api, player.Source?.GetVector( "m_vecPunchAngle" ) ?? default ) );
 		Get( "GetPunchAngle", player => AngleApi.Make( api, player.Source?.GetVector( "m_vecPunchAngle" ) ?? default ) );
 		Get( "GetViewPunchVelocity", player => AngleApi.Make( api, player.Source?.GetVector( "m_vecPunchAngleVel" ) ?? default ) );
@@ -205,6 +216,41 @@ public static class PlayerApi
 		} );
 	}
 
+	// adds what a player's body can be told to do
+	private static void AddGestures( ClientLua lua )
+	{
+		void Play( string address, Func<LuaCall, PlayerGesture?> choose )
+		{
+			lua.Api.Add( address, call =>
+			{
+				if ( call.Entity( 1 ).Source is { } source && choose( call ) is { } gesture )
+					lua.World.PlayGesture( source, gesture );
+
+				return call.Return();
+			} );
+		}
+
+		Play( "Player:DoAttackEvent", _ => PlayerGesture.AttackPrimary );
+		Play( "Player:DoSecondaryAttack", _ => PlayerGesture.AttackSecondary );
+		Play( "Player:DoReloadEvent", _ => PlayerGesture.Reload );
+		Play( "Entity:SetAnimation", call => call.Integer( 2 ) switch
+		{
+			PLAYER_JUMP => PlayerGesture.Jump,
+			PLAYER_ATTACK => PlayerGesture.AttackPrimary,
+			PLAYER_RELOAD => PlayerGesture.Reload,
+			_ => null
+		} );
+	}
+
+	// changes what part of the world a player sees over some seconds, where 0 is as much as usual
+	private static void SetFieldOfView( ClientLua lua, LuaEntity player, double field, double seconds )
+	{
+		player.Set( "m_iFOVStart", lua.World.Eyes.FieldOfView, lua.Api.Command );
+		player.Set( "m_flFOVTime", lua.Time, lua.Api.Command );
+		player.Set( "m_flFOVRate", seconds, lua.Api.Command );
+		player.Set( "m_iFOV", field, lua.Api.Command );
+	}
+
 	// adds what is held on the player's keyboard, as the commands sent to the server have it
 	private static void AddKeys( ClientLua lua )
 	{
@@ -226,8 +272,8 @@ public static class PlayerApi
 			} );
 			api.Add( $"Player:Set{name}", call =>
 			{
-				call.Entity( 1 ).Variables[$"{name}Low"] = VectorApi.Make( api, call.Vector( 2 ) );
-				call.Entity( 1 ).Variables[$"{name}High"] = VectorApi.Make( api, call.Vector( 3 ) );
+				call.Entity( 1 ).Set( $"{name}Low", VectorApi.Make( api, call.Vector( 2 ) ) );
+				call.Entity( 1 ).Set( $"{name}High", VectorApi.Make( api, call.Vector( 3 ) ) );
 				return call.Return();
 			} );
 		}
@@ -236,7 +282,7 @@ public static class PlayerApi
 		{
 			foreach ( var name in new[] { "HullLow", "HullHigh", "HullDuckLow", "HullDuckHigh" } )
 			{
-				call.Entity( 1 ).Variables.Remove( name );
+				call.Entity( 1 ).Forget( name );
 			}
 
 			return call.Return();

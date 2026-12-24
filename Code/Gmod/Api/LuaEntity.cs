@@ -6,6 +6,13 @@ public sealed class LuaEntity : LuaUserdata
 	// the number of things only this client has
 	public const int CLIENT_ONLY = -1;
 
+	// a change to something the server also says, with what it said then and the command that led to it
+	private readonly record struct Change( PropertyValue Before, int Command );
+
+	private readonly Dictionary<string, double> numbers = new();
+	private readonly Dictionary<string, LuaValue> variables = new();
+	private readonly Dictionary<string, Change> changes = new();
+
 	// what the server says about it, or null for things only this client has and NULL
 	public Entity Source { get; init; }
 	public int Index { get; init; }
@@ -22,12 +29,59 @@ public sealed class LuaEntity : LuaUserdata
 	public string Material { get; set; }
 	public bool IsHidden { get; set; }
 	public LuaEntity Parent { get; set; }
-	public Dictionary<string, double> Numbers { get; } = new();
-	public Dictionary<string, LuaValue> Variables { get; } = new();
+	public IReadOnlyDictionary<string, double> Numbers => numbers;
+	public IReadOnlyDictionary<string, LuaValue> Variables => variables;
 	public Dictionary<string, LuaValue> Proxies { get; } = new();
 	public Dictionary<int, string> SubMaterials { get; } = new();
 	public Dictionary<int, int> BodyGroups { get; } = new();
 	public uint? Colour { get; set; }
+
+	// how often lua started an animation of it over
+	public int Restarts { get; set; }
+
+	// changes a number on this side, during one of the player's commands or 0
+	public void Set( string property, double value, int command = 0 )
+	{
+		numbers[property] = value;
+		Watch( property, command );
+	}
+
+	public void Set( string property, LuaValue value, int command = 0 )
+	{
+		variables[property] = value;
+		Watch( property, command );
+	}
+
+	// goes back to what the server says about a property
+	public void Forget( string property )
+	{
+		numbers.Remove( property );
+		variables.Remove( property );
+		changes.Remove( property );
+	}
+
+	// drops the changes the server has had its say about since, given the last command it has run
+	public void Settle( int processed_command )
+	{
+		if ( changes.Count == 0 )
+			return;
+
+		foreach ( var (property, change) in changes.ToList() )
+		{
+			if ( change.Command > 0 ? processed_command <= change.Command : Source.Get( property ).Equals( change.Before ) )
+				continue;
+
+			changes.Remove( property );
+			numbers.Remove( property );
+			variables.Remove( property );
+		}
+	}
+
+	private void Watch( string property, int command )
+	{
+		if ( Source is not null && Source.Class.FindSlot( property ) >= 0 )
+			changes[property] = new Change( Source.Get( property ), command );
+	}
 
 	public override string Kind => Meta?["MetaName"].String?.Text ?? "Entity";
 }
