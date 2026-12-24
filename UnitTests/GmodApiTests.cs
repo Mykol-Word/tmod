@@ -1,0 +1,143 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Text;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+[TestClass]
+public class GmodApiTests
+{
+	private const double TOLERANCE = 0.0001;
+
+	// returns lua on a client that is not on any server
+	private static ClientLua Make( StringBuilder output )
+	{
+		var lua = new ClientLua( new GameClient( _ => { }, null, "" ), new MemoryFolder(), new MemoryFolder() );
+		lua.OnPrint += line => output.Append( line ).Append( '\n' );
+		lua.OnWarning += line => output.Append( line ).Append( '\n' );
+		return lua;
+	}
+
+	// returns everything a script prints
+	private static string Run( string source )
+	{
+		var output = new StringBuilder();
+		Make( output ).RunText( source, "test.lua" );
+		return output.ToString().TrimEnd( '\n' );
+	}
+
+	// runs a script whose output on a real gmod server was recorded beside it, where numbers may differ in their last digit
+	private static void CompareToGmod( string name, [CallerFilePath] string here = "" )
+	{
+		var folder = Path.Combine( Path.GetDirectoryName( here ), "lua" );
+		var expected = File.ReadAllText( Path.Combine( folder, $"{name}.txt" ), Encoding.Latin1 ).ReplaceLineEndings( "\n" ).TrimEnd().Split( '\n' );
+		var output = new StringBuilder();
+		var lua = Make( output );
+		lua.RunText( File.ReadAllText( Path.Combine( folder, $"{name}.lua" ), Encoding.Latin1 ).ReplaceLineEndings( "\n" ), $"lua/tm_{name}.lua" );
+		var actual = output.ToString().ReplaceLineEndings( "\n" ).TrimEnd().Split( '\n' );
+
+		for ( var i = 0; i < Math.Min( expected.Length, actual.Length ); i++ )
+		{
+			Assert.IsTrue( IsSame( expected[i], actual[i] ), $"line {i + 1}\n{expected[i]}\n{actual[i]}" );
+		}
+
+		Assert.AreEqual( expected.Length, actual.Length );
+	}
+
+	private static bool IsSame( string expected, string actual )
+	{
+		var (left, right) = (expected.Split( [' ', '\t', ',', '[', ']'] ), actual.Split( [' ', '\t', ',', '[', ']'] ));
+
+		if ( left.Length != right.Length )
+			return false;
+
+		for ( var i = 0; i < left.Length; i++ )
+		{
+			// gmod does not always know what a function is called
+			if ( left[i] == right[i] || (left[i] == "'?'" && right[i].StartsWith( '\'' )) )
+				continue;
+
+			if ( !double.TryParse( left[i], CultureInfo.InvariantCulture, out var a ) || !double.TryParse( right[i], CultureInfo.InvariantCulture, out var b ) || Math.Abs( a - b ) > TOLERANCE * Math.Max( 1, Math.Abs( a ) ) )
+				return false;
+		}
+
+		return true;
+	}
+
+	[TestMethod]
+	public void VectorsMatchGmod()
+	{
+		CompareToGmod( "vectors" );
+	}
+
+	[TestMethod]
+	public void UtilMatchesGmod()
+	{
+		CompareToGmod( "util" );
+	}
+
+	[TestMethod]
+	public void ReplacedArgumentsKeepTheirPlace()
+	{
+		Assert.AreEqual( "abc", Run( "local function f( t ) t = string.lower( t ) return t end print( f( 'ABC' ) )" ) );
+	}
+
+	[TestMethod]
+	public void InsertTellsWhere()
+	{
+		Assert.AreEqual( "3", Run( "local t = { 1, 2 } print( table.insert( t, 5 ) )" ) );
+	}
+
+	[TestMethod]
+	public void CompressedTextComesBack()
+	{
+		Assert.AreEqual( "true", Run( "local s = string.rep( 'some text ', 5000 ) .. 'end' print( util.Decompress( util.Compress( s ) ) == s )" ) );
+	}
+
+	[TestMethod]
+	public void DatabaseRemembersRows()
+	{
+		var output = Run( """
+			sql.Query( "CREATE TABLE scores ( name TEXT PRIMARY KEY, points INTEGER )" )
+			sql.Query( "INSERT INTO scores VALUES ( 'a', 5 ), ( 'b', 9 )" )
+			sql.Query( "UPDATE scores SET points = points + 1 WHERE name = 'a'" )
+			local rows = sql.Query( "SELECT name, points FROM scores ORDER BY points DESC" )
+			print( #rows, rows[1].name, rows[2].points )
+			""" );
+		Assert.AreEqual( "2\tb\t6", output );
+	}
+
+	[TestMethod]
+	public void DockedPanelsShareTheirParent()
+	{
+		var output = Run( """
+			local parent = vgui.Create( "Panel" ) parent:SetSize( 100, 80 )
+			local top = vgui.Create( "Panel", parent ) top:SetTall( 20 ) top:Dock( 4 )
+			local rest = vgui.Create( "Panel", parent ) rest:Dock( 1 )
+			parent:InvalidateLayout( true )
+			local x, y = rest:GetPos()
+			print( top:GetWide(), top:GetTall(), y, rest:GetTall() )
+			""" );
+		Assert.AreEqual( "100\t20\t20\t60", output );
+	}
+
+	[TestMethod]
+	public void PanelsAreNotAskedBeforeTheyArePrepared()
+	{
+		var output = Run( """
+			local parent = vgui.Create( "Panel" )
+			parent:GetTable().OnChildAdded = function() print( "added" ) end
+			vgui.Create( "Panel", parent )
+			parent:Prepare()
+			vgui.Create( "Panel", parent )
+			""" );
+		Assert.AreEqual( "added", output );
+	}
+
+	[TestMethod]
+	public void EndlessScriptsAreReported()
+	{
+		StringAssert.Contains( Run( "while true do end" ), "ERROR" );
+	}
+}

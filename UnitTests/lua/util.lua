@@ -1,0 +1,26 @@
+local function Color(r,g,b,a) return {r=r,g=g,b=b,a=a or 255} end local o={} local function p(...) local t={...} for i=1,select("#",...) do t[i]=tostring(t[i]) end o[#o+1]=table.concat(t,"\t") end
+local function e(n,f,...) local r={pcall(f,...)} p(n,unpack(r,1,6)) end
+local function d(t,i) i=i or "" if type(t)~="table" then return p(i,type(t),t) end local ks={} for k in pairs(t) do ks[#ks+1]=k end table.sort(ks,function(a,b) return tostring(a)<tostring(b) end) for _,k in ipairs(ks) do local v=t[k] if type(v)=="table" then p(i..tostring(k).."("..type(k)..") {") d(v,i.."  ") p(i.."}") else p(i..tostring(k).."("..type(k)..")="..type(v)..":"..tostring(v)) end end end
+p(util.CRC("hello"),util.CRC(""),util.MD5("hello"),util.SHA1("hello"),util.SHA256("hello"),util.Base64Encode("hello world"),util.Base64Decode("aGVsbG8="))
+p(util.Base64Encode(string.rep("abc",40)):gsub("\n","|")) p(util.Base64Encode(string.rep("abc",40),true))
+p(util.TableToJSON({1,2,3}),util.TableToJSON({a=1}),util.TableToJSON({}),util.TableToJSON({1.5,true,false,"x\"\n\\/é\1\127"}),util.TableToJSON({{},{1},{a={}}}))
+p(util.TableToJSON({1/3,1e20,1e15,123456789,-0,0.1,1e-7,100,2^31,2^53})) p(util.TableToJSON({Vector(1,2,3.5),Angle(1,2,3)}))
+p(util.TableToJSON({1,{2,{a=1}},{}},true)) p(util.TableToJSON({a={b={}}},true)) p(util.TableToJSON({[1.5]=1})) p(util.TableToJSON({[true]=1})) p(util.TableToJSON({math.huge}))
+p(util.TableToJSON({f=print,s="a"}))
+for _,j in ipairs{'{"a":1,"b":[1,2,{"c":null}],"1":"one","2.5":3,"t":true}','[1,2,3]','[]','{}','bad','[1,2','{"a":1,}','[1,2,]',"{a:1}","[1.5e3,-2,\"\\u00e9\\n\\/\"]","5","\"x\"","null","[1] x","{\"a\":{\"1\":1,\"2\":2}}","{\"v\":\"[1 2 3]\",\"w\":\"{1 2 3}\",\"x\":\"[1 2]\"}","// c\n[1]","[nan]","  [ 1 , 2 ]  ","['a']","[\"a\tb\"]","{\"a\":1 \"b\":2}","{\"a\" 1}","[,1]","[1,,2]","{\"5\":\"a\",\"05\":\"b\",\"-1\":\"c\",\"1e2\":\"d\",\" 7\":\"e\"}","[true,false,null,1]"} do p("json "..j) d(util.JSONToTable(j)) end
+d(util.JSONToTable('{"1":"x","v":"[1 2 3]"}',true)) d(util.JSONToTable('{"76561197960265728":"x","v":"[1 2 3]"}',true,true)) d(util.JSONToTable('{"76561197960265728":"x"}'))
+for _,k in ipairs{'"a" { "b" "c" "D" "2" "e" { "f" "1.5" } "b" "c2" }','a { b c }','"a" "b"','','"root" { "k" "[1 2 3]" "k2" "{1 2 3}" // com\n "k3" "true" "1" "x" "2" "y" }','"x"{"a""b"}"y"{"c""d"}','"x" { "a" "\\n\\t\\\\" "b" "c:\\\\d" }','"x" { "a" "1" [$X360] "b" "2" [!$X360] }'} do p("kv "..k) d(util.KeyValuesToTable(k)) p"--" d(util.KeyValuesToTablePreserveOrder(k)) end
+p(util.TableToKeyValues({zkb={zkc=1.5,zkd=Vector(1,2,3)}})) p(util.TableToKeyValues({zka="b\"c\n"},"root"))
+p(util.SteamIDTo64("STEAM_0:1:2345"),util.SteamIDTo64("x"),util.SteamIDFrom64("76561197960270419"),util.SteamIDFrom64("x"),util.SteamIDTo64("STEAM_1:0:5"))
+local c=util.Compress("hello hello hello hello") p(c:sub(1,13):gsub(".",function(x) return string.format("%02x ",x:byte()) end)) p(util.Decompress(c),util.Decompress("junk"),util.Compress(""),util.Decompress(c,3))
+p(util.IntersectRayWithPlane(Vector(0,0,10),Vector(0,0,-1),Vector(0,0,0),Vector(0,0,1)),util.IntersectRayWithPlane(Vector(0,0,10),Vector(0,0,1),Vector(0,0,0),Vector(0,0,1)))
+p(util.IntersectRayWithOBB(Vector(-10,0,0),Vector(20,0,0),Vector(0,0,0),Angle(0,0,0),Vector(-1,-1,-1),Vector(1,1,1))) p(util.IntersectRayWithOBB(Vector(-10,5,0),Vector(20,0,0),Vector(0,0,0),Angle(0,0,0),Vector(-1,-1,-1),Vector(1,1,1))) p(util.IntersectRayWithOBB(Vector(0,0,0),Vector(20,0,0),Vector(0,0,0),Angle(0,45,0),Vector(-1,-1,-1),Vector(1,1,1)))
+p(util.IntersectRayWithSphere(Vector(-10,0,0),Vector(20,0,0),Vector(0,0,0),2)) p(util.IntersectRayWithSphere(Vector(-10,5,0),Vector(20,0,0),Vector(0,0,0),2))
+p(util.DistanceToLine(Vector(0,0,0),Vector(10,0,0),Vector(3,4,0))) p(util.DistanceToLine(Vector(0,0,0),Vector(10,0,0),Vector(13,4,0)))
+p(util.IsBoxIntersectingBox(Vector(0,0,0),Vector(1,1,1),Vector(1,1,1),Vector(2,2,2)),util.IsBoxIntersectingSphere(Vector(0,0,0),Vector(1,1,1),Vector(2,0,0),1),util.IsSphereIntersectingSphere(Vector(),1,Vector(2,0,0),1),util.IsPointInCone(Vector(5,0,0),Vector(),Vector(1,0,0),0.7,10))
+p(util.SharedRandom("a",0,1,0),util.SharedRandom("a",0,1,5),util.SharedRandom("abc",10,20))
+p(ColorToHSV(Color(255,128,0))) p(ColorToHSL(Color(255,128,0))) p(ColorToHSV(Color(10,10,10))) 
+timer.Create("x",1,3,function() end) p(timer.Exists("x"),timer.TimeLeft("x"),timer.RepsLeft("x"),timer.Pause("x"),timer.TimeLeft("x"),timer.Pause("x"),timer.UnPause("x"),timer.UnPause("x"),timer.Toggle("x"),timer.Stop("x"),timer.Stop("x"),timer.Start("x"),timer.Adjust("x",2),timer.TimeLeft("x"),timer.RepsLeft("x"),timer.Remove("x"),timer.Exists("x"),timer.TimeLeft("x"),timer.RepsLeft("x"),timer.Start("x"),timer.Adjust("x",1))
+timer.Create("y",0,0,function() end) p(timer.RepsLeft("y")) timer.Remove("y") e("tbad",timer.Create,"z",1,1) e("tsimple",timer.Simple,1)
+local cv=CreateConVar("tm_cv","5.5",128,"help",1,10) p(tostring(cv),cv:GetInt(),cv:GetFloat(),cv:GetString(),cv:GetBool(),cv:GetDefault(),cv:GetName(),cv:GetHelpText(),cv:GetMin(),cv:GetMax()) cv:SetInt(50) p(cv:GetInt(),cv:GetString()) cv:SetFloat(2.25) p(cv:GetString(),cv:GetFloat()) cv:SetBool(true) p(cv:GetString()) cv:SetString("abc") p(cv:GetInt(),cv:GetString()) cv:Revert() p(cv:GetString())
+if file.Write then file.Write("tm_util.txt",table.concat(o,"\n")) else print(table.concat(o,"\n")) end

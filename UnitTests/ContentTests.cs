@@ -11,7 +11,7 @@ public class ContentTests
 	[TestMethod]
 	public void KeyValuesNest()
 	{
-		var root = KeyValues.Parse( "// note\n\"A\"\n{\n b \"1 2\" [$x360]\n c { d e }\n}\nlast one" );
+		var root = KeyValues.Parse( "// note\n\"A\"\n{\n b \"1 2\" [$win32]\n b 3 [$x360]\n c { d e }\n}\nlast one" );
 		Assert.AreEqual( "1 2", root.Find( "a" ).Get( "B" ) );
 		Assert.AreEqual( "e", root.Find( "a" ).Find( "c" ).Get( "d" ) );
 		Assert.AreEqual( "one", root.Get( "last" ) );
