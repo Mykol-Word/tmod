@@ -53,10 +53,6 @@ public static class MessageSkipper
 			case ServerMessage.Decal:
 				SkipDecal( reader );
 				break;
-			case ServerMessage.UserMessage:
-				reader.ReadByte();
-				reader.Skip( (int)reader.ReadBits( LENGTH_BITS ) );
-				break;
 			case ServerMessage.EntityMessage:
 				reader.Skip( EDICT_BITS + CLASS_BITS );
 				reader.Skip( (int)reader.ReadBits( LENGTH_BITS ) );

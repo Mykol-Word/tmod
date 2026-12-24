@@ -9,12 +9,17 @@ public sealed class GameClient
 	private const int GMOD_LENGTH_BITS = 20;
 	private const int EDICT_BITS = 13;
 	private const int DELTA_SIZE_BITS = 24;
+	private const int USER_LENGTH_BITS = 11;
 	private const int CUSTOM_FILES = 4;
 	private const int CONVAR_NOT_FOUND = 1;
 	private const int NO_TICK = -1;
 	private const double RETRY_SECONDS = 1;
 	private const double TIMEOUT_SECONDS = 30;
 	private const string LUA_TABLE = "client_lua_files";
+	private const string PLAYER_TABLE = "userinfo";
+
+	// gmod build this client matches, for servers that do not say which they run
+	public const string GAME_VERSION = "2026.04.29";
 
 	// hash of the entity class layout gmod was built with, read by Tools/class_tables.py
 	private const int SEND_TABLE_HASH = 1416329729;
@@ -64,6 +69,8 @@ public sealed class GameClient
 
 	// raised with lua the server wants run right away
 	public event Action<string> OnLuaCommand;
+
+	public event Action<ChatLine> OnChat;
 
 	public GameClient( Action<byte[]> send, SteamTicket ticket, string game_version )
 	{
@@ -267,6 +274,10 @@ public sealed class GameClient
 			case ServerMessage.UpdateStringTable:
 				ReadTableUpdate( reader );
 				break;
+			case ServerMessage.UserMessage:
+				var user_message = (UserMessage)reader.ReadByte();
+				ReadUserMessage( user_message, new BitReader( reader.ReadPacked( (int)reader.ReadBits( USER_LENGTH_BITS ) ) ) );
+				break;
 			case ServerMessage.PacketEntities:
 				ReadEntities( reader );
 				break;
@@ -436,6 +447,32 @@ public sealed class GameClient
 		writer.WriteString( name );
 		writer.WriteString( value ?? "" );
 		channel.SendReliable( writer );
+	}
+
+	// handles a message from the server's game code
+	private void ReadUserMessage( UserMessage message, BitReader reader )
+	{
+		if ( message != UserMessage.SayText )
+		{
+			LogOnce( $"user message not supported: {message}" );
+			return;
+		}
+
+		var speaker = reader.ReadByte();
+		var text = reader.ReadString().Trim();
+		reader.ReadByte();
+		OnChat?.Invoke( new ChatLine( GetPlayerName( speaker ), text, reader.ReadByte() != 0, reader.ReadByte() != 0 ) );
+	}
+
+	// returns the name of the player with this entity index, or nothing if there is none
+	private string GetPlayerName( int entity )
+	{
+		var players = FindTable( PLAYER_TABLE ).Entries;
+
+		if ( entity < 1 || entity > players.Count || players[entity - 1].Data is not { Length: > 0 } data )
+			return "";
+
+		return new BitReader( data ).ReadString();
 	}
 
 	// handles one of gmod's own messages

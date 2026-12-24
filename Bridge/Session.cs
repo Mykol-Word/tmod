@@ -10,6 +10,9 @@ public sealed class Session : IDisposable
 {
 	private const int MAX_FRAME = 64 * 1024;
 
+	// servers on this machine ignore datagrams from 127.0.0.1
+	private static readonly IPAddress LOCAL_SOURCE = IPAddress.Parse( "127.0.0.5" );
+
 	private readonly WebSocket game;
 	private readonly Pairing pairing;
 	private readonly SemaphoreSlim send_lock = new( 1 );
@@ -108,6 +111,10 @@ public sealed class Session : IDisposable
 		{
 			var hosts = await Dns.GetHostAddressesAsync( address[..split], AddressFamily.InterNetwork );
 			var socket = new Socket( AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp );
+
+			if ( IPAddress.IsLoopback( hosts[0] ) )
+				socket.Bind( new IPEndPoint( LOCAL_SOURCE, 0 ) );
+
 			await socket.ConnectAsync( hosts[0], port );
 			server = socket;
 		}
