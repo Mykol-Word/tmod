@@ -59,6 +59,11 @@ public sealed class Entity
 		return Get( name ).Float;
 	}
 
+	public double GetTime( string name )
+	{
+		return Get( name ).Time;
+	}
+
 	public Vector GetVector( string name )
 	{
 		return Get( name ).Vector;

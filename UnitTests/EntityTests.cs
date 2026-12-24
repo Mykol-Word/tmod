@@ -1,3 +1,4 @@
+using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
 [TestClass]
@@ -43,6 +44,19 @@ public class EntityTests
 		var property = new EntityProperty { Type = PropertyType.Float, Bits = 8, Low = -10, High = 10 };
 		Assert.AreEqual( -10f, Read( property, writer => writer.WriteBits( 0, 8 ) ).Float );
 		Assert.AreEqual( 10f, Read( property, writer => writer.WriteBits( 255, 8 ) ).Float );
+	}
+
+	[TestMethod]
+	public void TimesKeepTheirPrecision()
+	{
+		var property = new EntityProperty { Type = PropertyType.VectorXY, Flags = PropertyFlags.NoScale };
+		var bits = BitConverter.DoubleToUInt64Bits( 2990.9549331469 );
+
+		Assert.AreEqual( 2990.9549331469, Read( property, writer =>
+		{
+			writer.WriteBits( (uint)bits, 32 );
+			writer.WriteBits( (uint)(bits >> 32), 32 );
+		} ).Time );
 	}
 
 	[TestMethod]
