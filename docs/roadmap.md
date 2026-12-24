@@ -12,7 +12,7 @@ Each milestone ends in something that can be shown working against a real server
 
 Done when: `gmod_probe <ip:port>` in the s&box console prints a live server's info and join challenge.
 
-## 1. Join and stay connected
+## 1. Join and stay connected (done 2026-12-24, except map changes)
 
 - [x] Local gmod dedicated server to test against (app 4020)
 - [x] Bridge: steam auth ticket for app 4000
@@ -39,8 +39,10 @@ Testing against a server on the same machine:
 - [x] String tables
 - [ ] Send tables, class info, entity snapshots and deltas
 - [ ] File system with gmod's search order; vpk, zip pakfile, lzma, bz2
-- [ ] Downloads: FastDL, server file transfer, workshop collections, with a cache
-- [ ] Bsp geometry, displacements, collision, static props, entities to s&box lights
+- [x] Downloads over the connection, with a cache per server
+- [ ] Downloads from FastDL and workshop collections. Most maps need these, as servers only send files up to `net_maxfilesize` (16 mb by default) themselves
+- [x] Bsp geometry, displacements, collision, entities to s&box lights
+- [ ] Bsp static props, water, and the 3d skybox drawn at its real scale (left out for now)
 - [ ] Mdl, vvd, vtx, phy, vtf, vmt
 - [ ] Stand-ins for base content
 
