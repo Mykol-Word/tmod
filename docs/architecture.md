@@ -71,7 +71,7 @@ Each layer only knows the ones below it. The lower five are plain c# with no sce
 - **Protocol** `Code/Protocol`: bit buffers, connectionless packets, netchannel (sequencing, reliable streams, fragments, lzss and lzma), net messages, string tables, datatables, entity snapshots, user commands. Output is a list of entities with named properties.
 - **Content** `Code/Content`: one virtual file system in gmod's search order (map pakfile, server downloads, workshop gmas, legacy addons, base), then decoders for bsp, mdl/vvd/vtx, phy, vtf, vmt, pcf and sounds.
 - **Movement** `Code/Movement`: source player movement and the convex shapes it collides with.
-- **Lua** `Code/Lua`: gmod's dialect of lua 5.1 (luajit), with instruction budgets so server lua cannot freeze the game.
+- **Lua** `Code/Lua`: gmod's dialect of lua 5.1 (luajit). `LuaParser` makes syntax, `LuaCompiler` register instructions, and `LuaThread` runs them on a stack of its own, so coroutines and `pcall` need no threads and deep recursion cannot exhaust c#'s stack. Loops and calls count against a limit so server lua cannot freeze the game, and `pcall` cannot catch running out of it.
 - **Gmod api** `Code/Gmod`: the libraries, classes, hooks and enums addons call, each tagged with its wiki address so coverage can be measured.
 - **Presentation** `Code/Presentation`: turns entities, materials, panels and sounds into s&box ones.
 

@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using System.Text;
 
@@ -84,7 +85,7 @@ public sealed class LuaLexer
 			return new LuaToken( LuaTokenType.String, ReadString(), start );
 
 		if ( Current == '[' && LongBracketLevel() is { } level )
-			return new LuaToken( LuaTokenType.String, ReadLong( level ), start );
+			return new LuaToken( LuaTokenType.String, ReadLong( level, "string" ), start );
 
 		return ReadSymbol();
 	}
@@ -113,7 +114,7 @@ public sealed class LuaLexer
 		position += 2;
 
 		if ( Current == '[' && LongBracketLevel() is { } level )
-			ReadLong( level );
+			ReadLong( level, "comment" );
 		else
 			SkipLine();
 	}
@@ -121,13 +122,13 @@ public sealed class LuaLexer
 	// moves past a c style block comment
 	private void SkipBlockComment()
 	{
-		var start = line;
 		position += 2;
 
 		while ( !Matches( "*/" ) )
 		{
+			// gmod lets a file end in one of these
 			if ( position >= source.Length )
-				throw new LuaSyntaxException( "unfinished comment", start );
+				return;
 
 			Advance();
 		}
@@ -191,20 +192,21 @@ public sealed class LuaLexer
 			return new LuaToken( KEYWORDS.Contains( text ) ? LuaTokenType.Keyword : LuaTokenType.Symbol, text, line );
 		}
 
-		throw new LuaSyntaxException( $"unexpected character '{Current}'", line );
+		throw new LuaSyntaxException( $"unexpected symbol near '{Current}'", line );
 	}
 
 	// returns the value of a quoted string
 	private string ReadString()
 	{
 		var quote = Current;
+		var start = position;
 		var value = new StringBuilder();
 		position++;
 
 		while ( Current != quote )
 		{
 			if ( position >= source.Length || Current == '\n' )
-				throw new LuaSyntaxException( "unfinished string", line );
+				throw new LuaSyntaxException( $"unfinished string near '{(position >= source.Length ? "<eof>" : source[start..position])}'", line );
 
 			if ( Current == '\\' )
 				ReadEscape( value );
@@ -255,6 +257,9 @@ public sealed class LuaLexer
 			case 'x':
 				value.Append( ReadHexEscape() );
 				break;
+			case 'u':
+				value.Append( ReadUnicodeEscape() );
+				break;
 			case 'z':
 				while ( position < source.Length && char.IsWhiteSpace( Current ) )
 				{
@@ -283,7 +288,7 @@ public sealed class LuaLexer
 		}
 
 		if ( code > byte.MaxValue )
-			throw new LuaSyntaxException( "escape is larger than a byte", line );
+			throw new LuaSyntaxException( "invalid escape sequence near '''", line );
 
 		return (char)code;
 	}
@@ -292,10 +297,22 @@ public sealed class LuaLexer
 	private char ReadHexEscape()
 	{
 		if ( position + 2 > source.Length || !byte.TryParse( source.Substring( position, 2 ), NumberStyles.AllowHexSpecifier, null, out var code ) )
-			throw new LuaSyntaxException( "bad hex escape", line );
+			throw new LuaSyntaxException( "invalid escape sequence near '''", line );
 
 		position += 2;
 		return (char)code;
+	}
+
+	// returns the utf8 bytes of a character written as its number in curly brackets
+	private string ReadUnicodeEscape()
+	{
+		var end = source.IndexOf( '}', position );
+
+		if ( Current != '{' || end < 0 || !int.TryParse( source.AsSpan( position + 1, end - position - 1 ), NumberStyles.AllowHexSpecifier, null, out var code ) || !Rune.IsValid( code ) )
+			throw new LuaSyntaxException( "invalid escape sequence near '''", line );
+
+		position = end + 1;
+		return Encoding.Latin1.GetString( Encoding.UTF8.GetBytes( new Rune( code ).ToString() ) );
 	}
 
 	// returns the number of equals signs in a long bracket, or null if this is not one
@@ -312,7 +329,7 @@ public sealed class LuaLexer
 	}
 
 	// returns the text inside a long bracket of the given level
-	private string ReadLong( int level )
+	private string ReadLong( int level, string kind )
 	{
 		var start = line;
 		var close = "]" + new string( '=', level ) + "]";
@@ -328,7 +345,7 @@ public sealed class LuaLexer
 		while ( !Matches( close ) )
 		{
 			if ( position >= source.Length )
-				throw new LuaSyntaxException( "unfinished long string or comment", start );
+				throw new LuaSyntaxException( $"unfinished long {kind} near '<eof>'", start );
 
 			value.Append( Advance() );
 		}

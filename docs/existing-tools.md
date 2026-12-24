@@ -31,7 +31,7 @@ Left out for their licenses: the Envato sounds and the `SandboxID` font. Inconso
 
 ## Lua: our own
 
-Both c# interpreters would need their core rewritten to pass the whitelist, then again for 5.1 semantics and gmod's syntax. The runtime is written here instead, using Lua-CSharp's MIT code as a guide where useful.
+Both c# interpreters would need their core rewritten to pass the whitelist, then again for 5.1 semantics and gmod's syntax. The runtime is written here instead, using Lua-CSharp's MIT code as a guide where useful. `math.random` repeats luajit's generator (MIT), since scripts rely on a seed giving the same numbers on the server and its players.
 
 Breen was the other candidate: translate lua to c# and let s&box compile it. Measured in the editor on 2026-12-24, engine 26.12.18, against the lua interpreters on .net 10:
 
@@ -39,5 +39,7 @@ Breen was the other candidate: translate lua to c# and let s&box compile it. Mea
 | --- | --- | --- | --- |
 | `fib(32)`, about 7 million calls | 4250 ms | 424 ms | 1486 ms |
 | loop, 1 million steps | about 350 ms | 23 ms | 177 ms |
+
+Ours runs `fib(32)` in 385 ms and a million loop steps in 14 ms, measured the same way.
 
 It also stops any script after 1,000,000 loop iterations, has no `goto`, and took 2.2 s to compile 238 kb of source. Worth measuring again if facepunch speeds it up.

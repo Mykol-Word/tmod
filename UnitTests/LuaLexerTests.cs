@@ -38,7 +38,7 @@ public class LuaLexerTests
 	[TestMethod]
 	public void UnfinishedSourceThrows()
 	{
-		foreach ( var source in new[] { "'a", "[[a", "/* a", "'\\x4", "@" } )
+		foreach ( var source in new[] { "'a", "[[a", "'\\x4", "@" } )
 		{
 			Assert.ThrowsException<LuaSyntaxException>( () => Join( source ), source );
 		}

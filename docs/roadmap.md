@@ -73,9 +73,9 @@ Done when: walking, jumping and bunny hopping on a server shows no visible corre
 
 Can start any time, only its last step needs milestone 1.
 
-- [ ] Parser with `continue`, `goto` and gmod's operators
-- [ ] Compiler and vm for lua 5.1: metatables, coroutines, varargs, `setfenv`, pcall, instruction budget
-- [ ] Standard library, `bit`, `jit` stubs
+- [x] Parser with `continue`, `goto` and gmod's operators, compiling all 635 lua files of a dedicated server
+- [x] Compiler and vm for lua 5.1: metatables, coroutines, varargs, `setfenv`, pcall, instruction budget. Its output is compared with what a real server printed, see `UnitTests/lua`
+- [x] Standard library, `bit`, `jit` stubs
 - [ ] `include`, `AddCSLuaFile`, `require`, file realms, autorefresh
 - [x] Receive the server's client lua
 

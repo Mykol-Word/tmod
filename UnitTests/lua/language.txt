@@ -1,0 +1,245 @@
+== numbers
+1 1.5 -0 true inf -inf 1e+15 1e+14 1.2345678901235e+14 1e+100 0.1 0.33333333333333 100 9.007199254741e+15 1e-05 1
+2 1 -1 1.5 1024 1.4142135623731 3.5 -4 nan nan
+16 255 16 100 0.5 3 10.5 15 16 1020
+12 nil nil 100 31 255 511 1295 nil -2 nil false nil 5 nil -16
+nil nil 5 nil 5 8
+-2 -1 -2 2 -3 5 2 3
+0.625 -0.6 8 3 3 1.4142135623731 3.1415926535898 57.295779513082 3.1415926535898 0.46364760900081
+true true true false true true true true false true
+== random
+0.95607928791821 1 6 44 2
+0.05313554676346 0.95366784934539 65524
+64 16 15
+pcall true 1
+pcall true 4
+== strings
+xxx ab,ab,ab bc bc abc  104 nil 3 abc ABC cba
+Hi ABCD a'b tab	q long
+string a]]b a
+b
+5 8 3 nil 2 2 nil 1 4 4 3
+key trim| 2024 2 (a(b)c) 5 ll  aaab
+hell0 w0rld -h-e-l-l-o- aabbcc bac HELLO WORLD bob is 5 abc bba xbc a%b%c 2
+the (quick) fox test a b c ] ^ a-z 1F
+a 1
+b 2
+one
+two
+three
+[]
+[]
+[]
+[]
+42    42 42   | 00042 +42 ff FF 0xff 10 A
+3.141590 3.14      3.142 3.1       | 1.234568e+04 1.200E-04 1e+20 0.1 100000 1E-10
+hi         hi hi        | he "a \"quoted\"\
+\0line\1" %
+nil true 1.5 3 -3   2.3|a       |       b 7 5 1 2 1e+15 0.1 1.23e-05 0x1p+0 0.10000000000000000555     5%
+pcall false bad argument #2 to it (number expected, got string)
+pcall false invalid option '%y' to it
+pcall false bad argument #1 to it (string expected, got no value)
+pcall false bad argument #2 to it (no value)
+pcall false malformed pattern (missing ']')
+pcall false malformed pattern (ends with '%')
+pcall false unfinished capture
+pcall false invalid capture index
+pcall false invalid pattern capture
+== tables
+2 1 0 2 3
+first,2,3,4,5,6,7,8,9,last 10 3 9 9
+2-3  1a2.5 nil 
+1 2 3 5 8 9
+9 8 5 3 2 1
+40 25 15 30 35 10 20 5 8 23 28 18 13 3 33 38 31 26 36 21 1 16 11 6 29 39 14 24 4 9 19 34 37 2 12 27 32 7 17 22
+Cherry apple banana date
+pcall false invalid value (table) at index 2 in table for 'concat'
+pcall false attempt to compare string with number
+pcall false invalid order function for sorting
+pcall false wrong number of arguments to it
+pcall false wrong number of arguments to it
+pcall false bad argument #1 to it (table expected, got nil)
+1 10
+2 20
+3 30
+1 1
+2 2
+a b c d nil
+big
+neg
+zero 1
+pcall false lua/tm_language.lua:50: table index is nil
+pcall false lua/tm_language.lua:50: table index is NaN
+pcall false invalid key to it
+nil
+true c true 6
+nil 0
+10 1,2,3,4,5,6,7,8,9,10
+6 nil
+y w
+3 b c
+pcall false bad argument #1 to it (index out of range)
+pcall false bad argument #1 to it (index out of range)
+2 3
+2 3 nil nil
+1
+pcall false too many results to unpack
+== scope
+1 2 3
+2 1
+1 nil
+2 20 nil
+2 3 3 4
+2
+odd 1
+odd 3
+odd 5
+odd 7
+4
+10
+7
+4
+1
+1
+1.5
+2
+pcall false lua/tm_language.lua:63: 'for' initial value must be a number
+pcall false lua/tm_language.lua:63: 'for' limit must be a number
+pcall false lua/tm_language.lua:63: 'for' step must be a number
+str 1 number
+str 2 number
+goto 1
+goto 2
+goto 3
+1 1
+1 3
+2 1
+2 3
+3 1
+3 3
+1
+2 nil x false true false 3 false 2
+in
+table
+2 1
+512 -4 false 123 a3 true 2 2 4 3
+4
+true false or false true
+0 nil nil
+1 1 nil 1
+3 1 nil 1 nil 3
+2
+5 2
+done
+== errors
+pcall false msg
+pcall false msg
+pcall false table: somewhere
+pcall false nil
+pcall false nil
+pcall false lua/tm_language.lua:76: here
+pcall false lvl2
+pcall false table: somewhere
+pcall false zero
+pcall false lua/tm_language.lua:76: 5
+pcall false lua/tm_language.lua:77: attempt to index local 'x' (a nil value)
+pcall false lua/tm_language.lua:77: attempt to index local 'x' (a nil value)
+pcall false lua/tm_language.lua:77: attempt to index field 'y' (a nil value)
+pcall false lua/tm_language.lua:77: attempt to call global 'undefinedfn' (a nil value)
+pcall false lua/tm_language.lua:77: attempt to call field 'foo' (a nil value)
+pcall false lua/tm_language.lua:77: attempt to call method 'bar' (a nil value)
+pcall false lua/tm_language.lua:77: attempt to get length of a nil value
+pcall false lua/tm_language.lua:77: attempt to perform arithmetic on a nil value
+pcall false lua/tm_language.lua:77: attempt to perform arithmetic on field 'x' (a nil value)
+pcall false lua/tm_language.lua:77: attempt to perform arithmetic on a string value
+pcall false lua/tm_language.lua:77: attempt to concatenate a table value
+pcall false lua/tm_language.lua:77: attempt to concatenate local 'n' (a nil value)
+pcall false lua/tm_language.lua:77: attempt to compare number with string
+pcall false lua/tm_language.lua:77: attempt to compare two table values
+pcall false lua/tm_language.lua:77: attempt to compare number with nil
+pcall false lua/tm_language.lua:77: attempt to perform arithmetic on a table value
+pcall false lua/tm_language.lua:77: attempt to call local 'x' (a number value)
+pcall false lua/tm_language.lua:77: attempt to index field 'y' (a nil value)
+pcall false lua/tm_language.lua:77: attempt to index global 'gg' (a nil value)
+pcall false lua/tm_language.lua:77: attempt to index upvalue 'u' (a nil value)
+2
+false handled: lua/tm_language.lua:78: oops
+true 1 2 3
+true false x
+true 1 2 3
+pcall false assertion failed!
+pcall false custom
+pcall false bad argument #2 to it (string expected, got table)
+1 2 3
+pcall false bad argument #1 to it (table expected, got number)
+pcall false bad argument #2 to it (nil or table expected)
+pcall false bad argument #1 to it (table expected, got no value)
+pcall false bad argument #1 to it (value expected)
+pcall false attempt to call a nil value
+false outer inner
+false stack overflow
+== meta
+foo!
+10
+1 2 called
+OBJ 0 neg cat cat cat true false true false true add add mod false
+false false
+true true
+hi d
+hi dd
+locked
+pcall false cannot change a protected metatable
+nil 7
+pcall false lua/tm_language.lua:87: attempt to perform arithmetic on upvalue 'o' (a table value)
+pcall false lua/tm_language.lua:87: attempt to compare two table values
+3 function 1
+== coroutines
+start 1 2
+true 3
+suspended
+got 10
+true 20
+got2 x y
+true end 99
+dead
+false cannot resume dead coroutine
+1 2 3
+pcall false cannot resume dead coroutine
+false lua/tm_language.lua:92: in co
+true 1
+true false lua/tm_language.lua:92: after resume
+true fin
+nil
+thread
+iter
+k v1
+iter
+x
+pcall false attempt to yield across C-call boundary
+pcall false bad argument #1 to it (coroutine expected)
+1
+running
+normal
+false cannot resume running coroutine
+== env
+env
+env
+true true
+5
+nil
+== bit
+15 7 6 -1 -2147483648 15 -4 878082066 2014458966 2018915346 -1 000000ff 00ff FFFFFFFF 5 2 2 1
+== debug
+lua/tm_language.lua 100 main @lua/tm_language.lua 0
+C [C] -1
+named 100 2 true 0
+nil
+string true
+a
+p
+== misc
+nil number string table function boolean thread
+nil true
+Lua 5.1 20100 Windows true
+1970-01-02 00:00:00 Sunday September 09 252 AM 01 86400 1970 Thu Jan  1 00:00:00 1970 01/01/70 00:00:00
+UserData number
