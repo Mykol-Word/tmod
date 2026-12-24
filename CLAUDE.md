@@ -1,6 +1,8 @@
 # Terry's Mod
 
-A full Garry's Mod compatibility layer built in s&box: connect to real gmod servers, download their addons and content, and play, without owning or installing gmod.
+A full Garry's Mod compatibility layer built in s&box: connect to real gmod servers, download their addons and content, and play, without owning or installing gmod. It is published on the s&box platform; a small separate download, the bridge, carries traffic between the game and gmod servers. The renderer, lighting and physics are s&box's own.
+
+The design and build order are in `docs/architecture.md` and `docs/roadmap.md`; keep them current when either changes.
 
 ## Coding Rules
 
@@ -50,10 +52,14 @@ public bool IsDead()
 
 ## Gmod Compatibility
 
-- Servers are real, unmodified gmod servers; never require a server side addon, plugin or proxy
+- Servers are real, unmodified gmod servers; never require anything installed on the server
 - Never require a gmod install or read from one at runtime; one exists on this machine, so make sure nothing works only because of it
 - Match gmod's actual behavior, including quirks addons rely on; check it against the gmod wiki, public source or a real server instead of guessing
 - Fix compatibility in the general system; no special cases for individual addons, gamemodes or servers
+- The game must stay publishable on the platform: everything in `Code/` passes the api whitelist
+- Keep the bridge thin; it only does what game code cannot (udp, steam tickets, workshop and ip address downloads), everything else belongs in the game
+- Never bypass steam authentication or ownership checks; use the player's real ticket or connect without one
+- Do not copy third party code into the project without a license that allows it; what is usable is listed in `docs/existing-tools.md`
 - Keep the layers separate: source protocol, content (gma, vpk, bsp, mdl, vtf), lua runtime, gmod api, and the s&box side that presents them
 - Unsupported lua functions, messages and formats must log what is missing, never fail silently
 - Everything from a server is untrusted (packets, lua, files): validate sizes and paths, and keep server lua sandboxed from the engine and disk
@@ -64,7 +70,7 @@ public bool IsDead()
 - The gmod connection speaks the source engine protocol, not s&box networking; `[Sync]`, `[Rpc.*]` and s&box lobbies play no part in it
 - The gmod server is authoritative; the client only predicts what gmod's own client predicts
 - Only add s&box netcode when I say to
-- s&box game code is whitelisted and has no raw sockets; check `docs/code/code-basics/api-whitelist.md` in the docs before relying on a .NET api
+- s&box game code is whitelisted and has no raw sockets, so gmod traffic goes through the bridge; check `docs/code/code-basics/api-whitelist.md` in the docs before relying on a .NET api
 - Test networking changes against a real gmod server
 
 ## References

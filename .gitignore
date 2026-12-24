@@ -2,6 +2,7 @@
 .vs/*
 .vscode/*
 *.csproj
+!Bridge/*.csproj
 obj
 bin
 Properties/*

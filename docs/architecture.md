@@ -1,0 +1,71 @@
+# Architecture
+
+```
+ s&box game (Code/)                         bridge (Bridge/)          gmod server
++---------------------------------+        +----------------+        +-----------+
+| presentation  scene, ui, sound  |        |                |        |           |
+| gmod api      ents, net, vgui   |        | pairing        |        |           |
+| lua runtime   client lua        |  ws    | udp relay      |  udp   | unmodified|
+| content       gma bsp mdl vtf   |<------>| steam ticket   |<------>| srcds     |
+| protocol      netchannel, state |  8080  | downloads      |        |           |
++---------------------------------+        +----------------+        +-----------+
+```
+
+## Why a bridge
+
+Platform games have no raw sockets. They do have `Sandbox.WebSocket` and `Http`, which can reach localhost on ports 80, 443, 8080 and 8443 only, and refuse ip addresses. So the player runs a small program that listens on `localhost:8080` (or 8443) and relays.
+
+The bridge relays raw datagrams and never parses the source protocol. A protocol fix then ships as a game update, not as a new download for every player.
+
+What only the bridge can do:
+
+| Job | Why the game cannot |
+| --- | --- |
+| Udp to the server | no sockets |
+| Steam auth ticket for app 4000 | the game runs as s&box's own app |
+| Workshop downloads | needs steam |
+| FastDL from ip addresses | `Http` refuses them |
+
+## Bridge security
+
+Any web page or other s&box game on the machine can try to reach a localhost port. An open one would be a free udp cannon, so the bridge:
+
+- listens on localhost only
+- refuses requests with an `Origin` header (web pages) or a host other than localhost (dns rebinding)
+- relays nothing until the game sends the pairing code shown in the bridge window
+- talks to one server per connection and drops datagrams from anywhere else
+
+## Bridge frames
+
+Binary websocket messages, one byte of type then the payload. Defined once in `Code/Bridge/BridgeFrame.cs`, which the bridge project also compiles.
+
+| Frame | Direction | Payload |
+| --- | --- | --- |
+| Hello | both | pairing code; echoed empty when accepted |
+| Open | both | `host:port`; echoed empty when ready |
+| Datagram | both | one raw udp datagram |
+| Error | to game | reason, utf8 |
+
+## Layers in the game
+
+Each layer only knows the ones below it. The lower four are plain c# with no scene access, so they can be unit tested without the engine.
+
+- **Protocol** `Code/Protocol`: bit buffers, connectionless packets, netchannel (sequencing, reliable streams, fragments, lzss and lzma), net messages, string tables, datatables, entity snapshots, user commands. Output is a list of entities with named properties.
+- **Content** `Code/Content`: one virtual file system in gmod's search order (map pakfile, server downloads, workshop gmas, legacy addons, base), then decoders for bsp, mdl/vvd/vtx, phy, vtf, vmt, pcf and sounds.
+- **Lua** `Code/Lua`: gmod's dialect of lua 5.1 (luajit), with instruction budgets so server lua cannot freeze the game.
+- **Gmod api** `Code/Gmod`: the libraries, classes, hooks and enums addons call, each tagged with its wiki address so coverage can be measured.
+- **Presentation** `Code/Presentation`: turns entities, materials, panels and sounds into s&box ones.
+
+## Where s&box replaces gmod
+
+The server simulates the game, so visuals can be better without breaking anything:
+
+- lightmaps in the bsp are ignored in favour of s&box lighting built from the map's light entities
+- vmt materials are translated to s&box pbr materials rather than emulating source shaders
+- prop physics runs on the server; s&box physics is for client side ragdolls, gibs and effects
+
+Player movement is the exception. It is predicted, so it must reproduce source movement exactly instead of using s&box's controller.
+
+## Base content
+
+A server never sends gmod's or half-life 2's own files, since it expects every player to have them. Those files are not ours to ship. Paths that no download provides resolve to stand-ins made from s&box assets, matched by size and purpose, and gmod's missing-model error only when no stand-in exists.
