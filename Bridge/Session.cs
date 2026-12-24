@@ -1,0 +1,189 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Net.WebSockets;
+using System.Text;
+
+namespace TerrysMod;
+
+// one game connection relaying to at most one server
+public sealed class Session : IDisposable
+{
+	private const int MAX_FRAME = 64 * 1024;
+
+	private readonly WebSocket game;
+	private readonly Pairing pairing;
+	private readonly SemaphoreSlim send_lock = new( 1 );
+	private readonly CancellationTokenSource lifetime = new();
+	private Socket server;
+	private bool paired;
+
+	public Session( WebSocket game, Pairing pairing )
+	{
+		this.game = game;
+		this.pairing = pairing;
+	}
+
+	// relays until the game disconnects or breaks the protocol
+	public async Task Run()
+	{
+		var buffer = new byte[MAX_FRAME];
+
+		while ( true )
+		{
+			var length = await Receive( buffer );
+
+			if ( length == 0 )
+				return;
+
+			var frame = (BridgeFrame)buffer[0];
+			var payload = buffer.AsMemory( 1, length - 1 );
+
+			if ( !paired && frame != BridgeFrame.Hello )
+			{
+				await Fail( "not paired" );
+				return;
+			}
+
+			switch ( frame )
+			{
+				case BridgeFrame.Hello:
+					if ( !pairing.Matches( payload.Span ) )
+					{
+						await Task.Delay( 1000 );
+						await Fail( "wrong pairing code" );
+						return;
+					}
+
+					paired = true;
+					await Send( BridgeFrame.Hello, default );
+					break;
+
+				case BridgeFrame.Open:
+					await Open( Encoding.UTF8.GetString( payload.Span ) );
+					break;
+
+				case BridgeFrame.Datagram when server is not null:
+					await server.SendAsync( payload );
+					break;
+
+				default:
+					await Fail( $"unexpected frame {frame}" );
+					return;
+			}
+		}
+	}
+
+	// closes both sides of the relay
+	public void Dispose()
+	{
+		lifetime.Cancel();
+		server?.Dispose();
+		game.Dispose();
+	}
+
+	// connects to a server given as host:port and starts relaying its replies
+	private async Task Open( string address )
+	{
+		if ( server is not null )
+		{
+			await Fail( "already open" );
+			return;
+		}
+
+		var split = address.LastIndexOf( ':' );
+
+		if ( split < 1 || !ushort.TryParse( address[(split + 1)..], out var port ) )
+		{
+			await Fail( $"bad address {address}" );
+			return;
+		}
+
+		try
+		{
+			var hosts = await Dns.GetHostAddressesAsync( address[..split], AddressFamily.InterNetwork );
+			var socket = new Socket( AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp );
+			await socket.ConnectAsync( hosts[0], port );
+			server = socket;
+		}
+		catch ( SocketException error )
+		{
+			await Fail( $"cannot reach {address}: {error.Message}" );
+			return;
+		}
+
+		Console.WriteLine( $"relaying to {address}" );
+		await Send( BridgeFrame.Open, default );
+		_ = RelayReplies();
+	}
+
+	// passes every datagram from the server to the game
+	private async Task RelayReplies()
+	{
+		var buffer = new byte[MAX_FRAME];
+
+		while ( !lifetime.IsCancellationRequested )
+		{
+			try
+			{
+				var length = await server.ReceiveAsync( buffer, lifetime.Token );
+				await Send( BridgeFrame.Datagram, buffer.AsMemory( 0, length ) );
+			}
+			catch ( SocketException error ) when ( error.SocketErrorCode == SocketError.ConnectionReset )
+			{
+				// windows reports an unreachable port this way, the server may still come up
+			}
+			catch ( Exception error ) when ( error is OperationCanceledException or ObjectDisposedException or WebSocketException )
+			{
+				return;
+			}
+		}
+	}
+
+	// returns the length of the next whole frame, or zero once the game has closed
+	private async Task<int> Receive( byte[] buffer )
+	{
+		var length = 0;
+
+		while ( true )
+		{
+			if ( length == buffer.Length )
+				throw new InvalidDataException( "frame too large" );
+
+			var result = await game.ReceiveAsync( buffer.AsMemory( length ), lifetime.Token );
+
+			if ( result.MessageType == WebSocketMessageType.Close )
+				return 0;
+
+			length += result.Count;
+
+			if ( result.EndOfMessage )
+				return length;
+		}
+	}
+
+	// tells the game why something was refused
+	private Task Fail( string reason )
+	{
+		Console.WriteLine( reason );
+		return Send( BridgeFrame.Error, Encoding.UTF8.GetBytes( reason ) );
+	}
+
+	// sends one frame to the game
+	private async Task Send( BridgeFrame frame, ReadOnlyMemory<byte> payload )
+	{
+		var message = new byte[payload.Length + 1];
+		message[0] = (byte)frame;
+		payload.CopyTo( message.AsMemory( 1 ) );
+
+		await send_lock.WaitAsync( lifetime.Token );
+
+		try
+		{
+			await game.SendAsync( message, WebSocketMessageType.Binary, true, lifetime.Token );
+		}
+		finally
+		{
+			send_lock.Release();
+		}
+	}
+}

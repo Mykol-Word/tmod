@@ -1,0 +1,8 @@
+// first byte of every message between the game and the bridge, see docs/architecture.md
+public enum BridgeFrame : byte
+{
+	Hello,
+	Open,
+	Datagram,
+	Error
+}
