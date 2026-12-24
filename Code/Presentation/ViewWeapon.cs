@@ -6,6 +6,7 @@ public sealed class ViewWeapon : Component
 	private const float LOAD_PAUSE = 1f;
 	private const float REPLY_TIME = 0.5f;
 	private const int FLAG_ON_GROUND = 1;
+	private const string EMPTY = "weapons/clipempty_rifle.wav";
 	private const int MOVE_WALK = 2;
 
 	private readonly ViewModelMotion motion = new();
@@ -18,6 +19,7 @@ public sealed class ViewWeapon : Component
 	private TimeSince since_asked;
 
 	public PlayerControl Player { get; set; }
+	public SoundView Sounds { get; set; }
 	public ViewModel Model => model;
 
 	// moves the weapon to where the camera is now and animates what it is doing
@@ -87,7 +89,10 @@ public sealed class ViewWeapon : Component
 		else if ( is_busy && Input.Down( "Attack1" ) )
 			Fire();
 		else if ( Input.Pressed( "Attack1" ) && clip == 0 && reserve == 0 )
+		{
 			model.OnDryFire();
+			Sounds.PlayOwn( EMPTY );
+		}
 
 		last_attack = next_attack;
 		AnimateReload( clip );
@@ -99,6 +104,9 @@ public sealed class ViewWeapon : Component
 	{
 		is_loading = false;
 		model.OnAttack();
+
+		if ( StandIn.ForWeapon( shown ).Shot is { } shot )
+			Sounds.PlayOwn( shot );
 	}
 
 	// shows a use of the tool gun, which gmod's client also does without waiting for the server

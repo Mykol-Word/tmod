@@ -53,6 +53,12 @@ public sealed class WorldView : Component
 		return Client.Entities.FindHandle( handle ) is { } entity ? entities.GetValueOrDefault( entity.Index ) : null;
 	}
 
+	// returns the view of an entity by its number, or null if there is none
+	public EntityView FindIndex( int index )
+	{
+		return entities.GetValueOrDefault( index );
+	}
+
 	// follows the server's time evenly, however unevenly snapshots arrive
 	private void UpdateClock()
 	{

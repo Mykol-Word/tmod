@@ -38,9 +38,6 @@ public static class MessageSkipper
 				reader.ReadUShort();
 				reader.Skip( reader.ReadUShort() );
 				break;
-			case ServerMessage.Sounds:
-				SkipSounds( reader );
-				break;
 			case ServerMessage.SetView:
 				reader.Skip( EDICT_BITS );
 				break;
@@ -88,17 +85,6 @@ public static class MessageSkipper
 			reader.ReadString();
 			reader.ReadString();
 		}
-	}
-
-	// moves past one reliable sound or a batch of others
-	private static void SkipSounds( BitReader reader )
-	{
-		var is_reliable = reader.ReadBit();
-
-		if ( !is_reliable )
-			reader.ReadByte();
-
-		reader.Skip( (int)reader.ReadBits( is_reliable ? 8 : 16 ) );
 	}
 
 	// moves past a decal's position and what it is stuck to

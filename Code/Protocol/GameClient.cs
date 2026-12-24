@@ -23,6 +23,7 @@ public sealed class GameClient
 	private const string DOWNLOAD_TABLE = "downloadables";
 	private const string BASELINE_TABLE = "instancebaseline";
 	private const string MODEL_TABLE = "modelprecache";
+	private const string SOUND_TABLE = "soundprecache";
 	private const string NAME_TABLE = "networkstring";
 	private const string CLASS_PROPERTY = "m_RealClassName";
 
@@ -113,6 +114,9 @@ public sealed class GameClient
 
 	// raised with something that happened once in the world
 	public event Action<Entity> OnWorldEvent;
+
+	// raised with a sound that starts, changes or stops
+	public event Action<SoundCue> OnSound;
 
 	// raised with the pitch and yaw the server turns the player to
 	public event Action<float, float> OnViewAngles;
@@ -212,6 +216,12 @@ public sealed class GameClient
 	public string GetModelName( Entity entity )
 	{
 		return GetEntry( MODEL_TABLE, entity.GetInt( "m_nModelIndex" ) );
+	}
+
+	// returns the path of a numbered sound, or nothing if there is no such sound
+	public string GetSoundName( int number )
+	{
+		return GetEntry( SOUND_TABLE, number );
 	}
 
 	// returns the name of a table's entry, or nothing if there is no such entry
@@ -371,6 +381,10 @@ public sealed class GameClient
 			case ServerMessage.TempEntities:
 				foreach ( var world_event in WorldEvents.Read( reader ) )
 					OnWorldEvent?.Invoke( world_event );
+				break;
+			case ServerMessage.Sounds:
+				foreach ( var cue in SoundCue.Read( reader ) )
+					OnSound?.Invoke( cue );
 				break;
 			case ServerMessage.FixAngle:
 				ReadViewAngles( reader );

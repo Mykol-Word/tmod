@@ -78,10 +78,16 @@ public sealed class MapView
 
 		var builder = Model.Builder.WithName( $"map model {index}" );
 
+		foreach ( var kind in GroundKind.All )
+		{
+			builder.AddSurface( Surface.FindByName( kind.SurfaceName ) );
+		}
+
 		foreach ( var surface in surfaces )
 		{
+			var kind = (byte)Array.IndexOf( GroundKind.All, GroundKind.For( surface.Material.Name, content.Files ) );
 			builder.AddMesh( MakeMesh( surface ) );
-			builder.AddCollisionMesh( surface.Vertices.Select( vertex => (Vector3)vertex.Position ).ToList(), surface.Indices );
+			builder.AddCollisionMesh( surface.Vertices.Select( vertex => (Vector3)vertex.Position ).ToList(), surface.Indices, Enumerable.Repeat( kind, surface.Indices.Count / 3 ).ToList() );
 		}
 
 		return builder.Create();

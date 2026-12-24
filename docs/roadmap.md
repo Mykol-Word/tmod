@@ -60,7 +60,8 @@ Done when: spectating a server shows its map, props and players moving.
 - [x] Entity interpolation, animated players and human npcs
 - [x] Shots, tracers, impacts and attack, reload and jump gestures of every player
 - [ ] Player models, other npcs, other gestures, other world events
-- [ ] Sounds and soundscapes, voice chat
+- [x] Sounds the server starts, the player's own steps and shots. Files servers provide are played, gmod's own are substituted by the ones listed in `Assets/stand_ins/sounds.txt`, and unknown ones are logged
+- [ ] Soundscapes, spoken sentences, voice chat
 
 Done when: walking, jumping and bunny hopping on a server shows no visible corrections at normal ping.
 

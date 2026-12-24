@@ -158,6 +158,14 @@ public static class ServerSession
 		var actions = new GameObject( target, true, "actions" ).AddComponent<ActionView>();
 		actions.Player = player;
 
+		var sounds = new GameObject( target, true, "sounds" ).AddComponent<SoundView>();
+		sounds.World = world;
+		view.Sounds = sounds;
+
+		var steps = sounds.AddComponent<OwnSteps>();
+		steps.Player = player;
+		steps.Sounds = sounds;
+
 		player.ViewWeapon = view;
 		player.Beam = beam;
 		return player;
