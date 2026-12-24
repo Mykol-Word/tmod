@@ -84,6 +84,15 @@ public sealed class BitWriter
 		}
 	}
 
+	// appends everything another writer holds, without padding it
+	public void WriteBitsFrom( BitWriter other )
+	{
+		for ( var i = 0; i < other.Position; i++ )
+		{
+			WriteBits( (uint)other.data[i >> 3] >> (i & 7), 1 );
+		}
+	}
+
 	// appends text and a closing zero byte
 	public void WriteString( string text )
 	{

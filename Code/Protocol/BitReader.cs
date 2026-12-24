@@ -117,6 +117,31 @@ public sealed class BitReader
 		return bytes;
 	}
 
+	// returns the next bits packed into bytes, for data that is read on its own later
+	public byte[] ReadPacked( int bits )
+	{
+		if ( bits < 0 || bits > Remaining )
+			throw new InvalidDataException( $"read of {bits} bits with {Remaining} left" );
+
+		var bytes = new byte[(bits + 7) / 8];
+
+		for ( var i = 0; i < bytes.Length; i++ )
+		{
+			bytes[i] = (byte)ReadBits( Math.Min( 8, bits - i * 8 ) );
+		}
+
+		return bytes;
+	}
+
+	// moves past bits without reading them, throwing past the end of the data
+	public void Skip( int bits )
+	{
+		if ( bits < 0 || bits > Remaining )
+			throw new InvalidDataException( $"skip of {bits} bits with {Remaining} left" );
+
+		Position += bits;
+	}
+
 	// returns the text up to the next zero byte
 	public string ReadString()
 	{
