@@ -7,23 +7,19 @@ public sealed class GameClient
 	private const int MESSAGE_BITS = 6;
 	private const int TABLE_BITS = 5;
 	private const int GMOD_LENGTH_BITS = 20;
-	private const int EDICT_BITS = 13;
-	private const int DELTA_SIZE_BITS = 24;
 	private const int USER_LENGTH_BITS = 11;
 	private const int CUSTOM_FILES = 4;
+	private const int ANGLE_BITS = 16;
 	private const int CONVAR_NOT_FOUND = 1;
-	private const int NO_TICK = -1;
 	private const double RETRY_SECONDS = 1;
 	private const double TIMEOUT_SECONDS = 30;
 	private const string LUA_TABLE = "client_lua_files";
 	private const string PLAYER_TABLE = "userinfo";
 	private const string DOWNLOAD_TABLE = "downloadables";
+	private const string BASELINE_TABLE = "instancebaseline";
 
 	// gmod build this client matches, for servers that do not say which they run
 	public const string GAME_VERSION = "2026.04.29";
-
-	// hash of the entity class layout gmod was built with, read by Tools/class_tables.py
-	private const int SEND_TABLE_HASH = 1416329729;
 
 	private readonly Action<byte[]> send;
 	private readonly SteamTicket ticket;
@@ -43,8 +39,7 @@ public sealed class GameClient
 	private uint transfer;
 	private int server_challenge;
 	private int server_count = -1;
-	private int server_tick = NO_TICK;
-	private int entity_tick = NO_TICK;
+	private int server_tick;
 
 	public Dictionary<string, string> UserInfo { get; } = new()
 	{
@@ -65,6 +60,16 @@ public sealed class GameClient
 	public Dictionary<string, string> ServerConVars { get; } = new();
 	public IReadOnlyList<StringTable> Tables => tables;
 	public LuaFiles Lua { get; } = new();
+	public EntityList Entities { get; } = new();
+	public CommandSender Commands { get; } = new();
+
+	// seconds of game time in one server tick
+	public float TickInterval { get; private set; }
+
+	// entity index of the player this client controls
+	public int PlayerIndex { get; private set; }
+
+	public Entity Player => Entities.Find( PlayerIndex );
 
 	// tells whether a file the server offers is already here
 	public Func<string, bool> HasFile { get; init; } = _ => false;
@@ -79,6 +84,9 @@ public sealed class GameClient
 
 	public event Action<ChatLine> OnChat;
 
+	// raised with the pitch and yaw the server turns the player to
+	public event Action<float, float> OnViewAngles;
+
 	// raised with the path and contents of each file downloaded from the server
 	public event Action<string, byte[]> OnFile;
 
@@ -88,6 +96,7 @@ public sealed class GameClient
 		this.ticket = ticket;
 		this.game_version = game_version;
 		handshake = Challenge.Request( client_challenge );
+		Entities.OnBaseline += AcknowledgeBaseline;
 	}
 
 	// sends whatever is due, called many times a second with a clock in seconds
@@ -110,7 +119,7 @@ public sealed class GameClient
 		if ( channel is null )
 			RepeatHandshake();
 		else
-			channel.Transmit( BuildTick() );
+			channel.Transmit( BuildUpdate() );
 	}
 
 	// takes in one datagram from the server
@@ -291,6 +300,9 @@ public sealed class GameClient
 			case ServerMessage.PacketEntities:
 				ReadEntities( reader );
 				break;
+			case ServerMessage.FixAngle:
+				ReadViewAngles( reader );
+				break;
 			case ServerMessage.GetConVarValue:
 				AnswerConVar( reader );
 				break;
@@ -432,8 +444,9 @@ public sealed class GameClient
 		server_count = reader.ReadInt();
 		reader.Skip( 2 + 32 + 16 );
 		reader.ReadBytes( 16 );
-		reader.ReadUShort();
-		reader.ReadFloat();
+		PlayerIndex = reader.ReadByte() + 1;
+		reader.ReadByte();
+		TickInterval = reader.ReadFloat();
 		reader.ReadByte();
 		reader.ReadString();
 		Map = reader.ReadString();
@@ -445,6 +458,7 @@ public sealed class GameClient
 		// undocumented, 0xffff from a local server
 		reader.ReadUShort();
 		tables.Clear();
+		Entities.Clear();
 		OnLog?.Invoke( $"loading {Gamemode} on {Map}" );
 	}
 
@@ -490,22 +504,19 @@ public sealed class GameClient
 		tables[index].Update( body, count );
 	}
 
-	// notes that a snapshot arrived, whose contents are not decoded yet
+	// tells the server which starting values this client now has
+	private void AcknowledgeBaseline( int tick, int baseline )
+	{
+		var writer = Begin( ClientMessage.BaselineAck );
+		writer.WriteInt( tick );
+		writer.WriteBits( (uint)baseline, 1 );
+		channel.SendReliable( writer );
+	}
+
+	// takes in a snapshot, the first of which completes joining
 	private void ReadEntities( BitReader reader )
 	{
-		reader.Skip( EDICT_BITS );
-
-		if ( reader.ReadBit() )
-			reader.ReadInt();
-
-		reader.Skip( 1 + EDICT_BITS );
-		var length = (int)reader.ReadBits( DELTA_SIZE_BITS );
-		reader.ReadBit();
-		reader.Skip( length );
-		LogOnce( "message not supported: PacketEntities" );
-
-		// acknowledging it lets the server send only changes from here on
-		entity_tick = server_tick;
+		Entities.Read( reader, server_tick, FindTable( BASELINE_TABLE ) );
 
 		if ( State != SignonState.Spawn )
 			return;
@@ -514,6 +525,25 @@ public sealed class GameClient
 		WriteSignonState( writer, SignonState.Full );
 		channel.SendReliable( writer );
 		SetState( SignonState.Full );
+	}
+
+	// takes in a new direction for the player to look in
+	private void ReadViewAngles( BitReader reader )
+	{
+		var is_relative = reader.ReadBit();
+		var pitch = ReadAngle( reader );
+		var yaw = ReadAngle( reader );
+		ReadAngle( reader );
+
+		var input = Commands.Input;
+		OnViewAngles?.Invoke( is_relative ? input.Pitch + pitch : pitch, is_relative ? input.Yaw + yaw : yaw );
+	}
+
+	// returns an angle from -180 to 180 degrees
+	private static float ReadAngle( BitReader reader )
+	{
+		var angle = reader.ReadUShort() * 360f / (1 << ANGLE_BITS);
+		return angle > 180 ? angle - 360 : angle;
 	}
 
 	// tells the server the value of one of our settings
@@ -593,7 +623,7 @@ public sealed class GameClient
 	{
 		writer.WriteBits( (uint)ClientMessage.ClientInfo, MESSAGE_BITS );
 		writer.WriteInt( server_count );
-		writer.WriteInt( SEND_TABLE_HASH );
+		writer.WriteInt( ClassTables.HASH );
 		writer.WriteBit( false );
 		writer.WriteInt( (int)ticket.SteamId );
 		writer.WriteString( "" );
@@ -625,12 +655,20 @@ public sealed class GameClient
 		writer.WriteInt( server_count );
 	}
 
-	// returns the message that acknowledges the latest snapshot
-	private BitWriter BuildTick()
+	// returns the messages that go out every time, acknowledging the latest snapshot and moving the player
+	private BitWriter BuildUpdate()
 	{
 		var writer = Begin( ClientMessage.Tick );
-		writer.WriteInt( entity_tick );
+		writer.WriteInt( Entities.Tick );
 		writer.WriteBits( 0, 32 );
+
+		if ( State == SignonState.Full )
+		{
+			Commands.Update( now, TickInterval, server_tick );
+			writer.WriteBits( (uint)ClientMessage.Move, MESSAGE_BITS );
+			Commands.Write( writer );
+		}
+
 		return writer;
 	}
 

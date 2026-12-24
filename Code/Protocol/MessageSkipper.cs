@@ -44,9 +44,6 @@ public static class MessageSkipper
 			case ServerMessage.SetView:
 				reader.Skip( EDICT_BITS );
 				break;
-			case ServerMessage.FixAngle:
-				reader.Skip( 1 + ANGLE_BITS * 3 );
-				break;
 			case ServerMessage.CrosshairAngle:
 				reader.Skip( ANGLE_BITS * 3 );
 				break;

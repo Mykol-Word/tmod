@@ -8,6 +8,8 @@ public enum ClientMessage
 	SetConVar = 5,
 	SignonState = 6,
 	ClientInfo = 8,
+	Move = 9,
+	BaselineAck = 11,
 	ConVarValue = 13,
 	Gmod = 18
 }
