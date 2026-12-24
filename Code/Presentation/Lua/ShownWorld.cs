@@ -126,7 +126,7 @@ public sealed class ShownWorld : IGameWorld
 		if ( World.Content.Models.Find( path ) is { } real )
 			return models[path] = new ShownModel( real );
 
-		return StandInProps.GetSize( path ) is { } size ? models[path] = new ShownModel( size ) : null;
+		return StandInProps.GetSize( path ) is { } size ? models[path] = new ShownModel( size, IsPerson( path ) ) : null;
 	}
 
 	public IGameSound PlaySound( in SoundRequest request )
@@ -172,6 +172,12 @@ public sealed class ShownWorld : IGameWorld
 	public void PlayGesture( Entity entity, PlayerGesture gesture )
 	{
 		World.FindIndex( entity.Index )?.Character?.Play( gesture );
+	}
+
+	// returns true if a model of gmod's own is a person, by where it is kept
+	private static bool IsPerson( string path )
+	{
+		return path.StartsWith( "models/player/", StringComparison.OrdinalIgnoreCase ) || path.StartsWith( "models/humans/", StringComparison.OrdinalIgnoreCase );
 	}
 
 	private static bool IsSolid( EntityView view, uint mask )
@@ -220,8 +226,14 @@ public sealed class ShownModel : IModelInfo
 	}
 
 	// describes a model of which only the size is known
-	public ShownModel( BBox size )
+	public ShownModel( BBox size, bool is_person = false )
 	{
+		if ( is_person )
+		{
+			Bones = BorrowedMotion.NAMES;
+			Attachments = CharacterView.ATTACHMENTS;
+		}
+
 		Mins = size.Mins;
 		Maxs = size.Maxs;
 	}

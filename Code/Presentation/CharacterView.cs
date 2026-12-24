@@ -12,6 +12,9 @@ public sealed class CharacterView
 	private const int FLAG_DUCKING = 2;
 	private const string SHIRTS = "/shirt/";
 
+	// gmod's names for the places on a person that things are attached to
+	public static readonly IReadOnlyList<string> ATTACHMENTS = ["eyes", "mouth", "chest", "forward", "anim_attachment_RH", "anim_attachment_LH"];
+
 	private readonly WorldView world;
 	private readonly SkinnedModelRenderer renderer;
 	private readonly GameObject body;
@@ -65,7 +68,7 @@ public sealed class CharacterView
 		if ( motion is not null )
 			return motion.GetBone( name );
 
-		return BorrowedMotion.FindBone( name ) is { } bone && renderer.TryGetBoneTransform( bone, out var place ) ? place : null;
+		return BorrowedMotion.FindBone( renderer, name );
 	}
 
 	// returns where one of the attachments gmod's players have is in the world, or null if a person has none like it
