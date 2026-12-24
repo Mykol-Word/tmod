@@ -11,17 +11,20 @@
 
 	private ChatPanel Chat;
 	private bool is_open;
+	private string typed = "";
 
 	protected override void OnEnabled()
 	{
 		base.OnEnabled();
 		ServerSession.OnChat += Add;
+		ServerSession.OnChatText += Add;
 	}
 
 	protected override void OnDisabled()
 	{
 		base.OnDisabled();
 		ServerSession.OnChat -= Add;
+		ServerSession.OnChatText -= Add;
 	}
 
 	protected override void OnUpdate()
@@ -32,6 +35,12 @@
 			Close();
 
 		SetClass( "open", is_open );
+
+		if ( is_open && Chat.Typed != typed )
+		{
+			typed = Chat.Typed;
+			ServerSession.Lua?.Lua.RunHook( "ChatTextChanged", LuaText.ToBytes( typed ) );
+		}
 	}
 
 	// adds a line somebody or the server said
@@ -43,9 +52,18 @@
 			Chat.AddMessage( $"{(line.IsDead ? "*DEAD* " : "")}{(line.IsTeam ? "(TEAM) " : "")}{line.Player.Name}", line.Text, line.Player.SteamId );
 	}
 
-	// starts typing
+	// adds a line lua made, whose parts are white unless they have a colour
+	private void Add( IReadOnlyList<ChatPiece> pieces )
+	{
+		Chat.AddPieces( pieces.Select( piece => (piece.Text, piece.Colour is { } colour ? new Color32( colour.Red, colour.Green, colour.Blue ).ToColor() : Color.White) ).ToList() );
+	}
+
+	// starts typing, unless lua has a chat of its own
 	private void Open()
 	{
+		if ( ServerSession.Lua is { } lua && (lua.Blocks( "Chat" ) || lua.Lua.RunHook( "StartChat", false ).IsTrue) )
+			return;
+
 		is_open = true;
 		Chat.FocusInput();
 	}
@@ -54,7 +72,9 @@
 	private void Close()
 	{
 		is_open = false;
+		typed = "";
 		Chat.BlurInput();
+		ServerSession.Lua?.Lua.RunHook( "FinishChat" );
 	}
 
 	// says what was typed

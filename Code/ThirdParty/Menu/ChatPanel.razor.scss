@@ -87,6 +87,12 @@ ChatPanel
 			display: none;
 		}
 
+		.pieces
+		{
+			flex-wrap: wrap;
+			flex-shrink: 1;
+		}
+
 		.chat-entry
 		{
 			transition: opacity 0.3s $easing;

@@ -30,6 +30,9 @@ public sealed class PlayerControl : Component
 		("Walk", PlayerButtons.Walk)
 	};
 
+	// what opens part of the interface, which asks lua itself
+	private static readonly string[] MENU_ACTIONS = ["Menu", "ContextMenu", "Chat", "Score"];
+
 	private readonly Dictionary<string, int> slots = new();
 	private readonly Dictionary<string, string> titles = new();
 	private PlayerPrediction prediction;
@@ -40,6 +43,10 @@ public sealed class PlayerControl : Component
 	public ViewWeapon ViewWeapon { get; set; }
 	public PhysgunBeam Beam { get; set; }
 	public ScreenEffects Effects { get; set; }
+	public LuaView Lua { get; set; }
+
+	// where the player looks from, with the horizontal field of view a 4:3 screen would have
+	public (Vector3 Position, Angles Angles, float FieldOfView) Eyes { get; private set; }
 
 	// the weapon in hand, or null
 	public Entity Weapon => Client.Entities.FindHandle( Client.Player.GetInt( "m_hActiveWeapon" ) );
@@ -80,6 +87,7 @@ public sealed class PlayerControl : Component
 		if ( Client.Player is null )
 			return;
 
+		BlockActions();
 		ReadWeapon();
 		ReadLook();
 		ReadMovement();
@@ -100,14 +108,19 @@ public sealed class PlayerControl : Component
 		var seat = World.Find( Client.Player.GetInt( "m_hVehicle" ) );
 		var facing = seat?.GetTransform( time ).Rotation ?? Rotation.Identity;
 
-		Scene.Camera.WorldPosition = prediction.IsActive ? prediction.GetEyes() : origin + offset;
-		Scene.Camera.WorldRotation = facing * look.ToRotation();
+		var eyes = prediction.IsActive ? prediction.GetEyes() : origin + offset;
+		var rotation = facing * look.ToRotation();
 		Effects.Update();
-		Scene.Camera.WorldPosition += Scene.Camera.WorldRotation * Effects.Offset;
-		Scene.Camera.WorldRotation *= Rotation.FromRoll( Effects.Roll );
-		Scene.Camera.FieldOfView = GetFieldOfView();
+		eyes += rotation * Effects.Offset;
+		rotation *= Rotation.FromRoll( Effects.Roll );
+
+		Eyes = Lua.GetView( eyes, rotation.Angles(), GetFieldOfView() );
+		Scene.Camera.WorldPosition = Eyes.Position;
+		Scene.Camera.WorldRotation = Eyes.Angles.ToRotation();
+		Scene.Camera.FieldOfView = 2 * MathF.Atan( MathF.Tan( Eyes.FieldOfView.DegreeToRadian() / 2 ) / SOURCE_ASPECT ).RadianToDegree();
 		ViewWeapon.Refresh( prediction.IsActive ? prediction.Velocity : view.Velocity );
 		Beam.Refresh();
+		Lua.Draw();
 	}
 
 	// returns the weapons the player carries, in the order they are picked in
@@ -142,8 +155,8 @@ public sealed class PlayerControl : Component
 		return title;
 	}
 
-	// turns the player to a direction the server chose
-	private void SetLook( float pitch, float yaw )
+	// turns the player to a direction the server or its lua chose
+	public void SetLook( float pitch, float yaw )
 	{
 		look = new Angles( pitch, yaw, 0 );
 	}
@@ -269,11 +282,19 @@ public sealed class PlayerControl : Component
 		return Client.Player.GetFloat( $"m_vecViewOffset[{axis}]" );
 	}
 
-	// returns the vertical field of view, which gmod gives as the horizontal one of a 4:3 screen
+	// returns the field of view the server wants, which is the horizontal one of a 4:3 screen
 	private float GetFieldOfView()
 	{
 		var wanted = Client.Player.GetFloat( "m_iFOV" );
-		var horizontal = wanted > 0 ? wanted : DEFAULT_FOV;
-		return 2 * MathF.Atan( MathF.Tan( horizontal.DegreeToRadian() / 2 ) / SOURCE_ASPECT ).RadianToDegree();
+		return wanted > 0 ? wanted : DEFAULT_FOV;
+	}
+
+	// lets go of what lua does not let the player press
+	private void BlockActions()
+	{
+		foreach ( var action in Input.ActionNames.Except( MENU_ACTIONS ).Where( Input.Pressed ).Where( Lua.Blocks ).ToList() )
+		{
+			Input.ReleaseAction( action );
+		}
 	}
 }

@@ -22,6 +22,7 @@
     bool stickOpen;
     bool lastState;
     bool isContext;
+    bool isAllowed;
     SpawnMenu Menu;
     ContextMenu Context;
 
@@ -81,10 +82,17 @@
         {
             stickOpen = false;
             isContext = Input.Pressed( "ContextMenu" );
+            isAllowed = ServerSession.Lua?.OpenMenu( isContext ) ?? false;
             StateHasChanged();
         }
 
-        var state = ServerSession.Player is not null && (stickOpen || Input.Down( "Menu" ) || Input.Down( "ContextMenu" ) || (lastState && IsHeldOpenByPopup()));
+        if ( Input.Released( "Menu" ) )
+            ServerSession.Lua?.CloseMenu( false );
+
+        if ( Input.Released( "ContextMenu" ) )
+            ServerSession.Lua?.CloseMenu( true );
+
+        var state = ServerSession.Player is not null && isAllowed && (stickOpen || Input.Down( "Menu" ) || Input.Down( "ContextMenu" ) || (lastState && IsHeldOpenByPopup()));
 
         if ( ToolsMenu.IsValid() )
             ToolsMenu.SetPinned( stickOpen );

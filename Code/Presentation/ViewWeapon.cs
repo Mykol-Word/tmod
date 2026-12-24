@@ -22,10 +22,13 @@ public sealed class ViewWeapon : Component
 	public SoundView Sounds { get; set; }
 	public ViewModel Model => model;
 
+	// true while lua does not want the weapon to be seen
+	public bool IsHidden { get; set; }
+
 	// moves the weapon to where the camera is now and animates what it is doing
 	public void Refresh( Vector3 velocity )
 	{
-		var entity = Player.IsAlive && !Player.IsSeated ? Player.Weapon : null;
+		var entity = Player.IsAlive && !Player.IsSeated && !IsHidden && !Player.World.ShowsPlayer ? Player.Weapon : null;
 		var name = entity is null ? "" : Player.Client.GetClassName( entity );
 
 		if ( name != shown )

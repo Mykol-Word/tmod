@@ -85,7 +85,7 @@ public sealed class EntityView : Component
 		if ( GetBrushModel() is { } index )
 		{
 			var before = trace.Fraction;
-			World.Map.Collision.Clip( ref trace, place.PointToLocal( start ), place.PointToLocal( end ), half, index );
+			World.Map.Collision.ClipModel( ref trace, place.PointToLocal( start ), place.PointToLocal( end ), half, index );
 
 			if ( trace.Fraction < before )
 				trace.Normal = place.Rotation * trace.Normal;
@@ -98,6 +98,33 @@ public sealed class EntityView : Component
 			if ( shape.Overlaps( low, high ) )
 				shape.Clip( ref trace, start, end, half );
 		}
+	}
+
+	// returns true if the entity could touch a box in the world
+	public bool IsNear( System.Numerics.Vector3 low, System.Numerics.Vector3 high )
+	{
+		var bounds = GetBounds();
+		var reach = bounds.Size.Length;
+		var middle = (System.Numerics.Vector3)GetTransform( double.MaxValue ).PointToWorld( bounds.Center );
+		return middle.X + reach >= low.X && middle.X - reach <= high.X && middle.Y + reach >= low.Y && middle.Y - reach <= high.Y && middle.Z + reach >= low.Z && middle.Z - reach <= high.Z;
+	}
+
+	// returns where one of the model's bones is in the world, or null if it has none by that name
+	public Transform? GetBone( string name )
+	{
+		if ( Character is not null )
+			return Character.GetBone( name );
+
+		return renderer is SkinnedModelRenderer skinned && skinned.TryGetBoneTransform( name, out var place ) ? place : null;
+	}
+
+	// returns where one of the model's attachments is in the world, or null if it has none by that name
+	public Transform? GetAttachment( string name )
+	{
+		if ( Character is not null )
+			return Character.GetAttachment( name );
+
+		return renderer is SkinnedModelRenderer skinned ? skinned.GetAttachment( name ) : null;
 	}
 
 	// returns the solid parts where they are now, or the entity's box if its model has none here
@@ -154,7 +181,7 @@ public sealed class EntityView : Component
 	// returns whether there is anything to see of this entity right now
 	private bool IsShown()
 	{
-		if ( IsLocal || IsViewModel || !Entity.IsVisible )
+		if ( IsLocal && !World.ShowsPlayer || IsViewModel || !Entity.IsVisible )
 			return false;
 
 		if ( (Entity.GetInt( "m_fEffects" ) & (EFFECT_NO_DRAW | EFFECT_BONE_MERGE)) != 0 )

@@ -26,7 +26,19 @@
 				{
 					<icon>@entry.Icon</icon>
 				}
-				<Label class="text" Tokenize=@false Text=@entry.Message />
+				@if ( entry.Pieces is null )
+				{
+					<Label class="text" Tokenize=@false Text=@entry.Message />
+				}
+				else
+				{
+					<div class="pieces">
+						@foreach ( var piece in entry.Pieces )
+						{
+							<Label class="text" Tokenize=@false Text=@piece.Text style="color: @piece.Colour.Rgba" />
+						}
+					</div>
+				}
 			</div>
 		}
 	</div>
@@ -46,7 +58,7 @@
 
 @code
 {
-	record ChatLine( string Name, string Message, long SteamId, RealTimeSince TimeSinceAdded, string ExtraClass = "", string Channel = "", string Icon = "" );
+	record ChatLine( string Name, string Message, long SteamId, RealTimeSince TimeSinceAdded, string ExtraClass = "", string Channel = "", string Icon = "", IReadOnlyList<(string Text, Color Colour)> Pieces = null );
 
 	Panel MessageList;
 	TextEntry InputBox;
@@ -108,6 +120,24 @@
 		StateHasChanged();
 		MessageList?.TryScrollToBottom();
 	}
+
+	/// <summary>
+	/// Add a line whose parts have colours of their own.
+	/// </summary>
+	public void AddPieces( IReadOnlyList<(string Text, Color Colour)> pieces )
+	{
+		if ( pieces.All( piece => string.IsNullOrWhiteSpace( piece.Text ) ) ) return;
+
+		Entries.Add( new ChatLine( "", "", 0, 0, Pieces: pieces ) );
+		TrimEntries();
+		StateHasChanged();
+		MessageList?.TryScrollToBottom();
+	}
+
+	/// <summary>
+	/// What has been typed so far.
+	/// </summary>
+	public string Typed => InputBox?.Text ?? "";
 
 	/// <summary>
 	/// Add a system message (join/leave/info).

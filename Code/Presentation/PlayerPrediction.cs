@@ -32,6 +32,7 @@ public sealed class PlayerPrediction
 	public bool IsActive { get; private set; }
 
 	public Vector3 Velocity => current.Velocity;
+	public Vector3 Origin => current.Origin;
 	public bool IsOnGround => current.IsOnGround;
 
 	// how far the server last disagreed about where a command led

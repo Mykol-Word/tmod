@@ -10,6 +10,7 @@ public static class ServerSession
 	private static GameObject root;
 	private static BridgeConnection current;
 	private static ServerContent content;
+	private static Task building;
 
 	// the connection being played on, or null
 	public static GameClient Client { get; private set; }
@@ -19,6 +20,9 @@ public static class ServerSession
 
 	// the player's controls, or null until the world is shown
 	public static PlayerControl Player { get; private set; }
+
+	// the server's own scripts, or null until they are here
+	public static LuaView Lua { get; private set; }
 
 	// what is happening while joining, or why the last server was left
 	public static string Status { get; private set; } = "";
@@ -31,6 +35,9 @@ public static class ServerSession
 
 	// raised with each thing the player picks up
 	public static event Action<Pickup> OnPickup;
+
+	// raised with each line scripts add to the chat
+	public static event Action<IReadOnlyList<ChatPiece>> OnChatText;
 
 	// raised with where damage to the player came from
 	public static event Action<Vector3> OnDamage;
@@ -72,14 +79,9 @@ public static class ServerSession
 				content = MakeContent( cache );
 			};
 			client.OnLog += SetStatus;
-			client.OnChat += line => OnChat?.Invoke( line );
 			client.OnDamage += origin => OnDamage?.Invoke( origin );
 			client.OnText += ShowText;
-			client.OnPickup += pickup => OnPickup?.Invoke( pickup );
-
-			var events = new GameEvents( client );
-			events.OnDeath += death => OnDeath?.Invoke( death );
-			events.OnNotice += text => Notices.AddNotice( "info", text );
+			client.OnSpawning += () => StartLua( client, address );
 			bridge.OnDatagram += client.Receive;
 			Client = client;
 
@@ -87,11 +89,8 @@ public static class ServerSession
 			{
 				client.Tick( RealTime.Now );
 
-				if ( client.State == SignonState.Full && !root.IsValid() )
-				{
-					root = new GameObject( true, "gmod world" );
-					_ = ShowWorld( client );
-				}
+				if ( client.State == SignonState.Full )
+					building ??= ShowWorld( client );
 
 				await GameTask.DelayRealtime( TICK_MS );
 			}
@@ -106,6 +105,19 @@ public static class ServerSession
 			if ( current == bridge )
 				Clear();
 		}
+	}
+
+	// runs everything the server sent, whose messages may arrive before the world is shown
+	private static void StartLua( GameClient client, string address )
+	{
+		root = new GameObject( true, "gmod world" );
+		Lua = root.AddComponent<LuaView>();
+		Lua.OnChat += line => OnChat?.Invoke( line );
+		Lua.OnChatText += pieces => OnChatText?.Invoke( pieces );
+		Lua.OnDeath += death => OnDeath?.Invoke( death );
+		Lua.OnPickup += pickup => OnPickup?.Invoke( pickup );
+		SetStatus( "starting the server's lua" );
+		Lua.Begin( client, content, address );
 	}
 
 	// builds the server's map and hands the player control
@@ -178,6 +190,8 @@ public static class ServerSession
 		player.Effects = effects;
 		player.ViewWeapon = view;
 		player.Beam = beam;
+		player.Lua = Lua;
+		Lua.Show( player, sounds );
 		return player;
 	}
 
@@ -251,7 +265,9 @@ public static class ServerSession
 		root = null;
 		content?.Files.Dispose();
 		content = null;
+		building = null;
 		Player = null;
+		Lua = null;
 	}
 
 	// forgets the server and removes its world

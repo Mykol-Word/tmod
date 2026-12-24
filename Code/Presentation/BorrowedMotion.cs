@@ -98,6 +98,18 @@ public sealed class BorrowedMotion
 		}
 	}
 
+	// returns the shipped person's bone that matches one of gmod's, or null if none does
+	public static string FindBone( string name )
+	{
+		return FindSource( name )?.Bone;
+	}
+
+	// returns where one of the model's bones is in the world, or null if it has none by that name
+	public Transform? GetBone( string name )
+	{
+		return target.Model.Bones.GetBone( name ) is { } bone ? target.WorldTransform.ToWorld( pose[bone.Index] ) : null;
+	}
+
 	// returns where something in the person's hand goes in the model's
 	public Transform MoveToHand( Transform held )
 	{

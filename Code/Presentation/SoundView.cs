@@ -57,6 +57,29 @@ public sealed class SoundView : Component
 		Follow( handle, Scene.Camera.GameObject );
 	}
 
+	// plays a sound lua names
+	public void Play( SoundCue cue )
+	{
+		Start( cue );
+	}
+
+	// stops a sound lua names
+	public void Stop( string name, int entity )
+	{
+		var path = ContentSounds.Clean( name );
+
+		foreach ( var sound in sounds.Where( sound => sound.Cue.Entity == entity && sound.Path.Equals( path, StringComparison.OrdinalIgnoreCase ) ) )
+		{
+			sound.Handle.Stop();
+		}
+	}
+
+	// returns how many seconds a sound takes, or 0 if it is not here
+	public double GetLength( string name )
+	{
+		return World.Content.Sounds.Find( ContentSounds.Clean( name ) )?.Duration ?? 0;
+	}
+
 	// starts, changes or stops a sound the way the server says
 	private void Take( SoundCue cue )
 	{
@@ -78,7 +101,7 @@ public sealed class SoundView : Component
 
 	private void Start( SoundCue cue )
 	{
-		var path = ContentSounds.Clean( World.Client.GetSoundName( cue.Number ) );
+		var path = ContentSounds.Clean( cue.Path ?? World.Client.GetSoundName( cue.Number ) );
 
 		// other channels only hold one sound at a time
 		if ( cue.Channel != AUTO_CHANNEL && cue.Channel != STATIC_CHANNEL )

@@ -58,6 +58,34 @@ public sealed class CharacterView
 		name.AddComponent<Nameplate>().Player = player;
 	}
 
+	// returns where one of gmod's bones is in the world, or null if a person has none like it
+	public Transform? GetBone( string name )
+	{
+		if ( motion is not null )
+			return motion.GetBone( name );
+
+		return BorrowedMotion.FindBone( name ) is { } bone && renderer.TryGetBoneTransform( bone, out var place ) ? place : null;
+	}
+
+	// returns where one of the attachments gmod's players have is in the world, or null if a person has none like it
+	public Transform? GetAttachment( string name )
+	{
+		return name.ToLowerInvariant() switch
+		{
+			"eyes" or "mouth" or "forward" => FaceForward( GetBone( "ValveBiped.Bip01_Head1" ) ),
+			"chest" => FaceForward( GetBone( "ValveBiped.Bip01_Spine2" ) ),
+			"anim_attachment_rh" => GetBone( "ValveBiped.Bip01_R_Hand" ),
+			"anim_attachment_lh" => GetBone( "ValveBiped.Bip01_L_Hand" ),
+			_ => null
+		};
+	}
+
+	// returns a place turned the way the whole person is, unlike bones
+	private Transform? FaceForward( Transform? place )
+	{
+		return place is { } found ? found.WithRotation( body.WorldRotation ) : null;
+	}
+
 	// poses the character the way its entity is moving
 	public void Refresh( EntityView view )
 	{

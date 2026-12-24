@@ -1,0 +1,321 @@
+using System;
+using Sandbox.UI;
+using Vector = System.Numerics.Vector3;
+
+// runs gmod's lua alongside the world, showing what it draws and letting it decide what gmod lets it
+public sealed class LuaView : Component, IHudEvents
+{
+	private const float SAVE_SECONDS = 10;
+	private const float NEAR = 3;
+	private const float FAR = 28378;
+	private const string DATA = "gmod/data";
+	private const string SETTINGS = "gmod/settings";
+	private const string BASE = "base";
+	private const string SANDBOX = "sandbox";
+	private const int LAYER_BEHIND = -10;
+	private const int LAYER_FRONT = 200;
+
+	// what lua calls the parts of the hud that gmod's engine draws
+	private static readonly (string Name, HudElement Element)[] ENGINE_PARTS =
+	{
+		("CHudHealth", HudElement.Vitals),
+		("CHudAmmo", HudElement.Ammo),
+		("CHudWeaponSelection", HudElement.Inventory),
+		("CHudCrosshair", HudElement.Crosshair)
+	};
+
+	// functions of the base gamemode that draw what the game draws itself, unless a gamemode has its own
+	private static readonly (string Name, HudElement Element)[] LUA_PARTS =
+	{
+		("HUDDrawTargetID", HudElement.Nameplates),
+		("HUDDrawPickupHistory", HudElement.Pickups),
+		("DrawDeathNotice", HudElement.KillFeed)
+	};
+
+	// the icons of gmod's kinds of notices
+	private static readonly string[] NOTICE_ICONS = ["info", "error", "undo", "lightbulb", "delete_sweep"];
+
+	private readonly Dictionary<string, int> last_calls = new();
+	private readonly HashSet<string> open = new();
+	private PaintList behind;
+	private PaintList front;
+	private RealTimeSince since_save;
+	private bool has_started;
+
+	public ClientLua Lua { get; private set; }
+
+	private GameClient Client => Lua.Client;
+	private PlayerControl player;
+	private PlayerScreen screen;
+
+	// raised with chat that no script shows itself
+	public event Action<ChatLine> OnChat;
+	public event Action<IReadOnlyList<ChatPiece>> OnChatText;
+	public event Action<DeathNotice> OnDeath;
+	public event Action<Pickup> OnPickup;
+
+	// runs every script the server sent
+	public void Begin( GameClient client, ServerContent content, string address )
+	{
+		var images = new LuaImages { Content = content };
+		screen = new PlayerScreen( images );
+		screen.OnChat += pieces => OnChatText?.Invoke( pieces );
+
+		Lua = new ClientLua( client, new DiskFolder( DATA ), new DiskFolder( SETTINGS ) )
+		{
+			Files = content.Files,
+			Address = address,
+			Screen = screen
+		};
+		images.Lua = Lua;
+		Lua.OnPrint += text => Log.Info( LuaText.FromBytes( text ) );
+		Lua.OnWarning += text => Log.Warning( LuaText.FromBytes( text ) );
+		behind = AddLayer( images, LAYER_BEHIND, false );
+		front = AddLayer( images, LAYER_FRONT, true );
+
+		client.Commands.Change = ChangeCommand;
+		client.OnPickup += TellPickup;
+		client.OnChat += TellChat;
+		client.OnNetMessage += Lua.Net.Receive;
+		client.OnLuaCommand += RunCommand;
+
+		ReplaceInterface();
+		Lua.AddData( name => FileSystem.Mounted.ReadAllText( $"lua/{name}" ) );
+		Lua.Start( client.Gamemode );
+	}
+
+	// lets scripts reach the world, once it is there
+	public void Show( PlayerControl player, SoundView sounds )
+	{
+		this.player = player;
+		Lua.World = new ShownWorld( player, sounds );
+	}
+
+	protected override void OnDestroy()
+	{
+		if ( Lua is null )
+			return;
+
+		Client.Commands.Change = null;
+		Client.OnPickup -= TellPickup;
+		Client.OnChat -= TellChat;
+		Client.OnNetMessage -= Lua.Net.Receive;
+		Client.OnLuaCommand -= RunCommand;
+		Lua.Stop();
+	}
+
+	protected override void OnUpdate()
+	{
+		if ( player is null || Client.Player is null )
+			return;
+
+		screen.IsCursorShown = Lua.Panels.WantsMouse || SpawnMenuHost.IsOpen;
+
+		if ( !has_started )
+		{
+			has_started = true;
+			Lua.Entities.Update();
+			Lua.RunHook( "InitPostEntity" );
+		}
+
+		if ( Input.Pressed( "Score" ) )
+			Lua.RunHook( "ScoreboardShow" );
+		else if ( Input.Released( "Score" ) )
+			Lua.RunHook( "ScoreboardHide" );
+
+		Lua.Think( player.World.Now, Time.Delta );
+
+		if ( since_save < SAVE_SECONDS )
+			return;
+
+		since_save = 0;
+		Lua.Sql.Save();
+	}
+
+	// lets lua draw the frame, once the camera is where it will be
+	public void Draw()
+	{
+		if ( !has_started )
+			return;
+
+		behind.Reset();
+		front.Reset();
+		Lua.DrawHud( behind );
+		Lua.DrawPanels( front );
+		behind.PaintTargets();
+		front.PaintTargets();
+	}
+
+	// returns where lua wants the camera, given where it would be
+	public (Vector3 Position, Angles Angles, float FieldOfView) GetView( Vector3 position, Angles angles, float field_of_view )
+	{
+		if ( !has_started )
+			return (position, angles, field_of_view);
+
+		var view = Lua.GetView( new Viewpoint( position, new Vector( angles.pitch, angles.yaw, angles.roll ), field_of_view, false ), NEAR, FAR );
+		player.World.ShowsPlayer = view.ShowsPlayer;
+		return (view.Position, new Angles( view.Angles.X, view.Angles.Y, view.Angles.Z ), view.FieldOfView);
+	}
+
+	// returns true if lua keeps one of the game's inputs from doing anything
+	public bool Blocks( string action )
+	{
+		return PlayerScreen.FindCommand( action ) is { } command && Lua.RunHook( "PlayerBindPress", Lua.LocalPlayer, command, true, 0 ).IsTrue;
+	}
+
+	// tells lua a menu key went down, returning true if it is the game's own menu that should open
+	public bool OpenMenu( bool is_context )
+	{
+		var name = is_context ? "ContextMenu" : "SpawnMenu";
+		open.Remove( name );
+		Lua.ConVars.Run( is_context ? "+menu_context" : "+menu" );
+		return open.Contains( name );
+	}
+
+	public void CloseMenu( bool is_context )
+	{
+		Lua.ConVars.Run( is_context ? "-menu_context" : "-menu" );
+	}
+
+	// puts the game's own interface in place of what gmod's gamemodes draw, before they are loaded
+	private void ReplaceInterface()
+	{
+		foreach ( var (name, _) in LUA_PARTS )
+		{
+			Lua.Replace( $"{BASE}:{name}", _ => last_calls[name] = Lua.FrameNumber );
+		}
+
+		Lua.Replace( $"{BASE}:ScoreboardShow", _ => open.Add( "Scoreboard" ) );
+		Lua.Replace( $"{BASE}:ScoreboardHide", _ => open.Remove( "Scoreboard" ) );
+		Lua.Replace( $"{BASE}:HUDWeaponPickedUp", call => OnPickup?.Invoke( new Pickup( PickupKind.Weapon, call[2].Reference is LuaEntity weapon ? weapon.ClassName : "" ) ) );
+		Lua.Replace( $"{BASE}:HUDAmmoPickedUp", call => OnPickup?.Invoke( new Pickup( PickupKind.Ammo, call.String( 2 ), call.Integer( 3 ) ) ) );
+		Lua.Replace( $"{BASE}:HUDItemPickedUp", call => OnPickup?.Invoke( new Pickup( PickupKind.Item, call.String( 2 ) ) ) );
+		Lua.Replace( $"{BASE}:AddDeathNotice", ShowDeath );
+		Lua.Replace( $"{BASE}:OnPlayerChat", ShowChat );
+		Lua.Replace( $"{SANDBOX}:OnSpawnMenuOpen", _ => OpenOwn( "SpawnMenu" ) );
+		Lua.Replace( $"{SANDBOX}:OnSpawnMenuClose", _ => Lua.RunHook( "SpawnMenuClosed" ) );
+		Lua.Replace( $"{SANDBOX}:OnContextMenuOpen", _ => OpenOwn( "ContextMenu" ) );
+		Lua.Replace( $"{SANDBOX}:OnContextMenuClose", _ => Lua.RunHook( "ContextMenuClosed" ) );
+		Lua.Replace( "notification.AddLegacy", call => Notices.AddNotice( NOTICE_ICONS[Math.Clamp( call.Integer( 2, 0 ), 0, NOTICE_ICONS.Length - 1 )], Lua.ReadText( call.String( 1 ) ), (float)call.Number( 3, 5 ) ) );
+	}
+
+	// hides what lua does not want to be seen, or shows in its own way
+	void IHudEvents.OnHudVisibility( ref HudElement hidden )
+	{
+		if ( !has_started )
+			return;
+
+		foreach ( var (name, element) in ENGINE_PARTS )
+		{
+			if ( Lua.RunHook( "HUDShouldDraw", name ) is { IsNil: false, IsTrue: false } )
+				hidden |= element;
+		}
+
+		foreach ( var (name, element) in LUA_PARTS )
+		{
+			if ( Lua.FrameNumber - last_calls.GetValueOrDefault( name, int.MinValue / 2 ) > 1 )
+				hidden |= element;
+		}
+
+		if ( !open.Contains( "Scoreboard" ) )
+			hidden |= HudElement.Scoreboard;
+	}
+
+	private UserCommand ChangeCommand( UserCommand command )
+	{
+		var changed = RecordApi.Change( Lua, command );
+
+		if ( player is not null && (changed.Pitch != command.Pitch || changed.Yaw != command.Yaw) )
+			player.SetLook( changed.Pitch, changed.Yaw );
+
+		return changed;
+	}
+
+	private void RunCommand( string text )
+	{
+		Lua.RunText( LuaText.ToBytes( text ), "LuaCmd" );
+	}
+
+	// opens one of the game's own menus, if scripts let it
+	private void OpenOwn( string name )
+	{
+		if ( !Lua.RunHook( $"{name}Open" ).IsTrue )
+			return;
+
+		open.Add( name );
+		Lua.RunHook( $"{name}Opened" );
+	}
+
+	private void ShowDeath( LuaCall call )
+	{
+		string Read( int index )
+		{
+			return call[index].String is { } text ? DeathNotice.GetTitle( Lua.ReadText( text.Text ) ) : "";
+		}
+
+		var (attacker, victim) = (Read( 2 ), Read( 5 ));
+		OnDeath?.Invoke( new DeathNotice( attacker, call[4].String?.Text ?? "", victim )
+		{
+			IsAttackerNpc = call.Integer( 3, 0 ) < 0,
+			IsVictimNpc = call.Integer( 6, 0 ) < 0,
+			IsMine = attacker.Length > 0 && attacker == Client.GetPlayer( Client.PlayerIndex )?.Name
+		} );
+	}
+
+	private void ShowChat( LuaCall call )
+	{
+		var player = call[2].Reference is LuaEntity { IsValid: true } speaker ? Client.GetPlayer( speaker.Index ) : null;
+		OnChat?.Invoke( new ChatLine( player, LuaText.FromBytes( call.String( 3 ) ), call[4].IsTrue, call[5].IsTrue ) );
+	}
+
+	// passes on chat the way gmod's engine does, which lua then shows
+	private void TellChat( ChatLine line )
+	{
+		if ( line.Player is null )
+		{
+			if ( !Lua.RunHook( "ChatText", 0, "", LuaText.ToBytes( line.Text ), "none" ).IsTrue )
+				OnChat?.Invoke( line );
+
+			return;
+		}
+
+		var speaker = Lua.Entities.Find( Client.Entities.All.FirstOrDefault( entity => Client.GetPlayer( entity.Index ) == line.Player ) );
+		Lua.RunHook( "OnPlayerChat", speaker, LuaText.ToBytes( line.Text ), line.IsTeam, line.IsDead );
+	}
+
+	private void TellPickup( Pickup pickup )
+	{
+		switch ( pickup.Kind )
+		{
+			case PickupKind.Weapon:
+				if ( player?.GetWeapons().Find( weapon => Client.GetClassName( weapon ) == pickup.Name ) is { } weapon )
+					Lua.RunHook( "HUDWeaponPickedUp", Lua.Entities.Find( weapon ) );
+				else
+					OnPickup?.Invoke( pickup );
+
+				break;
+			case PickupKind.Ammo:
+				Lua.RunHook( "HUDAmmoPickedUp", pickup.Name, pickup.Amount );
+				break;
+			default:
+				Lua.RunHook( "HUDItemPickedUp", pickup.Name );
+				break;
+		}
+	}
+
+	// adds a screen of its own for lua, so that it can count in real pixels
+	private PaintList AddLayer( LuaImages images, int order, bool takes_input )
+	{
+		var target = new GameObject( GameObject, true, takes_input ? "lua panels" : "lua hud" );
+		var screen = target.AddComponent<ScreenPanel>();
+		screen.AutoScreenScale = false;
+		screen.Scale = 1;
+		screen.ZIndex = order;
+
+		var list = new PaintList( images );
+		var layer = target.AddComponent<LuaLayer>();
+		layer.Panels = takes_input ? Lua.Panels : null;
+		layer.List = list;
+		return list;
+	}
+}

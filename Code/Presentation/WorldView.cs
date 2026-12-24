@@ -16,6 +16,12 @@ public sealed class WorldView : Component
 	public MapView Map { get; set; }
 	public ServerContent Content { get; set; }
 
+	// true while the player's own body is shown
+	public bool ShowsPlayer { get; set; }
+
+	// the server's time as far as it is known here
+	public double Now => clock;
+
 	public IEnumerable<EntityView> All => entities.Values;
 
 	// the point in server time the world is shown at
