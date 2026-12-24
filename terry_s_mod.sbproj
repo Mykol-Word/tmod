@@ -6,7 +6,7 @@
   "Ident": "terry_s_mod",
   "Schema": 1,
   "IncludeSourceFiles": false,
-  "Resources": "/animations/*\n/weapons/*\n/shaders/*\n/fonts/*\n/ui/*\n/spawnlists/*\n/stand_ins/*\n/models/*\n/materials/*\n/vehicles/*\n/scenes/sky_room.scene",
+  "Resources": "/animations/*\n/weapons/*\n/shaders/*\n/fonts/*\n/ui/*\n/spawnlists/*\n/stand_ins/*\n/models/*\n/materials/*\n/vehicles/*\n/scenes/sky_room.scene\n/lua/*",
   "PublishUsedAssetsOnly": true,
   "PackageReferences": [],
   "EditorReferences": null,
