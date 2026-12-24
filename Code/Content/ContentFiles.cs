@@ -1,0 +1,41 @@
+using System;
+
+// every file the server has given this client, whichever addon it came in
+public sealed class ContentFiles
+{
+	private readonly List<IContentSource> sources = new();
+
+	// adds files that are only used where no earlier source has them
+	public void Add( IContentSource source )
+	{
+		sources.Add( source );
+	}
+
+	// returns true if any source has a file
+	public bool Contains( string path )
+	{
+		return TryClean( path, out var clean ) && sources.Any( source => source.Contains( clean ) );
+	}
+
+	// returns a file's contents, or null if nothing provides it
+	public byte[] Read( string path )
+	{
+		return TryClean( path, out var clean ) ? sources.Find( source => source.Contains( clean ) )?.Read( clean ) : null;
+	}
+
+	// returns false for paths that no file can have
+	private static bool TryClean( string path, out string clean )
+	{
+		clean = "";
+
+		try
+		{
+			clean = ContentPath.Clean( path );
+			return true;
+		}
+		catch ( ArgumentException )
+		{
+			return false;
+		}
+	}
+}

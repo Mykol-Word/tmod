@@ -12,6 +12,9 @@ public sealed class EntityView : Component
 	private GameObject body;
 	private ModelRenderer renderer;
 	private string shown_model = "";
+	private ContentModel real;
+	private int shown_sequence;
+	private float shown_cycle;
 	private BBox shown_bounds;
 
 	public Entity Entity { get; set; }
@@ -22,6 +25,9 @@ public sealed class EntityView : Component
 
 	public Vector3 Velocity => motion.Velocity;
 	public bool IsLocal => Entity.Index == World.Client.PlayerIndex;
+
+	// true for the arms and weapon only their owner sees
+	private bool IsViewModel => Entity.Class.FindSlot( "m_nViewModelIndex" ) >= 0;
 
 	// true if this moves and looks like a person
 	private bool IsPlayer => Entity.Class.FindSlot( "m_angEyeAngles[0]" ) >= 0;
@@ -73,13 +79,16 @@ public sealed class EntityView : Component
 		if ( renderer.IsValid() )
 			renderer.Tint = GetTint();
 
+		if ( real is not null )
+			UpdateReal();
+
 		Character?.Refresh( this );
 	}
 
 	// returns whether there is anything to see of this entity right now
 	private bool IsShown()
 	{
-		if ( IsLocal || !Entity.IsVisible )
+		if ( IsLocal || IsViewModel || !Entity.IsVisible )
 			return false;
 
 		if ( (Entity.GetInt( "m_fEffects" ) & (EFFECT_NO_DRAW | EFFECT_BONE_MERGE)) != 0 )
@@ -94,9 +103,13 @@ public sealed class EntityView : Component
 		var model = World.Client.GetModelName( Entity );
 		var bounds = GetBounds();
 
-		if ( model == shown_model && bounds == shown_bounds )
+		// people move with animations that servers do not send
+		var found = model.EndsWith( ".mdl", StringComparison.OrdinalIgnoreCase ) && !IsCharacter ? World.Content.Models.Find( model ) : null;
+
+		if ( model == shown_model && bounds == shown_bounds && found == real )
 			return;
 
+		real = found;
 		shown_model = model;
 		shown_bounds = bounds;
 		body?.Destroy();
@@ -106,8 +119,51 @@ public sealed class EntityView : Component
 
 		if ( model.StartsWith( '*' ) && int.TryParse( model.AsSpan( 1 ), out var index ) )
 			ShowModel( World.Map.GetBrushModel( index ), global::Transform.Zero );
+		else if ( real is not null )
+			ShowReal();
 		else if ( model.EndsWith( ".mdl", StringComparison.OrdinalIgnoreCase ) )
 			ShowStandIn( model, bounds );
+	}
+
+	// shows the model the server gave
+	private void ShowReal()
+	{
+		body = new GameObject( GameObject, true, "body" );
+		renderer = real.Model.BoneCount > 0 ? body.AddComponent<SkinnedModelRenderer>() : body.AddComponent<ModelRenderer>();
+		renderer.Model = real.Model;
+
+		shown_sequence = -1;
+
+		if ( renderer is SkinnedModelRenderer skinned )
+			skinned.UseAnimGraph = false;
+	}
+
+	// follows the entity's skin, body groups, size and animation
+	private void UpdateReal()
+	{
+		var scale = Entity.GetFloat( "m_flModelScale" );
+		body.LocalScale = scale > 0 ? scale : 1;
+		renderer.MaterialGroup = Entity.GetInt( "m_nSkin" ) is > 0 and var skin && skin < real.Model.MaterialGroupCount ? real.Model.GetMaterialGroupName( skin ) : null;
+		real.SetBody( renderer, Entity.GetInt( "m_nBody" ) );
+
+		if ( renderer is SkinnedModelRenderer skinned && real.Sequences.TryGetValue( Entity.GetInt( "m_nSequence" ), out var name ) )
+			Animate( skinned.Sequence, name );
+	}
+
+	// plays the entity's animation from where the server last said it was
+	private void Animate( SkinnedModelRenderer.SequenceAccessor sequence, string name )
+	{
+		var index = Entity.GetInt( "m_nSequence" );
+		var cycle = Entity.GetFloat( "m_flCycle" );
+		sequence.PlaybackRate = Entity.GetFloat( "m_flPlaybackRate" );
+
+		if ( index == shown_sequence && cycle == shown_cycle )
+			return;
+
+		shown_sequence = index;
+		shown_cycle = cycle;
+		sequence.Name = name;
+		sequence.TimeNormalized = cycle;
 	}
 
 	// shows something shipped that resembles the entity

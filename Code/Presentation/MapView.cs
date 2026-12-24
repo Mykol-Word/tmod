@@ -4,33 +4,33 @@ using System.Threading.Tasks;
 // shows a gmod map in the scene
 public sealed class MapView
 {
-	private const string BASE_MATERIAL = "materials/default/white.vmat";
 	private const float GAMMA = 2.2f;
 	private const float SUN_SCALE = 1f / 200f;
 	private const float LAMP_SCALE = 1f / 100f;
 	private const float LAMP_RADIUS_SCALE = 30f;
 
-	// kept for good, since the engine gives the name of a freed copy to the next material it loads
-	private static readonly Dictionary<Color32, Material> materials = new();
-
 	private readonly BspFile file;
+	private readonly ServerContent content;
 	private readonly Dictionary<int, Model> brush_models = new();
 
 	public GameObject Root { get; }
 
-	private MapView( BspFile file, GameObject root )
+	private MapView( BspFile file, ServerContent content, GameObject root )
 	{
 		this.file = file;
+		this.content = content;
 		Root = root;
 	}
 
 	// builds a map from its file, throwing if it is malformed
-	public static async Task<MapView> Load( byte[] contents )
+	public static async Task<MapView> Load( byte[] contents, ServerContent content )
 	{
 		var file = await GameTask.RunInThreadAsync( () => new BspFile( contents ) );
 		var surfaces = await GameTask.RunInThreadAsync( () => file.GetSurfaces( 0 ) );
-		var map = new MapView( file, new GameObject( true, "map" ) );
-		var world = BuildModel( surfaces, 0 );
+		content.Files.Add( await GameTask.RunInThreadAsync( file.OpenPak ) );
+
+		var map = new MapView( file, content, new GameObject( true, "map" ) );
+		var world = map.BuildModel( surfaces, 0 );
 		map.Root.AddComponent<ModelRenderer>().Model = world;
 		map.Root.AddComponent<ModelCollider>().Model = world;
 
@@ -40,6 +40,13 @@ public sealed class MapView
 				AddSun( map.Root, entity );
 			else if ( entity.ClassName is "light" or "light_spot" )
 				AddLamp( map.Root, entity );
+		}
+
+		foreach ( var prop in file.StaticProps )
+		{
+			var view = new GameObject( map.Root, true, prop.Model ).AddComponent<StaticPropView>();
+			view.Prop = prop;
+			view.Content = content;
 		}
 
 		return map;
@@ -58,7 +65,7 @@ public sealed class MapView
 	}
 
 	// returns a model with collision, or null if there is nothing to see
-	private static Model BuildModel( List<BspSurface> surfaces, int index )
+	private Model BuildModel( List<BspSurface> surfaces, int index )
 	{
 		if ( surfaces.Count == 0 )
 			return null;
@@ -75,9 +82,9 @@ public sealed class MapView
 	}
 
 	// returns a mesh for one material's worth of triangles
-	private static Mesh MakeMesh( BspSurface surface )
+	private Mesh MakeMesh( BspSurface surface )
 	{
-		var vertices = surface.Vertices.Select( vertex => new SimpleVertex( vertex.Position, vertex.Normal, vertex.Tangent, new Vector2( vertex.U, vertex.V ) ) ).ToList();
+		var vertices = surface.Vertices.Select( vertex => new MapVertex( vertex ) ).ToList();
 		var mesh = new Mesh( MakeMaterial( surface.Material ) );
 		mesh.CreateVertexBuffer( vertices.Count, vertices );
 		mesh.CreateIndexBuffer( surface.Indices.Count, surface.Indices );
@@ -85,18 +92,11 @@ public sealed class MapView
 		return mesh;
 	}
 
-	// returns a stand-in with the material's average colour, until its textures can be read
-	private static Material MakeMaterial( BspMaterial source )
+	// returns the map's own material, or a stand-in with its average colour
+	private Material MakeMaterial( BspMaterial source )
 	{
 		var colour = new Color( Gamma( source.Colour.X ), Gamma( source.Colour.Y ), Gamma( source.Colour.Z ) );
-
-		if ( !materials.TryGetValue( colour, out var material ) )
-		{
-			materials[colour] = material = Material.Load( BASE_MATERIAL ).CreateCopy();
-			material.Set( "g_vColorTint", colour );
-		}
-
-		return material;
+		return content.Materials.Find( source.Name ) ?? StandInMaterials.For( source.Name, colour );
 	}
 
 	// adds the sun and the sky's ambient light

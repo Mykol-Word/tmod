@@ -1,5 +1,5 @@
 // files downloaded from one server, kept apart so servers cannot replace each other's
-public sealed class DownloadCache
+public sealed class DownloadCache : IContentSource
 {
 	private const string ROOT = "gmod/downloads";
 
@@ -11,7 +11,7 @@ public sealed class DownloadCache
 	}
 
 	// returns true if the file was downloaded before
-	public bool Has( string path )
+	public bool Contains( string path )
 	{
 		return FileSystem.Data.FileExists( Locate( path ) );
 	}
@@ -25,7 +25,7 @@ public sealed class DownloadCache
 	}
 
 	// returns a downloaded file, throwing if there is none
-	public byte[] Load( string path )
+	public byte[] Read( string path )
 	{
 		return FileSystem.Data.ReadAllBytes( Locate( path ) ).ToArray();
 	}

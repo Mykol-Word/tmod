@@ -1,0 +1,155 @@
+using System;
+
+// turns source engine materials into s&box ones, keeping each for as long as the game runs
+public sealed class ContentMaterials
+{
+	private const string SHADER = "shaders/source_surface.shader";
+	private const float DULL = 0.85f;
+	private const float SHINIEST = 0.15f;
+	private const float REFLECTIVE = 0.3f;
+	private const float DEFAULT_EXPONENT = 5f;
+	private const float SMOOTHEST_EXPONENT = 150f;
+
+	private readonly ContentFiles files;
+	private readonly Dictionary<string, Material> materials = new();
+	private readonly Dictionary<string, Texture> textures = new();
+	private readonly HashSet<string> logged = new();
+
+	public ContentMaterials( ContentFiles files )
+	{
+		this.files = files;
+	}
+
+	// returns a material by its path under materials, or null if its files are not here
+	public Material Find( string name )
+	{
+		if ( !materials.TryGetValue( name, out var material ) )
+			materials[name] = material = Try( name, () => Make( name ) );
+
+		return material;
+	}
+
+	// returns a texture by its path under materials, or null if it is not here
+	public Texture FindTexture( string name )
+	{
+		if ( name is null )
+			return null;
+
+		if ( !textures.TryGetValue( name, out var texture ) )
+			textures[name] = texture = Try( name, () => MakeTexture( name ) );
+
+		return texture;
+	}
+
+	private Material Make( string name )
+	{
+		if ( VmtFile.Load( name, files ) is not { } source || FindTexture( source.GetTexture( "$basetexture" ) ) is not { } color )
+			return null;
+
+		var material = Material.Create( $"gmod/{name}", SHADER );
+		material.Set( "g_tColor", color );
+		material.Set( "g_tNormal", FindTexture( source.GetTexture( "$bumpmap" ) ?? source.GetTexture( "$normalmap" ) ) ?? Texture.Load( "materials/default/default_normal.tga" ) );
+		material.Set( "g_vTint", ReadTint( source ) );
+		SetLook( material, source );
+		SetShine( material, source );
+
+		if ( source.Shader == "worldvertextransition" && FindTexture( source.GetTexture( "$basetexture2" ) ) is { } second )
+		{
+			material.Set( "g_tColorB", second );
+			material.SetFeature( "F_USE_BLEND_LAYER", 1 );
+		}
+
+		return material;
+	}
+
+	// sets how the material covers what is behind it
+	private static void SetLook( Material material, VmtFile source )
+	{
+		material.SetFeature( "F_RENDER_BACKFACES", source.Is( "$nocull" ) ? 1 : 0 );
+		material.SetFeature( "F_USE_UNLIT", source.Shader.StartsWith( "unlit" ) || source.Shader is "sprite" or "cable" ? 1 : 0 );
+		material.Set( "g_flOpacityScale", source.GetNumber( "$alpha", 1 ) );
+
+		if ( source.Is( "$additive" ) )
+		{
+			material.SetFeature( "F_USE_ADDITIVE_BLEND", 1 );
+		}
+		else if ( source.Is( "$translucent" ) || source.GetNumber( "$alpha", 1 ) < 1 )
+		{
+			material.SetFeature( "F_USE_TRANSLUCENT", 1 );
+		}
+		else if ( source.Is( "$alphatest" ) )
+		{
+			material.SetFeature( "F_USE_ALPHA_TEST", 1 );
+			material.Set( "g_flAlphaTestReference", source.GetNumber( "$alphatestreference", 0.5f ) );
+		}
+	}
+
+	// sets how rough and bright the material is from what source used for highlights and reflections
+	private static void SetShine( Material material, VmtFile source )
+	{
+		var is_phong = source.Is( "$phong" );
+		var is_reflective = source.GetTexture( "$envmap" ) is not null;
+		var shiny = DULL;
+
+		if ( is_phong )
+			shiny = MathX.Lerp( DULL, SHINIEST, MathF.Sqrt( source.GetNumber( "$phongexponent", DEFAULT_EXPONENT ) / SMOOTHEST_EXPONENT ).Clamp( 0, 1 ) );
+		else if ( is_reflective )
+			shiny = REFLECTIVE;
+
+		var from_color = source.Is( "$basealphaenvmapmask" ) || source.Is( "$basemapalphaphongmask" );
+		var from_normal = source.GetTexture( "$bumpmap" ) is not null && (is_phong || source.Is( "$normalmapalphaenvmapmask" ));
+
+		// source reads this mask upside down
+		material.Set( "g_flRoughnessDull", from_color && source.Is( "$basealphaenvmapmask" ) ? shiny : DULL );
+		material.Set( "g_flRoughnessShiny", from_color && source.Is( "$basealphaenvmapmask" ) ? DULL : shiny );
+		material.Set( "g_flShineSource", from_color ? 2f : from_normal ? 1f : 0f );
+
+		if ( source.Is( "$selfillum" ) )
+			material.Set( "g_vGlowTint", Vector3.One );
+	}
+
+	// returns the colour a material multiplies its texture by
+	private static Vector3 ReadTint( VmtFile source )
+	{
+		var numbers = source.GetNumbers( source.Get( "$color2" ) != "" ? "$color2" : "$color" );
+		return numbers.Length < 3 ? Vector3.One : new Vector3( numbers[0], numbers[1], numbers[2] );
+	}
+
+	private Texture MakeTexture( string name )
+	{
+		if ( files.Read( $"materials/{name}.vtf" ) is not { } contents )
+			return null;
+
+		var source = new VtfFile( contents );
+		var format = source.Format switch
+		{
+			VtfFormat.Dxt1 or VtfFormat.Dxt1Alpha => ImageFormat.DXT1,
+			VtfFormat.Dxt3 => ImageFormat.DXT3,
+			VtfFormat.Dxt5 => ImageFormat.DXT5,
+			_ => ImageFormat.RGBA8888
+		};
+
+		return Texture.Create( source.Width, source.Height, format )
+			.WithName( $"gmod/{name}" )
+			.WithStaticUsage()
+			.WithMips( source.Mips )
+			.WithData( source.GetPixels() )
+			.Finish();
+	}
+
+	// returns what is made, or null with a log if the file is malformed
+	private T Try<T>( string name, Func<T> make ) where T : class
+	{
+		try
+		{
+			return make();
+		}
+		catch ( Exception error )
+		{
+			if ( logged.Add( name ) )
+				Log.Warning( $"could not read {name}: {error.Message}" );
+
+			return null;
+		}
+	}
+}

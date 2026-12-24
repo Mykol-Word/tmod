@@ -53,7 +53,7 @@ public static class ServerSession
 			if ( current != bridge )
 				return;
 
-			var client = new GameClient( datagram => _ = bridge.Send( datagram ), ticket, version ) { Password = password, HasFile = cache.Has };
+			var client = new GameClient( datagram => _ = bridge.Send( datagram ), ticket, version ) { Password = password, HasFile = cache.Contains };
 			client.OnFile += cache.Save;
 			client.OnLog += SetStatus;
 			client.OnChat += line => OnChat?.Invoke( line );
@@ -97,7 +97,7 @@ public static class ServerSession
 		var path = $"maps/{client.Map}.bsp";
 		var target = root;
 
-		if ( !cache.Has( path ) )
+		if ( !cache.Contains( path ) )
 		{
 			client.Disconnect( $"the server did not send {path}" );
 			return;
@@ -106,7 +106,9 @@ public static class ServerSession
 		try
 		{
 			SetStatus( "building the map" );
-			var map = await MapView.Load( cache.Load( path ) );
+			var content = new ServerContent();
+			content.Files.Add( cache );
+			var map = await MapView.Load( cache.Read( path ), content );
 
 			if ( !target.IsValid() )
 			{
@@ -115,7 +117,7 @@ public static class ServerSession
 			}
 
 			map.Root.Parent = target;
-			Player = AddPlayer( target, client, map );
+			Player = AddPlayer( target, client, map, content );
 		}
 		catch ( Exception error )
 		{
@@ -125,11 +127,12 @@ public static class ServerSession
 	}
 
 	// adds everything that shows the world and controls the player
-	private static PlayerControl AddPlayer( GameObject target, GameClient client, MapView map )
+	private static PlayerControl AddPlayer( GameObject target, GameClient client, MapView map, ServerContent content )
 	{
 		var world = new GameObject( target, true, "entities" ).AddComponent<WorldView>();
 		world.Client = client;
 		world.Map = map;
+		world.Content = content;
 
 		var player = new GameObject( target, true, "player" ).AddComponent<PlayerControl>();
 		player.World = world;

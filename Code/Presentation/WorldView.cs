@@ -14,6 +14,7 @@ public sealed class WorldView : Component
 
 	public GameClient Client { get; set; }
 	public MapView Map { get; set; }
+	public ServerContent Content { get; set; }
 
 	// the point in server time the world is shown at
 	public double ShownTime => clock - DELAY_TICKS * Client.TickInterval;

@@ -1,0 +1,123 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Text;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+
+[TestClass]
+public class ContentTests
+{
+	[TestMethod]
+	public void KeyValuesNest()
+	{
+		var root = KeyValues.Parse( "// note\n\"A\"\n{\n b \"1 2\" [$x360]\n c { d e }\n}\nlast one" );
+		Assert.AreEqual( "1 2", root.Find( "a" ).Get( "B" ) );
+		Assert.AreEqual( "e", root.Find( "a" ).Find( "c" ).Get( "d" ) );
+		Assert.AreEqual( "one", root.Get( "last" ) );
+	}
+
+	[TestMethod]
+	public void DeepKeyValuesAreRefused()
+	{
+		Assert.ThrowsException<InvalidDataException>( () => KeyValues.Parse( string.Concat( System.Linq.Enumerable.Repeat( "a {", 1000 ) ) ) );
+	}
+
+	[TestMethod]
+	public void MaterialsArePatched()
+	{
+		var files = MakeFiles( new()
+		{
+			["materials/wall.vmt"] = "LightmappedGeneric { $basetexture \"Brick\\Wall.vtf\" $color \"{255 0 0}\" }",
+			["materials/maps/wall.vmt"] = "patch { include materials/wall.vmt insert { $translucent 1 } }",
+			["materials/loop.vmt"] = "patch { include materials/loop.vmt }"
+		} );
+
+		var material = VmtFile.Load( "maps/wall", files );
+		Assert.AreEqual( "lightmappedgeneric", material.Shader );
+		Assert.AreEqual( "brick/wall", material.GetTexture( "$basetexture" ) );
+		Assert.AreEqual( 1f, material.GetNumbers( "$color" )[0] );
+		Assert.IsTrue( material.Is( "$translucent" ) );
+		Assert.IsNull( VmtFile.Load( "loop", files ) );
+	}
+
+	[TestMethod]
+	public void EarlierSourcesWin()
+	{
+		var files = MakeFiles( new() { ["a.txt"] = "first" } );
+		files.Add( MakePak( new() { ["a.txt"] = "second", ["b.txt"] = "third" } ) );
+		Assert.AreEqual( "first", Encoding.UTF8.GetString( files.Read( "A.txt" ) ) );
+		Assert.AreEqual( "third", Encoding.UTF8.GetString( files.Read( "b.txt" ) ) );
+		Assert.IsNull( files.Read( "../a.txt" ) );
+	}
+
+	[TestMethod]
+	public void StaticPropsAreRead()
+	{
+		foreach ( var extra in new[] { 0, 4, 20 } )
+		{
+			var props = BspStaticProp.ReadAll( BuildProps( extra ) );
+			Assert.AreEqual( 2, props.Count );
+			Assert.AreEqual( "models/a.mdl", props[1].Model );
+			Assert.AreEqual( 5f, props[1].Position.X );
+			Assert.AreEqual( 3, props[1].Skin );
+			Assert.IsTrue( props[1].IsSolid );
+		}
+	}
+
+	[TestMethod]
+	public void CutOffFilesAreRefused()
+	{
+		var props = BuildProps( 0 );
+		Assert.ThrowsException<InvalidDataException>( () => BspStaticProp.ReadAll( props[..^30] ) );
+		Assert.ThrowsException<InvalidDataException>( () => new MdlFile( new byte[100] ) );
+		Assert.ThrowsException<InvalidDataException>( () => new VtfFile( new byte[100] ) );
+		Assert.ThrowsException<InvalidDataException>( () => new ByteView( [255, 255, 255, 127] ).Count( 0, 64 ) );
+	}
+
+	private static ContentFiles MakeFiles( Dictionary<string, string> texts )
+	{
+		var files = new ContentFiles();
+		files.Add( MakePak( texts ) );
+		return files;
+	}
+
+	private static PakFile MakePak( Dictionary<string, string> texts )
+	{
+		var stream = new MemoryStream();
+
+		using ( var zip = new ZipArchive( stream, ZipArchiveMode.Create, true ) )
+		{
+			foreach ( var (path, text) in texts )
+			{
+				using var file = zip.CreateEntry( path ).Open();
+				file.Write( Encoding.UTF8.GetBytes( text ) );
+			}
+		}
+
+		return new PakFile( stream.ToArray() );
+	}
+
+	// returns two props of one model, with entries longer than the shortest version by some bytes
+	private static byte[] BuildProps( int extra )
+	{
+		var stream = new MemoryStream();
+		var writer = new BinaryWriter( stream );
+		writer.Write( 1 );
+		writer.Write( Encoding.UTF8.GetBytes( "models\\A.mdl".PadRight( 128, '\0' ) ) );
+		writer.Write( 1 );
+		writer.Write( (ushort)7 );
+		writer.Write( 2 );
+
+		for ( var i = 0; i < 2; i++ )
+		{
+			var entry = new byte[56 + extra];
+			BitConverter.GetBytes( i * 5f ).CopyTo( entry, 0 );
+			entry[30] = 6;
+			entry[32] = 3;
+			writer.Write( entry );
+		}
+
+		return stream.ToArray();
+	}
+}

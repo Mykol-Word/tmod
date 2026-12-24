@@ -93,7 +93,12 @@ public sealed class GameEvents
 	// returns a name fit to read, from one that may be a # and a class
 	private static string GetTitle( string name )
 	{
-		return name.StartsWith( '#' ) ? name[(name.IndexOf( '_' ) + 1)..].TrimStart( '#' ).Replace( '_', ' ' ) : name;
+		if ( !name.StartsWith( '#' ) )
+			return name;
+
+		// names in gmod's language files are grouped with dots, and classes start with what kind they are
+		var last = name[(name.LastIndexOf( '.' ) + 1)..];
+		return last[(last.IndexOf( '_' ) + 1)..].TrimStart( '#' ).Replace( '_', ' ' );
 	}
 
 	// logs something the first time it comes up

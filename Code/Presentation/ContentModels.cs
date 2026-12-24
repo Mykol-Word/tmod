@@ -1,0 +1,181 @@
+using System;
+using System.Threading.Tasks;
+
+// turns source engine models into s&box ones in the background
+public sealed class ContentModels
+{
+	private const float MAX_COMBINED_VALUES = 3000000;
+	private const float SAME_PLACE = 0.01f;
+
+	// everything read from a model's files, ready to hand to the engine
+	private sealed record Parts( MdlFile File, List<MdlMesh> Meshes, PhyFile Collision, List<(MdlSequence Sequence, List<Transform[]> Frames)> Animations );
+
+	private readonly ContentFiles files;
+	private readonly ContentMaterials materials;
+	private readonly Dictionary<string, ContentModel> models = new( StringComparer.OrdinalIgnoreCase );
+
+	public ContentModels( ContentFiles files, ContentMaterials materials )
+	{
+		this.files = files;
+		this.materials = materials;
+	}
+
+	// returns a model by its path, or null while it is being read or if its files are not here
+	public ContentModel Find( string path )
+	{
+		if ( models.TryGetValue( path, out var model ) )
+			return model;
+
+		models[path] = null;
+
+		if ( files.Contains( path ) )
+			_ = Load( path );
+
+		return null;
+	}
+
+	// reads a model away from the main thread, then builds it
+	private async Task Load( string path )
+	{
+		try
+		{
+			var parts = await GameTask.RunInThreadAsync( () => Read( path ) );
+			models[path] = Build( path, parts );
+		}
+		catch ( Exception error )
+		{
+			Log.Warning( $"could not read {path}: {error.Message}" );
+		}
+	}
+
+	private Parts Read( string path )
+	{
+		var start = path[..^".mdl".Length];
+		var file = new MdlFile( files.Read( path ) );
+		var vertices = files.Read( $"{start}.vvd" );
+		var strips = files.Read( $"{start}.dx90.vtx" ) ?? files.Read( $"{start}.dx80.vtx" ) ?? files.Read( $"{start}.vtx" );
+		var meshes = vertices is null || strips is null ? new List<MdlMesh>() : file.ReadMeshes( vertices, strips );
+		var collision = files.Read( $"{start}.phy" ) is { } shapes ? new PhyFile( shapes ) : null;
+		return new Parts( file, meshes, collision, ReadAnimations( file, files.Read( $"{start}.ani" ) ) );
+	}
+
+	// returns every animation's poses, or none if the model never leaves the pose it was made in
+	private static List<(MdlSequence, List<Transform[]>)> ReadAnimations( MdlFile file, byte[] outside )
+	{
+		var animations = new List<(MdlSequence, List<Transform[]>)>();
+		var values = 0f;
+
+		foreach ( var sequence in MdlSequence.ReadAll( file, outside ) )
+		{
+			values += sequence.FrameCount * file.Bones.Count;
+
+			if ( values > MAX_COMBINED_VALUES )
+			{
+				Log.Info( $"left out animations after {sequence.Name}, the model has too many" );
+				break;
+			}
+
+			var poses = Enumerable.Range( 0, sequence.FrameCount ).Select( sequence.GetPose ).ToList();
+
+			if ( !poses.Contains( null ) )
+				animations.Add( (sequence, poses.Select( pose => pose.Select( bone => new Transform( bone.Position, bone.Rotation ) ).ToArray() ).ToList()) );
+		}
+
+		return animations.All( animation => animation.Item2.All( pose => IsRest( file, pose ) ) ) ? new() : animations;
+	}
+
+	private static bool IsRest( MdlFile file, Transform[] pose )
+	{
+		return pose.Zip( file.Bones ).All( pair => pair.First.Position.Distance( pair.Second.Position ) < SAME_PLACE && pair.First.Rotation.Distance( pair.Second.Rotation ) < 1 );
+	}
+
+	private ContentModel Build( string path, Parts parts )
+	{
+		var (file, meshes, collision, animations) = parts;
+
+		if ( meshes.Count == 0 )
+			return null;
+
+		var builder = Model.Builder.WithName( path );
+		var is_moving = animations.Count > 0 || file.Bones.Count > 1;
+
+		foreach ( var mesh in meshes )
+		{
+			builder.AddMesh( MakeMesh( file, mesh ), file.BodyGroups[mesh.BodyGroup], mesh.Choice );
+		}
+
+		foreach ( var skin in file.Skins.Skip( 1 ) )
+		{
+			var group = builder.AddMaterialGroup( $"skin{file.Skins.ToList().IndexOf( skin )}" );
+
+			foreach ( var mesh in meshes )
+			{
+				group.AddMaterial( FindMaterial( file, skin, mesh.Material ) );
+			}
+		}
+
+		if ( is_moving )
+			AddSkeleton( builder, file, animations );
+
+		foreach ( var hull in collision is { Solids.Count: 1 } ? collision.Solids[0].Hulls : new() )
+		{
+			builder.AddCollisionHull( hull.Select( corner => (Vector3)corner ).ToList() );
+		}
+
+		var sequences = animations.ToDictionary( animation => animation.Sequence.Index, animation => animation.Sequence.Name );
+		var groups = file.BodyGroups.Select( ( name, i ) => (name, meshes.Where( mesh => mesh.BodyGroup == i ).Select( mesh => mesh.Choice + 1 ).DefaultIfEmpty( 1 ).Max()) ).ToList();
+		return new ContentModel( builder.Create(), sequences, groups );
+	}
+
+	private Mesh MakeMesh( MdlFile file, MdlMesh source )
+	{
+		var vertices = source.Vertices.Select( vertex => new SkinVertex( vertex ) ).ToList();
+		var mesh = new Mesh( FindMaterial( file, file.Skins.FirstOrDefault(), source.Material ) );
+		mesh.CreateVertexBuffer( vertices.Count, vertices );
+		mesh.CreateIndexBuffer( source.Indices.Count, source.Indices );
+		mesh.Bounds = BBox.FromPoints( vertices.Select( vertex => vertex.position ) );
+		return mesh;
+	}
+
+	// adds the bones where the vertices expect them, and what they can do
+	private static void AddSkeleton( ModelBuilder builder, MdlFile file, List<(MdlSequence Sequence, List<Transform[]> Frames)> animations )
+	{
+		foreach ( var bone in file.Bones )
+		{
+			builder.AddBone( bone.Name, bone.Position, bone.Rotation, bone.Parent < 0 ? null : file.Bones[bone.Parent].Name );
+		}
+
+		foreach ( var attachment in file.Attachments )
+		{
+			var bone = attachment.Bone >= 0 && attachment.Bone < file.Bones.Count ? file.Bones[attachment.Bone].Name : null;
+			builder.AddAttachment( attachment.Name, attachment.Place.Translation, System.Numerics.Quaternion.CreateFromRotationMatrix( attachment.Place ), bone );
+		}
+
+		foreach ( var (sequence, frames) in animations )
+		{
+			var animation = builder.AddAnimation( sequence.Name, sequence.FrameRate ).WithLooping( sequence.IsLooping ).WithDelta( sequence.IsDelta );
+
+			foreach ( var frame in frames )
+			{
+				animation.AddFrame( frame );
+			}
+		}
+	}
+
+	// returns the material a mesh uses in a skin, or a plain one
+	private Material FindMaterial( MdlFile file, int[] skin, int index )
+	{
+		var texture = skin is not null && index >= 0 && index < skin.Length ? skin[index] : index;
+
+		if ( texture >= 0 && texture < file.Textures.Count )
+		{
+			foreach ( var folder in file.TextureFolders.Append( "" ) )
+			{
+				if ( materials.Find( $"{folder}/{file.Textures[texture]}".TrimStart( '/' ) ) is { } material )
+					return material;
+			}
+		}
+
+		return StandInMaterials.For( texture >= 0 && texture < file.Textures.Count ? file.Textures[texture] : "" );
+	}
+}

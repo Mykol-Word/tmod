@@ -23,6 +23,8 @@ public sealed class BspFile
 	private const int MODELS = 14;
 	private const int DISPLACEMENTS = 26;
 	private const int DISPLACEMENT_VERTICES = 33;
+	private const int GAME_LUMPS = 35;
+	private const int PAK_FILE = 40;
 	private const int TEXTURE_NAMES = 43;
 	private const int TEXTURE_NAME_OFFSETS = 44;
 	private const int FACES_HDR = 58;
@@ -38,6 +40,9 @@ public sealed class BspFile
 	private const int AREA_MASK = 0x1ff;
 	private const int NO_AREA = -1;
 	private const int MODEL_SIZE = 48;
+	private const int GAME_LUMP_SIZE = 16;
+	private const int STATIC_PROPS = 0x73707270;
+	private const float MOST_BLEND = 255f;
 	private const int DISPLACEMENT_SIZE = 176;
 	private const int DISPLACEMENT_VERTEX_SIZE = 20;
 	private const int MIN_POWER = 2;
@@ -63,6 +68,7 @@ public sealed class BspFile
 	private readonly List<BspMaterial> materials;
 
 	public IReadOnlyList<BspEntity> Entities { get; }
+	public IReadOnlyList<BspStaticProp> StaticProps { get; }
 	public int ModelCount => models.Length / MODEL_SIZE;
 
 	// reads a map, throwing if it is malformed
@@ -88,12 +94,20 @@ public sealed class BspFile
 		materials = ReadMaterials();
 		Entities = BspEntity.ParseAll( Encoding.UTF8.GetString( ReadLump( ENTITIES ) ) );
 
+		StaticProps = BspStaticProp.ReadAll( ReadGameLump( STATIC_PROPS ) );
+
 		// maps lit only for hdr keep their faces elsewhere
 		if ( faces.Length == 0 )
 			faces = ReadLump( FACES_HDR );
 
 		if ( Entities.FirstOrDefault( entity => entity.ClassName == "sky_camera" ) is { } sky )
 			sky_area = FindArea( sky.Origin );
+	}
+
+	// returns the files packed into the map
+	public PakFile OpenPak()
+	{
+		return new PakFile( ReadLump( PAK_FILE ) );
 	}
 
 	// returns the visible surfaces of a model, where model 0 is the world and the rest belong to entities
@@ -144,7 +158,7 @@ public sealed class BspFile
 
 		foreach ( var corner in corners )
 		{
-			surface.Vertices.Add( MakeVertex( corner, corner, normal, info, material ) );
+			surface.Vertices.Add( MakeVertex( corner, corner, normal, info, material, 0 ) );
 		}
 
 		// source winds faces clockwise, s&box the other way
@@ -189,6 +203,7 @@ public sealed class BspFile
 		var size = (1 << power) + 1;
 		var flat = new Vector[size * size];
 		var raised = new Vector[size * size];
+		var blends = new float[size * size];
 
 		for ( var i = 0; i < flat.Length; i++ )
 		{
@@ -199,13 +214,14 @@ public sealed class BspFile
 			var offset = (first + i) * DISPLACEMENT_VERTEX_SIZE;
 			flat[i] = Vector.Lerp( left, right, across );
 			raised[i] = flat[i] + ReadVector( displacement_vertices, offset ) * BitConverter.ToSingle( displacement_vertices, offset + 12 );
+			blends[i] = BitConverter.ToSingle( displacement_vertices, offset + 16 ) / MOST_BLEND;
 		}
 
 		var start = surface.Vertices.Count;
 
 		for ( var i = 0; i < flat.Length; i++ )
 		{
-			surface.Vertices.Add( MakeVertex( raised[i], flat[i], GridNormal( raised, size, i, face_normal ), info, surface.Material ) );
+			surface.Vertices.Add( MakeVertex( raised[i], flat[i], GridNormal( raised, size, i, face_normal ), info, surface.Material, blends[i] ) );
 		}
 
 		for ( var row = 0; row < size - 1; row++ )
@@ -235,14 +251,15 @@ public sealed class BspFile
 	}
 
 	// returns a vertex textured from where it was before any displacement
-	private BspVertex MakeVertex( Vector position, Vector flat, Vector normal, int info, BspMaterial material )
+	private BspVertex MakeVertex( Vector position, Vector flat, Vector normal, int info, BspMaterial material, float blend )
 	{
 		var across = ReadVector( texture_info, info );
 		var down = ReadVector( texture_info, info + 16 );
 		var u = Vector.Dot( flat, across ) + BitConverter.ToSingle( texture_info, info + 12 );
 		var v = Vector.Dot( flat, down ) + BitConverter.ToSingle( texture_info, info + 28 );
 		var tangent = across.LengthSquared() > 0 ? Vector.Normalize( across ) : Vector.UnitX;
-		return new BspVertex( position, normal, tangent, u / material.Width, v / material.Height );
+		var side = Vector.Dot( Vector.Cross( normal, tangent ), down ) < 0 ? 1 : -1;
+		return new BspVertex( position, normal, tangent, side, u / material.Width, v / material.Height, blend );
 	}
 
 	// returns the outline of a face
@@ -286,7 +303,37 @@ public sealed class BspFile
 	private byte[] ReadLump( int index )
 	{
 		var entry = 8 + index * LUMP_ENTRY;
-		var lump = file.AsSpan( BitConverter.ToInt32( file, entry ), BitConverter.ToInt32( file, entry + 4 ) );
+		return Unpack( file.AsSpan( BitConverter.ToInt32( file, entry ), BitConverter.ToInt32( file, entry + 4 ) ) );
+	}
+
+	// returns a section that belongs to the game rather than the engine, or nothing if the map has none
+	private byte[] ReadGameLump( int id )
+	{
+		var view = new ByteView( file );
+		var list = view.Int( 8 + GAME_LUMPS * LUMP_ENTRY );
+
+		if ( view.Int( 8 + GAME_LUMPS * LUMP_ENTRY + 4 ) < 4 )
+			return [];
+
+		for ( var i = 0; i < view.Count( list, GAME_LUMP_SIZE ); i++ )
+		{
+			var entry = list + 4 + i * GAME_LUMP_SIZE;
+
+			if ( view.Int( entry ) != id )
+				continue;
+
+			// a packed section gives the size it unpacks to, and ends where the next one starts
+			var start = view.Int( entry + 8 );
+			var is_packed = (view.UShort( entry + 4 ) & 1) != 0;
+			return Unpack( view.Slice( start, is_packed ? view.Int( entry + GAME_LUMP_SIZE + 8 ) - start : view.Int( entry + 12 ) ) );
+		}
+
+		return [];
+	}
+
+	// returns a section's contents, which may be compressed
+	private static byte[] Unpack( ReadOnlySpan<byte> lump )
+	{
 
 		if ( lump.Length < LZMA_HEADER || BitConverter.ToInt32( lump ) != LZMA_MAGIC )
 			return lump.ToArray();

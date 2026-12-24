@@ -3,7 +3,7 @@ using System.IO;
 using System.Text;
 
 // a gmod addon package
-public sealed class GmaArchive
+public sealed class GmaArchive : IContentSource
 {
 	private const uint MAGIC = 0x44414d47;
 	private const int NEWEST_VERSION = 3;

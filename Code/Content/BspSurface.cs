@@ -4,7 +4,7 @@ using Vector = System.Numerics.Vector3;
 // what a map says about one of its materials, with an average colour in linear light
 public sealed record BspMaterial( string Name, Vector Colour, int Width, int Height );
 
-public readonly record struct BspVertex( Vector Position, Vector Normal, Vector Tangent, float U, float V );
+public readonly record struct BspVertex( Vector Position, Vector Normal, Vector Tangent, float TangentSide, float U, float V, float Blend );
 
 // the triangles of one map model that share a material
 public sealed class BspSurface
