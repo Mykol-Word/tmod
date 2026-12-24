@@ -50,6 +50,7 @@ Binary websocket messages, one byte of type then the payload. Defined once in `C
 | Fetch | both | `workshop/<id>` or a web address; a 1 with the file's size (8 bytes) and version (4 bytes), or a 0 and why not |
 | Progress | to game | bytes received and expected (8 bytes each) |
 | Chunk | both | offset (8 bytes); up to 1 mb of the fetched file from there |
+| Close | to bridge | empty; the bridge passes on what came before it, then hangs up |
 
 ## Downloads
 

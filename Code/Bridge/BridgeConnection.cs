@@ -69,10 +69,15 @@ public sealed class BridgeConnection : IDisposable
 		return socket.IsConnected ? SendFrame( BridgeFrame.Datagram, datagram ) : ValueTask.CompletedTask;
 	}
 
-	// closes the bridge connection, which also drops the server
+	// has the bridge hang up once it has passed on everything sent so far
 	public void Dispose()
 	{
-		socket?.Dispose();
+		OnDatagram = null;
+
+		if ( socket is { IsConnected: true } )
+			_ = SendFrame( BridgeFrame.Close, Array.Empty<byte>() );
+		else
+			socket?.Dispose();
 	}
 
 	// opens a socket on the first port a bridge answers on

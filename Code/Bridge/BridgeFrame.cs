@@ -8,5 +8,6 @@ public enum BridgeFrame : byte
 	Error,
 	Fetch,
 	Progress,
-	Chunk
+	Chunk,
+	Close
 }

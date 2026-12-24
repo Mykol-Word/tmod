@@ -84,6 +84,10 @@ public sealed class Session : IDisposable
 					await server.SendAsync( payload );
 					break;
 
+				case BridgeFrame.Close:
+					await game.CloseOutputAsync( WebSocketCloseStatus.NormalClosure, "goodbye", lifetime.Token );
+					return;
+
 				default:
 					await Fail( $"unexpected frame {frame}" );
 					return;
