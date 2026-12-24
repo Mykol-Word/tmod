@@ -17,6 +17,7 @@ public sealed class GameClient
 	private const double TIMEOUT_SECONDS = 30;
 	private const string LUA_TABLE = "client_lua_files";
 	private const string PLAYER_TABLE = "userinfo";
+	private const string DOWNLOAD_TABLE = "downloadables";
 
 	// gmod build this client matches, for servers that do not say which they run
 	public const string GAME_VERSION = "2026.04.29";
@@ -30,6 +31,7 @@ public sealed class GameClient
 	private readonly PacketAssembler assembler = new();
 	private readonly HashSet<string> logged = new();
 	private readonly List<StringTable> tables = new();
+	private readonly Queue<int> downloads = new();
 	private readonly int client_challenge = Random.Shared.Next();
 
 	private NetChannel channel;
@@ -37,6 +39,8 @@ public sealed class GameClient
 	private double last_handshake;
 	private double last_received;
 	private double now;
+	private string downloading;
+	private uint transfer;
 	private int server_challenge;
 	private int server_count = -1;
 	private int server_tick = NO_TICK;
@@ -62,6 +66,9 @@ public sealed class GameClient
 	public IReadOnlyList<StringTable> Tables => tables;
 	public LuaFiles Lua { get; } = new();
 
+	// tells whether a file the server offers is already here
+	public Func<string, bool> HasFile { get; init; } = _ => false;
+
 	public event Action<string> OnLog;
 
 	// raised with the id and contents of each lua net message
@@ -71,6 +78,9 @@ public sealed class GameClient
 	public event Action<string> OnLuaCommand;
 
 	public event Action<ChatLine> OnChat;
+
+	// raised with the path and contents of each file downloaded from the server
+	public event Action<string, byte[]> OnFile;
 
 	public GameClient( Action<byte[]> send, SteamTicket ticket, string game_version )
 	{
@@ -202,7 +212,7 @@ public sealed class GameClient
 	{
 		channel = new NetChannel( server_challenge, Send );
 		channel.OnMessages += ReadMessages;
-		channel.OnFile += ( name, data ) => LogOnce( $"file {name} from the server is not stored yet" );
+		channel.OnFile += ReceiveFile;
 
 		var writer = Begin( ClientMessage.SetConVar );
 		writer.WriteByte( (byte)UserInfo.Count );
@@ -294,17 +304,88 @@ public sealed class GameClient
 		}
 	}
 
-	// refuses a file the server asks for
+	// handles the server refusing a download, or refuses a file it asks for
 	private void ReadFileRequest( BitReader reader )
 	{
-		reader.ReadInt();
+		var id = reader.ReadBits( 32 );
 
 		if ( !reader.ReadBit() )
+		{
+			if ( downloading is null || id != transfer )
+				return;
+
+			OnLog?.Invoke( $"server does not have {downloading}" );
+			DownloadNext();
 			return;
+		}
 
 		reader.ReadBit();
 		reader.ReadInt();
 		LogOnce( "server asked for a file, which is not supported" );
+
+		var writer = Begin( ClientMessage.File );
+		writer.WriteBits( id, 32 );
+		writer.WriteBit( false );
+		channel.SendReliable( writer );
+	}
+
+	// queues every file the server offers that is not here yet
+	private void QueueDownloads()
+	{
+		var files = FindTable( DOWNLOAD_TABLE ).Entries;
+		downloads.Clear();
+
+		for ( var i = 0; i < files.Count; i++ )
+		{
+			if ( !HasFile( files[i].Name ) )
+				downloads.Enqueue( i );
+		}
+	}
+
+	// requests the next queued file, or carries on joining once there are none
+	private void DownloadNext()
+	{
+		downloading = null;
+
+		if ( !downloads.TryDequeue( out var index ) )
+		{
+			FinishDownloads();
+			return;
+		}
+
+		downloading = FindTable( DOWNLOAD_TABLE ).Entries[index].Name;
+		transfer++;
+		OnLog?.Invoke( $"downloading {downloading}" );
+
+		var writer = Begin( ClientMessage.File );
+		writer.WriteBits( transfer, 32 );
+		writer.WriteBit( true );
+		writer.WriteBit( false );
+		writer.WriteInt( index );
+		channel.SendReliable( writer );
+	}
+
+	// takes in a finished download, ignoring files that were not asked for
+	private void ReceiveFile( string name, byte[] data )
+	{
+		if ( name != downloading )
+		{
+			OnLog?.Invoke( $"ignored {name}, which was not requested" );
+			return;
+		}
+
+		OnFile?.Invoke( name, data );
+		DownloadNext();
+	}
+
+	// tells the server who is joining and which lua files are wanted
+	private void FinishDownloads()
+	{
+		var writer = new BitWriter();
+		WriteClientInfo( writer );
+		WriteLuaRequest( writer );
+		WriteSignonState( writer, SignonState.New );
+		channel.SendReliable( writer );
 	}
 
 	// stores server settings the client has to follow
@@ -330,17 +411,18 @@ public sealed class GameClient
 			return;
 		}
 
-		var writer = new BitWriter();
+		SetState( state );
 
 		if ( state == SignonState.New )
 		{
-			WriteClientInfo( writer );
-			WriteLuaRequest( writer );
+			QueueDownloads();
+			DownloadNext();
+			return;
 		}
 
+		var writer = new BitWriter();
 		WriteSignonState( writer, state );
 		channel.SendReliable( writer );
-		SetState( state );
 	}
 
 	// stores what is being played

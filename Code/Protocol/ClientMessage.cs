@@ -2,6 +2,7 @@
 public enum ClientMessage
 {
 	Disconnect = 1,
+	File = 2,
 	Tick = 3,
 	StringCommand = 4,
 	SetConVar = 5,
