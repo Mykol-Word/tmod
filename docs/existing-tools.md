@@ -18,7 +18,8 @@ Checked 2026-12-24 by reading the source. "Usable" means the license allows its 
 
 A gmod server decides what every weapon, tool and prop does, so sandbox mode's own weapon, tool, undo and networking code has nothing to act on here. What it shows the player is reused:
 
-- `Code/ThirdParty/Sandbox`: hud, adapted to read gmod's values. The license is beside it
+- `Code/ThirdParty/Sandbox`: hud, spawn menu and viewmodel movement, adapted to read gmod's values. The license is beside it
+- `Localization`: the phrases those use, in every language sandbox mode has
 - `Assets/weapons`, `Assets/animations`: animation graphs for the weapon models s&box ships. Weapon graphs are only available compiled
 - `Assets/ui`, `Assets/shaders`: weapon icons and hud effects
 - `Assets/spawnlists/props.json`: which props the spawn menu lists, written by `Tools/spawnlists.py`

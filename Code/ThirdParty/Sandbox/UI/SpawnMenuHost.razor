@@ -1,0 +1,121 @@
+@using System;
+@using Sandbox;
+@using Sandbox.UI;
+@inherits PanelComponent
+@namespace Sandbox
+
+@* opens and closes sandbox mode's spawn menu. the context menu, selection and wiring of the original act on s&box objects, so they are left out *@
+<root @onmousedown=@OnMenuClicked @onfocus=@OnMenuFocus>
+    <div class="menu-wrapper">
+        <div class="menu-slide">
+            @if ( ServerSession.Player is not null )
+            {
+                <SpawnMenu @key=@ServerSession.Client @ref="Menu" />
+            }
+        </div>
+    </div>
+</root>
+
+@code
+{
+    bool stickOpen;
+    bool lastState;
+    SpawnMenu Menu;
+
+    /// <summary>
+    /// Whether the menu is currently up, held or pinned.
+    /// </summary>
+    public static bool IsOpen { get; private set; }
+
+    internal ToolsMenu ToolsMenu { get; private set; }
+
+    protected override void OnTreeFirstBuilt()
+    {
+        base.OnTreeFirstBuilt();
+
+        // tooltips and menu lists are styled from the root panel, not from the panel that opened them
+        var root = Panel.FindRootPanel();
+        root?.StyleSheet.Load( "/ThirdParty/Sandbox/UI/Tooltip.scss" );
+        root?.StyleSheet.Load( "/ThirdParty/Sandbox/UI/ContextMenu.scss" );
+        root?.StyleSheet.Load( "/ThirdParty/Sandbox/UI/Widgets/Dropdown.scss" );
+    }
+
+    protected override void OnUpdate()
+    {
+        Panel?.FindRootPanel()?.SetClass( "sandbox-light", GamePreferences.Theme == InterfaceTheme.Light );
+        UpdateSpawnMenuState();
+        base.OnUpdate();
+    }
+
+    protected override void OnDisabled()
+    {
+        IsOpen = false;
+        base.OnDisabled();
+    }
+
+    bool IsHeldOpenByPopup() => Panel.FindPopupPanel() is { IsValid: true } layer && layer.Children.Any( child => child is Popup && !child.IsDeleting );
+
+    internal void TogglePin()
+    {
+        stickOpen = !stickOpen;
+
+        if ( !stickOpen )
+        {
+            InputFocus.Clear();
+            Popup.CloseAll();
+        }
+    }
+
+    void UpdateSpawnMenuState()
+    {
+        if ( Input.Pressed( "Menu" ) )
+            stickOpen = false;
+
+        var state = ServerSession.Player is not null && (stickOpen || Input.Down( "Menu" ) || (lastState && IsHeldOpenByPopup()));
+
+        if ( ToolsMenu.IsValid() )
+            ToolsMenu.SetPinned( stickOpen );
+
+        SetClass( "open", state );
+        IsOpen = state;
+
+        if ( lastState && !state )
+        {
+            stickOpen = false;
+            Popup.CloseAll();
+        }
+
+        if ( state && !lastState )
+        {
+            // a mouse button held into the menu can be let go while the UI has the cursor, and the weapon never hears it
+            Input.ReleaseAction( "Attack1" );
+            Input.ReleaseAction( "Attack2" );
+        }
+
+        lastState = state;
+    }
+
+    // When clicking anywhere in the spawn menu, blur any focused text inputs
+    // so we can close the menu by pressing the spawnmenu key.
+    void OnMenuClicked()
+    {
+        InputFocus.Clear();
+    }
+
+    void OnMenuFocus( PanelEvent e )
+    {
+        if ( e.Target is TextEntry )
+            stickOpen = true;
+    }
+
+    // Called when Razor has built the menu.
+    internal void MoveToolsMenu()
+    {
+        if ( Menu?.ToolsParent is not { IsValid: true } parent || (ToolsMenu.IsValid() && ToolsMenu.Parent == parent) ) return;
+
+        ToolsMenu?.Delete( true );
+        ToolsMenu = new ToolsMenu { Parent = parent };
+    }
+
+    protected override int BuildHash() => HashCode.Combine( ServerSession.Player, ServerSession.Client );
+}

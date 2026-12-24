@@ -1,0 +1,16 @@
+{
+	"spawnmenu.common.no_results": "Nincs találat.",
+	"spawnmenu.common.search": "Keresés...",
+	"spawnmenu.entity.all": "Összes",
+	"spawnmenu.entity.vehicle": "Jármű",
+	"spawnmenu.tab.entity": "Entitások",
+	"spawnmenu.tab.npcs": "NPC-k",
+	"spawnmenu.tab.spawn": "Létrehozás",
+	"spawnmenu.tab.spawnlists": "Létrehozási listák",
+	"spawnmenu.tab.tools": "Eszközök",
+	"spawnmenu.tab.weapons": "Fegyverek",
+	"ui.icon_size.large": "Nagy",
+	"ui.icon_size.medium": "Közepes",
+	"ui.icon_size.small": "Kicsi",
+	"ui.icon_size.title": "Ikonméret"
+}

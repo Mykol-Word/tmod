@@ -1,0 +1,16 @@
+{
+	"spawnmenu.common.no_results": "Geen resultaten.",
+	"spawnmenu.common.search": "Zoeken...",
+	"spawnmenu.entity.all": "Alles",
+	"spawnmenu.entity.vehicle": "Voertuig",
+	"spawnmenu.tab.entity": "Entiteiten",
+	"spawnmenu.tab.npcs": "NPC's",
+	"spawnmenu.tab.spawn": "Aanmaken",
+	"spawnmenu.tab.spawnlists": "Spawnlijsten",
+	"spawnmenu.tab.tools": "Gereedschap",
+	"spawnmenu.tab.weapons": "Wapens",
+	"ui.icon_size.large": "Groot",
+	"ui.icon_size.medium": "Middelgroot",
+	"ui.icon_size.small": "Klein",
+	"ui.icon_size.title": "Pictogramgrootte"
+}

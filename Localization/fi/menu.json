@@ -1,0 +1,16 @@
+{
+	"spawnmenu.common.no_results": "Ei tuloksia.",
+	"spawnmenu.common.search": "Hae...",
+	"spawnmenu.entity.all": "Kaikki",
+	"spawnmenu.entity.vehicle": "Ajoneuvo",
+	"spawnmenu.tab.entity": "Entiteetit",
+	"spawnmenu.tab.npcs": "NPC:t",
+	"spawnmenu.tab.spawn": "Luo",
+	"spawnmenu.tab.spawnlists": "Luontilistat",
+	"spawnmenu.tab.tools": "Työkalut",
+	"spawnmenu.tab.weapons": "Aseet",
+	"ui.icon_size.large": "Suuri",
+	"ui.icon_size.medium": "Keskikokoinen",
+	"ui.icon_size.small": "Pieni",
+	"ui.icon_size.title": "Kuvakkeen koko"
+}

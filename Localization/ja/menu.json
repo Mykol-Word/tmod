@@ -1,0 +1,16 @@
+{
+	"spawnmenu.common.no_results": "結果はありません。",
+	"spawnmenu.common.search": "検索...",
+	"spawnmenu.entity.all": "すべて",
+	"spawnmenu.entity.vehicle": "車両",
+	"spawnmenu.tab.entity": "エンティティ",
+	"spawnmenu.tab.npcs": "NPC",
+	"spawnmenu.tab.spawn": "スポーン",
+	"spawnmenu.tab.spawnlists": "スポーンリスト",
+	"spawnmenu.tab.tools": "ツール",
+	"spawnmenu.tab.weapons": "武器",
+	"ui.icon_size.large": "大",
+	"ui.icon_size.medium": "中",
+	"ui.icon_size.small": "小",
+	"ui.icon_size.title": "アイコンサイズ"
+}

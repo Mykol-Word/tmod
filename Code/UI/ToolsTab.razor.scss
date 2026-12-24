@@ -1,0 +1,27 @@
+@import "/ThirdParty/Sandbox/UI/Theme.scss";
+
+@mixin component-theme
+{
+	ToolsTab .setting
+	{
+		flex-shrink: 0;
+		align-items: center;
+		gap: 8px;
+		padding: 4px 0;
+
+		.name
+		{
+			@include ui-label;
+			width: 45%;
+			flex-shrink: 0;
+		}
+
+		.value
+		{
+			@include ui-text-entry;
+			flex-grow: 1;
+		}
+	}
+}
+
+@import "/ThirdParty/Sandbox/UI/Theme/Apply.scss";

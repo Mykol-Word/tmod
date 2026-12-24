@@ -1,0 +1,66 @@
+@using System;
+@namespace Sandbox
+@using Sandbox.UI
+@inherits Sandbox.UI.Panel
+
+@* a tile of sandbox mode's spawn menu, which runs a server command instead of spawning an s&box object *@
+<root>
+    <div class="thumb-skeleton"><div class="shimmer"></div></div>
+    <div class="thumb thumbnail" @ref="ThumbPanel"></div>
+    @if ( string.IsNullOrWhiteSpace( Icon ) )
+    {
+        <IconPanel class="glyph" Text=@Glyph />
+    }
+    @if ( !HideText )
+    {
+        <Label class="title" Tokenize=@false Text=@Title />
+    }
+</root>
+
+@code
+{
+    [Parameter] public string Command { get; set; }
+    [Parameter] public string Icon { get; set; }
+    [Parameter] public string Glyph { get; set; }
+    [Parameter] public string Title { get; set; }
+    [Parameter] public bool HideText { get; set; }
+
+    Panel ThumbPanel;
+
+    /// <summary>
+    /// The icon whose texture is on <see cref="ThumbPanel"/>, so we only touch the style when it changes.
+    /// </summary>
+    string _appliedIcon;
+
+    protected override void OnAfterTreeRender( bool firstTime )
+    {
+        base.OnAfterTreeRender( firstTime );
+
+        // a fresh thumb panel has no image yet, even if the icon didn't change
+        if ( firstTime ) _appliedIcon = null;
+        UpdateThumbnail();
+    }
+
+    public override void Tick()
+    {
+        base.Tick();
+        UpdateThumbnail();
+    }
+
+    void UpdateThumbnail()
+    {
+        if ( Icon == _appliedIcon || !ThumbPanel.IsValid() ) return;
+
+        var state = ThumbnailLoader.Get( Icon, IsVisible, out var texture );
+        SetClass( "thumb-loading", state == ThumbnailLoader.State.Loading );
+
+        if ( state == ThumbnailLoader.State.Loading ) return;
+
+        ThumbPanel.Style.SetBackgroundImage( texture );
+        _appliedIcon = Icon;
+    }
+
+    protected override int BuildHash() => HashCode.Combine( Command, Icon, Glyph, Title, HideText );
+
+    protected override void OnClick( MousePanelEvent e ) => ServerSession.Run( Command );
+}

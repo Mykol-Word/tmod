@@ -1,5 +1,4 @@
 using System;
-using Sandbox.UI;
 
 // passes the player's health, ammo and weapons to the hud
 public sealed class HudFeed : Component
@@ -29,7 +28,7 @@ public sealed class HudFeed : Component
 			return;
 
 		var player = ServerSession.Player;
-		var is_shown = player is { Client.Player: not null, IsAlive: true } && !GetComponent<SpawnMenu>().IsOpen;
+		var is_shown = player is { Client.Player: not null, IsAlive: true } && !SpawnMenuHost.IsOpen;
 
 		vitals.Settings = this;
 		vitals.Data = is_shown ? ReadVitals( player ) : default;

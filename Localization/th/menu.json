@@ -1,0 +1,16 @@
+{
+	"spawnmenu.common.no_results": "ไม่มีผลลัพธ์.",
+	"spawnmenu.common.search": "ค้นหา...",
+	"spawnmenu.entity.all": "ทั้งหมด",
+	"spawnmenu.entity.vehicle": "ยานพาหนะ",
+	"spawnmenu.tab.entity": "เอนทิตี",
+	"spawnmenu.tab.npcs": "NPCs",
+	"spawnmenu.tab.spawn": "สร้าง",
+	"spawnmenu.tab.spawnlists": "รายการสร้าง",
+	"spawnmenu.tab.tools": "เครื่องมือ",
+	"spawnmenu.tab.weapons": "อาวุธ",
+	"ui.icon_size.large": "ใหญ่",
+	"ui.icon_size.medium": "กลาง",
+	"ui.icon_size.small": "เล็ก",
+	"ui.icon_size.title": "ขนาดไอคอน"
+}

@@ -1,0 +1,87 @@
+@using System
+@using Sandbox
+@using Sandbox.UI
+@namespace Sandbox
+@inherits Panel
+@implements IUtilityTab
+@attribute [Icon( "build" )]
+@attribute [Title( "#spawnmenu.tab.tools" )]
+@attribute [Order( -100 )]
+
+<root class="tab">
+	<UIGroupedList Groups=@groups Selected=@picked OnSelect=@Pick>
+		<Header>
+			<div class="tool-shortcuts">
+				<Button class="tool-shortcut" Icon="undo" Tooltip="Undo" @onclick=@( () => ServerSession.Run( "undo" ) ) />
+				<Button class="tool-shortcut" Icon="delete_sweep" Tooltip="Clean up everything of yours" @onclick=@( () => ServerSession.Run( "gmod_cleanup" ) ) />
+			</div>
+		</Header>
+	</UIGroupedList>
+	<UISettingsPane Title=@( picked?.Name ?? "" ) Revision=@BuildHash()>
+		<Body>
+			@if ( picked is null )
+			{
+				<div class="note">#spawnmenu.tools.none_selected_hint</div>
+			}
+			else if ( picked.Settings.Count == 0 )
+			{
+				<div class="note">#spawnmenu.tools.no_settings</div>
+			}
+			else
+			{
+				@foreach ( var name in picked.Settings.Keys )
+				{
+					<div class="setting" @key=@name>
+						<Label class="name" Tokenize=@false Text=@name[(picked.Name.Length + 1)..].Replace( '_', ' ' ) />
+						<TextEntry class="value" Text=@ServerSession.Client.UserInfo[name] OnTextEdited=@GetSetter( name ) />
+					</div>
+				}
+			}
+		</Body>
+	</UISettingsPane>
+</root>
+
+@code
+{
+	private const string TOOL_GUN = "gmod_tool";
+	private const string TOOL_SETTING = "gmod_toolmode";
+
+	private readonly List<UIGroupedList.ListGroup> groups;
+	private ToolMode picked;
+
+	public ToolsTab()
+	{
+		groups = ToolMode.FindAll( ServerSession.Client.Lua )
+			.GroupBy( tool => tool.Category )
+			.Select( group => new UIGroupedList.ListGroup( group.Key, group.Select( tool => new UIGroupedList.ListItem( tool.Name, tool, false ) ).ToList() ) )
+			.ToList();
+	}
+
+	// makes the tool gun use a tool and takes it out
+	private void Pick( object value )
+	{
+		var tool = (ToolMode)value;
+		var client = ServerSession.Client;
+		picked = tool;
+
+		foreach ( var (name, start) in tool.Settings )
+		{
+			if ( !client.UserInfo.ContainsKey( name ) )
+				client.SetUserInfo( name, start );
+		}
+
+		client.SetUserInfo( TOOL_SETTING, tool.Name );
+		ServerSession.Player.SwitchTo( TOOL_GUN );
+	}
+
+	// returns what passes a changed setting on to the server
+	private static Action<string> GetSetter( string name )
+	{
+		return text => ServerSession.Client.SetUserInfo( name, text );
+	}
+
+	protected override int BuildHash()
+	{
+		return HashCode.Combine( picked );
+	}
+}

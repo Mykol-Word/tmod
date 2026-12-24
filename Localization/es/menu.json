@@ -1,0 +1,16 @@
+{
+	"spawnmenu.common.no_results": "Sin resultados.",
+	"spawnmenu.common.search": "Buscar...",
+	"spawnmenu.entity.all": "Todo",
+	"spawnmenu.entity.vehicle": "Vehículo",
+	"spawnmenu.tab.entity": "Entidades",
+	"spawnmenu.tab.npcs": "PNJ",
+	"spawnmenu.tab.spawn": "Crear",
+	"spawnmenu.tab.spawnlists": "Listas de creación",
+	"spawnmenu.tab.tools": "Herramientas",
+	"spawnmenu.tab.weapons": "Armas",
+	"ui.icon_size.large": "Grande",
+	"ui.icon_size.medium": "Mediano",
+	"ui.icon_size.small": "Pequeño",
+	"ui.icon_size.title": "Tamaño de iconos"
+}

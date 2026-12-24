@@ -1,0 +1,16 @@
+{
+	"spawnmenu.common.no_results": "Ingen resultater.",
+	"spawnmenu.common.search": "Søk...",
+	"spawnmenu.entity.all": "Alle",
+	"spawnmenu.entity.vehicle": "Kjøretøy",
+	"spawnmenu.tab.entity": "Entiteter",
+	"spawnmenu.tab.npcs": "NPC-er",
+	"spawnmenu.tab.spawn": "Spawn",
+	"spawnmenu.tab.spawnlists": "Spawnlister",
+	"spawnmenu.tab.tools": "Verktøy",
+	"spawnmenu.tab.weapons": "Våpen",
+	"ui.icon_size.large": "Stor",
+	"ui.icon_size.medium": "Middels",
+	"ui.icon_size.small": "Liten",
+	"ui.icon_size.title": "Ikonstørrelse"
+}

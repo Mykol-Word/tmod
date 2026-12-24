@@ -1,0 +1,16 @@
+{
+	"spawnmenu.common.no_results": "Немає результатів.",
+	"spawnmenu.common.search": "Пошук...",
+	"spawnmenu.entity.all": "Усі",
+	"spawnmenu.entity.vehicle": "Транспорт",
+	"spawnmenu.tab.entity": "Сутності",
+	"spawnmenu.tab.npcs": "NPC",
+	"spawnmenu.tab.spawn": "Створити",
+	"spawnmenu.tab.spawnlists": "Списки створення",
+	"spawnmenu.tab.tools": "Інструменти",
+	"spawnmenu.tab.weapons": "Зброя",
+	"ui.icon_size.large": "Великий",
+	"ui.icon_size.medium": "Середній",
+	"ui.icon_size.small": "Малий",
+	"ui.icon_size.title": "Розмір значків"
+}

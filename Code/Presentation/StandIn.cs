@@ -52,8 +52,14 @@ public static class StandIn
 	// returns a model that resembles the one at a gmod path, or a plain box
 	public static Model ForProp( string path )
 	{
+		return Model.Load( FindProp( path ) ?? BOX );
+	}
+
+	// returns the path of a model that resembles the one at a gmod path, or null if none does
+	public static string FindProp( string path )
+	{
 		var match = PROPS.FirstOrDefault( prop => path.Contains( prop.Word, System.StringComparison.OrdinalIgnoreCase ) );
-		return Model.Load( match.Model is null ? BOX : $"{PROP_FOLDER}/{match.Model}.vmdl" );
+		return match.Model is null ? null : $"{PROP_FOLDER}/{match.Model}.vmdl";
 	}
 
 	// returns what to show for a weapon class, or null if nothing resembles it

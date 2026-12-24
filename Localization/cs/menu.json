@@ -1,0 +1,16 @@
+{
+	"spawnmenu.common.no_results": "Žádné výsledky.",
+	"spawnmenu.common.search": "Hledat...",
+	"spawnmenu.entity.all": "Vše",
+	"spawnmenu.entity.vehicle": "Vozidlo",
+	"spawnmenu.tab.entity": "Entity",
+	"spawnmenu.tab.npcs": "NPC",
+	"spawnmenu.tab.spawn": "Vytvořit",
+	"spawnmenu.tab.spawnlists": "Seznamy vytváření",
+	"spawnmenu.tab.tools": "Nástroje",
+	"spawnmenu.tab.weapons": "Zbraně",
+	"ui.icon_size.large": "Velké",
+	"ui.icon_size.medium": "Střední",
+	"ui.icon_size.small": "Malé",
+	"ui.icon_size.title": "Velikost ikon"
+}

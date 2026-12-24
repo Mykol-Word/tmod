@@ -1,6 +1,9 @@
 // everything but props that the spawn menu offers, until gmod's own menu can run
 public static class SpawnList
 {
+	private const string STOCK = "Half-Life 2";
+	private const string OTHER = "Other";
+
 	private static readonly string[] WEAPONS =
 	{
 		"weapon_crowbar", "weapon_stunstick", "weapon_physcannon", "weapon_physgun", "weapon_pistol", "weapon_357", "weapon_smg1",
@@ -27,22 +30,34 @@ public static class SpawnList
 		"Jeep", "Airboat", "Pod", "Chair_Wood", "Chair_Plastic", "Chair_Office1", "Chair_Office2", "Seat_Jeep", "Seat_Airboat"
 	};
 
-	// returns every tab of the menu, adding the weapons and entities the server's addons bring
-	public static List<(string Name, List<SpawnItem> Items)> Build( LuaFiles lua )
+	// returns the stock weapons and those the server's addons bring
+	public static List<SpawnItem> GetWeapons( LuaFiles lua )
 	{
-		return new()
-		{
-			("weapons", MakeItems( WEAPONS, "gm_giveswep" ).Concat( FindScripted( lua, "weapons", "SWEP", "gm_giveswep" ) ).ToList()),
-			("entities", MakeItems( ENTITIES, "gm_spawnsent" ).Concat( FindScripted( lua, "entities", "ENT", "gm_spawnsent" ) ).ToList()),
-			("npcs", MakeItems( NPCS, "gmod_spawnnpc" ).ToList()),
-			("vehicles", MakeItems( VEHICLES, "gm_spawnvehicle" ).ToList())
-		};
+		return MakeItems( WEAPONS, "gm_giveswep" ).Concat( FindScripted( lua, "weapons", "SWEP", "gm_giveswep" ) ).ToList();
+	}
+
+	// returns the stock entities and those the server's addons bring
+	public static List<SpawnItem> GetEntities( LuaFiles lua )
+	{
+		return MakeItems( ENTITIES, "gm_spawnsent" ).Concat( FindScripted( lua, "entities", "ENT", "gm_spawnsent" ) ).ToList();
+	}
+
+	// returns the stock npcs
+	public static List<SpawnItem> GetNpcs()
+	{
+		return MakeItems( NPCS, "gmod_spawnnpc" ).ToList();
+	}
+
+	// returns the stock vehicles and seats
+	public static List<SpawnItem> GetVehicles()
+	{
+		return MakeItems( VEHICLES, "gm_spawnvehicle" ).ToList();
 	}
 
 	// returns an item for each class name
 	private static IEnumerable<SpawnItem> MakeItems( IEnumerable<string> classes, string command )
 	{
-		return classes.Select( name => new SpawnItem( name, $"{command} {name}" ) );
+		return classes.Select( name => new SpawnItem( name, $"{command} {name}", STOCK ) );
 	}
 
 	// returns the classes written in lua that players may spawn
@@ -53,7 +68,7 @@ public static class SpawnList
 			.Select( file => (Class: LuaText.GetClassName( file.Key, folder ), Source: LuaText.Decode( file.Value )) )
 			.Where( file => LuaText.GetField( file.Source, table, "Spawnable", "" ) == "true" )
 			.DistinctBy( file => file.Class )
-			.Select( file => new SpawnItem( GetTitle( file.Source, table, file.Class ), $"{command} {file.Class}" ) );
+			.Select( file => new SpawnItem( GetTitle( file.Source, table, file.Class ), $"{command} {file.Class}", LuaText.GetField( file.Source, table, "Category", OTHER ) ) );
 	}
 
 	// returns the name a class is shown by, which is its own if the real one has to be translated

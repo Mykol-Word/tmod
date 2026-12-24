@@ -1,0 +1,16 @@
+{
+	"spawnmenu.common.no_results": "Không có kết quả.",
+	"spawnmenu.common.search": "Tìm kiếm...",
+	"spawnmenu.entity.all": "Tất cả",
+	"spawnmenu.entity.vehicle": "Phương tiện",
+	"spawnmenu.tab.entity": "Thực thể",
+	"spawnmenu.tab.npcs": "NPCs",
+	"spawnmenu.tab.spawn": "Tạo",
+	"spawnmenu.tab.spawnlists": "Danh sách tạo",
+	"spawnmenu.tab.tools": "Công cụ",
+	"spawnmenu.tab.weapons": "Vũ khí",
+	"ui.icon_size.large": "Lớn",
+	"ui.icon_size.medium": "Vừa",
+	"ui.icon_size.small": "Nhỏ",
+	"ui.icon_size.title": "Kích thước biểu tượng"
+}

@@ -1,0 +1,16 @@
+{
+	"spawnmenu.common.no_results": "Няма резултати.",
+	"spawnmenu.common.search": "Търсене...",
+	"spawnmenu.entity.all": "Всички",
+	"spawnmenu.entity.vehicle": "Превозно средство",
+	"spawnmenu.tab.entity": "Обекти",
+	"spawnmenu.tab.npcs": "NPC",
+	"spawnmenu.tab.spawn": "Създаване",
+	"spawnmenu.tab.spawnlists": "Списъци за създаване",
+	"spawnmenu.tab.tools": "Инструменти",
+	"spawnmenu.tab.weapons": "Оръжия",
+	"ui.icon_size.large": "Голямо",
+	"ui.icon_size.medium": "Средно",
+	"ui.icon_size.small": "Малко",
+	"ui.icon_size.title": "Размер на иконите"
+}

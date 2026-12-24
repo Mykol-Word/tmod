@@ -1,0 +1,16 @@
+{
+	"spawnmenu.common.no_results": "No results, matey.",
+	"spawnmenu.common.search": "Searchin' fer...",
+	"spawnmenu.entity.all": "All",
+	"spawnmenu.entity.vehicle": "Vehicle",
+	"spawnmenu.tab.entity": "Entities",
+	"spawnmenu.tab.npcs": "NPCs",
+	"spawnmenu.tab.spawn": "Spawn",
+	"spawnmenu.tab.spawnlists": "Spawnlists",
+	"spawnmenu.tab.tools": "Tools",
+	"spawnmenu.tab.weapons": "Weapons",
+	"ui.icon_size.large": "Large",
+	"ui.icon_size.medium": "Medium",
+	"ui.icon_size.small": "Small",
+	"ui.icon_size.title": "Icon size"
+}

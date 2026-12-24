@@ -1,0 +1,16 @@
+{
+	"spawnmenu.common.no_results": "Sonuç yok.",
+	"spawnmenu.common.search": "Ara...",
+	"spawnmenu.entity.all": "Tümü",
+	"spawnmenu.entity.vehicle": "Araç",
+	"spawnmenu.tab.entity": "Varlıklar",
+	"spawnmenu.tab.npcs": "NPC'ler",
+	"spawnmenu.tab.spawn": "Oluştur",
+	"spawnmenu.tab.spawnlists": "Oluşturma Listeleri",
+	"spawnmenu.tab.tools": "Araçlar",
+	"spawnmenu.tab.weapons": "Silahlar",
+	"ui.icon_size.large": "Büyük",
+	"ui.icon_size.medium": "Orta",
+	"ui.icon_size.small": "Küçük",
+	"ui.icon_size.title": "Simge boyutu"
+}

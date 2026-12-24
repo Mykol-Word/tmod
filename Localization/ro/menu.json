@@ -1,0 +1,16 @@
+{
+	"spawnmenu.common.no_results": "Niciun rezultat.",
+	"spawnmenu.common.search": "Caută...",
+	"spawnmenu.entity.all": "Toate",
+	"spawnmenu.entity.vehicle": "Vehicul",
+	"spawnmenu.tab.entity": "Entități",
+	"spawnmenu.tab.npcs": "NPC-uri",
+	"spawnmenu.tab.spawn": "Creează",
+	"spawnmenu.tab.spawnlists": "Liste de creare",
+	"spawnmenu.tab.tools": "Unelte",
+	"spawnmenu.tab.weapons": "Arme",
+	"ui.icon_size.large": "Mare",
+	"ui.icon_size.medium": "Mediu",
+	"ui.icon_size.small": "Mic",
+	"ui.icon_size.title": "Dimensiunea pictogramelor"
+}

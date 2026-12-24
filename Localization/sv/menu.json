@@ -1,0 +1,16 @@
+{
+	"spawnmenu.common.no_results": "Inga resultat.",
+	"spawnmenu.common.search": "Sök...",
+	"spawnmenu.entity.all": "Alla",
+	"spawnmenu.entity.vehicle": "Fordon",
+	"spawnmenu.tab.entity": "Entiteter",
+	"spawnmenu.tab.npcs": "NPC:er",
+	"spawnmenu.tab.spawn": "Skapa",
+	"spawnmenu.tab.spawnlists": "Skapandelistor",
+	"spawnmenu.tab.tools": "Verktyg",
+	"spawnmenu.tab.weapons": "Vapen",
+	"ui.icon_size.large": "Stor",
+	"ui.icon_size.medium": "Mellan",
+	"ui.icon_size.small": "Liten",
+	"ui.icon_size.title": "Ikonstorlek"
+}

@@ -275,18 +275,6 @@
           "OnComponentUpdate": null
         },
         {
-          "__type": "Sandbox.UI.SpawnMenu",
-          "__guid": "7dba0ec1-d044-4b74-9f53-62f2927d35c2",
-          "__enabled": true,
-          "Flags": 0,
-          "OnComponentDestroy": null,
-          "OnComponentDisabled": null,
-          "OnComponentEnabled": null,
-          "OnComponentFixedUpdate": null,
-          "OnComponentStart": null,
-          "OnComponentUpdate": null
-        },
-        {
           "__type": "Sandbox.UI.ConnectMenu",
           "__guid": "e45561b2-a777-4071-b37a-99807814dc35",
           "__enabled": true,
@@ -337,6 +325,18 @@
           "WarningColor": "0.9,0.26,0,1",
           "WarningPulseAmount": 0.24,
           "WarningPulseRate": 0.5
+        },
+        {
+          "__type": "Sandbox.SpawnMenuHost",
+          "__guid": "965d8563-55a1-4519-944a-73b07b633dc8",
+          "__enabled": true,
+          "Flags": 0,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null
         }
       ],
       "Children": []

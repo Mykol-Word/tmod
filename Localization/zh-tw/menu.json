@@ -1,0 +1,16 @@
+{
+	"spawnmenu.common.no_results": "沒有結果。",
+	"spawnmenu.common.search": "搜尋...",
+	"spawnmenu.entity.all": "所有",
+	"spawnmenu.entity.vehicle": "交通工具",
+	"spawnmenu.tab.entity": "實體",
+	"spawnmenu.tab.npcs": "NPCs",
+	"spawnmenu.tab.spawn": "生成",
+	"spawnmenu.tab.spawnlists": "生成清單",
+	"spawnmenu.tab.tools": "工具",
+	"spawnmenu.tab.weapons": "武器",
+	"ui.icon_size.large": "大",
+	"ui.icon_size.medium": "中",
+	"ui.icon_size.small": "小",
+	"ui.icon_size.title": "圖示大小"
+}

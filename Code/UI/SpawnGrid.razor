@@ -1,0 +1,95 @@
+@using System
+@using Sandbox
+@using Sandbox.UI
+@inherits Panel
+
+<root>
+	<SpawnMenuContent>
+		<Header>
+			<SpawnMenuToolbar>
+				<Left><SpawnMenuSearchEntry Value:bind=@Filter /></Left>
+			</SpawnMenuToolbar>
+		</Header>
+		<Body>
+			@if ( rows.Count == 0 )
+			{
+				<SpawnMenuEmptyState />
+			}
+			else
+			{
+				<MixedVirtualGrid @key=@IconSize Items=@rows ItemSize=@IconSize.ItemSize() class=@($"{IconSize.CssClass()} labeled-grid")>
+					<Item Context="row">
+						@if ( row is SpawnItem item )
+						{
+							<SpawnMenuIcon Command=@item.Command Title=@item.Name Icon=@GetIcon( item ) Glyph=@Glyph HideText=@(IconSize == SpawnMenuIconSize.Small) Tooltip=@(IconSize == SpawnMenuIconSize.Small ? item.Name : "") />
+						}
+						else if ( row is Heading heading )
+						{
+							<Label class="section-title" Tokenize=@false Text=@heading.Title />
+						}
+					</Item>
+				</MixedVirtualGrid>
+			}
+		</Body>
+	</SpawnMenuContent>
+</root>
+
+@code
+{
+	private const float HEADING_HEIGHT = 48f;
+	private const string MODEL_START = "models/";
+	private const string MODEL_END = ".mdl";
+
+	// a category's name above its items
+	private sealed record Heading( string Title ) : IMixedVirtualGridFullRow
+	{
+		public bool IsFullRow => true;
+		public float Height => HEADING_HEIGHT;
+	}
+
+	private List<object> rows = new();
+	private string filter = "";
+
+	public List<SpawnItem> Items { get; set; }
+	public List<SpawnItem> Searched { get; set; }
+	public Func<SpawnItem, string> GetIcon { get; set; }
+	public string Glyph { get; set; }
+
+	private static SpawnMenuIconSize IconSize => SpawnMenuIconSizeExtensions.Current;
+
+	private string Filter
+	{
+		get => filter;
+		set
+		{
+			filter = value;
+			Refresh();
+		}
+	}
+
+	protected override void OnParametersSet()
+	{
+		Refresh();
+	}
+
+	// works out the rows, where a search can also be the path of any model
+	private void Refresh()
+	{
+		var search = filter.Trim();
+
+		if ( search.StartsWith( MODEL_START ) && search.EndsWith( MODEL_END ) )
+		{
+			rows = new() { new SpawnItem( System.IO.Path.GetFileNameWithoutExtension( search ), $"gm_spawn {search}", "" ) };
+			return;
+		}
+
+		var found = search.Length == 0 ? Items : Searched.Where( item => item.Name.Contains( search, StringComparison.OrdinalIgnoreCase ) || item.Command.Contains( search, StringComparison.OrdinalIgnoreCase ) );
+		var groups = found.GroupBy( item => item.Category ).ToList();
+		rows = groups.SelectMany( group => (groups.Count > 1 ? new object[] { new Heading( group.Key ) } : Array.Empty<object>()).Concat( group ) ).ToList();
+	}
+
+	protected override int BuildHash()
+	{
+		return HashCode.Combine( rows, IconSize );
+	}
+}

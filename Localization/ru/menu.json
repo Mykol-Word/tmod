@@ -1,0 +1,16 @@
+{
+	"spawnmenu.common.no_results": "Нет результатов.",
+	"spawnmenu.common.search": "Поиск...",
+	"spawnmenu.entity.all": "Все",
+	"spawnmenu.entity.vehicle": "Транспорт",
+	"spawnmenu.tab.entity": "Сущности",
+	"spawnmenu.tab.npcs": "NPC",
+	"spawnmenu.tab.spawn": "Создать",
+	"spawnmenu.tab.spawnlists": "Списки создания",
+	"spawnmenu.tab.tools": "Инструменты",
+	"spawnmenu.tab.weapons": "Оружие",
+	"ui.icon_size.large": "Большой",
+	"ui.icon_size.medium": "Средний",
+	"ui.icon_size.small": "Маленький",
+	"ui.icon_size.title": "Размер значков"
+}

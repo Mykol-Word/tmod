@@ -1,0 +1,16 @@
+{
+	"spawnmenu.common.no_results": "لا توجد نتائج.",
+	"spawnmenu.common.search": "بحث...",
+	"spawnmenu.entity.all": "الكل",
+	"spawnmenu.entity.vehicle": "مركبة",
+	"spawnmenu.tab.entity": "كيانات",
+	"spawnmenu.tab.npcs": "شخصيات غير لاعبة",
+	"spawnmenu.tab.spawn": "إنشاء",
+	"spawnmenu.tab.spawnlists": "قوائم الإنشاء",
+	"spawnmenu.tab.tools": "أدوات",
+	"spawnmenu.tab.weapons": "أسلحة",
+	"ui.icon_size.large": "كبير",
+	"ui.icon_size.medium": "متوسط",
+	"ui.icon_size.small": "صغير",
+	"ui.icon_size.title": "حجم الأيقونات"
+}

@@ -1,0 +1,16 @@
+{
+	"spawnmenu.common.no_results": "Κανένα αποτέλεσμα.",
+	"spawnmenu.common.search": "Αναζήτηση...",
+	"spawnmenu.entity.all": "Όλα",
+	"spawnmenu.entity.vehicle": "Όχημα",
+	"spawnmenu.tab.entity": "Οντότητες",
+	"spawnmenu.tab.npcs": "NPC",
+	"spawnmenu.tab.spawn": "Δημιουργία",
+	"spawnmenu.tab.spawnlists": "Λίστες δημιουργίας",
+	"spawnmenu.tab.tools": "Εργαλεία",
+	"spawnmenu.tab.weapons": "Όπλα",
+	"ui.icon_size.large": "Μεγάλο",
+	"ui.icon_size.medium": "Μεσαίο",
+	"ui.icon_size.small": "Μικρό",
+	"ui.icon_size.title": "Μέγεθος εικονιδίων"
+}

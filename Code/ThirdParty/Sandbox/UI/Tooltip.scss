@@ -1,0 +1,12 @@
+@import "/ThirdParty/Sandbox/UI/Theme.scss";
+
+@mixin component-theme
+{
+	panel.tooltip
+	{
+		@include ui-tooltip;
+		margin: 0px;
+	}
+}
+
+@import "/ThirdParty/Sandbox/UI/Theme/Apply.scss";

@@ -1,0 +1,16 @@
+{
+	"spawnmenu.common.no_results": "결과가 없습니다.",
+	"spawnmenu.common.search": "검색...",
+	"spawnmenu.entity.all": "모두",
+	"spawnmenu.entity.vehicle": "차량",
+	"spawnmenu.tab.entity": "엔티티",
+	"spawnmenu.tab.npcs": "NPCs",
+	"spawnmenu.tab.spawn": "생성",
+	"spawnmenu.tab.spawnlists": "생성 목록",
+	"spawnmenu.tab.tools": "도구",
+	"spawnmenu.tab.weapons": "무기",
+	"ui.icon_size.large": "크게",
+	"ui.icon_size.medium": "보통",
+	"ui.icon_size.small": "작게",
+	"ui.icon_size.title": "아이콘 크기"
+}
