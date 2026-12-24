@@ -1,0 +1,98 @@
+# Roadmap
+
+Each milestone ends in something that can be shown working against a real server. Later ones depend on earlier ones unless noted.
+
+## 0. Foundations (done 2026-12-24)
+
+- [x] Bridge relays udp for a paired game
+- [x] Bit buffers, server info, join challenge
+- [x] Gma reader
+- [x] Lua lexer, reads all 597 of gmod's own files
+- [x] Api coverage report
+
+Done when: `gmod_probe <ip:port>` in the s&box console prints a live server's info and join challenge.
+
+## 1. Join and stay connected
+
+- [ ] Local gmod dedicated server to test against (app 4020)
+- [ ] Bridge: steam auth ticket for app 4000
+- [ ] Connect packet
+- [ ] Netchannel: sequencing, checksums, reliable streams, fragments, split and compressed packets
+- [ ] Net messages with a handler or a logged "unsupported" for every type
+- [ ] Signon to fully connected, convar replies, keepalive, clean disconnect
+
+Done when: the client stays in a local server's player list for ten minutes and chat works both ways.
+
+## 2. See the world
+
+- [ ] String tables, send tables, class info, entity snapshots and deltas
+- [ ] File system with gmod's search order; vpk, zip pakfile, lzma, bz2
+- [ ] Downloads: FastDL, server file transfer, workshop collections, with a cache
+- [ ] Bsp geometry, displacements, collision, static props, entities to s&box lights
+- [ ] Mdl, vvd, vtx, phy, vtf, vmt
+- [ ] Stand-ins for base content
+
+Done when: spectating a server shows its map, props and players moving.
+
+## 3. Walk around
+
+- [ ] User commands and the server's view of them
+- [ ] Source player movement with prediction and error correction
+- [ ] Entity interpolation, animation, player models
+- [ ] Sounds and soundscapes, voice chat
+
+Done when: walking, jumping and bunny hopping on a server shows no visible corrections at normal ping.
+
+## 4. Run lua
+
+Can start any time, only its last step needs milestone 1.
+
+- [ ] Parser with `continue`, `goto` and gmod's operators
+- [ ] Compiler and vm for lua 5.1: metatables, coroutines, varargs, `setfenv`, pcall, instruction budget
+- [ ] Standard library, `bit`, `jit` stubs
+- [ ] `include`, `AddCSLuaFile`, `require`, file realms, autorefresh
+- [ ] Receive the server's client lua
+
+Done when: gmod's own `includes/` loads without errors and its `hook`, `net` and `table` libraries pass tests.
+
+## 5. Gmod api
+
+Order comes from `docs/api-coverage.md`. Tag every binding with its wiki address, `[LuaApi( "surface.DrawRect" )]`, and rerun the report.
+
+- [ ] Globals, `hook`, `timer`, `net`, `util`, `file`, `sql`, `http`
+- [ ] Entity, Player, Weapon, PhysObj, Vector, Angle, VMatrix
+- [ ] `surface`, `draw`, `render`, `cam`, `mesh`, materials, render targets
+- [ ] `vgui` base panels on s&box ui, then derma on top
+- [ ] Scripted entities, weapons and effects; usermessages, network vars, datatables
+- [ ] Html panels, `sound.PlayURL`
+
+Done when: sandbox, then trouble in terrorist town, then darkrp are playable on public servers.
+
+## 6. Better than gmod
+
+- [ ] Pbr materials from vmt with sensible roughness and normals
+- [ ] Real time map lighting, tuned per light entity type
+- [ ] Particles from pcf
+- [ ] Server browser, bridge installer and in game pairing
+
+## How each part of gmod gets supported
+
+| Part of gmod | Approach |
+| --- | --- |
+| Server simulation, npcs, prop physics, constraints | stays on the server, only its networked state is shown |
+| Addon lua | runs in our runtime; server files are never sent to clients, so only client and shared code matters |
+| Gmod's own lua, about 2,000 api members | runs unmodified once the runtime works |
+| Engine api, about 3,100 members | written here, most used first |
+| Hooks, about 600 | fired from the matching engine event |
+| Renderer, lighting, client physics | s&box |
+| Player movement | reimplemented exactly, it is predicted |
+| Binary modules (`.dll`) | not possible for client modules, `require` fails with a clear log; server ones need nothing |
+| Source shaders, `screenspace_general` | mapped to s&box shaders by hand for common ones; custom compiled shaders cannot run |
+| VAC | the bridge never touches it; servers that need a vac secured client may refuse us |
+
+## Open questions
+
+- **Ownership.** Public servers ask for a steam ticket for gmod. Test what happens without one, and with `sv_lan 1`. Players without gmod can only join servers that accept them.
+- **Gmod's own lua.** Servers do not send it, since every client normally has it. Ship it with facepunch's permission, or rewrite it.
+- **sbox-mounts.** Ask facepunch whether its source engine loaders may be used here.
+- **Platform rules.** Ask facepunch whether a published game may depend on a separate download.
