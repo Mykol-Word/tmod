@@ -149,7 +149,17 @@ public sealed class Session : IDisposable
 			if ( length == buffer.Length )
 				throw new InvalidDataException( "frame too large" );
 
-			var result = await game.ReceiveAsync( buffer.AsMemory( length ), lifetime.Token );
+			ValueWebSocketReceiveResult result;
+
+			try
+			{
+				result = await game.ReceiveAsync( buffer.AsMemory( length ), lifetime.Token );
+			}
+			catch ( WebSocketException error ) when ( error.WebSocketErrorCode == WebSocketError.ConnectionClosedPrematurely )
+			{
+				// s&box drops the connection without a closing handshake
+				return 0;
+			}
 
 			if ( result.MessageType == WebSocketMessageType.Close )
 				return 0;
