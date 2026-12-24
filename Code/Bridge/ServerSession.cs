@@ -9,6 +9,7 @@ public static class ServerSession
 
 	private static GameObject root;
 	private static BridgeConnection current;
+	private static ServerContent content;
 
 	// the connection being played on, or null
 	public static GameClient Client { get; private set; }
@@ -53,8 +54,20 @@ public static class ServerSession
 			if ( current != bridge )
 				return;
 
-			var client = new GameClient( datagram => _ = bridge.Send( datagram ), ticket, version ) { Password = password, HasFile = cache.Contains };
+			content = MakeContent( cache );
+			GameClient client = null;
+			client = new GameClient( datagram => _ = bridge.Send( datagram ), ticket, version )
+			{
+				Password = password,
+				HasFile = name => content.Files.Contains( name ),
+				FetchFile = name => new ServerDownloads( bridge, cache, content.Files, SetStatus ).Fetch( name, client.ServerConVars )
+			};
 			client.OnFile += cache.Save;
+			client.OnMapLeft += () =>
+			{
+				ClearWorld();
+				content = MakeContent( cache );
+			};
 			client.OnLog += SetStatus;
 			client.OnChat += line => OnChat?.Invoke( line );
 			client.OnDamage += origin => OnDamage?.Invoke( origin );
@@ -73,7 +86,7 @@ public static class ServerSession
 				if ( client.State == SignonState.Full && !root.IsValid() )
 				{
 					root = new GameObject( true, "gmod world" );
-					_ = ShowWorld( client, cache );
+					_ = ShowWorld( client );
 				}
 
 				await GameTask.DelayRealtime( TICK_MS );
@@ -92,12 +105,12 @@ public static class ServerSession
 	}
 
 	// builds the server's map and hands the player control
-	private static async Task ShowWorld( GameClient client, DownloadCache cache )
+	private static async Task ShowWorld( GameClient client )
 	{
 		var path = $"maps/{client.Map}.bsp";
 		var target = root;
 
-		if ( !cache.Contains( path ) )
+		if ( !content.Files.Contains( path ) )
 		{
 			client.Disconnect( $"the server did not send {path}" );
 			return;
@@ -106,9 +119,7 @@ public static class ServerSession
 		try
 		{
 			SetStatus( "building the map" );
-			var content = new ServerContent();
-			content.Files.Add( cache );
-			var map = await MapView.Load( cache.Read( path ), content );
+			var map = await MapView.Load( content.Files.Read( path ), content );
 
 			if ( !target.IsValid() )
 			{
@@ -117,7 +128,7 @@ public static class ServerSession
 			}
 
 			map.Root.Parent = target;
-			Player = AddPlayer( target, client, map, content );
+			Player = AddPlayer( target, client, map );
 		}
 		catch ( Exception error )
 		{
@@ -127,7 +138,7 @@ public static class ServerSession
 	}
 
 	// adds everything that shows the world and controls the player
-	private static PlayerControl AddPlayer( GameObject target, GameClient client, MapView map, ServerContent content )
+	private static PlayerControl AddPlayer( GameObject target, GameClient client, MapView map )
 	{
 		var world = new GameObject( target, true, "entities" ).AddComponent<WorldView>();
 		world.Client = client;
@@ -207,12 +218,28 @@ public static class ServerSession
 		Clear();
 	}
 
-	// forgets the server and removes its world
-	private static void Clear()
+	// returns what a map can use, starting with what the server sent before
+	private static ServerContent MakeContent( DownloadCache cache )
+	{
+		var made = new ServerContent();
+		made.Files.Add( cache );
+		return made;
+	}
+
+	// removes the map and everything on it
+	private static void ClearWorld()
 	{
 		root?.Destroy();
 		root = null;
+		content?.Files.Dispose();
+		content = null;
 		Player = null;
+	}
+
+	// forgets the server and removes its world
+	private static void Clear()
+	{
+		ClearWorld();
 		Client = null;
 		current = null;
 	}

@@ -12,7 +12,7 @@ Each milestone ends in something that can be shown working against a real server
 
 Done when: `gmod_probe <ip:port>` in the s&box console prints a live server's info and join challenge.
 
-## 1. Join and stay connected (done 2026-12-24, except map changes)
+## 1. Join and stay connected (done 2026-12-24)
 
 - [x] Local gmod dedicated server to test against (app 4020)
 - [x] Bridge: steam auth ticket for app 4000
@@ -20,7 +20,7 @@ Done when: `gmod_probe <ip:port>` in the s&box console prints a live server's in
 - [x] Netchannel: sequencing, checksums, reliable streams, fragments, split and compressed packets
 - [x] Net messages with a handler or a logged "unsupported" for every type
 - [x] Signon to fully connected, convar replies, keepalive, clean disconnect
-- [ ] Map changes
+- [x] Map changes
 
 Done when: the client stays in a local server's player list for ten minutes and chat works both ways.
 
@@ -39,9 +39,10 @@ Testing against a server on the same machine:
 - [x] String tables
 - [x] Send tables, class info, entity snapshots and deltas
 - [x] File system over a map's pakfile and downloaded files
-- [ ] Workshop gmas in the file system, in gmod's search order
+- [x] Workshop gmas in the file system
 - [x] Downloads over the connection, with a cache per server
-- [ ] Downloads from FastDL and workshop collections. Most maps need these, as servers only send files up to `net_maxfilesize` (16 mb by default) themselves
+- [x] Downloads from FastDL and the workshop. Most maps need these, as servers only send files up to `net_maxfilesize` (16 mb by default) themselves
+- [ ] Check that steam downloads workshop addons on a machine without gmod installed
 - [x] Bsp geometry, displacements, collision, entities to s&box lights
 - [x] Bsp static props and packed textures
 - [ ] Water, and the 3d skybox drawn at its real scale (left out for now)

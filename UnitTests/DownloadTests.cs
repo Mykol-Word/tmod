@@ -9,6 +9,8 @@ public class DownloadTests
 {
 	// "print( 'hi' ) " twenty times, packed by the reference lzma encoder
 	private const string PACKED = "5d00008000ffffffffffffffff00381c89568c0b9958dbba87bbf427064fe2a5ee4c8bffff04340000";
+	// a thousand "a" and the same text, packed by the reference bzip2 encoder
+	private const string BZIP2 = "425a68393141592653597ecbf52d0000479181c0e020615400008000082000508068002954d03434c1304dc9d13827a4d89ab6ecba2649f13b27346b44d1327e2ee48a70a120fd97ea5a";
 	private static readonly string UNPACKED = string.Concat( Enumerable.Repeat( "print( 'hi' ) ", 20 ) );
 
 	[TestMethod]
@@ -27,6 +29,16 @@ public class DownloadTests
 
 		hash[0] ^= 1;
 		Assert.ThrowsException<InvalidDataException>( () => files.Add( "lua/bad.lua", [.. hash, .. Convert.FromHexString( PACKED )] ) );
+	}
+
+	[TestMethod]
+	public void Bzip2MatchesTheReferenceEncoder()
+	{
+		var packed = Convert.FromHexString( BZIP2 );
+		var unpacked = Bzip2.Decompress( packed, 100000 );
+		Assert.AreEqual( new string( 'a', 1000 ) + UNPACKED, Encoding.ASCII.GetString( unpacked ) );
+		Assert.ThrowsException<InvalidDataException>( () => Bzip2.Decompress( packed, 1000 ) );
+		Assert.ThrowsException<InvalidDataException>( () => Bzip2.Decompress( packed[..40], 100000 ) );
 	}
 
 	[TestMethod]

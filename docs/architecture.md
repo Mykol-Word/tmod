@@ -34,6 +34,7 @@ Any web page or other s&box game on the machine can try to reach a localhost por
 - refuses requests with an `Origin` header (web pages) or a host other than localhost (dns rebinding)
 - relays nothing until the game sends the pairing code shown in the bridge window
 - talks to one server per connection and drops datagrams from anywhere else
+- downloads only from addresses given as an ip, never follows redirects, and refuses private networks unless the game server is at that very address
 
 ## Bridge frames
 
@@ -46,6 +47,21 @@ Binary websocket messages, one byte of type then the payload. Defined once in `C
 | Ticket | both | empty request; steam id (8 bytes), then the ticket |
 | Datagram | both | one raw udp datagram |
 | Error | to game | reason, utf8 |
+| Fetch | both | `workshop/<id>` or a web address; a 1 with the file's size (8 bytes) and version (4 bytes), or a 0 and why not |
+| Progress | to game | bytes received and expected (8 bytes each) |
+| Chunk | both | offset (8 bytes); up to 1 mb of the fetched file from there |
+
+## Downloads
+
+A server lists files its players need in the `downloadables` table. Workshop addons come first, as `<id>.gma`, since they may hold the rest.
+
+- **Workshop**: the bridge has steam download the addon for the signed in account, then the game copies it to `gmod/workshop`, shared between servers and replaced when the addon is updated
+- **FastDL** (`sv_downloadurl`): the game asks for the `.bz2` first, then the plain file. Addresses without a name go through the bridge
+- **The connection**: whatever the web does not have is asked of the server itself
+
+Files from the web and the server are kept apart per server in `gmod/downloads`.
+
+On a map change the connection stays and everything about the map starts over.
 
 ## Layers in the game
 

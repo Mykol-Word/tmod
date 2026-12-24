@@ -19,6 +19,8 @@ public sealed class Session : IDisposable
 	private readonly CancellationTokenSource lifetime = new();
 	private Socket server;
 	private SteamUser steam;
+	private Transfer transfer;
+	private Task fetching = Task.CompletedTask;
 	private bool paired;
 
 	public Session( WebSocket game, Pairing pairing )
@@ -70,6 +72,14 @@ public sealed class Session : IDisposable
 					await SendTicket();
 					break;
 
+				case BridgeFrame.Fetch when fetching.IsCompleted:
+					fetching = Fetch( Encoding.UTF8.GetString( payload.Span ) );
+					break;
+
+				case BridgeFrame.Chunk when transfer is not null && payload.Length == sizeof( long ):
+					await Send( BridgeFrame.Chunk, transfer.Read( BitConverter.ToInt64( payload.Span ) ) );
+					break;
+
 				case BridgeFrame.Datagram when server is not null:
 					await server.SendAsync( payload );
 					break;
@@ -86,6 +96,7 @@ public sealed class Session : IDisposable
 	{
 		lifetime.Cancel();
 		server?.Dispose();
+		transfer?.Dispose();
 		steam?.Dispose();
 		game.Dispose();
 	}
@@ -136,8 +147,7 @@ public sealed class Session : IDisposable
 
 		try
 		{
-			steam ??= new SteamUser();
-			ticket = steam.CreateTicket();
+			ticket = GetSteam().CreateTicket();
 		}
 		catch ( InvalidOperationException error )
 		{
@@ -146,6 +156,36 @@ public sealed class Session : IDisposable
 		}
 
 		await Send( BridgeFrame.Ticket, ticket );
+	}
+
+	// returns the signed in account, throwing if there is none that owns gmod
+	private SteamUser GetSteam()
+	{
+		return steam ??= new SteamUser();
+	}
+
+	// gets a file ready and tells the game its size and version, or why it cannot be had
+	private async Task Fetch( string source )
+	{
+		transfer?.Dispose();
+		transfer = null;
+
+		try
+		{
+			transfer = await Transfer.Start( source, GetSteam, (server?.RemoteEndPoint as IPEndPoint)?.Address, ReportProgress, lifetime.Token );
+			await Send( BridgeFrame.Fetch, (byte[])[1, .. BitConverter.GetBytes( transfer.Size ), .. BitConverter.GetBytes( transfer.Version )] );
+		}
+		catch ( Exception error ) when ( !lifetime.IsCancellationRequested )
+		{
+			Console.WriteLine( $"{source}: {error.Message}" );
+			await Send( BridgeFrame.Fetch, (byte[])[0, .. Encoding.UTF8.GetBytes( error.Message )] );
+		}
+	}
+
+	// tells the game how much of a file is here
+	private void ReportProgress( ulong received, ulong total )
+	{
+		_ = Send( BridgeFrame.Progress, (byte[])[.. BitConverter.GetBytes( received ), .. BitConverter.GetBytes( total )] );
 	}
 
 	// passes every datagram from the server to the game

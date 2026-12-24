@@ -18,6 +18,13 @@ public sealed class CommandSender
 	// raised with each command as it is made, in order
 	public event Action<UserCommand> OnCommand;
 
+	// starts over for a new map, whose ticks start over too
+	public void Reset()
+	{
+		recent.Clear();
+		unsent = 0;
+	}
+
 	// makes the commands that are due by now
 	public void Update( double now, float interval, int server_tick )
 	{

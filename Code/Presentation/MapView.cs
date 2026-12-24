@@ -27,7 +27,7 @@ public sealed class MapView
 	{
 		var file = await GameTask.RunInThreadAsync( () => new BspFile( contents ) );
 		var surfaces = await GameTask.RunInThreadAsync( () => file.GetSurfaces( 0 ) );
-		content.Files.Add( await GameTask.RunInThreadAsync( file.OpenPak ) );
+		content.Files.AddFirst( await GameTask.RunInThreadAsync( file.OpenPak ) );
 
 		var map = new MapView( file, content, new GameObject( true, "map" ) );
 		var world = map.BuildModel( surfaces, 0 );

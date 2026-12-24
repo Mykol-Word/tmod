@@ -5,5 +5,8 @@ public enum BridgeFrame : byte
 	Open,
 	Datagram,
 	Ticket,
-	Error
+	Error,
+	Fetch,
+	Progress,
+	Chunk
 }

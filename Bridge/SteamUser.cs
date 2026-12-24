@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace TerrysMod;
 
@@ -8,8 +9,10 @@ public sealed class SteamUser : IDisposable
 	private const string LIBRARY = "steam_api64";
 	private const string GMOD_APP = "4000";
 	private const int MAX_TICKET = 1024;
+	private const int MAX_PATH = 1024;
 
 	private readonly IntPtr user;
+	private readonly IntPtr workshop;
 	private uint ticket_handle;
 
 	// signs in to steam as gmod, throwing if steam is closed or the account does not own it
@@ -21,6 +24,7 @@ public sealed class SteamUser : IDisposable
 			throw new InvalidOperationException( "steam is not running, or this account does not own garry's mod" );
 
 		user = SteamAPI_SteamUser_v020();
+		workshop = SteamAPI_SteamUGC_v014();
 	}
 
 	// returns the player's steam id followed by a new ticket, cancelling the last one
@@ -35,6 +39,42 @@ public sealed class SteamUser : IDisposable
 			throw new InvalidOperationException( "steam did not issue a ticket" );
 
 		return [.. BitConverter.GetBytes( SteamAPI_ISteamUser_GetSteamID( user ) ), .. ticket.AsSpan( 0, (int)length )];
+	}
+
+	// asks steam to download a workshop item before anything else, returning false if it will not
+	public bool DownloadItem( ulong id )
+	{
+		return SteamAPI_ISteamUGC_DownloadItem( workshop, id, true );
+	}
+
+	// lets steam carry on with what it was asked
+	public void Update()
+	{
+		SteamAPI_RunCallbacks();
+	}
+
+	// returns steam's flags for how far along a workshop item is
+	public uint GetItemState( ulong id )
+	{
+		return SteamAPI_ISteamUGC_GetItemState( workshop, id );
+	}
+
+	// returns how many bytes of a workshop item are here, or zeros before its download starts
+	public (ulong Received, ulong Total) GetItemProgress( ulong id )
+	{
+		SteamAPI_ISteamUGC_GetItemDownloadInfo( workshop, id, out var received, out var total );
+		return (received, total);
+	}
+
+	// returns where an installed workshop item is and when it was made
+	public (string Path, uint Version) GetItemPlace( ulong id )
+	{
+		var path = new byte[MAX_PATH];
+
+		if ( !SteamAPI_ISteamUGC_GetItemInstallInfo( workshop, id, out _, path, MAX_PATH, out var version ) )
+			throw new InvalidOperationException( $"steam does not have {id}" );
+
+		return (Encoding.UTF8.GetString( path ).TrimEnd( '\0' ), version);
 	}
 
 	// cancels the ticket and signs out
@@ -71,4 +111,25 @@ public sealed class SteamUser : IDisposable
 
 	[DllImport( LIBRARY )]
 	private static extern void SteamAPI_ISteamUser_CancelAuthTicket( IntPtr user, uint ticket_handle );
+
+	[DllImport( LIBRARY )]
+	private static extern void SteamAPI_RunCallbacks();
+
+	[DllImport( LIBRARY )]
+	private static extern IntPtr SteamAPI_SteamUGC_v014();
+
+	[DllImport( LIBRARY )]
+	[return: MarshalAs( UnmanagedType.I1 )]
+	private static extern bool SteamAPI_ISteamUGC_DownloadItem( IntPtr workshop, ulong id, [MarshalAs( UnmanagedType.I1 )] bool is_urgent );
+
+	[DllImport( LIBRARY )]
+	private static extern uint SteamAPI_ISteamUGC_GetItemState( IntPtr workshop, ulong id );
+
+	[DllImport( LIBRARY )]
+	[return: MarshalAs( UnmanagedType.I1 )]
+	private static extern bool SteamAPI_ISteamUGC_GetItemDownloadInfo( IntPtr workshop, ulong id, out ulong received, out ulong total );
+
+	[DllImport( LIBRARY )]
+	[return: MarshalAs( UnmanagedType.I1 )]
+	private static extern bool SteamAPI_ISteamUGC_GetItemInstallInfo( IntPtr workshop, ulong id, out ulong size, byte[] path, uint max_length, out uint version );
 }

@@ -3,26 +3,24 @@ using System.IO;
 using System.Text;
 
 // a gmod addon package
-public sealed class GmaArchive : IContentSource
+public sealed class GmaArchive : IContentSource, IDisposable
 {
 	private const uint MAGIC = 0x44414d47;
 	private const int NEWEST_VERSION = 3;
 
 	private readonly record struct Entry( long Offset, long Length );
 
-	private readonly byte[] data;
+	private readonly Stream data;
 	private readonly Dictionary<string, Entry> entries = new( StringComparer.OrdinalIgnoreCase );
 
 	public string Name { get; }
 	public IEnumerable<string> Files => entries.Keys;
 
 	// reads the file list of an uncompressed gma, throwing if it is malformed
-	public GmaArchive( byte[] data )
+	public GmaArchive( Stream data )
 	{
 		this.data = data;
-
-		using var stream = new MemoryStream( data );
-		using var reader = new BinaryReader( stream );
+		var reader = new BinaryReader( data );
 
 		if ( reader.ReadUInt32() != MAGIC )
 			throw new InvalidDataException( "not a gma" );
@@ -59,7 +57,22 @@ public sealed class GmaArchive : IContentSource
 	public byte[] Read( string path )
 	{
 		var entry = entries[path];
-		return data.AsSpan( (int)entry.Offset, (int)entry.Length ).ToArray();
+		var contents = new byte[entry.Length];
+
+		// models are read on several threads
+		lock ( entries )
+		{
+			data.Position = entry.Offset;
+			data.ReadExactly( contents );
+		}
+
+		return contents;
+	}
+
+	// closes the addon's file
+	public void Dispose()
+	{
+		data.Dispose();
 	}
 
 	// fills the file list, whose contents follow it in the same order

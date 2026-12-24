@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using Vector = System.Numerics.Vector3;
 
 // joins one gmod server and keeps the connection alive
@@ -83,7 +84,13 @@ public sealed class GameClient
 	// tells whether a file the server offers is already here
 	public Func<string, bool> HasFile { get; init; } = _ => false;
 
+	// gets a file from somewhere other than the server, giving false if the server has to be asked
+	public Func<string, Task<bool>> FetchFile { get; init; } = _ => Task.FromResult( false );
+
 	public event Action<string> OnLog;
+
+	// raised when the server leaves the map, before anything of the next one arrives
+	public event Action OnMapLeft;
 
 	// raised with the id and contents of each lua net message
 	public event Action<ushort, BitReader> OnNetMessage;
@@ -412,25 +419,39 @@ public sealed class GameClient
 		var files = FindTable( DOWNLOAD_TABLE ).Entries;
 		downloads.Clear();
 
-		for ( var i = 0; i < files.Count; i++ )
+		// addons first, as they may hold what else is on the list
+		foreach ( var i in Enumerable.Range( 0, files.Count ).OrderBy( i => files[i].Name.EndsWith( ".gma" ) ? 0 : 1 ) )
 		{
-			if ( !HasFile( files[i].Name ) )
-				downloads.Enqueue( i );
+			downloads.Enqueue( i );
 		}
 	}
 
 	// requests the next queued file, or carries on joining once there are none
-	private void DownloadNext()
+	private async void DownloadNext()
 	{
 		downloading = null;
+		string name;
+		int index;
 
-		if ( !downloads.TryDequeue( out var index ) )
+		do
 		{
-			FinishDownloads();
-			return;
-		}
+			if ( State == SignonState.None )
+				return;
 
-		downloading = FindTable( DOWNLOAD_TABLE ).Entries[index].Name;
+			if ( !downloads.TryDequeue( out index ) )
+			{
+				FinishDownloads();
+				return;
+			}
+
+			name = FindTable( DOWNLOAD_TABLE ).Entries[index].Name;
+		}
+		while ( HasFile( name ) || await FetchFile( name ) );
+
+		if ( State == SignonState.None )
+			return;
+
+		downloading = name;
 		transfer++;
 		OnLog?.Invoke( $"downloading {downloading}" );
 
@@ -482,11 +503,15 @@ public sealed class GameClient
 		var state = (SignonState)reader.ReadByte();
 		server_count = reader.ReadInt();
 
-		if ( state == SignonState.ChangeLevel || state < State )
+		if ( state == SignonState.ChangeLevel )
 		{
-			Disconnect( "map changes are not supported yet" );
+			LeaveMap();
 			return;
 		}
+
+		// a restarted server joins its players again without announcing it
+		if ( state < State )
+			LeaveMap();
 
 		SetState( state );
 
@@ -500,6 +525,20 @@ public sealed class GameClient
 		var writer = new BitWriter();
 		WriteSignonState( writer, state );
 		channel.SendReliable( writer );
+	}
+
+	// goes back to where joining starts, keeping the connection
+	private void LeaveMap()
+	{
+		if ( State <= SignonState.Connected )
+			return;
+
+		OnLog?.Invoke( "the server is changing the map" );
+		downloads.Clear();
+		downloading = null;
+		Commands.Reset();
+		SetState( SignonState.Connected );
+		OnMapLeft?.Invoke();
 	}
 
 	// stores what is being played

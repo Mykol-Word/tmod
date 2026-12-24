@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -8,7 +9,10 @@ public sealed class BridgeConnection : IDisposable
 	private static readonly int[] PORTS = { 8080, 8443 };
 
 	private WebSocket socket;
-	private TaskCompletionSource<byte[]> reply;
+	private const int MAX_FRAME = 2 * 1024 * 1024;
+
+	private readonly Dictionary<BridgeFrame, TaskCompletionSource<byte[]>> replies = new();
+	private Action<float> on_progress;
 
 	public event Action<byte[]> OnDatagram;
 
@@ -32,6 +36,33 @@ public sealed class BridgeConnection : IDisposable
 		return new SteamTicket( BitConverter.ToUInt64( payload ), payload.AsSpan( sizeof( ulong ) ).ToArray() );
 	}
 
+	// has the bridge get a file, throwing if it cannot; only one can be ready at a time
+	public async Task<BridgeFile> Fetch( string source, Action<float> on_progress )
+	{
+		this.on_progress = on_progress;
+		var answer = await Request( BridgeFrame.Fetch, source );
+
+		if ( answer[0] == 0 )
+			throw new InvalidOperationException( Encoding.UTF8.GetString( answer.AsSpan( 1 ) ) );
+
+		return new BridgeFile( BitConverter.ToInt64( answer, 1 ), BitConverter.ToUInt32( answer, 1 + sizeof( long ) ) );
+	}
+
+	// writes the file the bridge has ready to a stream
+	public async Task CopyTo( BridgeFile file, Stream target )
+	{
+		for ( var offset = 0L; offset < file.Size; )
+		{
+			var chunk = await Request( BridgeFrame.Chunk, BitConverter.GetBytes( offset ) );
+
+			if ( chunk.Length == 0 )
+				throw new InvalidOperationException( "the bridge lost the file" );
+
+			target.Write( chunk );
+			offset += chunk.Length;
+		}
+	}
+
 	// sends one raw datagram to the open server, which is lost if the bridge is gone
 	public ValueTask Send( byte[] datagram )
 	{
@@ -49,7 +80,7 @@ public sealed class BridgeConnection : IDisposable
 	{
 		foreach ( var port in PORTS )
 		{
-			var candidate = new WebSocket( 128 * 1024 );
+			var candidate = new WebSocket( MAX_FRAME );
 
 			try
 			{
@@ -62,7 +93,7 @@ public sealed class BridgeConnection : IDisposable
 			}
 
 			candidate.OnDataReceived += Receive;
-			candidate.OnDisconnected += ( status, reason ) => reply?.TrySetException( new InvalidOperationException( $"bridge disconnected: {reason}" ) );
+			candidate.OnDisconnected += ( status, reason ) => Fail( $"bridge disconnected: {reason}" );
 			socket = candidate;
 			return;
 		}
@@ -71,11 +102,26 @@ public sealed class BridgeConnection : IDisposable
 	}
 
 	// sends a text frame and returns what the bridge answers
-	private async Task<byte[]> Request( BridgeFrame frame, string payload )
+	private Task<byte[]> Request( BridgeFrame frame, string payload )
 	{
-		reply = new TaskCompletionSource<byte[]>();
-		await SendFrame( frame, Encoding.UTF8.GetBytes( payload ) );
+		return Request( frame, Encoding.UTF8.GetBytes( payload ) );
+	}
+
+	private async Task<byte[]> Request( BridgeFrame frame, byte[] payload )
+	{
+		var reply = new TaskCompletionSource<byte[]>();
+		replies[frame] = reply;
+		await SendFrame( frame, payload );
 		return await reply.Task;
+	}
+
+	// ends everything still waiting for an answer
+	private void Fail( string reason )
+	{
+		foreach ( var reply in replies.Values )
+		{
+			reply.TrySetException( new InvalidOperationException( reason ) );
+		}
 	}
 
 	// sends one frame to the bridge
@@ -96,8 +142,10 @@ public sealed class BridgeConnection : IDisposable
 		if ( frame == BridgeFrame.Datagram )
 			OnDatagram?.Invoke( payload );
 		else if ( frame == BridgeFrame.Error )
-			reply.TrySetException( new InvalidOperationException( Encoding.UTF8.GetString( payload ) ) );
-		else
+			Fail( Encoding.UTF8.GetString( payload ) );
+		else if ( frame == BridgeFrame.Progress )
+			on_progress?.Invoke( BitConverter.ToUInt64( payload ) / MathF.Max( 1, BitConverter.ToUInt64( payload, sizeof( ulong ) ) ) );
+		else if ( replies.TryGetValue( frame, out var reply ) )
 			reply.TrySetResult( payload );
 	}
 }

@@ -1,7 +1,7 @@
 using System;
 
 // every file the server has given this client, whichever addon it came in
-public sealed class ContentFiles
+public sealed class ContentFiles : IDisposable
 {
 	private readonly List<IContentSource> sources = new();
 
@@ -9,6 +9,21 @@ public sealed class ContentFiles
 	public void Add( IContentSource source )
 	{
 		sources.Add( source );
+	}
+
+	// adds files that are used before those of every other source
+	public void AddFirst( IContentSource source )
+	{
+		sources.Insert( 0, source );
+	}
+
+	// closes the files of every source
+	public void Dispose()
+	{
+		foreach ( var source in sources.OfType<IDisposable>() )
+		{
+			source.Dispose();
+		}
 	}
 
 	// returns true if any source has a file

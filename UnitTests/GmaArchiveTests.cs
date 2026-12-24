@@ -8,7 +8,7 @@ public class GmaArchiveTests
 	[TestMethod]
 	public void FilesAreReadByPath()
 	{
-		var gma = new GmaArchive( Build( "lua/a.lua", "materials/b.vmt" ) );
+		var gma = new GmaArchive( new MemoryStream( Build( "lua/a.lua", "materials/b.vmt" ) ) );
 		Assert.AreEqual( "test addon", gma.Name );
 		Assert.AreEqual( "materials/b.vmt", Encoding.UTF8.GetString( gma.Read( "Materials/B.vmt" ) ) );
 	}
@@ -18,7 +18,7 @@ public class GmaArchiveTests
 	{
 		foreach ( var path in new[] { "../a.lua", "c:/a.lua", "/a.lua", "lua\\..\\..\\a.lua" } )
 		{
-			Assert.ThrowsException<InvalidDataException>( () => new GmaArchive( Build( path ) ), path );
+			Assert.ThrowsException<InvalidDataException>( () => new GmaArchive( new MemoryStream( Build( path ) ) ), path );
 		}
 	}
 
