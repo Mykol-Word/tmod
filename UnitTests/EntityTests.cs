@@ -47,6 +47,37 @@ public class EntityTests
 	}
 
 	[TestMethod]
+	public void EventsOfOneClassOnlySendWhatChanged()
+	{
+		var type = LAYOUT.Classes.Single( type => type.Name == "CTEHL2MPFireBullets" );
+		var player = type.Properties.ToList().FindIndex( property => property.Name == "m_iPlayer" );
+		var body = new BitWriter();
+
+		// no delay, a class numbered from 1, then one property
+		body.WriteBit( false );
+		body.WriteBit( true );
+		body.WriteBits( (uint)type.Id + 1, LAYOUT.IdBits );
+		body.WriteBit( true );
+		body.WriteBits( 0, 2 );
+		body.WriteBits( (uint)player, 4 );
+		body.WriteBits( 5, type.Properties[player].Bits );
+		body.WriteBit( false );
+
+		// no delay, the same class and nothing changed
+		body.WriteBits( 0, 3 );
+
+		var writer = new BitWriter();
+		writer.WriteByte( 2 );
+		writer.WriteVarInt( (uint)body.ToArray().Length * 8 );
+		writer.WriteBitsFrom( body );
+		writer.WriteInt( 0 );
+
+		var events = WorldEvents.Read( new BitReader( writer.ToArray() ) );
+		Assert.AreEqual( 2, events.Count );
+		Assert.IsTrue( events.All( shot => shot.Class.Name == type.Name && shot.GetInt( "m_iPlayer" ) == 5 ) );
+	}
+
+	[TestMethod]
 	public void TimesKeepTheirPrecision()
 	{
 		var property = new EntityProperty { Type = PropertyType.VectorXY, Flags = PropertyFlags.NoScale };

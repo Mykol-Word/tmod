@@ -141,6 +141,9 @@ public static class ServerSession
 		beam.View = view;
 		beam.Player = player;
 
+		var actions = new GameObject( target, true, "actions" ).AddComponent<ActionView>();
+		actions.Player = player;
+
 		player.ViewWeapon = view;
 		player.Beam = beam;
 		return player;

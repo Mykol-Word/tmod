@@ -12,7 +12,7 @@ public sealed class PlayerControl : Component
 	private const int MAX_WEAPONS = 256;
 	private const byte FLASHLIGHT_IMPULSE = 100;
 	private const byte NOCLIP_IMPULSE = 154;
-	private const string PHYSGUN = "weapon_physgun";
+	public const string PHYSGUN = "weapon_physgun";
 
 	private static readonly (string Action, PlayerButtons Button)[] BUTTONS =
 	{

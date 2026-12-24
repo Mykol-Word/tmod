@@ -99,6 +99,9 @@ public sealed class GameClient
 	// raised with where damage to the player came from
 	public event Action<Vector> OnDamage;
 
+	// raised with something that happened once in the world
+	public event Action<Entity> OnWorldEvent;
+
 	// raised with the pitch and yaw the server turns the player to
 	public event Action<float, float> OnViewAngles;
 
@@ -346,6 +349,10 @@ public sealed class GameClient
 				break;
 			case ServerMessage.PacketEntities:
 				ReadEntities( reader );
+				break;
+			case ServerMessage.TempEntities:
+				foreach ( var world_event in WorldEvents.Read( reader ) )
+					OnWorldEvent?.Invoke( world_event );
 				break;
 			case ServerMessage.FixAngle:
 				ReadViewAngles( reader );

@@ -55,7 +55,8 @@ Done when: spectating a server shows its map, props and players moving.
 - [x] Hud, chat, scoreboard, kill feed, notices, spawn menu and weapon menu, until gmod's own can run
 - [ ] Source player movement with prediction and error correction
 - [x] Entity interpolation, animated players and human npcs
-- [ ] Player models, other npcs, gestures
+- [x] Shots, tracers, impacts and attack, reload and jump gestures of every player
+- [ ] Player models, other npcs, other gestures, other world events
 - [ ] Sounds and soundscapes, voice chat
 
 Done when: walking, jumping and bunny hopping on a server shows no visible corrections at normal ping.

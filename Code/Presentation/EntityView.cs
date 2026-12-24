@@ -11,12 +11,14 @@ public sealed class EntityView : Component
 	private readonly EntityMotion motion = new();
 	private GameObject body;
 	private ModelRenderer renderer;
-	private CharacterView character;
 	private string shown_model = "";
 	private BBox shown_bounds;
 
 	public Entity Entity { get; set; }
 	public WorldView World { get; set; }
+
+	// the person shown for this entity, or null if it is not one
+	public CharacterView Character { get; private set; }
 
 	public Vector3 Velocity => motion.Velocity;
 	public bool IsLocal => Entity.Index == World.Client.PlayerIndex;
@@ -71,7 +73,7 @@ public sealed class EntityView : Component
 		if ( renderer.IsValid() )
 			renderer.Tint = GetTint();
 
-		character?.Refresh( this );
+		Character?.Refresh( this );
 	}
 
 	// returns whether there is anything to see of this entity right now
@@ -100,7 +102,7 @@ public sealed class EntityView : Component
 		body?.Destroy();
 		body = null;
 		renderer = null;
-		character = null;
+		Character = null;
 
 		if ( model.StartsWith( '*' ) && int.TryParse( model.AsSpan( 1 ), out var index ) )
 			ShowModel( World.Map.GetBrushModel( index ), global::Transform.Zero );
@@ -114,7 +116,7 @@ public sealed class EntityView : Component
 		if ( IsCharacter )
 		{
 			body = new GameObject( GameObject, true, "body" );
-			character = new CharacterView( body, World, Entity.Index );
+			Character = new CharacterView( body, World, Entity.Index );
 			return;
 		}
 

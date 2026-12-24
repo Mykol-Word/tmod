@@ -57,10 +57,6 @@ public static class MessageSkipper
 			case ServerMessage.GameEvent:
 				reader.Skip( (int)reader.ReadBits( LENGTH_BITS ) );
 				break;
-			case ServerMessage.TempEntities:
-				reader.ReadByte();
-				reader.Skip( (int)reader.ReadVarInt() );
-				break;
 			case ServerMessage.Prefetch:
 				reader.Skip( SOUND_BITS );
 				break;

@@ -13,18 +13,22 @@ public sealed class CharacterView
 
 	private readonly WorldView world;
 	private readonly SkinnedModelRenderer renderer;
-	private readonly ModelRenderer weapon;
+	private readonly GameObject body;
+	private Physgun beam;
 	private string held = "";
+
+	// the weapon in the character's hand, or null
+	public BaseWeaponModel Weapon { get; private set; }
 
 	// the entity index decides what the character wears
 	public CharacterView( GameObject body, WorldView world, int index )
 	{
 		this.world = world;
+		this.body = body;
 		renderer = body.AddComponent<SkinnedModelRenderer>();
 		renderer.Model = Model.Load( MODEL );
 		renderer.Animation.Graph = Graph.Load( GRAPH );
 		Dresser.GetOrCreate( renderer ).Apply( Outfits.Create( index ) );
-		weapon = new GameObject( body, true, "weapon" ).AddComponent<ModelRenderer>();
 
 		if ( world.Client.GetPlayer( index ) is { } player )
 			AddName( body, player );
@@ -63,7 +67,34 @@ public sealed class CharacterView
 		parameters.TrySet( "duck", (flags & FLAG_DUCKING) != 0 ? 1f : 0f );
 		parameters.TrySet( "aim_body_pitch", entity.GetFloat( "m_angEyeAngles[0]" ) );
 		parameters.TrySet( "aim_head_pitch", entity.GetFloat( "m_angEyeAngles[0]" ) );
-		ShowWeapon( world.Client.Entities.FindHandle( entity.GetInt( "m_hActiveWeapon" ) ) );
+
+		var weapon = world.Client.Entities.FindHandle( entity.GetInt( "m_hActiveWeapon" ) );
+		ShowWeapon( weapon );
+
+		if ( beam.IsValid() )
+			ShowBeam( weapon, Rotation.From( entity.GetFloat( "m_angEyeAngles[0]" ), entity.GetFloat( "m_angEyeAngles[1]" ), 0 ) );
+	}
+
+	// plays something the server says the character does
+	public void Play( PlayerGesture gesture )
+	{
+		var parameters = renderer.Animation.Parameters;
+
+		switch ( gesture )
+		{
+			case PlayerGesture.AttackPrimary:
+			case PlayerGesture.AttackSecondary:
+				parameters.TryTrigger( "b_attack" );
+				Weapon?.OnAttack();
+				break;
+			case PlayerGesture.Reload:
+			case PlayerGesture.ReloadLoop:
+				parameters.TryTrigger( "b_reload" );
+				break;
+			case PlayerGesture.Jump:
+				parameters.TryTrigger( "b_jump" );
+				break;
+		}
 	}
 
 	// puts a weapon in the character's hand, or empties it
@@ -75,13 +106,30 @@ public sealed class CharacterView
 		{
 			var stand_in = StandIn.ForWeapon( name );
 			held = name;
-			weapon.Model = stand_in?.WorldModel;
+			Weapon?.DestroyGameObject();
+			Weapon = null;
+
+			if ( stand_in is not null )
+				Weapon = GameObject.Clone( stand_in.WorldPath, new CloneConfig { Parent = body, StartEnabled = true } ).GetComponent<BaseWeaponModel>();
+
+			beam = name == PlayerControl.PHYSGUN ? Weapon.AddComponent<Physgun>() : null;
 			renderer.Animation.Parameters.TrySet( "holdtype", stand_in?.HoldType ?? "none" );
 		}
 
-		weapon.Enabled = weapon.Model is not null;
+		if ( Weapon.IsValid() && renderer.TryGetBoneTransform( HAND, out var hand ) )
+			Weapon.WorldTransform = hand;
+	}
 
-		if ( renderer.TryGetBoneTransform( HAND, out var hand ) )
-			weapon.WorldTransform = hand;
+	// draws a physgun's beam while it holds something, as servers do not say when it only reaches
+	private void ShowBeam( Entity weapon, Rotation aim )
+	{
+		if ( world.Find( weapon.GetInt( "m_hGrabbedEntity" ) ) is not { } prop )
+		{
+			beam.CloseBeam();
+			return;
+		}
+
+		var end = prop.WorldTransform.PointToWorld( weapon.GetVector( "m_vHitPosLocal" ) );
+		beam.UpdateBeam( new Transform( Weapon.GetMuzzleTransform().Position, aim ), aim.Forward, end, -aim.Forward, prop.GameObject );
 	}
 }

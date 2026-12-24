@@ -167,13 +167,8 @@ public sealed class EntityList
 	// reads an entity that came into sight, on top of its starting values
 	private void Enter( BitReader reader, int index, Dictionary<int, Entity> baseline, Dictionary<int, Entity> new_baseline, StringTable class_table )
 	{
-		var class_id = (int)reader.ReadBits( LAYOUT.Value.IdBits );
+		var type = ReadClass( reader, 0 );
 		var serial = (int)reader.ReadBits( SERIAL_BITS );
-
-		if ( class_id >= LAYOUT.Value.Classes.Count )
-			throw new InvalidDataException( $"entity class {class_id} does not exist" );
-
-		var type = LAYOUT.Value.Classes[class_id];
 
 		if ( entities[index] is { } old && (old.Serial != serial || old.Class != type) )
 			Remove( index );
@@ -209,8 +204,19 @@ public sealed class EntityList
 		return baseline;
 	}
 
+	// returns the class a message names, whose numbers start from first
+	public static EntityClass ReadClass( BitReader reader, int first )
+	{
+		var id = (int)reader.ReadBits( LAYOUT.Value.IdBits ) - first;
+
+		if ( id < 0 || id >= LAYOUT.Value.Classes.Count )
+			throw new InvalidDataException( $"entity class {id} does not exist" );
+
+		return LAYOUT.Value.Classes[id];
+	}
+
 	// reads the properties that changed on an entity
-	private static void ReadProperties( BitReader reader, Entity entity )
+	public static void ReadProperties( BitReader reader, Entity entity )
 	{
 		var index = -1;
 

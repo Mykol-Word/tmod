@@ -18,6 +18,7 @@ public sealed class ViewWeapon : Component
 	private TimeSince since_asked;
 
 	public PlayerControl Player { get; set; }
+	public ViewModel Model => model;
 
 	// moves the weapon to where the camera is now and animates what it is doing
 	public void Refresh( Vector3 velocity )
@@ -84,7 +85,7 @@ public sealed class ViewWeapon : Component
 		if ( is_busy && IsReload( clip, reserve ) )
 			StartReload();
 		else if ( is_busy && Input.Down( "Attack1" ) )
-			Fire( entity );
+			Fire();
 		else if ( Input.Pressed( "Attack1" ) && clip == 0 && reserve == 0 )
 			model.OnDryFire();
 
@@ -93,29 +94,18 @@ public sealed class ViewWeapon : Component
 		RefreshScreens( velocity );
 	}
 
-	// shows a shot leaving the weapon
-	private void Fire( Entity entity )
+	// shows the weapon being used
+	private void Fire()
 	{
 		is_loading = false;
 		model.OnAttack();
-
-		if ( !WeaponAmmo.UsesAmmo( entity ) )
-			return;
-
-		model.DoTracerEffect( Aim().EndPosition );
-	}
-
-	// returns what the player is pointing at
-	private SceneTraceResult Aim()
-	{
-		var camera = Scene.Camera.WorldTransform;
-		return Scene.Trace.Ray( camera.Position, camera.Position + camera.Forward * REACH ).Run();
 	}
 
 	// shows a use of the tool gun, which gmod's client also does without waiting for the server
 	private void FireTool( Toolgun tool )
 	{
-		var aim = Aim();
+		var camera = Scene.Camera.WorldTransform;
+		var aim = Scene.Trace.Ray( camera.Position, camera.Position + camera.Forward * REACH ).Run();
 
 		if ( !aim.Hit )
 			return;
