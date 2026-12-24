@@ -138,7 +138,6 @@ public static class ServerSession
 		view.Player = player;
 
 		var beam = new GameObject( target, true, "physgun beam" ).AddComponent<PhysgunBeam>();
-		beam.World = world;
 		beam.View = view;
 		beam.Player = player;
 

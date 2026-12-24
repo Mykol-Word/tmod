@@ -48,8 +48,14 @@ public sealed class PlayerControl : Component
 	public bool IsSeated => Entity.GetIndex( Client.Player.GetInt( "m_hVehicle" ) ) > 0;
 	public bool IsAlive => Client.Player is { } player && player.GetInt( "m_lifeState" ) == 0;
 
+	// true while the physgun is reaching for or holding something
+	public bool IsBeamOn => IsAlive && !IsSeated && Input.Down( "Attack1" ) && Weapon is not null && Client.GetClassName( Weapon ) == PHYSGUN;
+
 	// true while the physgun has hold of something
-	public bool IsHoldingProp => Input.Down( "Attack1" ) && Weapon is not null && Entity.GetIndex( Weapon.GetInt( "m_hGrabbedEntity" ) ) > 0 && Client.GetClassName( Weapon ) == PHYSGUN;
+	public bool IsHoldingProp => IsBeamOn && Entity.GetIndex( Weapon.GetInt( "m_hGrabbedEntity" ) ) > 0;
+
+	// what the physgun has hold of, or null
+	public EntityView HeldProp => IsHoldingProp ? World.Find( Weapon.GetInt( "m_hGrabbedEntity" ) ) : null;
 
 	protected override void OnStart()
 	{

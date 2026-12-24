@@ -24,5 +24,12 @@ code/Properties/*
 # Exported / standalone games
 Exports/
 
-# animations that only exist compiled
+# assets that only exist compiled
 !Assets/weapons/**/*_c
+!Assets/materials/**/*_c
+!Assets/textures/**/*_c
+
+# built from the sources beside them
+Assets/weapons/**/*.prefab_c
+Assets/weapons/**/effects/*_c
+Assets/weapons/physgun/physgun_beam*_c

@@ -29,10 +29,10 @@ public static class StandIn
 		("ball", "beachball")
 	};
 
-	private static readonly (string Word, WeaponStandIn Weapon)[] WEAPONS =
+	private static readonly (string Word, WeaponStandIn Weapon)[] WEAPON_MODELS =
 	{
-		("physgun", new( "physgun", "physgun", "physgun", "physgun", "physgun", Crosshairs.Pistol, 77 )),
-		("physcannon", new( "physgun", "physgun", "physgun", "physgun", "physgun", Crosshairs.Pistol, 77 )),
+		("physgun", new( "physgun", "physgun", "physgun", "physgun", "physgun", Crosshairs.Pistol )),
+		("physcannon", new( "physgun", "physgun", "physgun", "physgun", "physgun", Crosshairs.Pistol )),
 		("tool", new( "toolgun", "toolgun", "toolgun", "toolgun", "pistol", Crosshairs.Pistol )),
 		("crowbar", new( "crowbar", "crowbar", "crowbar", "crowbar", "melee_weapons", Crosshairs.Grenade )),
 		("stunstick", new( "crowbar", "crowbar", "crowbar", "crowbar", "melee_weapons", Crosshairs.Grenade )),
@@ -65,7 +65,7 @@ public static class StandIn
 	// returns what to show for a weapon class, or null if nothing resembles it
 	public static WeaponStandIn ForWeapon( string class_name )
 	{
-		return WEAPONS.FirstOrDefault( weapon => class_name.Contains( weapon.Word, System.StringComparison.OrdinalIgnoreCase ) ).Weapon;
+		return WEAPON_MODELS.FirstOrDefault( weapon => class_name.Contains( weapon.Word, System.StringComparison.OrdinalIgnoreCase ) ).Weapon;
 	}
 
 	// returns where to put a model so that it fills a box, in the box's own space

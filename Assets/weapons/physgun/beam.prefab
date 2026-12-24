@@ -1,0 +1,253 @@
+{
+  "RootObject": {
+    "__guid": "38c1b57f-3b24-4d7b-b222-982dd9ed9ebf",
+    "__version": 2,
+    "Flags": 0,
+    "Name": "Beam",
+    "Position": "0,0,0",
+    "Rotation": "0,0,0,1",
+    "Scale": "1,1,1",
+    "Tags": "",
+    "Enabled": true,
+    "NetworkMode": 2,
+    "NetworkFlags": 0,
+    "NetworkOrphaned": 0,
+    "NetworkTransmit": true,
+    "OwnerTransfer": 1,
+    "Components": [
+      {
+        "__type": "Sandbox.LineRenderer",
+        "__guid": "f3f80109-6fa0-4a11-a63e-0664044ed0b6",
+        "__enabled": true,
+        "Flags": 0,
+        "Additive": false,
+        "AutoCalculateNormals": true,
+        "CastShadows": false,
+        "Color": {
+          "blend": "Linear",
+          "color": [
+            {
+              "t": 0,
+              "c": "1.93488,3.51814,4,1"
+            },
+            {
+              "t": 1,
+              "c": "1.93,3.52,4,1"
+            }
+          ],
+          "alpha": []
+        },
+        "CylinderSegments": 12,
+        "DepthFeather": 0,
+        "EndCap": "None",
+        "Face": "Camera",
+        "FogStrength": 1,
+        "Lighting": false,
+        "OnComponentDestroy": null,
+        "OnComponentDisabled": null,
+        "OnComponentEnabled": null,
+        "OnComponentFixedUpdate": null,
+        "OnComponentStart": null,
+        "OnComponentUpdate": null,
+        "Opaque": true,
+        "Points": [],
+        "RenderOptions": {
+          "GameLayer": true,
+          "OverlayLayer": false,
+          "BloomLayer": false,
+          "AfterUILayer": false
+        },
+        "SplineBias": 0,
+        "SplineContinuity": 0,
+        "SplineInterpolation": 8,
+        "SplineTension": 0,
+        "StartCap": "None",
+        "Texturing": {
+          "Texture": {
+            "$compiler": "texture",
+            "$source": "random",
+            "data": {
+              "Seed": 0,
+              "Size": "8,8",
+              "Gradient": {
+                "blend": "Linear",
+                "color": [
+                  {
+                    "t": 0,
+                    "c": "0,0,0,1"
+                  },
+                  {
+                    "t": 1,
+                    "c": "1,1,1,1"
+                  }
+                ],
+                "alpha": null
+              },
+              "ConvertHeightToNormals": false,
+              "NormalScale": 1,
+              "CacheToDisk": true
+            },
+            "compiled": "textures/generated/random/de57f30dc50aa163.vtex"
+          },
+          "Material": {
+            "Id": "8c9d3bed-bd77-4d4e-921d-093f0664857a",
+            "Path": "weapons/physgun/physgun_beam.vmat"
+          },
+          "WorldSpace": true,
+          "UnitsPerTexture": 2048,
+          "Scale": 1,
+          "Offset": 0,
+          "Scroll": -1,
+          "FilterMode": "Anisotropic",
+          "TextureAddressMode": "Wrap",
+          "Clamp": false
+        },
+        "UseVectorPoints": true,
+        "VectorPoints": [
+          "0,0,0",
+          "163.400208,0,0",
+          "307.799988,126.599998,0"
+        ],
+        "Width": {
+          "rangey": "2.99999976,5",
+          "frames": [
+            {
+              "x": 0,
+              "y": 0.21875724,
+              "in": -0.9629625,
+              "out": 0.9629625,
+              "mode": "Mirrored"
+            },
+            {
+              "x": 0.46773395,
+              "y": 1,
+              "in": 0,
+              "out": 0,
+              "mode": "Mirrored"
+            },
+            {
+              "x": 1,
+              "y": 0,
+              "in": 0.03125016,
+              "out": -0.03125016,
+              "mode": "Mirrored"
+            }
+          ]
+        },
+        "Wireframe": false
+      },
+      {
+        "__type": "Sandbox.SoundPointComponent",
+        "__guid": "d009e61e-73b0-45e5-a287-f45052ab18c7",
+        "__enabled": true,
+        "Flags": 0,
+        "Distance": 512,
+        "DistanceAttenuation": false,
+        "DistanceAttenuationOverride": false,
+        "Falloff": [
+          {
+            "x": 0,
+            "y": 1,
+            "in": 3.1415927,
+            "out": -3.1415927,
+            "mode": "Mirrored"
+          },
+          {
+            "x": 1,
+            "y": 0,
+            "in": 0,
+            "out": 0,
+            "mode": "Mirrored"
+          }
+        ],
+        "Force2d": false,
+        "MaxRepeatTime": 1,
+        "MinRepeatTime": 1,
+        "OcclusionEnabled": false,
+        "OcclusionOverride": false,
+        "OnComponentDestroy": null,
+        "OnComponentDisabled": null,
+        "OnComponentEnabled": null,
+        "OnComponentFixedUpdate": null,
+        "OnComponentStart": null,
+        "OnComponentUpdate": null,
+        "Pitch": 1,
+        "PlayOnStart": true,
+        "Repeat": false,
+        "ReverbEnabled": false,
+        "ReverbOverride": false,
+        "SoundEvent": {
+          "Id": "891eb113-09c5-4a78-8c82-6959aa706a4f",
+          "Path": "weapons/physgun/sounds/physgun.active.loop.sound"
+        },
+        "SoundOverride": false,
+        "StopOnNew": false,
+        "TargetMixer": {
+          "Name": "unknown",
+          "Id": "00000000-0000-0000-0000-000000000000"
+        },
+        "Volume": 1
+      },
+      {
+        "__type": "Sandbox.SoundPointComponent",
+        "__guid": "d3511a52-adea-4eee-92ab-ebd116f411e4",
+        "__enabled": true,
+        "Flags": 0,
+        "Distance": 512,
+        "DistanceAttenuation": false,
+        "DistanceAttenuationOverride": false,
+        "Falloff": [
+          {
+            "x": 0,
+            "y": 1,
+            "in": 3.1415927,
+            "out": -3.1415927,
+            "mode": "Mirrored"
+          },
+          {
+            "x": 1,
+            "y": 0,
+            "in": 0,
+            "out": 0,
+            "mode": "Mirrored"
+          }
+        ],
+        "Force2d": false,
+        "MaxRepeatTime": 1,
+        "MinRepeatTime": 1,
+        "OcclusionEnabled": false,
+        "OcclusionOverride": false,
+        "OnComponentDestroy": null,
+        "OnComponentDisabled": null,
+        "OnComponentEnabled": null,
+        "OnComponentFixedUpdate": null,
+        "OnComponentStart": null,
+        "OnComponentUpdate": null,
+        "Pitch": 1,
+        "PlayOnStart": true,
+        "Repeat": false,
+        "ReverbEnabled": false,
+        "ReverbOverride": false,
+        "SoundEvent": {
+          "Id": "20359398-ea43-4d92-9b7a-2cfe372897da",
+          "Path": "weapons/physgun/sounds/physgun.shoot.start.sound"
+        },
+        "SoundOverride": false,
+        "StopOnNew": false,
+        "TargetMixer": {
+          "Name": "unknown",
+          "Id": "00000000-0000-0000-0000-000000000000"
+        },
+        "Volume": 1
+      }
+    ],
+    "Children": []
+  },
+  "ResourceVersion": 2,
+  "ShowInMenu": false,
+  "MenuPath": null,
+  "MenuIcon": null,
+  "DontBreakAsTemplate": false,
+  "__references": [],
+  "__version": 2
+}
