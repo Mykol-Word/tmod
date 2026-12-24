@@ -13,4 +13,9 @@
 		<Compile Include="../Code/Bridge/BridgeFrame.cs" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<PackageReference Include="Facepunch.Steamworks.Dlls" Version="2.3.2" ExcludeAssets="all" GeneratePathProperty="true" NoWarn="NU1701" />
+		<None Include="$(PkgFacepunch_Steamworks_Dlls)/lib/steam_api64.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+	</ItemGroup>
+
 </Project>

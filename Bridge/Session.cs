@@ -15,6 +15,7 @@ public sealed class Session : IDisposable
 	private readonly SemaphoreSlim send_lock = new( 1 );
 	private readonly CancellationTokenSource lifetime = new();
 	private Socket server;
+	private SteamUser steam;
 	private bool paired;
 
 	public Session( WebSocket game, Pairing pairing )
@@ -62,6 +63,10 @@ public sealed class Session : IDisposable
 					await Open( Encoding.UTF8.GetString( payload.Span ) );
 					break;
 
+				case BridgeFrame.Ticket:
+					await SendTicket();
+					break;
+
 				case BridgeFrame.Datagram when server is not null:
 					await server.SendAsync( payload );
 					break;
@@ -78,6 +83,7 @@ public sealed class Session : IDisposable
 	{
 		lifetime.Cancel();
 		server?.Dispose();
+		steam?.Dispose();
 		game.Dispose();
 	}
 
@@ -114,6 +120,25 @@ public sealed class Session : IDisposable
 		Console.WriteLine( $"relaying to {address}" );
 		await Send( BridgeFrame.Open, default );
 		_ = RelayReplies();
+	}
+
+	// sends the game a steam ticket for the signed in player
+	private async Task SendTicket()
+	{
+		byte[] ticket;
+
+		try
+		{
+			steam ??= new SteamUser();
+			ticket = steam.CreateTicket();
+		}
+		catch ( InvalidOperationException error )
+		{
+			await Fail( error.Message );
+			return;
+		}
+
+		await Send( BridgeFrame.Ticket, ticket );
 	}
 
 	// passes every datagram from the server to the game

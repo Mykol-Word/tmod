@@ -8,7 +8,7 @@ public sealed class BridgeConnection : IDisposable
 	private static readonly int[] PORTS = { 8080, 8443 };
 
 	private WebSocket socket;
-	private TaskCompletionSource<BridgeFrame> reply;
+	private TaskCompletionSource<byte[]> reply;
 
 	public event Action<byte[]> OnDatagram;
 
@@ -23,6 +23,13 @@ public sealed class BridgeConnection : IDisposable
 	public Task Open( string address )
 	{
 		return Request( BridgeFrame.Open, address );
+	}
+
+	// returns a fresh steam ticket for gmod, throwing if steam will not issue one
+	public async Task<SteamTicket> GetTicket()
+	{
+		var payload = await Request( BridgeFrame.Ticket, "" );
+		return new SteamTicket( BitConverter.ToUInt64( payload ), payload.AsSpan( sizeof( ulong ) ).ToArray() );
 	}
 
 	// sends one raw datagram to the open server
@@ -63,12 +70,12 @@ public sealed class BridgeConnection : IDisposable
 		throw new InvalidOperationException( "the bridge is not running" );
 	}
 
-	// sends a text frame and waits for the bridge to accept it
-	private async Task Request( BridgeFrame frame, string payload )
+	// sends a text frame and returns what the bridge answers
+	private async Task<byte[]> Request( BridgeFrame frame, string payload )
 	{
-		reply = new TaskCompletionSource<BridgeFrame>();
+		reply = new TaskCompletionSource<byte[]>();
 		await SendFrame( frame, Encoding.UTF8.GetBytes( payload ) );
-		await reply.Task;
+		return await reply.Task;
 	}
 
 	// sends one frame to the bridge
@@ -91,6 +98,6 @@ public sealed class BridgeConnection : IDisposable
 		else if ( frame == BridgeFrame.Error )
 			reply.TrySetException( new InvalidOperationException( Encoding.UTF8.GetString( payload ) ) );
 		else
-			reply.TrySetResult( frame );
+			reply.TrySetResult( payload );
 	}
 }
