@@ -1,0 +1,55 @@
+@inherits PanelComponent
+
+<root>
+	@if ( ServerSession.Player is null )
+	{
+		<div class="menu">
+			<label class="title">Terry's Mod</label>
+			@if ( !ServerSession.IsBusy )
+			{
+				<TextEntry class="field" Placeholder="server address" Value:bind=@Address onsubmit=@Connect />
+				<TextEntry class="field" Placeholder="password, if it has one" Value:bind=@password onsubmit=@Connect />
+				<TextEntry class="field" Placeholder=@(PairingCode.IsSaved ? "bridge code, already saved" : "code from the bridge window") Value:bind=@pairing onsubmit=@Connect />
+				<div class="button" onclick=@Connect>connect</div>
+			}
+			else
+			{
+				<div class="button" onclick=@ServerSession.Disconnect>cancel</div>
+			}
+			<label class="status">@ServerSession.Status</label>
+			<label class="hint">the bridge has to be running</label>
+		</div>
+	}
+</root>
+
+@code
+{
+	// remembered between games
+	[ConVar( "gmod_last_server", ConVarFlags.Saved )]
+	public static string Address { get; set; } = "";
+
+	private string pairing = "";
+	private string password = "";
+
+	// joins the server that was typed in
+	private void Connect()
+	{
+		if ( pairing.Length > 0 )
+			PairingCode.Save( pairing.Trim() );
+
+		if ( Address.Length > 0 && !ServerSession.IsBusy )
+			_ = ServerSession.Connect( Address.Trim(), password );
+	}
+
+	// leaves the server along with the scene
+	protected override void OnDestroy()
+	{
+		base.OnDestroy();
+		ServerSession.Disconnect();
+	}
+
+	protected override int BuildHash()
+	{
+		return System.HashCode.Combine( ServerSession.IsBusy, ServerSession.Player, ServerSession.Status );
+	}
+}

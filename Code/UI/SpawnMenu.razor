@@ -1,0 +1,88 @@
+@inherits PanelComponent
+
+<root>
+	@if ( IsOpen )
+	{
+		<div class="window items">
+			<div class="tabs">
+				@foreach ( var tab in tabs )
+				{
+					<div class="tab @(tab.Name == picked_tab ? "picked" : "")" onclick=@( () => picked_tab = tab.Name )>@tab.Name</div>
+				}
+				<TextEntry class="path" Placeholder="models/any/model.mdl" onsubmit=@( () => ServerSession.Run( $"gm_spawn {path_entry.Text}" ) ) @ref="path_entry" />
+			</div>
+			<div class="grid">
+				@foreach ( var item in tabs.First( tab => tab.Name == picked_tab ).Items )
+				{
+					<div class="item" onclick=@( () => ServerSession.Run( item.Command ) )>@item.Name</div>
+				}
+			</div>
+		</div>
+		<div class="window tools">
+			<div class="tabs">
+				<div class="tab" onclick=@( () => ServerSession.Run( "undo" ) )>undo</div>
+				<div class="tab" onclick=@( () => ServerSession.Run( "gmod_cleanup" ) )>clean up</div>
+			</div>
+			<div class="list">
+				@foreach ( var category in tools.GroupBy( tool => tool.Category ) )
+				{
+					<label class="category">@category.Key</label>
+					@foreach ( var tool in category )
+					{
+						<div class="item @(tool.Name == picked_tool ? "picked" : "")" onclick=@( () => PickTool( tool ) )>@tool.Name</div>
+					}
+				}
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	private const string TOOL_GUN = "gmod_tool";
+	private const string TOOL_SETTING = "gmod_toolmode";
+
+	private List<(string Name, List<SpawnItem> Items)> tabs;
+	private List<ToolMode> tools;
+	private GameClient listed;
+	private TextEntry path_entry;
+	private string picked_tab = "props";
+	private string picked_tool = "";
+	private bool is_typing;
+
+	// open while the key is held or a path is being typed
+	private bool IsOpen => tabs is not null && ServerSession.Player is not null && (Input.Down( "Menu" ) || is_typing);
+
+	protected override void OnUpdate()
+	{
+		is_typing = path_entry.IsValid() && path_entry.HasFocus;
+
+		if ( ServerSession.Player is null || ServerSession.Client == listed )
+			return;
+
+		listed = ServerSession.Client;
+		tabs = SpawnList.Build( listed.Lua );
+		tools = ToolMode.FindAll( listed.Lua );
+		picked_tool = "";
+	}
+
+	// makes the tool gun use a tool and takes it out
+	private void PickTool( ToolMode tool )
+	{
+		picked_tool = tool.Name;
+
+		foreach ( var (name, value) in tool.Settings )
+		{
+			if ( !listed.UserInfo.ContainsKey( name ) )
+				listed.SetUserInfo( name, value );
+		}
+
+		listed.SetUserInfo( TOOL_SETTING, tool.Name );
+		ServerSession.Player.PickWeapon( TOOL_GUN );
+	}
+
+	protected override int BuildHash()
+	{
+		return System.HashCode.Combine( IsOpen, listed, picked_tab, picked_tool );
+	}
+}

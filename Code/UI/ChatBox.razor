@@ -1,0 +1,86 @@
+@using System
+@inherits PanelComponent
+
+<root>
+	@if ( ServerSession.Player is not null )
+	{
+		<div class="lines">
+			@foreach ( var (line, age) in lines.Where( entry => is_open || entry.Age < SHOW_SECONDS ) )
+			{
+				<div class="line">
+					@if ( line.Player.Length > 0 )
+					{
+						<label class="player">@(line.IsDead ? "*DEAD* " : "")@(line.IsTeam ? "(TEAM) " : "")@line.Player:</label>
+					}
+					<label class="text">@line.Text</label>
+				</div>
+			}
+		</div>
+		@if ( is_open )
+		{
+			<TextEntry @ref="entry" class="entry" Placeholder="say something" onsubmit=@Send onblur=@Close />
+		}
+	}
+</root>
+
+@code
+{
+	private const float SHOW_SECONDS = 10f;
+	private const int MAX_LINES = 12;
+
+	private readonly List<(ChatLine Line, RealTimeSince Age)> lines = new();
+	private TextEntry entry;
+	private bool is_open;
+
+	protected override void OnEnabled()
+	{
+		base.OnEnabled();
+		ServerSession.OnChat += Add;
+	}
+
+	protected override void OnDisabled()
+	{
+		base.OnDisabled();
+		ServerSession.OnChat -= Add;
+	}
+
+	protected override void OnUpdate()
+	{
+		if ( ServerSession.Player is not null && !is_open && Input.Pressed( "Chat" ) )
+			is_open = true;
+
+		if ( is_open && entry.IsValid() && !entry.HasFocus )
+			entry.Focus();
+	}
+
+	// adds a line, dropping the oldest when there are too many
+	private void Add( ChatLine line )
+	{
+		lines.Add( (line, 0) );
+
+		if ( lines.Count > MAX_LINES )
+			lines.RemoveAt( 0 );
+	}
+
+	// says what was typed
+	private void Send()
+	{
+		var text = entry.Text.Trim();
+
+		if ( text.Length > 0 )
+			ServerSession.Say( text );
+
+		Close();
+	}
+
+	// stops typing
+	private void Close()
+	{
+		is_open = false;
+	}
+
+	protected override int BuildHash()
+	{
+		return HashCode.Combine( ServerSession.Player, is_open, lines.LastOrDefault().Line, lines.Count( entry => entry.Age < SHOW_SECONDS ) );
+	}
+}
