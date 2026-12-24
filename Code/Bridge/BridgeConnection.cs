@@ -32,10 +32,10 @@ public sealed class BridgeConnection : IDisposable
 		return new SteamTicket( BitConverter.ToUInt64( payload ), payload.AsSpan( sizeof( ulong ) ).ToArray() );
 	}
 
-	// sends one raw datagram to the open server
+	// sends one raw datagram to the open server, which is lost if the bridge is gone
 	public ValueTask Send( byte[] datagram )
 	{
-		return SendFrame( BridgeFrame.Datagram, datagram );
+		return socket.IsConnected ? SendFrame( BridgeFrame.Datagram, datagram ) : ValueTask.CompletedTask;
 	}
 
 	// closes the bridge connection, which also drops the server

@@ -5,6 +5,8 @@ public static class PairingCode
 {
 	private const string CODE_FILE = "bridge-code.txt";
 
+	public static bool IsSaved => FileSystem.Data.FileExists( CODE_FILE );
+
 	// saves the pairing code shown in the bridge window
 	[ConCmd( "gmod_pair" )]
 	public static void Save( string code )
@@ -16,7 +18,7 @@ public static class PairingCode
 	// returns the saved code, throwing if there is none
 	public static string Load()
 	{
-		if ( !FileSystem.Data.FileExists( CODE_FILE ) )
+		if ( !IsSaved )
 			throw new InvalidOperationException( "run gmod_pair with the code from the bridge window first" );
 
 		return FileSystem.Data.ReadAllText( CODE_FILE );

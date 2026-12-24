@@ -1,13 +1,28 @@
 using System;
 using System.Threading.Tasks;
 
-// the gmod server being played on, controlled from the console
+// the gmod server being played on, controlled from the menu or the console
 public static class ServerSession
 {
-	private const int TICK_MS = 15;
+	private const int TICK_MS = 1;
 
-	private static GameClient current;
-	private static GameObject map;
+	private static GameObject root;
+	private static BridgeConnection current;
+
+	// the connection being played on, or null
+	public static GameClient Client { get; private set; }
+
+	// true from starting to join until the server is left
+	public static bool IsBusy => current is not null;
+
+	// the player's controls, or null until the world is shown
+	public static PlayerControl Player { get; private set; }
+
+	// what is happening while joining, or why the last server was left
+	public static string Status { get; private set; } = "";
+
+	// raised with each line of chat
+	public static event Action<ChatLine> OnChat;
 
 	// joins a server given as host:port and stays until either side leaves
 	[ConCmd( "gmod_connect" )]
@@ -15,55 +30,108 @@ public static class ServerSession
 	{
 		Disconnect();
 		using var bridge = new BridgeConnection();
+		current = bridge;
 
 		try
 		{
+			SetStatus( "looking for the bridge" );
 			await bridge.Connect( PairingCode.Load() );
+			SetStatus( $"connecting to {address}" );
 			await bridge.Open( address );
 
 			var version = await GetVersion( bridge );
 			var ticket = await bridge.GetTicket();
 			var cache = new DownloadCache( address );
+
+			if ( current != bridge )
+				return;
+
 			var client = new GameClient( datagram => _ = bridge.Send( datagram ), ticket, version ) { Password = password, HasFile = cache.Has };
 			client.OnFile += cache.Save;
-			client.OnLog += text => Log.Info( text );
-			client.OnChat += line => Log.Info( $"{line.Player}: {line.Text}" );
+			client.OnLog += SetStatus;
+			client.OnChat += line => OnChat?.Invoke( line );
 			bridge.OnDatagram += client.Receive;
-			current = client;
+			Client = client;
 
-			while ( client.State != SignonState.None )
+			while ( client.State != SignonState.None && current == bridge )
 			{
 				client.Tick( RealTime.Now );
 
-				if ( client.State == SignonState.Full && !map.IsValid() )
-					map = await ShowMap( cache, client.Map );
+				if ( client.State == SignonState.Full && !root.IsValid() )
+				{
+					root = new GameObject( true, "gmod world" );
+					_ = ShowWorld( client, cache );
+				}
 
 				await GameTask.DelayRealtime( TICK_MS );
 			}
 		}
 		catch ( Exception error )
 		{
-			Log.Warning( $"could not play on {address}: {error.Message}" );
+			SetStatus( $"could not play on {address}: {error.Message}" );
+			Log.Warning( error, Status );
 		}
 		finally
 		{
-			map?.Destroy();
-			map = null;
+			if ( current == bridge )
+				Clear();
 		}
 	}
 
-	// builds the server's map, returning a placeholder if it was not sent
-	private static async Task<GameObject> ShowMap( DownloadCache cache, string name )
+	// builds the server's map and hands the player control
+	private static async Task ShowWorld( GameClient client, DownloadCache cache )
 	{
-		var path = $"maps/{name}.bsp";
+		var path = $"maps/{client.Map}.bsp";
+		var target = root;
 
 		if ( !cache.Has( path ) )
 		{
-			Log.Warning( $"the server did not send {path}, so there is nothing to show" );
-			return new GameObject( true, "missing map" );
+			client.Disconnect( $"the server did not send {path}" );
+			return;
 		}
 
-		return await MapView.Load( cache.Load( path ) );
+		try
+		{
+			SetStatus( "building the map" );
+			var map = await MapView.Load( cache.Load( path ) );
+
+			if ( !target.IsValid() )
+			{
+				map.Root.Destroy();
+				return;
+			}
+
+			map.Root.Parent = target;
+			Player = AddPlayer( target, client, map );
+		}
+		catch ( Exception error )
+		{
+			Log.Warning( error );
+			client.Disconnect( $"could not show {path}: {error.Message}" );
+		}
+	}
+
+	// adds everything that shows the world and controls the player
+	private static PlayerControl AddPlayer( GameObject target, GameClient client, MapView map )
+	{
+		var world = new GameObject( target, true, "entities" ).AddComponent<WorldView>();
+		world.Client = client;
+		world.Map = map;
+
+		var player = new GameObject( target, true, "player" ).AddComponent<PlayerControl>();
+		player.World = world;
+
+		var view = new GameObject( target, true, "view weapon" ).AddComponent<ViewWeapon>();
+		view.Player = player;
+
+		var beam = new GameObject( target, true, "physgun beam" ).AddComponent<PhysgunBeam>();
+		beam.World = world;
+		beam.View = view;
+		beam.Player = player;
+
+		player.ViewWeapon = view;
+		player.Beam = beam;
+		return player;
 	}
 
 	// returns the server's game version, assuming ours if the server hides its info
@@ -75,24 +143,50 @@ public static class ServerSession
 		}
 		catch ( TimeoutException )
 		{
-			Log.Info( $"no answer to the info query, joining as {GameClient.GAME_VERSION}" );
+			SetStatus( $"no answer to the info query, joining as {GameClient.GAME_VERSION}" );
 			return GameClient.GAME_VERSION;
 		}
+	}
+
+	// shows and logs what is happening
+	private static void SetStatus( string text )
+	{
+		Status = text;
+		Log.Info( text );
+	}
+
+	// runs a command on the server as the player
+	[ConCmd( "gmod_cmd" )]
+	public static void Run( string command )
+	{
+		if ( Client is { State: SignonState.Full } )
+			Client.SendCommand( command );
 	}
 
 	// says something in the server's chat
 	[ConCmd( "gmod_say" )]
 	public static void Say( string text )
 	{
-		if ( current is { State: SignonState.Full } )
-			current.SendCommand( $"say {text}" );
+		Run( $"say {text}" );
 	}
 
-	// leaves the current server
+	// leaves the current server, or stops joining it
 	[ConCmd( "gmod_disconnect" )]
 	public static void Disconnect()
 	{
-		if ( current is not null && current.State != SignonState.None )
-			current.Disconnect( "Disconnect by user." );
+		if ( Client is not null && Client.State != SignonState.None )
+			Client.Disconnect( "Disconnect by user." );
+
+		Clear();
+	}
+
+	// forgets the server and removes its world
+	private static void Clear()
+	{
+		root?.Destroy();
+		root = null;
+		Player = null;
+		Client = null;
+		current = null;
 	}
 }

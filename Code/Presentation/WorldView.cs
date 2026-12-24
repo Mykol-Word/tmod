@@ -1,0 +1,109 @@
+using System;
+
+// shows every entity the server sends, slightly in the past so that they move smoothly
+public sealed class WorldView : Component
+{
+	private const int DELAY_TICKS = 3;
+	private const float MAX_DRIFT = 0.25f;
+	private const float CATCH_UP_SPEED = 3f;
+
+	private readonly Dictionary<int, EntityView> entities = new();
+	private readonly Dictionary<int, RopeView> ropes = new();
+	private double clock;
+	private int last_tick = -1;
+
+	public GameClient Client { get; set; }
+	public MapView Map { get; set; }
+
+	// the point in server time the world is shown at
+	public double ShownTime => clock - DELAY_TICKS * Client.TickInterval;
+
+	protected override void OnStart()
+	{
+		Client.Entities.OnRemoved += Remove;
+	}
+
+	protected override void OnDestroy()
+	{
+		Client.Entities.OnRemoved -= Remove;
+		Map.Root.Destroy();
+	}
+
+	protected override void OnUpdate()
+	{
+		UpdateClock();
+
+		foreach ( var view in entities.Values )
+		{
+			view.Refresh( ShownTime );
+		}
+
+		foreach ( var rope in ropes.Values )
+		{
+			rope.Refresh( ShownTime );
+		}
+	}
+
+	// returns the view of the entity a handle points at, or null if there is none
+	public EntityView Find( int handle )
+	{
+		return Client.Entities.FindHandle( handle ) is { } entity ? entities.GetValueOrDefault( entity.Index ) : null;
+	}
+
+	// follows the server's time evenly, however unevenly snapshots arrive
+	private void UpdateClock()
+	{
+		var newest = Client.Entities.Tick * (double)Client.TickInterval;
+		var drift = newest - clock;
+		clock += Math.Abs( drift ) > MAX_DRIFT ? drift : Time.Delta + (drift - Time.Delta) * Math.Min( 1, Time.Delta * CATCH_UP_SPEED );
+
+		if ( Client.Entities.Tick == last_tick || Client.Entities.Tick < 0 )
+			return;
+
+		last_tick = Client.Entities.Tick;
+
+		foreach ( var entity in Client.Entities.All )
+		{
+			AddSnapshot( entity, newest );
+		}
+	}
+
+	// passes an entity's latest state to its view, making one if it is new
+	private void AddSnapshot( Entity entity, double time )
+	{
+		if ( entity.Class.FindSlot( "m_hStartPoint" ) >= 0 )
+		{
+			if ( !ropes.ContainsKey( entity.Index ) )
+				ropes[entity.Index] = AddView<RopeView>( entity );
+
+			ropes[entity.Index].Entity = entity;
+			ropes[entity.Index].World = this;
+			return;
+		}
+
+		if ( !entities.TryGetValue( entity.Index, out var view ) )
+		{
+			entities[entity.Index] = view = AddView<EntityView>( entity );
+			view.Entity = entity;
+			view.World = this;
+		}
+
+		view.AddSnapshot( time );
+	}
+
+	// returns a new component on an object of its own
+	private T AddView<T>( Entity entity ) where T : Component, new()
+	{
+		return new GameObject( GameObject, true, $"{entity.Index} {Client.GetClassName( entity )}" ).AddComponent<T>();
+	}
+
+	// removes the view of an entity that is gone
+	private void Remove( Entity entity )
+	{
+		if ( entities.Remove( entity.Index, out var view ) )
+			view.DestroyGameObject();
+
+		if ( ropes.Remove( entity.Index, out var rope ) )
+			rope.DestroyGameObject();
+	}
+}

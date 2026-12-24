@@ -2,58 +2,63 @@ using System;
 using System.Threading.Tasks;
 
 // shows a gmod map in the scene
-public static class MapView
+public sealed class MapView
 {
 	private const string BASE_MATERIAL = "materials/default/white.vmat";
 	private const float GAMMA = 2.2f;
-	private const float EYE_HEIGHT = 64f;
 	private const float SUN_SCALE = 1f / 200f;
 	private const float LAMP_SCALE = 1f / 100f;
 	private const float LAMP_RADIUS_SCALE = 30f;
 
+	private readonly BspFile file;
+	private readonly Dictionary<int, Model> brush_models = new();
+
+	public GameObject Root { get; }
+
+	private MapView( BspFile file, GameObject root )
+	{
+		this.file = file;
+		Root = root;
+	}
+
 	// builds a map from its file, throwing if it is malformed
-	public static async Task<GameObject> Load( byte[] file )
+	public static async Task<MapView> Load( byte[] contents )
 	{
-		var map = await GameTask.RunInThreadAsync( () => new BspFile( file ) );
-		var root = Game.ActiveScene.CreateObject();
-		root.Name = "map";
+		var file = await GameTask.RunInThreadAsync( () => new BspFile( contents ) );
+		var surfaces = await GameTask.RunInThreadAsync( () => file.GetSurfaces( 0 ) );
+		var map = new MapView( file, new GameObject( true, "map" ) );
+		var world = BuildModel( surfaces, 0 );
+		map.Root.AddComponent<ModelRenderer>().Model = world;
+		map.Root.AddComponent<ModelCollider>().Model = world;
 
-		await AddModel( root, map, 0, null );
-
-		foreach ( var entity in map.Entities )
+		foreach ( var entity in file.Entities )
 		{
-			await AddEntity( root, map, entity );
+			if ( entity.ClassName == "light_environment" )
+				AddSun( map.Root, entity );
+			else if ( entity.ClassName is "light" or "light_spot" )
+				AddLamp( map.Root, entity );
 		}
 
-		if ( map.Entities.FirstOrDefault( entity => entity.ClassName == "info_player_start" ) is { } start )
-		{
-			root.Scene.Camera.WorldPosition = (Vector3)start.Origin + Vector3.Up * EYE_HEIGHT;
-			root.Scene.Camera.WorldRotation = Rotation.From( start.Angles.X, start.Angles.Y, 0 );
-		}
-
-		return root;
+		return map;
 	}
 
-	// adds the parts of a map entity that can be seen
-	private static async Task AddEntity( GameObject root, BspFile map, BspEntity entity )
+	// returns the shape of a door, lift or other moving part, or null if it has none
+	public Model GetBrushModel( int index )
 	{
-		var model = entity.Get( "model" );
+		if ( index <= 0 || index >= file.ModelCount )
+			return null;
 
-		if ( model.StartsWith( '*' ) && int.TryParse( model.AsSpan( 1 ), out var index ) && index > 0 && index < map.ModelCount )
-			await AddModel( root, map, index, entity );
-		else if ( entity.ClassName == "light_environment" )
-			AddSun( root, entity );
-		else if ( entity.ClassName is "light" or "light_spot" )
-			AddLamp( root, entity );
+		if ( !brush_models.TryGetValue( index, out var model ) )
+			brush_models[index] = model = BuildModel( file.GetSurfaces( index ), index );
+
+		return model;
 	}
 
-	// adds one of the map's brush models, with collision
-	private static async Task AddModel( GameObject root, BspFile map, int index, BspEntity entity )
+	// returns a model with collision, or null if there is nothing to see
+	private static Model BuildModel( List<BspSurface> surfaces, int index )
 	{
-		var surfaces = await GameTask.RunInThreadAsync( () => map.GetSurfaces( index ) );
-
 		if ( surfaces.Count == 0 )
-			return;
+			return null;
 
 		var builder = Model.Builder.WithName( $"map model {index}" );
 
@@ -63,14 +68,7 @@ public static class MapView
 			builder.AddCollisionMesh( surface.Vertices.Select( vertex => (Vector3)vertex.Position ).ToList(), surface.Indices );
 		}
 
-		var target = new GameObject( root, true, entity?.ClassName ?? "world" );
-
-		if ( entity is not null )
-			target.LocalPosition = entity.Origin;
-
-		var model = builder.Create();
-		target.AddComponent<ModelRenderer>().Model = model;
-		target.AddComponent<ModelCollider>().Model = model;
+		return builder.Create();
 	}
 
 	// returns a mesh for one material's worth of triangles
