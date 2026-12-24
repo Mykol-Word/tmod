@@ -17,6 +17,9 @@ public sealed class GameClient
 	private const string PLAYER_TABLE = "userinfo";
 	private const string DOWNLOAD_TABLE = "downloadables";
 	private const string BASELINE_TABLE = "instancebaseline";
+	private const string MODEL_TABLE = "modelprecache";
+	private const string NAME_TABLE = "networkstring";
+	private const string CLASS_PROPERTY = "m_RealClassName";
 
 	// gmod build this client matches, for servers that do not say which they run
 	public const string GAME_VERSION = "2026.04.29";
@@ -153,6 +156,38 @@ public sealed class GameClient
 		channel.SendReliable( writer );
 	}
 
+	// changes one of the player's settings and tells the server
+	public void SetUserInfo( string name, string value )
+	{
+		UserInfo[name] = value;
+
+		var writer = Begin( ClientMessage.SetConVar );
+		writer.WriteByte( 1 );
+		writer.WriteString( name );
+		writer.WriteString( value );
+		channel.SendReliable( writer );
+	}
+
+	// returns the class lua knows an entity by, or the engine's own name if the server sent none
+	public string GetClassName( Entity entity )
+	{
+		var name = GetEntry( NAME_TABLE, entity.GetInt( CLASS_PROPERTY ) );
+		return name.Length > 0 ? name : entity.Class.Name;
+	}
+
+	// returns the path of an entity's model, or nothing if it has none
+	public string GetModelName( Entity entity )
+	{
+		return GetEntry( MODEL_TABLE, entity.GetInt( "m_nModelIndex" ) );
+	}
+
+	// returns the name of a table's entry, or nothing if there is no such entry
+	private string GetEntry( string table, int index )
+	{
+		var entries = FindTable( table ).Entries;
+		return index > 0 && index < entries.Count ? entries[index].Name : "";
+	}
+
 	// leaves the server, telling it why
 	public void Disconnect( string reason )
 	{
@@ -273,7 +308,7 @@ public sealed class GameClient
 				reader.Skip( 32 );
 				break;
 			case ServerMessage.StringCommand:
-				OnLog?.Invoke( $"server command not supported: {reader.ReadString()}" );
+				RunServerCommand( reader.ReadString() );
 				break;
 			case ServerMessage.SetConVar:
 				ReadConVars( reader );
@@ -314,6 +349,17 @@ public sealed class GameClient
 				MessageSkipper.Skip( message, reader );
 				break;
 		}
+	}
+
+	// changes a setting the server asks for, which is the only kind of command supported
+	private void RunServerCommand( string command )
+	{
+		var parts = command.Trim().Split( ' ', 2 );
+
+		if ( parts.Length == 2 && UserInfo.ContainsKey( parts[0] ) )
+			SetUserInfo( parts[0], parts[1].Trim( '"' ) );
+		else
+			OnLog?.Invoke( $"server command not supported: {command.Trim()}" );
 	}
 
 	// handles the server refusing a download, or refuses a file it asks for

@@ -24,6 +24,12 @@ public sealed class Entity
 		Values = new PropertyValue[type.SlotCount];
 	}
 
+	// returns the handle that points at this entity
+	public int GetHandle()
+	{
+		return Serial << INDEX_BITS | Index;
+	}
+
 	// returns the entity index in a handle, or -1 if it points at nothing
 	public static int GetIndex( int handle )
 	{
