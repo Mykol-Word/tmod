@@ -1,0 +1,166 @@
+using System;
+using Vector = System.Numerics.Vector3;
+
+// every entity as lua holds it, and the scripts that belong to them
+public sealed class LuaEntities
+{
+	private const string WEAPON_PROPERTY = "m_iPrimaryAmmoType";
+	private const string PLAYER_PROPERTY = "m_angEyeAngles[0]";
+	private const string NPC_PROPERTY = "m_bPerformAvoidance";
+	private const string VEHICLE_PROPERTY = "m_hPlayer";
+
+	private readonly ClientLua lua;
+	private readonly Dictionary<Entity, LuaEntity> known = new();
+	private readonly List<LuaEntity> client_only = new();
+	private readonly Queue<LuaEntity> created = new();
+
+	// what gmod gives where there is no entity
+	public LuaEntity Null { get; }
+
+	// every entity that exists, in the order of their numbers
+	public IEnumerable<LuaEntity> All => lua.Client.Entities.All.Select( Find ).Concat( client_only );
+
+	public LuaEntities( ClientLua lua )
+	{
+		this.lua = lua;
+		Null = new LuaEntity { Meta = lua.Api.GetClass( "Entity" ) };
+		lua.Client.Entities.OnRemoved += Remove;
+	}
+
+	// stops following the server's entities
+	public void Stop()
+	{
+		lua.Client.Entities.OnRemoved -= Remove;
+	}
+
+	// returns the entity lua knows the server's by
+	public LuaEntity Find( Entity entity )
+	{
+		if ( entity is null )
+			return Null;
+
+		if ( known.TryGetValue( entity, out var found ) )
+			return found;
+
+		found = new LuaEntity
+		{
+			Source = entity,
+			Index = entity.Index,
+			IsValid = true,
+			ClassName = entity.Class.FindSlot( PLAYER_PROPERTY ) >= 0 ? "player" : lua.Client.GetClassName( entity ),
+			Meta = lua.Api.GetClass( GetMetaName( entity ) )
+		};
+		known[entity] = found;
+		created.Enqueue( found );
+		return found;
+	}
+
+	public LuaEntity FindIndex( int index )
+	{
+		return Find( lua.Client.Entities.Find( index ) );
+	}
+
+	public LuaEntity FindHandle( int handle )
+	{
+		return handle == Entity.NO_HANDLE ? Null : Find( lua.Client.Entities.FindHandle( handle ) );
+	}
+
+	// makes an entity only this client has
+	public LuaEntity Create( string class_name, string model = null )
+	{
+		var entity = new LuaEntity { Index = LuaEntity.CLIENT_ONLY, ClassName = class_name, Model = model, IsValid = true, Position = Vector.Zero, Angles = Vector.Zero, Meta = lua.Api.GetClass( "Entity" ) };
+		client_only.Add( entity );
+		return entity;
+	}
+
+	// removes an entity only this client has
+	public void Remove( LuaEntity entity )
+	{
+		if ( client_only.Remove( entity ) )
+			End( entity );
+	}
+
+	// gives lua the entities that appeared since the last frame, and runs their scripts
+	public void Update()
+	{
+		foreach ( var entity in lua.Client.Entities.All.ToList() )
+		{
+			Find( entity );
+		}
+
+		while ( created.TryDequeue( out var entity ) )
+		{
+			if ( !entity.IsValid )
+				continue;
+
+			Prepare( entity );
+			lua.RunHook( "OnEntityCreated", entity );
+			CallScript( entity, "Initialize" );
+			lua.RunHook( "NetworkEntityCreated", entity );
+		}
+
+		foreach ( var entity in All.Where( entity => !entity.Table["Think"].IsNil && !entity.ClassName.StartsWith( "weapon_" ) ).ToList() )
+		{
+			CallScript( entity, "Think" );
+		}
+	}
+
+	// gives an entity what lua registered for its class
+	public void Prepare( LuaEntity entity )
+	{
+		var library = entity.Meta == lua.Api.GetClass( "Weapon" ) ? "weapons" : "scripted_ents";
+
+		if ( lua.CallLibrary( library, "Get", entity.ClassName ).Table is not { } script )
+			return;
+
+		entity.Table = script;
+		script["Entity"] = entity;
+
+		if ( library == "weapons" )
+			script["Weapon"] = entity;
+
+		CallMethod( entity, "InstallDataTable" );
+		CallScript( entity, "SetupDataTables" );
+	}
+
+	// calls what an entity's script has under a name, if anything
+	public LuaValue CallScript( LuaEntity entity, string name, params ReadOnlySpan<LuaValue> arguments )
+	{
+		return entity.Table[name] is { IsNil: false } function ? lua.Call( function, [entity, .. arguments] ) : default;
+	}
+
+	private void CallMethod( LuaEntity entity, string name )
+	{
+		if ( LuaApi.Find( entity.Meta, name ) is { IsNil: false } method )
+			lua.Call( method, entity );
+	}
+
+	private void Remove( Entity entity )
+	{
+		if ( known.Remove( entity, out var found ) )
+			End( found );
+	}
+
+	private void End( LuaEntity entity )
+	{
+		lua.RunHook( "EntityRemoved", entity, LuaValue.False );
+		CallScript( entity, "OnRemove", LuaValue.False );
+		entity.IsValid = false;
+	}
+
+	private static string GetMetaName( Entity entity )
+	{
+		var type = entity.Class;
+
+		if ( type.FindSlot( PLAYER_PROPERTY ) >= 0 )
+			return "Player";
+
+		if ( type.FindSlot( WEAPON_PROPERTY ) >= 0 )
+			return "Weapon";
+
+		if ( type.FindSlot( NPC_PROPERTY ) >= 0 )
+			return "NPC";
+
+		return type.FindSlot( VEHICLE_PROPERTY ) >= 0 && type.Name.Contains( "Vehicle" ) ? "Vehicle" : "Entity";
+	}
+}

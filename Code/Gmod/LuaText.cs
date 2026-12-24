@@ -10,6 +10,18 @@ public static class LuaText
 		return Encoding.UTF8.GetString( contents );
 	}
 
+	// returns text as the bytes lua sees
+	public static string ToBytes( string text )
+	{
+		return Encoding.Latin1.GetString( Encoding.UTF8.GetBytes( text ) );
+	}
+
+	// returns text from lua as the letters its bytes stand for
+	public static string FromBytes( string text )
+	{
+		return Encoding.UTF8.GetString( Encoding.Latin1.GetBytes( text ) );
+	}
+
 	// returns the value assigned to a field such as SWEP.Slot, or the fallback if there is none
 	public static string GetField( string source, string table, string field, string fallback )
 	{

@@ -1,0 +1,73 @@
+color vgui/white
+color_ignorez vgui/white
+debug/debugfillrate vgui/white
+debug/debugtranslucentvertexcolor vgui/white
+debug/debugvertexcolor vgui/white
+debug/white vgui/white
+models/debug/debugwhite vgui/white
+models/shiny vgui/white
+hud/killicons/default sprites/spot
+effects/select_dot sprites/spot
+effects/select_ring sprites/ring additive
+effects/wheel_ring sprites/ring additive
+effects/spark sprites/light_glow additive
+effects/yellowflare sprites/light_glow additive
+effects/blueflare1 sprites/light_glow additive
+effects/tool_tracer sprites/beam additive
+effects/laser1 sprites/beam additive
+effects/strider_muzzle sprites/light_glow additive
+effects/fire_cloud1 sprites/light_glow additive
+effects/fire_cloud2 sprites/light_glow additive
+particle/particle_glow_04 sprites/light_glow additive
+particle/fire sprites/light_glow additive
+particle/smokestack sprites/light_glow
+particle/smokesprites_0001 sprites/light_glow
+particle/warp1_warp sprites/light_glow
+sprites/glow01 sprites/light_glow additive
+sprites/glow04_noz sprites/light_glow additive
+sprites/light_glow02 sprites/light_glow additive
+sprites/light_glow02_add sprites/light_glow additive
+sprites/light_glow02_add_noz sprites/light_glow additive
+sprites/light_ignorez sprites/light_glow additive
+sprites/orangeflare1 sprites/light_glow additive
+sprites/physg_glow1 sprites/light_glow additive
+sprites/physg_glow2 sprites/light_glow additive
+sprites/redglow1 sprites/light_glow additive
+sprites/sent_ball sprites/spot
+sprites/bluelaser1 sprites/beam additive
+sprites/laserbeam sprites/beam additive
+sprites/physbeam sprites/beam additive
+sprites/physbeama sprites/beam additive
+sprites/physcannon_bluelight1 sprites/light_glow additive
+sprites/tp_beam001 sprites/beam additive
+trails/laser sprites/beam additive
+trails/plasma sprites/beam additive
+trails/electric sprites/beam additive
+trails/smoke sprites/beam
+trails/tube sprites/beam
+cable/cable2 sprites/beam
+cable/rope sprites/beam
+cable/redlaser sprites/beam additive
+cable/blue_elec sprites/beam additive
+cable/physbeam sprites/beam additive
+cable/hydra sprites/beam additive
+cable/xbeam sprites/beam additive
+icon16/bullet_arrow_up_high.png icon16/bullet_arrow_up.png
+icon16/circlecross.png icon16/cancel.png
+icon16/collision_off.png icon16/link_break.png
+icon16/collision_on.png icon16/link.png
+icon16/fire.png icon16/lightning.png
+icon16/gun.png icon16/bomb.png
+icon16/monkey.png icon16/emoticon_happy.png
+icon16/monkey_tick.png icon16/emoticon_smile.png
+icon16/scratchnumber.png icon16/calculator.png
+icon16/stop_cross.png icon16/stop.png
+icon16/water.png icon16/weather_rain.png
+vgui/notices/generic icon16/information
+vgui/notices/error icon16/exclamation
+vgui/notices/undo icon16/arrow_undo
+vgui/notices/hint icon16/lightbulb
+vgui/notices/cleanup icon16/bin_closed
+gui/info icon16/information
+gui/point.png icon16/cursor
+gui/tool.png icon16/wrench

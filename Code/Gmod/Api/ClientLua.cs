@@ -1,0 +1,537 @@
+using System;
+using Vector = System.Numerics.Vector3;
+
+// gmod's client side lua on one server: everything it can call, and what calls it
+public sealed class ClientLua
+{
+	private const string BASE_GAMEMODE = "base";
+	private const string PHRASE_FOLDER = "resource/localization/en";
+	private const int DUCKING = 2;
+	private const int LAST_BUTTON = 113;
+	private const float SOURCE_ASPECT = 4f / 3f;
+
+	private readonly Stack<string> loading = new();
+	private readonly Queue<Action> waiting = new();
+	private readonly Dictionary<string, Action<LuaCall>> replacements = new();
+	private HashSet<int> down = new();
+	private HashSet<int> last_down = new();
+
+	public LuaRuntime Runtime { get; }
+	public LuaApi Api { get; }
+	public LuaScripts Scripts { get; }
+	public GameClient Client { get; }
+	public ConVars ConVars { get; }
+	public LuaTimers Timers { get; }
+	public NetApi Net { get; }
+	public SqlApi Sql { get; }
+
+	// everything the server and its addons provide
+	public ContentFiles Files { get; init; } = new();
+
+	// where lua keeps the files it writes
+	public IDataFolder Data { get; }
+
+	// what lua set for the whole server, over what the server says
+	public LuaEntity Globals { get; } = new();
+	public LuaEntities Entities { get; }
+
+	// what the game shows
+	public IGameWorld World { get; set; }
+
+	// the player's screen, mouse and keyboard
+	public IGameScreen Screen { get; set; } = new BareScreen();
+	public MaterialApi Materials { get; }
+	public SurfaceApi Surface { get; }
+	public PanelTree Panels { get; }
+
+	// texts by the name that stands for them, like the game's own #close
+	public Dictionary<string, string> Phrases { get; } = new( StringComparer.OrdinalIgnoreCase );
+
+	public AmmoTypes Ammo { get; }
+	public Dictionary<string, StockWeapon> StockWeapons { get; private set; } = new();
+
+	// the gamemodes this server runs on, starting with the one all others are built on
+	public List<string> Gamemodes { get; } = new();
+
+	// where the server is, and which country the player is in
+	public string Address { get; init; } = "";
+	public string Country { get; init; } = "";
+
+	// what the player held during the last two commands
+	public PlayerButtons Buttons { get; private set; }
+	public PlayerButtons LastButtons { get; private set; }
+
+	// the entity index of the weapon lua wants the player to switch to, or 0
+	public int SelectedWeapon { get; set; }
+
+	// where the game keeps lua's settings and database, which lua cannot reach as files
+	public IDataFolder Settings { get; }
+
+	// the player at this computer, or NULL until they exist
+	public LuaEntity LocalPlayer => Entities.Find( Client.Player );
+
+	// the server's time as lua sees it, and the seconds between the last two frames
+	public double Time { get; private set; }
+	public double FrameTime { get; private set; }
+
+	// seconds since lua started, and how many frames there have been
+	public double RealTime { get; private set; }
+	public int FrameNumber { get; private set; }
+
+	// raised with lines lua prints, and with errors and what does not work here
+	public event Action<string> OnPrint;
+	public event Action<string> OnWarning;
+
+	private string unfinished_line = "";
+
+	public ClientLua( GameClient client, IDataFolder data, IDataFolder settings )
+	{
+		Client = client;
+		Data = data;
+		Settings = settings;
+		Scripts = new LuaScripts( client.Lua.Files );
+		Runtime = new LuaRuntime { OnPrint = line => OnPrint?.Invoke( line ) };
+		Api = new LuaApi( Runtime );
+		Api.OnMissing += name => OnWarning?.Invoke( $"not supported yet: {name}" );
+		ConVars = new ConVars( this );
+		Timers = new LuaTimers( this );
+
+		World = new BareWorld( client );
+		Entities = new LuaEntities( this );
+		Materials = new MaterialApi( this );
+		Surface = new SurfaceApi( this );
+		Panels = new PanelTree( this );
+		Ammo = new AmmoTypes( this );
+		VectorApi.Add( Api );
+		AngleApi.Add( Api );
+		MatrixApi.Add( Api );
+		UtilApi.Add( this );
+		KeyValuesApi.Add( this );
+		FileApi.Add( this );
+		GlobalApi.Add( this );
+		EntityApi.Add( this );
+		NetworkVarApi.Add( this );
+		PlayerApi.Add( this );
+		WeaponApi.Add( this );
+		GameApi.Add( this );
+		TraceApi.Add( this );
+		RecordApi.Add( this );
+		ScreenApi.Add( this );
+		PanelApi.Add( this );
+		Net = new NetApi( this );
+		Sql = new SqlApi( this );
+
+		client.Commands.OnCommand += ReadButtons;
+	}
+
+	// tells scripts that the server is left, keeping what they saved
+	public void Stop()
+	{
+		RunHook( "ShutDown" );
+		Sql.Save();
+		Entities.Stop();
+		Client.Commands.OnCommand -= ReadButtons;
+	}
+
+	// puts something of the game in place of a gamemode's own function, like "base:ScoreboardShow", or a library's, like "notification.Kill"
+	public void Replace( string address, Action<LuaCall> action )
+	{
+		replacements[address] = action;
+	}
+
+	// takes in gmod's own constants, ammo, weapons and fonts, given what reads them by name
+	public void AddData( Func<string, string> read )
+	{
+		Api.AddConstants( read( "constants.txt" ) );
+		Api.AddMissing( read( "members.txt" ) );
+		ConVars.AddStandard( read( "convars.txt" ) );
+		Ammo.AddStock( read( "ammo.txt" ) );
+		StockWeapons = WeaponApi.ReadStock( read( "weapons.txt" ) );
+		Surface.AddFonts( read( "fonts.txt" ) );
+		Materials.AddStock( read( "images.txt" ) );
+		AddPhrases( read( "phrases.txt" ), ' ' );
+
+		foreach ( var file in Files.GetNames( PHRASE_FOLDER ).Where( file => file.EndsWith( ".properties" ) ).ToList() )
+		{
+			AddPhrases( LuaText.ToBytes( LuaText.Decode( Files.Read( $"{PHRASE_FOLDER}/{file}" ) ) ), '=' );
+		}
+	}
+
+	// runs every script in gmod's order, for a gamemode that may be built on others
+	public void Start( string gamemode )
+	{
+		Include( "includes/init.lua" );
+		Include( "derma/init.lua" );
+		ReplaceLibraries();
+		LoadGamemode( BASE_GAMEMODE );
+
+		foreach ( var folder in new[] { "autorun", "autorun/client", "postprocess", "vgui", "matproxy" } )
+		{
+			foreach ( var file in Scripts.GetFiles( folder ).Where( file => file.EndsWith( ".lua" ) ) )
+			{
+				Include( $"{folder}/{file}" );
+			}
+		}
+
+		Include( "skins/default.lua" );
+		LoadGamemode( gamemode );
+		Runtime.Globals["GAMEMODE"] = CallLibrary( "gamemode", "Get", gamemode );
+
+		LoadScripted( "weapons", "SWEP", "weapons" );
+		LoadScripted( "entities", "ENT", "scripted_ents" );
+		LoadScripted( "effects", "EFFECT", "effects" );
+		Ammo.AddCustom();
+		RunHook( "OnGamemodeLoaded" );
+		RunHook( "PostGamemodeLoaded" );
+		RunHook( "Initialize" );
+	}
+
+	// moves lua's clocks on and runs what is due
+	public void Think( double time, double frame_time )
+	{
+		Time = time;
+		FrameTime = frame_time;
+		RealTime += frame_time;
+		FrameNumber++;
+
+		for ( var i = waiting.Count; i > 0; i-- )
+		{
+			waiting.Dequeue()();
+		}
+
+		Entities.Update();
+		Timers.Run();
+		RunHook( "Think" );
+		RunHook( "Tick" );
+		Panels.Think();
+		(last_down, down) = (down, last_down);
+		down.Clear();
+		down.UnionWith( Enumerable.Range( 1, LAST_BUTTON ).Where( Screen.IsButtonDown ) );
+	}
+
+	// returns true if a key or mouse button went down since the last frame
+	public bool WasPressed( int button )
+	{
+		return down.Contains( button ) && !last_down.Contains( button );
+	}
+
+	public bool WasReleased( int button )
+	{
+		return !down.Contains( button ) && last_down.Contains( button );
+	}
+
+	// returns how scripts want the world to be seen, given how it would be, where the field of view is that of a 4:3 screen
+	public Viewpoint GetView( in Viewpoint view, float near, float far )
+	{
+		var player = LocalPlayer;
+		var answer = RunHook( "CalcView", player, VectorApi.Make( Api, view.Position ), AngleApi.Make( Api, view.Angles ), view.FieldOfView, near, far ).Table;
+		var is_shown = RunHook( "ShouldDrawLocalPlayer", player );
+		var field = answer?["fov"] ?? default;
+
+		return new Viewpoint(
+			answer?["origin"].Reference is LuaVector position ? position.Value : view.Position,
+			answer?["angles"].Reference is LuaVector angles ? angles.Value : view.Angles,
+			field.IsNumber ? (float)field.Number : view.FieldOfView,
+			is_shown.IsNil ? answer is not null && answer["drawviewer"].IsTrue : is_shown.IsTrue );
+	}
+
+	// returns text from lua as it should be shown, with phrases like #close replaced
+	public string ReadText( string text )
+	{
+		return LuaText.FromBytes( Surface.Translate( text ) );
+	}
+
+	// returns the direction from the player's eyes to what the mouse is over
+	public Vector GetAim()
+	{
+		var (_, angles, field) = World.Eyes;
+		field = Widen( field, (float)Screen.Width / Screen.Height );
+		return Screen.IsCursorShown ? GetAim( angles, field, Screen.Cursor.X, Screen.Cursor.Y, Screen.Width, Screen.Height ) : SourceMath.GetAxes( angles ).Forward;
+	}
+
+	// returns the horizontal field of view of a screen that is as high as a 4:3 one with the given one
+	public static float Widen( float field, float aspect )
+	{
+		return SourceMath.ToDegrees( 2 * MathF.Atan( MathF.Tan( SourceMath.ToRadians( field ) / 2 ) * aspect / SOURCE_ASPECT ) );
+	}
+
+	// returns the direction a point of a screen is in, for a horizontal field of view
+	public static Vector GetAim( Vector angles, float field, float x, float y, float width, float height )
+	{
+		var (forward, left, up) = SourceMath.GetAxes( angles );
+		var reach = MathF.Tan( SourceMath.ToRadians( field ) / 2 );
+		var across = (x / width * 2 - 1) * reach;
+		var down = (y / height * 2 - 1) * reach * height / width;
+		return SourceMath.Normalize( forward - left * across - up * down );
+	}
+
+	// draws what scripts put on the screen under the panels
+	public void DrawHud( ICanvas canvas )
+	{
+		Surface.Draw( canvas, () =>
+		{
+			RunHook( "HUDPaintBackground" );
+			RunHook( "HUDPaint" );
+			RunHook( "HUDDrawScoreBoard" );
+			Panels.PaintHud();
+		} );
+	}
+
+	// draws every open panel, and what scripts put over them
+	public void DrawPanels( ICanvas canvas )
+	{
+		Surface.Draw( canvas, () =>
+		{
+			Panels.Paint();
+			RunHook( "PostRenderVGUI" );
+			RunHook( "DrawOverlay" );
+		} );
+	}
+
+	// does something on the next frame
+	public void RunLater( Action action )
+	{
+		waiting.Enqueue( action );
+	}
+
+	// returns where an entity is and how it is turned
+	public (Vector Position, Vector Angles) GetPlace( LuaEntity entity )
+	{
+		var (position, angles) = entity.Source is { } source ? World.GetPlace( source ) : (Vector.Zero, Vector.Zero);
+		return (entity.Position ?? position, entity.Angles ?? angles);
+	}
+
+	// returns where an entity looks from and in which direction
+	public (Vector Position, Vector Angles) GetEyes( LuaEntity entity )
+	{
+		var (position, angles) = GetPlace( entity );
+
+		if ( entity.Source is not { } source || source.Class.FindSlot( "m_angEyeAngles[0]" ) < 0 )
+			return (position, angles);
+
+		var offset = new Vector( source.GetFloat( "m_vecViewOffset[0]" ), source.GetFloat( "m_vecViewOffset[1]" ), source.GetFloat( "m_vecViewOffset[2]" ) );
+
+		if ( source == Client.Player )
+			return (position + offset, new Vector( Client.Commands.Input.Pitch, Client.Commands.Input.Yaw, 0 ));
+
+		// others' view height is not sent
+		if ( offset == Vector.Zero )
+			offset = source.GetVector( (source.GetInt( "m_fFlags" ) & DUCKING) != 0 ? "m_ViewOffsetDucked" : "m_ViewOffset" );
+
+		return (position + offset, new Vector( source.GetFloat( "m_angEyeAngles[0]" ), source.GetFloat( "m_angEyeAngles[1]" ), 0 ));
+	}
+
+	public string GetModel( LuaEntity entity )
+	{
+		return entity.Model ?? (entity.Source is { } source ? Client.GetModelName( source ) : "");
+	}
+
+	// returns what is known of an entity's model, or null if nothing is
+	public IModelInfo FindModel( LuaEntity entity )
+	{
+		return GetModel( entity ) is { Length: > 0 } model ? World.FindModel( model ) : null;
+	}
+
+	// runs a script by its path in the merged lua folder, reporting it if there is none
+	public void Include( string path )
+	{
+		if ( Scripts.Find( path ) is { } file )
+			TryRun( () => RunFile( file ) );
+		else
+			OnWarning?.Invoke( $"the server did not send {path}" );
+	}
+
+	// runs lua that is not in a file, under the name its errors should have
+	public void RunText( string text, string name )
+	{
+		TryRun( () => Runtime.Call( Runtime.Load( System.Text.Encoding.Latin1.GetBytes( text ), name ) ) );
+	}
+
+	// runs a file the server sent, throwing its errors
+	private void RunFile( string file )
+	{
+		Runtime.Call( Runtime.Load( Scripts.Read( file ), file ) );
+	}
+
+	// loads a gamemode and registers it, unless that was done before
+	public void LoadGamemode( string name )
+	{
+		if ( loading.Contains( name ) || !CallLibrary( "gamemode", "Get", name ).IsNil )
+			return;
+
+		if ( Scripts.Find( $"{name}/gamemode/cl_init.lua" ) is not { } file )
+		{
+			OnWarning?.Invoke( $"the server did not send the gamemode {name}" );
+			return;
+		}
+
+		var outer = Runtime.Globals["GM"];
+		var gamemode = new LuaTable { ["Folder"] = $"gamemodes/{name}", ["FolderName"] = name, ["ThisClass"] = $"gamemode_{name}" };
+		Runtime.Globals["GM"] = gamemode;
+		loading.Push( name );
+		TryRun( () => RunFile( file ) );
+		loading.Pop();
+		ReplaceFunctions( name, gamemode );
+
+		Gamemodes.Add( name );
+		var parent = gamemode["DerivedFrom"];
+		CallLibrary( "gamemode", "Register", gamemode, name, parent.IsNil && name != BASE_GAMEMODE ? BASE_GAMEMODE : parent );
+		Runtime.Globals["GM"] = outer;
+	}
+
+	// runs a hook through every addon and the gamemode, returning what it was answered with
+	public LuaValue RunHook( string name, params ReadOnlySpan<LuaValue> arguments )
+	{
+		var all = new LuaValue[arguments.Length + 1];
+		all[0] = name;
+		arguments.CopyTo( all.AsSpan( 1 ) );
+		return CallLibrary( "hook", "Run", all );
+	}
+
+	// calls a function of a lua library, giving nil if either does not exist or it fails
+	public LuaValue CallLibrary( string library, string name, params ReadOnlySpan<LuaValue> arguments )
+	{
+		return Runtime.Globals[library].Table?[name] is { IsNil: false } function ? Call( function, arguments ) : default;
+	}
+
+	// calls a function and returns its first result, or reports its error and gives nil
+	public LuaValue Call( in LuaValue function, params ReadOnlySpan<LuaValue> arguments )
+	{
+		return TryCall( function, out var result, arguments ) ? result : default;
+	}
+
+	// returns false after reporting the error if a function fails
+	public bool TryCall( in LuaValue function, out LuaValue result, params ReadOnlySpan<LuaValue> arguments )
+	{
+		Exception problem;
+
+		try
+		{
+			result = Runtime.Call( function, arguments );
+			return true;
+		}
+		catch ( Exception error ) when ( error is LuaException or LuaTimeoutException )
+		{
+			problem = error;
+		}
+
+		result = default;
+		Report( problem );
+		return false;
+	}
+
+	// does something that runs lua, reporting its error
+	public void TryRun( Action action )
+	{
+		Exception problem = null;
+
+		try
+		{
+			action();
+		}
+		catch ( Exception error ) when ( error is LuaException or LuaTimeoutException or LuaSyntaxException )
+		{
+			problem = error;
+		}
+
+		if ( problem is not null )
+			Report( problem );
+	}
+
+	// reports an error the way gmod's console shows them
+	public void Report( Exception error )
+	{
+		var traceback = (error as LuaException)?.Traceback ?? "";
+		OnWarning?.Invoke( $"[ERROR] {error.Message}{(traceback.Length > 0 ? "\n" : "")}{traceback}" );
+	}
+
+	// reports something that went wrong without being an error
+	public void Warn( string text )
+	{
+		OnWarning?.Invoke( text );
+	}
+
+	// prints text that may be only part of a line
+	public void Print( string text )
+	{
+		var lines = (unfinished_line + text).Split( '\n' );
+		unfinished_line = lines[^1];
+
+		foreach ( var line in lines[..^1] )
+		{
+			OnPrint?.Invoke( line );
+		}
+	}
+
+	// takes in lines of a phrase and the text it stands for
+	private void AddPhrases( string text, char separator )
+	{
+		foreach ( var line in text.Split( '\n' ) )
+		{
+			if ( line.IndexOf( separator ) is > 0 and var end && line[0] != '#' )
+				Phrases[line[..end].Trim()] = line[(end + 1)..].TrimEnd( '\r' ).Replace( "\\n", "\n" );
+		}
+	}
+
+	private void ReadButtons( UserCommand command )
+	{
+		LastButtons = Buttons;
+		Buttons = command.Buttons;
+	}
+
+	private void ReplaceLibraries()
+	{
+		foreach ( var (address, action) in replacements.Where( pair => pair.Key.Contains( '.' ) ) )
+		{
+			Api.Add( address, call => Do( call, action ) );
+		}
+	}
+
+	// replaces what a gamemode's own files gave it, before other gamemodes are built on it
+	private void ReplaceFunctions( string name, LuaTable gamemode )
+	{
+		foreach ( var (address, action) in replacements.Where( pair => pair.Key.StartsWith( $"{name}:" ) ) )
+		{
+			var function = address[(name.Length + 1)..];
+			gamemode[function] = Runtime.MakeFunction( function, call => Do( call, action ) );
+		}
+	}
+
+	private static int Do( LuaCall call, Action<LuaCall> action )
+	{
+		action( call );
+		return call.Return();
+	}
+
+	// loads each weapon, entity or effect, which are either one file or a folder of them
+	private void LoadScripted( string folder, string global, string library )
+	{
+		var found = Scripts.GetFiles( folder ).Where( file => file.EndsWith( ".lua" ) ).Select( file => (Name: file[..^".lua".Length], Path: $"{folder}/{file}") )
+			.Concat( Scripts.GetFolders( folder ).Select( name => (Name: name, Path: FindScripted( $"{folder}/{name}" )) ) );
+
+		foreach ( var (name, path) in found.Where( found => found.Path is not null ).OrderBy( found => found.Name, StringComparer.OrdinalIgnoreCase ) )
+		{
+			var script = new LuaTable { ["Folder"] = $"{folder}/{name}" };
+
+			if ( global == "SWEP" )
+			{
+				script["Base"] = "weapon_base";
+				script["Primary"] = new LuaTable();
+				script["Secondary"] = new LuaTable();
+			}
+
+			Runtime.Globals[global] = script;
+			Include( path );
+			CallLibrary( library, "Register", Runtime.Globals[global], name.ToLowerInvariant() );
+			Runtime.Globals[global] = default;
+		}
+
+		CallLibrary( library, "OnLoaded" );
+	}
+
+	// returns the file of a scripted thing's folder that clients run, or null if it has none
+	private string FindScripted( string folder )
+	{
+		return new[] { $"{folder}/cl_init.lua", $"{folder}/shared.lua" }.FirstOrDefault( path => Scripts.Find( path ) is not null );
+	}
+}

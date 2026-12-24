@@ -1,0 +1,293 @@
+using System;
+using System.Text;
+
+// gmod's functions without a library name that belong to nothing else, and running other scripts
+public static class GlobalApi
+{
+	private const string DEFAULT_IDENTIFIER = "RunString";
+	private const string MODULES = "includes/modules/";
+
+	private static readonly DateTime START = DateTime.UtcNow;
+
+	public static void Add( ClientLua lua )
+	{
+		var api = lua.Api;
+		var globals = lua.Runtime.Globals;
+		globals["CLIENT"] = LuaValue.True;
+		globals["SERVER"] = LuaValue.False;
+		globals["CLIENT_DLL"] = LuaValue.True;
+		globals["GAME_DLL"] = LuaValue.False;
+		globals["MENU_DLL"] = LuaValue.False;
+		globals["BRANCH"] = "unknown";
+		globals["VERSIONSTR"] = GameClient.GAME_VERSION;
+		globals["VERSION"] = int.Parse( GameClient.GAME_VERSION.Replace( ".", "" )[2..] );
+		globals["GAMEMODE_NAME"] = lua.Client.Gamemode;
+
+		api.Add( "Global.include", call => Include( lua, call ) );
+		api.Add( "Global.require", call => Require( lua, call ) );
+		api.Add( "Global.module", call => AddModule( call ) );
+		api.Add( "package.seeall", SeeAll );
+		globals["package"].Table["loaded"] = new LuaTable();
+		api.Add( "Global.AddCSLuaFile", call => call.Return() );
+		api.Add( "Global.CompileString", call => CompileString( lua, call ) );
+		api.Add( "Global.CompileFile", call => CompileFile( lua, call ) );
+		api.Add( "Global.RunString", call => RunString( lua, call ) );
+		api.Add( "Global.RunStringEx", call => RunString( lua, call ) );
+		api.Add( "Global.ProtectedCall", call => call.Return( lua.TryCall( call.Any( 1 ), out _, call.From( 2 ) ) ) );
+		api.Add( "Global.DeriveGamemode", call => DeriveGamemode( lua, call ) );
+
+		api.Add( "Global.FindMetaTable", call => call.Return( api.FindClass( call.String( 1 ) ) ) );
+		api.Add( "Global.RegisterMetaTable", call =>
+		{
+			api.Register( call.String( 1 ), call.Table( 2 ) );
+			return call.Return();
+		} );
+
+		api.Add( "Global.Msg", call => Print( lua, call, 1, "" ) );
+		api.Add( "Global.MsgN", call => Print( lua, call, 1, "\n" ) );
+		api.Add( "Global.MsgC", call => Print( lua, call, 1, "" ) );
+		api.Add( "Global.Error", call => throw new LuaException( Join( call, 1 ) ) );
+		api.Add( "Global.ErrorNoHalt", call => Warn( lua, call, "" ) );
+		api.Add( "Global.ErrorNoHaltWithStack", call => Warn( lua, call, $"\n{call.Thread.GetTraceback()}" ) );
+
+		api.Add( "Global.CurTime", call => call.Return( lua.Time ) );
+		api.Add( "Global.UnPredictedCurTime", call => call.Return( lua.Time ) );
+		api.Add( "Global.RealTime", call => call.Return( lua.RealTime ) );
+		api.Add( "Global.VGUIFrameTime", call => call.Return( lua.RealTime ) );
+		api.Add( "Global.SysTime", call => call.Return( (DateTime.UtcNow - START).TotalSeconds ) );
+		api.Add( "Global.FrameTime", call => call.Return( lua.FrameTime ) );
+		api.Add( "Global.FrameNumber", call => call.Return( lua.FrameNumber ) );
+		api.Add( "Global.GetHostName", call => call.Return( lua.Client.ServerName ?? "" ) );
+		api.Add( "gmod.GetGamemode", call => call.Return( globals["GAMEMODE"] ) );
+		api.Add( "Global.IsFirstTimePredicted", call => call.Return( LuaValue.True ) );
+
+		api.Add( "Global.ColorToHSV", call => ConvertColour( call, false ) );
+		api.Add( "Global.ColorToHSL", call => ConvertColour( call, true ) );
+		api.Add( "Global.HSVToColor", call => call.Return( MakeColour( lua, FromHue( call.Number( 1 ), call.Number( 2 ), call.Number( 3 ) ) ) ) );
+		api.Add( "Global.HSLToColor", call =>
+		{
+			// the same hue in the other model
+			var value = call.Number( 3 ) + call.Number( 2 ) * Math.Min( call.Number( 3 ), 1 - call.Number( 3 ) );
+			return call.Return( MakeColour( lua, FromHue( call.Number( 1 ), value == 0 ? 0 : 2 * (1 - call.Number( 3 ) / value), value ) ) );
+		} );
+	}
+
+	// returns a table with the methods gmod's lua gives colours
+	public static LuaValue MakeColour( ClientLua lua, (double Red, double Green, double Blue, double Alpha) colour )
+	{
+		return new LuaTable { ["r"] = colour.Red, ["g"] = colour.Green, ["b"] = colour.Blue, ["a"] = colour.Alpha, Meta = lua.Api.FindClass( "Color" ) };
+	}
+
+	private static int Include( ClientLua lua, LuaCall call )
+	{
+		var path = call.String( 1 );
+		var frames = call.Thread.Frames;
+
+		// a function that includes for others means the folders of its callers too
+		for ( var i = frames.Length - 1; i >= 0; i-- )
+		{
+			if ( lua.Scripts.Find( path, frames[i].Prototype?.File ?? "" ) is { } file )
+				return RunFile( lua, call, file );
+		}
+
+		lua.Warn( $"couldn't include file '{path}' - file not found" );
+		return call.Return();
+	}
+
+	private static int Require( ClientLua lua, LuaCall call )
+	{
+		var name = call.String( 1 );
+
+		if ( lua.Scripts.Find( $"{MODULES}{name}.lua" ) is { } file )
+		{
+			var loaded = lua.Runtime.Globals["package"].Table["loaded"].Table;
+
+			if ( !loaded[name].IsNil )
+				return call.Return();
+
+			loaded[name] = LuaValue.True;
+			return RunFile( lua, call, file );
+		}
+
+		throw new LuaException( $"module '{name}' is not in lua, and binary modules cannot run here" );
+	}
+
+	// runs a file, reporting mistakes in its source without stopping whoever wanted it
+	private static int RunFile( ClientLua lua, LuaCall call, string file )
+	{
+		LuaClosure script;
+
+		try
+		{
+			script = lua.Runtime.Load( lua.Scripts.Read( file ), file );
+		}
+		catch ( LuaSyntaxException error )
+		{
+			lua.Report( error );
+			return call.Return();
+		}
+
+		return call.Return( call.Thread.CallAll( script ).ToArray() );
+	}
+
+	// gives the running file a table of its own for globals, which is also a global of that name
+	private static int AddModule( LuaCall call )
+	{
+		var name = call.String( 1 );
+		var globals = call.Runtime.Globals;
+
+		if ( globals[name].Table is not { } module )
+			globals[name] = module = new LuaTable();
+
+		module["_M"] = module;
+		module["_NAME"] = name;
+		module["_PACKAGE"] = name.Contains( '.' ) ? name[..(name.LastIndexOf( '.' ) + 1)] : "";
+		globals["package"].Table["loaded"].Table[name] = module;
+		call.Thread.Frames[^1].Closure.Environment = module;
+
+		for ( var i = 2; i <= call.Count; i++ )
+		{
+			call.Runtime.Call( call[i], module );
+		}
+
+		return call.Return();
+	}
+
+	private static int SeeAll( LuaCall call )
+	{
+		var module = call.Table( 1 );
+		module.Meta ??= new LuaTable();
+		module.Meta["__index"] = call.Runtime.Globals;
+		return call.Return();
+	}
+
+	private static LuaClosure Compile( LuaCall call, string identifier )
+	{
+		return call.Runtime.Load( Encoding.Latin1.GetBytes( call.String( 1 ) ), identifier );
+	}
+
+	private static int CompileString( ClientLua lua, LuaCall call )
+	{
+		try
+		{
+			return call.Return( Compile( call, call.String( 2 ) ) );
+		}
+		catch ( LuaSyntaxException error )
+		{
+			return Refuse( lua, call, error );
+		}
+	}
+
+	private static int RunString( ClientLua lua, LuaCall call )
+	{
+		LuaClosure script;
+
+		try
+		{
+			script = Compile( call, call.String( 2, DEFAULT_IDENTIFIER ) );
+		}
+		catch ( LuaSyntaxException error )
+		{
+			return Refuse( lua, call, error );
+		}
+
+		lua.TryCall( script, out _ );
+		return call.Return();
+	}
+
+	// gives a syntax error to lua if its third argument asked for that, or reports it
+	private static int Refuse( ClientLua lua, LuaCall call, LuaSyntaxException error )
+	{
+		if ( call.Count >= 3 && !call[3].IsTrue )
+			return call.Return( error.Message );
+
+		lua.Report( error );
+		return call.Return();
+	}
+
+	private static int CompileFile( ClientLua lua, LuaCall call )
+	{
+		if ( lua.Scripts.Find( call.String( 1 ) ) is not { } file )
+			return call.Return();
+
+		try
+		{
+			return call.Return( lua.Runtime.Load( lua.Scripts.Read( file ), file ) );
+		}
+		catch ( LuaSyntaxException error )
+		{
+			lua.Report( error );
+			return call.Return();
+		}
+	}
+
+	private static int DeriveGamemode( ClientLua lua, LuaCall call )
+	{
+		var name = call.String( 1 );
+
+		if ( lua.Runtime.Globals["GM"].Table is { } gamemode )
+			gamemode["DerivedFrom"] = name;
+
+		lua.LoadGamemode( name );
+		return call.Return();
+	}
+
+	private static string Join( LuaCall call, int first )
+	{
+		var text = new StringBuilder();
+
+		for ( var i = first; i <= call.Count; i++ )
+		{
+			// colours only change how the text after them looks
+			if ( call.Function.Name != "MsgC" || call[i].Table is null )
+				text.Append( call.Runtime.ToText( call[i] ) );
+		}
+
+		return text.ToString();
+	}
+
+	private static int Print( ClientLua lua, LuaCall call, int first, string end )
+	{
+		lua.Print( Join( call, first ) + end );
+		return call.Return();
+	}
+
+	private static int Warn( ClientLua lua, LuaCall call, string traceback )
+	{
+		lua.Warn( $"[ERROR] {call.Thread.GetPlace( 1 )}{Join( call, 1 ).TrimEnd()}{traceback}" );
+		return call.Return();
+	}
+
+	private static int ConvertColour( LuaCall call, bool is_lightness )
+	{
+		var table = call.Table( 1 );
+		table["r"].TryNumber( out var red );
+		table["g"].TryNumber( out var green );
+		table["b"].TryNumber( out var blue );
+		(red, green, blue) = (red / 255, green / 255, blue / 255);
+
+		var high = Math.Max( red, Math.Max( green, blue ) );
+		var low = Math.Min( red, Math.Min( green, blue ) );
+		var range = high - low;
+		var hue = range == 0 ? 0 : high == red ? (green - blue) / range : high == green ? 2 + (blue - red) / range : 4 + (red - green) / range;
+		hue = (hue * 60 + 360) % 360;
+
+		if ( !is_lightness )
+			return call.Return( (float)hue, (float)(high == 0 ? 0 : range / high), (float)high );
+
+		var middle = (high + low) / 2;
+		return call.Return( (float)hue, (float)(range == 0 ? 0 : range / (1 - Math.Abs( 2 * middle - 1 ))), (float)middle );
+	}
+
+	// returns the colour of a hue in degrees, with its saturation and value from 0 to 1
+	private static (double, double, double, double) FromHue( double hue, double saturation, double value )
+	{
+		double Get( double offset )
+		{
+			var place = (offset + (hue % 360 + 360) % 360 / 60) % 6;
+			return Math.Truncate( 255 * (value - value * saturation * Math.Clamp( Math.Min( place, 4 - place ), 0, 1 )) );
+		}
+
+		return (Get( 5 ), Get( 3 ), Get( 1 ), 255);
+	}
+}

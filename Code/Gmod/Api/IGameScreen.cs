@@ -1,0 +1,90 @@
+using System;
+
+// a piece of a line of chat, with its colour if it has its own
+public readonly record struct ChatPiece( string Text, Paint? Colour );
+
+// the player's screen, mouse and keyboard as lua reaches them
+public interface IGameScreen
+{
+	int Width { get; }
+	int Height { get; }
+	bool HasFocus { get; }
+
+	// where the mouse is, and whether it is free to move over panels
+	(float X, float Y) Cursor { get; set; }
+	bool IsCursorShown { get; set; }
+
+	// what the player copied last
+	string Clipboard { get; set; }
+
+	// the language gmod's texts are shown in, like "en"
+	string Language { get; }
+
+	bool IsButtonDown( int button );
+
+	// returns the key or button bound to a console command, or null
+	string FindBinding( string command );
+
+	// returns how large text without line breaks is
+	(float Width, float Height) Measure( string text, LuaFont font );
+
+	// returns the size of an image the game itself has under a gmod path, or null if it has none
+	(int Width, int Height)? FindImage( string path );
+
+	// returns the colour of an image at a pixel
+	Paint GetPixel( LuaTexture image, int x, int y );
+
+	void AddChat( IReadOnlyList<ChatPiece> pieces );
+	void OpenUrl( string url );
+}
+
+// a screen nothing is shown on, for running lua without a player
+public sealed class BareScreen : IGameScreen
+{
+	private const float LETTER_WIDTH = 0.5f;
+
+	public int Width => 1920;
+	public int Height => 1080;
+	public bool HasFocus => true;
+	public (float X, float Y) Cursor { get; set; }
+	public bool IsCursorShown { get; set; }
+	public string Clipboard { get; set; } = "";
+	public string Language => "en";
+
+	// raised with lines of chat
+	public event Action<string> OnChat;
+
+	public bool IsButtonDown( int button )
+	{
+		return false;
+	}
+
+	public string FindBinding( string command )
+	{
+		return null;
+	}
+
+	public (float Width, float Height) Measure( string text, LuaFont font )
+	{
+		return (MathF.Round( text.Length * font.Size * LETTER_WIDTH ), font.Size);
+	}
+
+	public (int Width, int Height)? FindImage( string path )
+	{
+		return null;
+	}
+
+	public Paint GetPixel( LuaTexture image, int x, int y )
+	{
+		return new Paint( 255, 255, 255 );
+	}
+
+	public void AddChat( IReadOnlyList<ChatPiece> pieces )
+	{
+		OnChat?.Invoke( string.Concat( pieces.Select( piece => piece.Text ) ) );
+	}
+
+	public void OpenUrl( string url )
+	{
+	}
+}

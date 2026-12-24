@@ -1,0 +1,41 @@
+Default|Tahoma|13|500
+DefaultBold|Tahoma|13|1000
+DefaultUnderline|Tahoma|13|500|underline
+DefaultSmall|Tahoma|11|0
+DefaultVerySmall|Tahoma|10|0
+DefaultFixed|Lucida Console|10|0
+DefaultFixedDropShadow|Lucida Console|14|0|shadow
+BudgetLabel|Courier New|14|400|outline
+DebugFixed|Courier New|10|500
+DebugFixedSmall|Courier New|7|500
+DebugOverlay|Courier New|14|400|outline
+CenterPrintText|Trebuchet MS|18|900
+ChatFont|Verdana|17|700|shadow
+CloseCaption_Normal|Tahoma|26|500
+CloseCaption_Italic|Tahoma|26|500|italic
+CloseCaption_Bold|Tahoma|26|900
+CloseCaption_BoldItalic|Tahoma|26|900|italic
+CreditsText|Trebuchet MS|20|900
+CreditsOutroText|Verdana|9|900|scaled
+HudDefault|Verdana|9|700|scaled
+HudHintTextLarge|Verdana|14|1000
+HudHintTextSmall|Verdana|11|0
+HudSelectionNumbers|Verdana|11|700
+HudSelectionText|Verdana|8|700|scaled
+HudNumbers|HalfLife2|32|0|scaled
+HudNumbersGlow|HalfLife2|32|0|scaled
+HudNumbersSmall|HalfLife2|16|1000|scaled
+TargetID|Trebuchet MS|24|900
+TargetIDSmall|Trebuchet MS|18|900
+Trebuchet18|Trebuchet MS|18|900
+Trebuchet20|Trebuchet MS|20|900
+Trebuchet22|Trebuchet MS|22|900
+Trebuchet24|Trebuchet MS|24|900
+ClientTitleFont|HL2MP|32|0|scaled
+Crosshairs|HalfLife2|40|0
+QuickInfo|HL2cross|28|0|scaled
+WeaponIcons|HalfLife2|64|0|scaled
+WeaponIconsSelected|HalfLife2|64|0|scaled
+WeaponIconsSmall|HalfLife2|32|0|scaled
+HL2MPTypeDeath|HL2MP|50|0
+Marlett|Marlett|14|0

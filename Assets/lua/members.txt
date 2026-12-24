@@ -1,0 +1,2232 @@
+Angle:Add
+Angle:Div
+Angle:Forward Vector
+Angle:IsEqualTol boolean
+Angle:IsZero boolean
+Angle:Mul
+Angle:Normalize
+Angle:Random
+Angle:Right Vector
+Angle:RotateAroundAxis
+Angle:Set
+Angle:SetUnpacked
+Angle:Sub
+Angle:ToTable table
+Angle:Unpack number
+Angle:Up Vector
+Angle:Zero
+CEffectData:GetAngles Angle
+CEffectData:GetAttachment number
+CEffectData:GetColor number
+CEffectData:GetDamageType number
+CEffectData:GetEntity Entity
+CEffectData:GetFlags number
+CEffectData:GetHitBox number
+CEffectData:GetMagnitude number
+CEffectData:GetMaterialIndex number
+CEffectData:GetNormal Vector
+CEffectData:GetOrigin Vector
+CEffectData:GetRadius number
+CEffectData:GetScale number
+CEffectData:GetStart Vector
+CEffectData:GetSurfaceProp number
+CEffectData:SetAngles
+CEffectData:SetAttachment
+CEffectData:SetColor
+CEffectData:SetDamageType
+CEffectData:SetEntity
+CEffectData:SetFlags
+CEffectData:SetHitBox
+CEffectData:SetMagnitude
+CEffectData:SetMaterialIndex
+CEffectData:SetNormal
+CEffectData:SetOrigin
+CEffectData:SetRadius
+CEffectData:SetScale
+CEffectData:SetStart
+CEffectData:SetSurfaceProp
+CLuaEmitter:Add CLuaParticle
+CLuaEmitter:Draw
+CLuaEmitter:Finish
+CLuaEmitter:GetNumActiveParticles number
+CLuaEmitter:GetPos Vector
+CLuaEmitter:Is3D boolean
+CLuaEmitter:IsValid boolean
+CLuaEmitter:SetBBox
+CLuaEmitter:SetNearClip
+CLuaEmitter:SetNoDraw
+CLuaEmitter:SetParticleCullRadius
+CLuaEmitter:SetPos
+CLuaParticle:GetAirResistance number
+CLuaParticle:GetAngleVelocity Angle
+CLuaParticle:GetAngles Angle
+CLuaParticle:GetBounce number
+CLuaParticle:GetColor number
+CLuaParticle:GetDieTime number
+CLuaParticle:GetEndAlpha number
+CLuaParticle:GetEndLength number
+CLuaParticle:GetEndSize number
+CLuaParticle:GetGravity Vector
+CLuaParticle:GetLifeTime number
+CLuaParticle:GetMaterial IMaterial
+CLuaParticle:GetPos Vector
+CLuaParticle:GetRoll number
+CLuaParticle:GetRollDelta number
+CLuaParticle:GetStartAlpha number
+CLuaParticle:GetStartLength number
+CLuaParticle:GetStartSize number
+CLuaParticle:GetVelocity Vector
+CLuaParticle:SetAirResistance
+CLuaParticle:SetAngleVelocity
+CLuaParticle:SetAngles
+CLuaParticle:SetBounce
+CLuaParticle:SetCollide
+CLuaParticle:SetCollideCallback
+CLuaParticle:SetColor
+CLuaParticle:SetDieTime
+CLuaParticle:SetEndAlpha
+CLuaParticle:SetEndLength
+CLuaParticle:SetEndSize
+CLuaParticle:SetGravity
+CLuaParticle:SetLifeTime
+CLuaParticle:SetLighting
+CLuaParticle:SetMaterial
+CLuaParticle:SetNextThink
+CLuaParticle:SetPos
+CLuaParticle:SetRoll
+CLuaParticle:SetRollDelta
+CLuaParticle:SetStartAlpha
+CLuaParticle:SetStartLength
+CLuaParticle:SetStartSize
+CLuaParticle:SetThinkFunction
+CLuaParticle:SetVelocity
+CLuaParticle:SetVelocityScale
+CMoveData:AddKey
+CMoveData:GetAbsMoveAngles Angle
+CMoveData:GetAngles Angle
+CMoveData:GetButtons number
+CMoveData:GetConstraintCenter Vector
+CMoveData:GetConstraintRadius number
+CMoveData:GetConstraintSpeedScale number
+CMoveData:GetConstraintWidth number
+CMoveData:GetFinalIdealVelocity Vector
+CMoveData:GetFinalJumpVelocity Vector
+CMoveData:GetFinalStepHeight number
+CMoveData:GetForwardSpeed number
+CMoveData:GetImpulseCommand number
+CMoveData:GetMaxClientSpeed number
+CMoveData:GetMaxSpeed number
+CMoveData:GetMoveAngles Angle
+CMoveData:GetOldAngles Angle
+CMoveData:GetOldButtons number
+CMoveData:GetOrigin Vector
+CMoveData:GetSideSpeed number
+CMoveData:GetUpSpeed number
+CMoveData:GetVelocity Vector
+CMoveData:KeyDown boolean
+CMoveData:KeyPressed boolean
+CMoveData:KeyReleased boolean
+CMoveData:KeyWasDown boolean
+CMoveData:RemoveKey
+CMoveData:SetAbsMoveAngles
+CMoveData:SetAngles
+CMoveData:SetButtons
+CMoveData:SetConstraintCenter
+CMoveData:SetConstraintRadius
+CMoveData:SetConstraintSpeedScale
+CMoveData:SetConstraintWidth
+CMoveData:SetFinalIdealVelocity
+CMoveData:SetFinalJumpVelocity
+CMoveData:SetFinalStepHeight
+CMoveData:SetForwardSpeed
+CMoveData:SetImpulseCommand
+CMoveData:SetMaxClientSpeed
+CMoveData:SetMaxSpeed
+CMoveData:SetMoveAngles
+CMoveData:SetOldAngles
+CMoveData:SetOldButtons
+CMoveData:SetOrigin
+CMoveData:SetSideSpeed
+CMoveData:SetUpSpeed
+CMoveData:SetVelocity
+CNewParticleEffect:AddControlPoint
+CNewParticleEffect:GetAutoUpdateBBox boolean
+CNewParticleEffect:GetEffectName string
+CNewParticleEffect:GetHighestControlPoint boolean
+CNewParticleEffect:GetOwner Entity
+CNewParticleEffect:GetRenderBounds Vector
+CNewParticleEffect:GetShouldSimulate boolean
+CNewParticleEffect:IsFinished boolean
+CNewParticleEffect:IsValid boolean
+CNewParticleEffect:IsViewModelEffect boolean
+CNewParticleEffect:Render
+CNewParticleEffect:Restart
+CNewParticleEffect:SetControlPoint
+CNewParticleEffect:SetControlPointEntity
+CNewParticleEffect:SetControlPointForwardVector
+CNewParticleEffect:SetControlPointOrientation
+CNewParticleEffect:SetControlPointParent
+CNewParticleEffect:SetControlPointRightVector
+CNewParticleEffect:SetControlPointUpVector
+CNewParticleEffect:SetIsViewModelEffect
+CNewParticleEffect:SetShouldDraw
+CNewParticleEffect:SetShouldSimulate
+CNewParticleEffect:SetSortOrigin
+CNewParticleEffect:StartEmission
+CNewParticleEffect:StopEmission
+CNewParticleEffect:StopEmissionAndDestroyImmediately
+CSEnt:Remove
+CSoundPatch:ChangePitch
+CSoundPatch:ChangeVolume
+CSoundPatch:FadeOut
+CSoundPatch:GetDSP number
+CSoundPatch:GetPitch number
+CSoundPatch:GetSoundLevel number
+CSoundPatch:GetSoundName string
+CSoundPatch:GetVolume number
+CSoundPatch:IsPlaying boolean
+CSoundPatch:Play
+CSoundPatch:PlayEx
+CSoundPatch:SetDSP
+CSoundPatch:SetSoundLevel
+CSoundPatch:Stop
+CTakeDamageInfo:AddDamage
+CTakeDamageInfo:GetAmmoType number
+CTakeDamageInfo:GetAttacker Entity
+CTakeDamageInfo:GetBaseDamage number
+CTakeDamageInfo:GetDamage number
+CTakeDamageInfo:GetDamageBonus number
+CTakeDamageInfo:GetDamageCustom number
+CTakeDamageInfo:GetDamageForce Vector
+CTakeDamageInfo:GetDamagePosition Vector
+CTakeDamageInfo:GetDamageType number
+CTakeDamageInfo:GetInflictor Entity
+CTakeDamageInfo:GetMaxDamage number
+CTakeDamageInfo:GetReportedPosition Vector
+CTakeDamageInfo:GetWeapon Entity
+CTakeDamageInfo:IsBulletDamage boolean
+CTakeDamageInfo:IsDamageType boolean
+CTakeDamageInfo:IsExplosionDamage boolean
+CTakeDamageInfo:IsFallDamage boolean
+CTakeDamageInfo:ScaleDamage
+CTakeDamageInfo:SetAmmoType
+CTakeDamageInfo:SetAttacker
+CTakeDamageInfo:SetBaseDamage
+CTakeDamageInfo:SetDamage
+CTakeDamageInfo:SetDamageBonus
+CTakeDamageInfo:SetDamageCustom
+CTakeDamageInfo:SetDamageForce
+CTakeDamageInfo:SetDamagePosition
+CTakeDamageInfo:SetDamageType
+CTakeDamageInfo:SetInflictor
+CTakeDamageInfo:SetMaxDamage
+CTakeDamageInfo:SetReportedPosition
+CTakeDamageInfo:SetWeapon
+CTakeDamageInfo:SubtractDamage
+CUserCmd:AddKey
+CUserCmd:ClearButtons
+CUserCmd:ClearMovement
+CUserCmd:CommandNumber number
+CUserCmd:GetButtons number
+CUserCmd:GetForwardMove number
+CUserCmd:GetImpulse number
+CUserCmd:GetMouseWheel number
+CUserCmd:GetMouseX number
+CUserCmd:GetMouseY number
+CUserCmd:GetSideMove number
+CUserCmd:GetUpMove number
+CUserCmd:GetViewAngles Angle
+CUserCmd:IsForced boolean
+CUserCmd:KeyDown boolean
+CUserCmd:RemoveKey
+CUserCmd:SelectWeapon
+CUserCmd:SetButtons
+CUserCmd:SetForwardMove
+CUserCmd:SetImpulse
+CUserCmd:SetMouseWheel
+CUserCmd:SetMouseX
+CUserCmd:SetMouseY
+CUserCmd:SetSideMove
+CUserCmd:SetUpMove
+CUserCmd:SetViewAngles
+CUserCmd:TickCount number
+ConVar:GetBool boolean
+ConVar:GetDefault string
+ConVar:GetFlags number
+ConVar:GetFloat number
+ConVar:GetHelpText string
+ConVar:GetInt number
+ConVar:GetMax number
+ConVar:GetMin number
+ConVar:GetName string
+ConVar:GetString string
+ConVar:IsFlagSet boolean
+ConVar:Revert
+ConVar:SetBool
+ConVar:SetFloat
+ConVar:SetInt
+ConVar:SetString
+Entity:Activate
+Entity:AddCallback number
+Entity:AddEFlags
+Entity:AddEffects
+Entity:AddFlags
+Entity:AddSolidFlags
+Entity:AddToMotionController
+Entity:AlignAngles Angle
+Entity:Alive boolean
+Entity:BecomeRagdollOnClient Entity
+Entity:BoneHasFlag boolean
+Entity:BoneLength number
+Entity:BoundingRadius number
+Entity:ClearPoseParameters
+Entity:CollisionRulesChanged
+Entity:CopyBoneMatrix
+Entity:CreateParticleEffect CNewParticleEffect
+Entity:CreateShadow
+Entity:CreatedByMap boolean
+Entity:DestroyShadow
+Entity:DisableMatrix
+Entity:DispatchTraceAttack
+Entity:DrawModel
+Entity:DrawShadow
+Entity:EmitSound
+Entity:EmitStepSound
+Entity:EnableCustomCollisions
+Entity:EnableMatrix
+Entity:EntIndex number
+Entity:EyeAngles Angle
+Entity:EyePos Vector
+Entity:FindBodygroupByName number
+Entity:FindTransitionSequence number
+Entity:FireBullets
+Entity:FollowBone
+Entity:ForcePlayerDrop
+Entity:FrameAdvance
+Entity:GetAbsVelocity Vector
+Entity:GetAngles Angle
+Entity:GetAnimCount number
+Entity:GetAnimInfo table
+Entity:GetAnimTime number
+Entity:GetAnimTimeInterval number
+Entity:GetAttachment table
+Entity:GetAttachments table
+Entity:GetBaseVelocity Vector
+Entity:GetBloodColor number
+Entity:GetBodyGroups table
+Entity:GetBodygroup number
+Entity:GetBodygroupCount number
+Entity:GetBodygroupName string
+Entity:GetBoneContents number
+Entity:GetBoneController number
+Entity:GetBoneCount number
+Entity:GetBoneMatrix VMatrix
+Entity:GetBoneName string
+Entity:GetBoneParent number
+Entity:GetBonePosition Vector
+Entity:GetBoneSurfaceProp string
+Entity:GetBrushPlane Vector
+Entity:GetBrushPlaneCount number
+Entity:GetBrushSurfaces table
+Entity:GetCallbacks table
+Entity:GetChildren table
+Entity:GetClass string
+Entity:GetCollisionBounds Vector
+Entity:GetCollisionGroup number
+Entity:GetColor4Part number
+Entity:GetCreationID number
+Entity:GetCreationTime number
+Entity:GetCustomCollisionCheck boolean
+Entity:GetCycle number
+Entity:GetDTAngle Angle
+Entity:GetDTBool boolean
+Entity:GetDTEntity Entity
+Entity:GetDTFloat number
+Entity:GetDTInt number
+Entity:GetDTString string
+Entity:GetDTVector Vector
+Entity:GetEFlags number
+Entity:GetEffects number
+Entity:GetElasticity number
+Entity:GetFlags number
+Entity:GetFlexBounds number
+Entity:GetFlexIDByName number
+Entity:GetFlexName string
+Entity:GetFlexNum number
+Entity:GetFlexScale number
+Entity:GetFlexType string
+Entity:GetFlexWeight number
+Entity:GetForward Vector
+Entity:GetFriction number
+Entity:GetGravity number
+Entity:GetGroundEntity Entity
+Entity:GetHitBoxBone number
+Entity:GetHitBoxBounds Vector
+Entity:GetHitBoxCount number
+Entity:GetHitBoxGroupCount number
+Entity:GetHitBoxHitGroup number
+Entity:GetHitboxSet number
+Entity:GetHitboxSetCount number
+Entity:GetInternalVariable any
+Entity:GetLayerCycle number
+Entity:GetLayerDuration number
+Entity:GetLayerPlaybackRate number
+Entity:GetLayerSequence number
+Entity:GetLayerWeight number
+Entity:GetLifeState number
+Entity:GetLocalAngles Angle
+Entity:GetLocalAngularVelocity Angle
+Entity:GetLocalPos Vector
+Entity:GetManipulateBoneAngles Angle
+Entity:GetManipulateBoneJiggle number
+Entity:GetManipulateBonePosition Vector
+Entity:GetManipulateBoneScale Vector
+Entity:GetMaterial string
+Entity:GetMaterials table
+Entity:GetMaxHealth number
+Entity:GetModel string
+Entity:GetModelBounds Vector
+Entity:GetModelContents number
+Entity:GetModelPhysBoneCount number
+Entity:GetModelRadius number
+Entity:GetModelRenderBounds Vector
+Entity:GetModelScale number
+Entity:GetMoveCollide number
+Entity:GetMoveParent Entity
+Entity:GetMoveType number
+Entity:GetNW2Angle any
+Entity:GetNW2Bool any
+Entity:GetNW2Entity any
+Entity:GetNW2Float any
+Entity:GetNW2Int any
+Entity:GetNW2String any
+Entity:GetNW2Var any
+Entity:GetNW2VarTable table
+Entity:GetNW2Vector any
+Entity:GetNWAngle any
+Entity:GetNWBool any
+Entity:GetNWEntity any
+Entity:GetNWFloat any
+Entity:GetNWInt any
+Entity:GetNWString any
+Entity:GetNWVarProxy function
+Entity:GetNWVarTable table
+Entity:GetNWVector any
+Entity:GetNetworkAngles Angle
+Entity:GetNetworkOrigin Vector
+Entity:GetNetworked2Angle any
+Entity:GetNetworked2Bool any
+Entity:GetNetworked2Entity any
+Entity:GetNetworked2Float any
+Entity:GetNetworked2Int any
+Entity:GetNetworked2String any
+Entity:GetNetworked2Var any
+Entity:GetNetworked2VarTable table
+Entity:GetNetworked2Vector any
+Entity:GetNetworkedAngle Angle
+Entity:GetNetworkedBool boolean
+Entity:GetNetworkedEntity Entity
+Entity:GetNetworkedFloat number
+Entity:GetNetworkedInt number
+Entity:GetNetworkedString string
+Entity:GetNetworkedVar any
+Entity:GetNetworkedVarTable table
+Entity:GetNetworkedVector Vector
+Entity:GetNoDraw boolean
+Entity:GetNumBodyGroups number
+Entity:GetNumPoseParameters number
+Entity:GetOwner Entity
+Entity:GetParent Entity
+Entity:GetParentAttachment number
+Entity:GetParentPhysNum number
+Entity:GetParentWorldTransformMatrix VMatrix
+Entity:GetPersistent boolean
+Entity:GetPhysicsObject PhysObj
+Entity:GetPhysicsObjectCount number
+Entity:GetPhysicsObjectNum PhysObj
+Entity:GetPlaybackRate number
+Entity:GetPos Vector
+Entity:GetPoseParameter number
+Entity:GetPoseParameterName string
+Entity:GetPoseParameterRange number
+Entity:GetPredictable boolean
+Entity:GetRagdollOwner Entity
+Entity:GetRenderBounds Vector
+Entity:GetRenderFX number
+Entity:GetRenderGroup number
+Entity:GetRenderMode number
+Entity:GetRight Vector
+Entity:GetRotatedAABB Vector
+Entity:GetSaveTable table
+Entity:GetSequence number
+Entity:GetSequenceActivity number
+Entity:GetSequenceActivityName string
+Entity:GetSequenceCount number
+Entity:GetSequenceGroundSpeed number
+Entity:GetSequenceInfo table
+Entity:GetSequenceList table
+Entity:GetSequenceMoveDist number
+Entity:GetSequenceMovement boolean
+Entity:GetSequenceName string
+Entity:GetSequenceVelocity Vector
+Entity:GetShouldServerRagdoll boolean
+Entity:GetSkin number
+Entity:GetSolid number
+Entity:GetSolidFlags number
+Entity:GetSpawnEffect boolean
+Entity:GetSpawnFlags number
+Entity:GetSubMaterial string
+Entity:GetSubModels table
+Entity:GetSurroundingBounds Vector
+Entity:GetTable table
+Entity:GetTouchTrace table
+Entity:GetTransmitWithParent boolean
+Entity:GetUp Vector
+Entity:GetVelocity Vector
+Entity:GetWorldTransformMatrix VMatrix
+Entity:GibBreakClient
+Entity:GibBreakServer
+Entity:HasBoneManipulations boolean
+Entity:HasFlexManipulatior boolean
+Entity:HasSpawnFlags boolean
+Entity:Health number
+Entity:InitializeAsClientEntity
+Entity:InvalidateBoneCache
+Entity:IsDormant boolean
+Entity:IsEFlagSet boolean
+Entity:IsEffectActive boolean
+Entity:IsFlagSet boolean
+Entity:IsLineOfSightClear boolean
+Entity:IsMarkedForDeletion boolean
+Entity:IsNPC boolean
+Entity:IsNextBot boolean
+Entity:IsOnFire boolean
+Entity:IsOnGround boolean
+Entity:IsPlayer boolean
+Entity:IsPointInBounds boolean
+Entity:IsRagdoll boolean
+Entity:IsScripted boolean
+Entity:IsSequenceFinished boolean
+Entity:IsSolid boolean
+Entity:IsValid boolean
+Entity:IsValidLayer boolean
+Entity:IsVehicle boolean
+Entity:IsWeapon boolean
+Entity:IsWorld boolean
+Entity:LocalToWorld Vector
+Entity:LocalToWorldAngles Angle
+Entity:LookupAttachment number
+Entity:LookupBone number
+Entity:LookupPoseParameter number
+Entity:LookupSequence number
+Entity:MakePhysicsObjectAShadow
+Entity:ManipulateBoneAngles
+Entity:ManipulateBoneJiggle
+Entity:ManipulateBonePosition
+Entity:ManipulateBoneScale
+Entity:MapCreationID number
+Entity:MarkShadowAsDirty
+Entity:MuzzleFlash
+Entity:NearestPoint Vector
+Entity:NextThink
+Entity:OBBCenter Vector
+Entity:OBBMaxs Vector
+Entity:OBBMins Vector
+Entity:ObjectCaps number
+Entity:OnGround boolean
+Entity:PhysicsDestroy
+Entity:PhysicsFromMesh boolean
+Entity:PhysicsInit boolean
+Entity:PhysicsInitBox boolean
+Entity:PhysicsInitConvex boolean
+Entity:PhysicsInitMultiConvex boolean
+Entity:PhysicsInitShadow boolean
+Entity:PhysicsInitSphere boolean
+Entity:PhysicsInitStatic boolean
+Entity:Remove
+Entity:RemoveAllDecals
+Entity:RemoveCallback
+Entity:RemoveEFlags
+Entity:RemoveEffects
+Entity:RemoveFlags
+Entity:RemoveFromMotionController
+Entity:RemoveSolidFlags
+Entity:ResetSequence
+Entity:ResetSequenceInfo
+Entity:SelectWeightedSequence number
+Entity:SelectWeightedSequenceFromModifiers number
+Entity:SelectWeightedSequenceSeeded number
+Entity:SendViewModelMatchingSequence
+Entity:SequenceDuration number
+Entity:SetAbsVelocity
+Entity:SetAngles
+Entity:SetAnimTime
+Entity:SetAnimation
+Entity:SetAttachment
+Entity:SetBodyGroups
+Entity:SetBodygroup
+Entity:SetBoneController
+Entity:SetBoneMatrix
+Entity:SetBonePosition
+Entity:SetCollisionBounds
+Entity:SetCollisionBoundsWS
+Entity:SetCollisionGroup
+Entity:SetColor4Part
+Entity:SetCustomCollisionCheck
+Entity:SetCycle
+Entity:SetDTAngle
+Entity:SetDTBool
+Entity:SetDTEntity
+Entity:SetDTFloat
+Entity:SetDTInt
+Entity:SetDTString
+Entity:SetDTVector
+Entity:SetElasticity
+Entity:SetEntity
+Entity:SetEyeTarget
+Entity:SetFlexScale
+Entity:SetFlexWeight
+Entity:SetFriction
+Entity:SetGravity
+Entity:SetGroundEntity
+Entity:SetHealth
+Entity:SetHitboxSet
+Entity:SetIK
+Entity:SetKeyValue
+Entity:SetLOD
+Entity:SetLayerBlendIn
+Entity:SetLayerBlendOut
+Entity:SetLayerCycle
+Entity:SetLayerDuration
+Entity:SetLayerPlaybackRate
+Entity:SetLayerSequence
+Entity:SetLayerWeight
+Entity:SetLegacyTransform
+Entity:SetLocalAngles
+Entity:SetLocalAngularVelocity
+Entity:SetLocalPos
+Entity:SetLocalVelocity
+Entity:SetMaterial
+Entity:SetModel
+Entity:SetModelName
+Entity:SetModelScale
+Entity:SetMoveCollide
+Entity:SetMoveParent
+Entity:SetMoveType
+Entity:SetNW2Angle
+Entity:SetNW2Bool
+Entity:SetNW2Entity
+Entity:SetNW2Float
+Entity:SetNW2Int
+Entity:SetNW2String
+Entity:SetNW2Var
+Entity:SetNW2Vector
+Entity:SetNWAngle
+Entity:SetNWBool
+Entity:SetNWEntity
+Entity:SetNWFloat
+Entity:SetNWInt
+Entity:SetNWString
+Entity:SetNWVarProxy
+Entity:SetNWVector
+Entity:SetNetworkAngles
+Entity:SetNetworkOrigin
+Entity:SetNetworked2Angle
+Entity:SetNetworked2Bool
+Entity:SetNetworked2Entity
+Entity:SetNetworked2Float
+Entity:SetNetworked2Int
+Entity:SetNetworked2String
+Entity:SetNetworked2Var
+Entity:SetNetworked2Vector
+Entity:SetNetworkedAngle
+Entity:SetNetworkedBool
+Entity:SetNetworkedEntity
+Entity:SetNetworkedFloat
+Entity:SetNetworkedInt
+Entity:SetNetworkedNumber
+Entity:SetNetworkedString
+Entity:SetNetworkedVar
+Entity:SetNetworkedVector
+Entity:SetNextClientThink
+Entity:SetNoDraw
+Entity:SetNotSolid
+Entity:SetOwner
+Entity:SetParent
+Entity:SetParentPhysNum
+Entity:SetPersistent
+Entity:SetPlaybackRate
+Entity:SetPos
+Entity:SetPoseParameter
+Entity:SetPredictable
+Entity:SetRenderBounds
+Entity:SetRenderBoundsWS
+Entity:SetRenderClipPlane
+Entity:SetRenderClipPlaneEnabled
+Entity:SetRenderFX
+Entity:SetRenderMode
+Entity:SetSaveValue boolean
+Entity:SetSequence number
+Entity:SetShouldServerRagdoll
+Entity:SetSkin
+Entity:SetSolid
+Entity:SetSolidFlags
+Entity:SetSpawnEffect
+Entity:SetSubMaterial
+Entity:SetSurroundingBounds
+Entity:SetSurroundingBoundsType
+Entity:SetTable
+Entity:SetTransmitWithParent
+Entity:SetVelocity
+Entity:SetWeaponModel
+Entity:SetupBones
+Entity:SetupPhonemeMappings
+Entity:SkinCount number
+Entity:SnatchModelInstance boolean
+Entity:Spawn
+Entity:StartLoopingSound number
+Entity:StartMotionController
+Entity:StopAndDestroyParticles
+Entity:StopLoopingSound
+Entity:StopMotionController
+Entity:StopParticleEmission
+Entity:StopParticles
+Entity:StopParticlesNamed
+Entity:StopParticlesWithNameAndAttachment
+Entity:StopSound
+Entity:TranslateBoneToPhysBone number
+Entity:TranslatePhysBoneToBone number
+Entity:UpdateShadow
+Entity:UseClientSideAnimation
+Entity:UseTriggerBounds
+Entity:ViewModelIndex number
+Entity:WaterLevel number
+Entity:Weapon_SetActivity
+Entity:Weapon_TranslateActivity number
+Entity:WorldSpaceAABB Vector
+Entity:WorldSpaceCenter Vector
+Entity:WorldToLocal Vector
+Entity:WorldToLocalAngles Angle
+File:Close
+File:EndOfFile boolean
+File:Flush
+File:Read string
+File:ReadBool boolean
+File:ReadByte number
+File:ReadDouble number
+File:ReadFloat number
+File:ReadLine string
+File:ReadLong number
+File:ReadShort number
+File:ReadUInt64 string
+File:ReadULong number
+File:ReadUShort number
+File:Seek
+File:Size number
+File:Skip number
+File:Tell number
+File:Write
+File:WriteBool
+File:WriteByte
+File:WriteDouble
+File:WriteFloat
+File:WriteLong
+File:WriteShort
+File:WriteUInt64
+File:WriteULong
+File:WriteUShort
+Global.AddCSLuaFile
+Global.AddConsoleCommand
+Global.AddWorldTip
+Global.AddonMaterial IMaterial
+Global.Angle Angle
+Global.BroadcastLua
+Global.BuildNetworkedVarsTable table
+Global.ClientsideModel CSEnt
+Global.ClientsideRagdoll CSEnt
+Global.ClientsideScene CSEnt
+Global.CloseDermaMenus
+Global.ColorToHSL number
+Global.ColorToHSV number
+Global.CompileFile function
+Global.CompileString function
+Global.ConVarExists boolean
+Global.CreateConVar ConVar
+Global.CreateMaterial IMaterial
+Global.CreateParticleSystem CNewParticleEffect
+Global.CreateParticleSystemNoEntity CNewParticleEffect
+Global.CreatePhysCollideBox PhysCollide
+Global.CreatePhysCollidesFromModel table
+Global.CreateSound CSoundPatch
+Global.CreateSprite DSprite
+Global.CurTime number
+Global.DEFINE_BASECLASS
+Global.DOFModeHack
+Global.DamageInfo CTakeDamageInfo
+Global.DebugInfo
+Global.DeriveGamemode
+Global.DisableClipping boolean
+Global.DrawBokehDOF
+Global.DynamicLight table
+Global.EffectData CEffectData
+Global.EmitSentence
+Global.EmitSound
+Global.Entity Entity
+Global.Error
+Global.ErrorNoHalt
+Global.ErrorNoHaltWithStack
+Global.EyeAngles Angle
+Global.EyePos Vector
+Global.EyeVector Vector
+Global.FindMetaTable table
+Global.FrameNumber number
+Global.FrameTime number
+Global.GetConVar_Internal ConVar
+Global.GetGlobal2Angle Angle
+Global.GetGlobal2Bool boolean
+Global.GetGlobal2Entity Entity
+Global.GetGlobal2Float number
+Global.GetGlobal2Int number
+Global.GetGlobal2String string
+Global.GetGlobal2Var any
+Global.GetGlobal2Vector Vector
+Global.GetGlobalAngle Angle
+Global.GetGlobalBool boolean
+Global.GetGlobalEntity Entity
+Global.GetGlobalFloat number
+Global.GetGlobalInt number
+Global.GetGlobalString string
+Global.GetGlobalVar any
+Global.GetGlobalVector Vector
+Global.GetHUDPanel Panel
+Global.GetHostName string
+Global.GetPredictionPlayer Player
+Global.GetRenderTarget ITexture
+Global.GetRenderTargetEx ITexture
+Global.GetTimeoutInfo boolean
+Global.GetViewEntity Entity
+Global.HTTP boolean
+Global.IsConCommandBlocked boolean
+Global.IsEntity boolean
+Global.IsFirstTimePredicted boolean
+Global.LerpAngle Angle
+Global.LerpVector Vector
+Global.LoadPresets table
+Global.LocalPlayer Player
+Global.LocalToWorld Vector
+Global.Localize string
+Global.MainEyeAngles Angle
+Global.MainEyePos Vector
+Global.Matrix VMatrix
+Global.Mesh IMesh
+Global.Msg
+Global.MsgAll
+Global.MsgC
+Global.MsgN
+Global.NamedColor Color
+Global.OrderVectors
+Global.ParticleEffect
+Global.ParticleEffectAttach
+Global.ParticleEmitter CLuaEmitter
+Global.Player Player
+Global.PrecacheParticleSystem
+Global.PrecacheSentenceFile
+Global.ProjectedTexture ProjectedTexture
+Global.ProtectedCall boolean
+Global.RealTime number
+Global.RegisterDermaMenuForClose
+Global.RegisterMetaTable
+Global.RenderAngles Angle
+Global.RunConsoleCommand
+Global.RunString string
+Global.RunStringEx string
+Global.SavePresets
+Global.ScrH number
+Global.ScrW number
+Global.SentenceDuration number
+Global.SetClipboardText
+Global.SetGlobal2Angle
+Global.SetGlobal2Bool
+Global.SetGlobal2Entity
+Global.SetGlobal2Float
+Global.SetGlobal2Int
+Global.SetGlobal2String
+Global.SetGlobal2Var
+Global.SetGlobal2Vector
+Global.SetGlobalAngle
+Global.SetGlobalBool
+Global.SetGlobalEntity
+Global.SetGlobalFloat
+Global.SetGlobalInt
+Global.SetGlobalString
+Global.SetGlobalVar
+Global.SetGlobalVector
+Global.SetPhysConstraintSystem
+Global.SoundDuration number
+Global.SysTime number
+Global.TypeID number
+Global.UnPredictedCurTime number
+Global.VGUIFrameTime
+Global.Vector Vector
+Global.WorldToLocal Vector
+Global.assert any
+Global.collectgarbage any
+Global.gcinfo number
+Global.getfenv table
+Global.getmetatable any
+Global.include vararg
+Global.ipairs function
+Global.isangle boolean
+Global.isbool boolean
+Global.isfunction boolean
+Global.ismatrix boolean
+Global.isnumber boolean
+Global.ispanel boolean
+Global.isstring boolean
+Global.istable boolean
+Global.isvector boolean
+Global.module
+Global.newproxy userdata
+Global.next any
+Global.pairs function
+Global.pcall boolean
+Global.print
+Global.rawequal boolean
+Global.rawget any
+Global.rawset
+Global.require
+Global.select any
+Global.setfenv function
+Global.setmetatable table
+Global.tonumber number
+Global.tostring string
+Global.unpack vararg
+Global.xpcall boolean
+IGModAudioChannel:EnableLooping
+IGModAudioChannel:FFT number
+IGModAudioChannel:Get3DCone number
+IGModAudioChannel:Get3DEnabled boolean
+IGModAudioChannel:Get3DFadeDistance number
+IGModAudioChannel:GetAverageBitRate number
+IGModAudioChannel:GetBitsPerSample number
+IGModAudioChannel:GetBufferedTime number
+IGModAudioChannel:GetFileName string
+IGModAudioChannel:GetLength number
+IGModAudioChannel:GetLevel number
+IGModAudioChannel:GetPan number
+IGModAudioChannel:GetPlaybackRate number
+IGModAudioChannel:GetPos Vector
+IGModAudioChannel:GetSamplingRate number
+IGModAudioChannel:GetState number
+IGModAudioChannel:GetTagsHTTP table
+IGModAudioChannel:GetTagsID3 table
+IGModAudioChannel:GetTagsMP4 table
+IGModAudioChannel:GetTagsMeta string
+IGModAudioChannel:GetTagsOGG table
+IGModAudioChannel:GetTagsVendor string
+IGModAudioChannel:GetTagsWMA table
+IGModAudioChannel:GetTime number
+IGModAudioChannel:GetVolume number
+IGModAudioChannel:Is3D boolean
+IGModAudioChannel:IsBlockStreamed boolean
+IGModAudioChannel:IsLooping boolean
+IGModAudioChannel:IsOnline boolean
+IGModAudioChannel:IsValid boolean
+IGModAudioChannel:Pause
+IGModAudioChannel:Play
+IGModAudioChannel:Set3DCone
+IGModAudioChannel:Set3DEnabled
+IGModAudioChannel:Set3DFadeDistance
+IGModAudioChannel:SetPan
+IGModAudioChannel:SetPlaybackRate
+IGModAudioChannel:SetPos
+IGModAudioChannel:SetTime
+IGModAudioChannel:SetVolume
+IGModAudioChannel:Stop
+IMaterial:GetColor Color
+IMaterial:GetFloat number
+IMaterial:GetInt number
+IMaterial:GetKeyValues table
+IMaterial:GetMatrix VMatrix
+IMaterial:GetName string
+IMaterial:GetShader string
+IMaterial:GetString string
+IMaterial:GetTexture ITexture
+IMaterial:GetVector Vector
+IMaterial:GetVector4D number
+IMaterial:GetVectorLinear Vector
+IMaterial:Height number
+IMaterial:IsError boolean
+IMaterial:Recompute
+IMaterial:SetFloat
+IMaterial:SetInt
+IMaterial:SetMatrix
+IMaterial:SetShader
+IMaterial:SetString
+IMaterial:SetTexture
+IMaterial:SetUndefined
+IMaterial:SetVector
+IMaterial:SetVector4D
+IMaterial:Width number
+IMesh:BuildFromTriangles
+IMesh:Destroy
+IMesh:Draw
+IMesh:DrawSkinned
+IMesh:IsValid boolean
+IRestore:EndBlock
+IRestore:ReadAngle Angle
+IRestore:ReadBool boolean
+IRestore:ReadEntity Entity
+IRestore:ReadFloat number
+IRestore:ReadInt number
+IRestore:ReadString string
+IRestore:ReadVector Vector
+IRestore:StartBlock string
+ISave:EndBlock
+ISave:StartBlock
+ISave:WriteAngle
+ISave:WriteBool
+ISave:WriteEntity
+ISave:WriteFloat
+ISave:WriteInt
+ISave:WriteString
+ISave:WriteVector
+ITexture:Download
+ITexture:GetColor Color
+ITexture:GetMappingHeight number
+ITexture:GetMappingWidth number
+ITexture:GetName string
+ITexture:GetNumAnimationFrames number
+ITexture:Height number
+ITexture:IsError boolean
+ITexture:IsErrorTexture boolean
+ITexture:Width number
+IVideoWriter:AddFrame
+IVideoWriter:Finish
+IVideoWriter:Height number
+IVideoWriter:SetRecordSound
+IVideoWriter:Width number
+NPC:GetActiveWeapon Entity
+Panel:AddText
+Panel:AppendText
+Panel:AppendTextWithURLs
+Panel:ChildrenSize number
+Panel:CopySelected
+Panel:CursorPos number
+Panel:CutSelected
+Panel:DoModal
+Panel:Dock
+Panel:DockMargin
+Panel:DockPadding
+Panel:DrawFilledRect
+Panel:DrawOutlinedRect
+Panel:DrawTextEntryText
+Panel:DrawTexturedRect
+Panel:Exec
+Panel:Find Panel
+Panel:FocusNext
+Panel:FocusPrevious
+Panel:GetAlpha number
+Panel:GetBGColor Color
+Panel:GetBounds number
+Panel:GetCaretPos number
+Panel:GetChild Panel
+Panel:GetChildren table
+Panel:GetClassName string
+Panel:GetContentAlignment number
+Panel:GetContentSize number
+Panel:GetCookieName string
+Panel:GetDock number
+Panel:GetDockMargin number
+Panel:GetDockPadding number
+Panel:GetFGColor Color
+Panel:GetFont string
+Panel:GetHTMLMaterial IMaterial
+Panel:GetLineHeight number
+Panel:GetMaximumCharCount number
+Panel:GetName string
+Panel:GetNumLines number
+Panel:GetParent Panel
+Panel:GetPos number
+Panel:GetScrollStartIndexes number
+Panel:GetSelectedTextRange number
+Panel:GetSize number
+Panel:GetTable table
+Panel:GetTall number
+Panel:GetText string
+Panel:GetTextInset number
+Panel:GetTextSize number
+Panel:GetValue any
+Panel:GetWide number
+Panel:GetZPos number
+Panel:GoBack
+Panel:GoForward
+Panel:GoToHistoryOffset
+Panel:GotoTextEnd
+Panel:GotoTextStart
+Panel:HasChildren boolean
+Panel:HasFocus boolean
+Panel:HasHierarchicalFocus boolean
+Panel:HasParent boolean
+Panel:InsertClickableTextEnd
+Panel:InsertClickableTextStart
+Panel:InsertColorChange
+Panel:InsertFade
+Panel:InvalidateLayout
+Panel:IsEnabled boolean
+Panel:IsKeyboardInputEnabled boolean
+Panel:IsLoading boolean
+Panel:IsMarkedForDeletion boolean
+Panel:IsModal boolean
+Panel:IsMouseInputEnabled boolean
+Panel:IsMultiline boolean
+Panel:IsPopup boolean
+Panel:IsValid boolean
+Panel:IsVisible boolean
+Panel:IsWorldClicker boolean
+Panel:KillFocus
+Panel:LoadControlsFromFile
+Panel:LoadControlsFromString
+Panel:LoadTGAImage
+Panel:LocalToScreen number
+Panel:MakePopup
+Panel:MouseCapture
+Panel:MoveToBack
+Panel:MoveToFront
+Panel:NewObject
+Panel:NewObjectCallback
+Panel:NoClipping
+Panel:OpenURL
+Panel:PaintAt
+Panel:PaintManual
+Panel:ParentToHUD
+Panel:Paste
+Panel:Prepare
+Panel:RebuildSpawnIcon
+Panel:RebuildSpawnIconEx
+Panel:Refresh
+Panel:Remove
+Panel:RequestFocus
+Panel:ResetAllFades
+Panel:RunJavascript
+Panel:SaveUndoState
+Panel:ScreenToLocal number
+Panel:SelectAll
+Panel:SelectAllOnFocus
+Panel:SelectAllText
+Panel:SelectNone
+Panel:SetAchievement
+Panel:SetAllowNonAsciiCharacters
+Panel:SetAlpha
+Panel:SetAutoDelete
+Panel:SetBGColorEx
+Panel:SetCaretPos
+Panel:SetConVar
+Panel:SetContentAlignment
+Panel:SetCursor
+Panel:SetDrawLanguageID
+Panel:SetDrawLanguageIDAtLeft
+Panel:SetDrawOnTop
+Panel:SetEnabled
+Panel:SetExpensiveShadow
+Panel:SetFGColorEx
+Panel:SetFocusTopLevel
+Panel:SetFontInternal
+Panel:SetHTML
+Panel:SetKeyBoardInputEnabled
+Panel:SetLineHeight
+Panel:SetMaximumCharCount
+Panel:SetMinimumSize
+Panel:SetModel
+Panel:SetMouseInputEnabled
+Panel:SetMultiline
+Panel:SetName
+Panel:SetPaintBackgroundEnabled
+Panel:SetPaintBorderEnabled
+Panel:SetPaintedManually
+Panel:SetParent
+Panel:SetPlayer
+Panel:SetPopupStayAtBack
+Panel:SetPos
+Panel:SetRenderInScreenshots
+Panel:SetSize
+Panel:SetSpawnIcon
+Panel:SetSteamID
+Panel:SetTabPosition
+Panel:SetTall
+Panel:SetText
+Panel:SetTextHidden
+Panel:SetTextInset
+Panel:SetTextSelectionColors
+Panel:SetToFullHeight
+Panel:SetURL
+Panel:SetUnderlineFont
+Panel:SetVerticalScrollbarEnabled
+Panel:SetVisible
+Panel:SetWide
+Panel:SetWorldClicker
+Panel:SetWrap
+Panel:SetZPos
+Panel:SizeToChildren
+Panel:SizeToContents
+Panel:StopLoading
+Panel:Undo
+Panel:UpdateHTMLTexture
+Panel:Valid boolean
+PhysCollide:Destroy
+PhysCollide:IsValid boolean
+PhysCollide:TraceBox Vector
+PhysObj:AddAngleVelocity
+PhysObj:AddGameFlag
+PhysObj:AddVelocity
+PhysObj:AlignAngles Angle
+PhysObj:ApplyForceCenter
+PhysObj:ApplyForceOffset
+PhysObj:ApplyTorqueCenter
+PhysObj:CalculateForceOffset Vector
+PhysObj:CalculateVelocityOffset Vector
+PhysObj:ClearGameFlag
+PhysObj:ComputeShadowControl
+PhysObj:EnableCollisions
+PhysObj:EnableDrag
+PhysObj:EnableGravity
+PhysObj:EnableMotion
+PhysObj:GetAABB Vector
+PhysObj:GetAngleVelocity Vector
+PhysObj:GetAngles Angle
+PhysObj:GetBuoyancyRatio number
+PhysObj:GetContents number
+PhysObj:GetDamping number
+PhysObj:GetEnergy number
+PhysObj:GetEntity Entity
+PhysObj:GetIndex number
+PhysObj:GetInertia Vector
+PhysObj:GetInvInertia Vector
+PhysObj:GetInvMass number
+PhysObj:GetMass number
+PhysObj:GetMassCenter Vector
+PhysObj:GetMaterial string
+PhysObj:GetMesh table
+PhysObj:GetMeshConvexes table
+PhysObj:GetName string
+PhysObj:GetPos Vector
+PhysObj:GetPositionMatrix VMatrix
+PhysObj:GetRotDamping number
+PhysObj:GetShadowAngles Angle
+PhysObj:GetShadowPos Vector
+PhysObj:GetSpeedDamping number
+PhysObj:GetSurfaceArea number
+PhysObj:GetVelocity Vector
+PhysObj:GetVelocityAtPoint Vector
+PhysObj:GetVolume number
+PhysObj:HasGameFlag boolean
+PhysObj:IsAsleep boolean
+PhysObj:IsCollisionEnabled boolean
+PhysObj:IsDragEnabled boolean
+PhysObj:IsGravityEnabled boolean
+PhysObj:IsMotionEnabled boolean
+PhysObj:IsMoveable boolean
+PhysObj:IsPenetrating boolean
+PhysObj:IsValid boolean
+PhysObj:LocalToWorld Vector
+PhysObj:LocalToWorldVector Vector
+PhysObj:OutputDebugInfo
+PhysObj:RecheckCollisionFilter
+PhysObj:RotateAroundAxis Angle
+PhysObj:SetAngleDragCoefficient
+PhysObj:SetAngleVelocity
+PhysObj:SetAngleVelocityInstantaneous
+PhysObj:SetAngles
+PhysObj:SetBuoyancyRatio
+PhysObj:SetContents
+PhysObj:SetDamping
+PhysObj:SetDragCoefficient
+PhysObj:SetInertia
+PhysObj:SetMass
+PhysObj:SetMaterial
+PhysObj:SetPos
+PhysObj:SetVelocity
+PhysObj:SetVelocityInstantaneous
+PhysObj:Sleep
+PhysObj:UpdateShadow
+PhysObj:Wake
+PhysObj:WorldToLocal Vector
+PhysObj:WorldToLocalVector Vector
+Player:AccountID number
+Player:AddVCDSequenceToGestureSlot
+Player:Alive boolean
+Player:AnimResetGestureSlot
+Player:AnimRestartGesture
+Player:AnimRestartMainSequence
+Player:AnimSetGestureSequence
+Player:AnimSetGestureWeight
+Player:Armor number
+Player:ChatPrint
+Player:ConCommand
+Player:Crouching boolean
+Player:Deaths number
+Player:DoAnimationEvent
+Player:DoAttackEvent
+Player:DoCustomAnimEvent
+Player:DoReloadEvent
+Player:DoSecondaryAttack
+Player:DrawViewModel
+Player:FlashlightIsOn boolean
+Player:Frags number
+Player:GetActiveWeapon Weapon
+Player:GetAimVector Vector
+Player:GetAllowFullRotation boolean
+Player:GetAllowWeaponsInVehicle boolean
+Player:GetAmmo table
+Player:GetAmmoCount number
+Player:GetAvoidPlayers boolean
+Player:GetCanWalk boolean
+Player:GetCanZoom boolean
+Player:GetClassID number
+Player:GetCrouchedWalkSpeed number
+Player:GetCurrentCommand CUserCmd
+Player:GetCurrentViewOffset Vector
+Player:GetDrivingEntity Entity
+Player:GetDrivingMode number
+Player:GetDuckSpeed number
+Player:GetEntityInUse Entity
+Player:GetFOV number
+Player:GetFlashlightColor Color
+Player:GetFriendStatus string
+Player:GetHands Entity
+Player:GetHoveredWidget Entity
+Player:GetHull Vector
+Player:GetHullDuck Vector
+Player:GetInfo string
+Player:GetInfoNum number
+Player:GetJumpPower number
+Player:GetLadderClimbSpeed number
+Player:GetLaggedMovementValue number
+Player:GetMaxArmor number
+Player:GetMaxSpeed number
+Player:GetNoCollideWithTeammates boolean
+Player:GetObserverMode number
+Player:GetObserverTarget Entity
+Player:GetPlayerColor Vector
+Player:GetPlayerInfo table
+Player:GetPressedWidget Entity
+Player:GetPreviousWeapon Entity
+Player:GetPunchAngle Angle
+Player:GetRagdollEntity Entity
+Player:GetRenderAngles Angle
+Player:GetRunSpeed number
+Player:GetShootPos Vector
+Player:GetSlowWalkSpeed number
+Player:GetStepSize number
+Player:GetSuitPower number
+Player:GetUnDuckSpeed number
+Player:GetUseEntity Entity
+Player:GetVehicle Vehicle
+Player:GetViewEntity Entity
+Player:GetViewModel Entity
+Player:GetViewOffset Vector
+Player:GetViewOffsetDucked Vector
+Player:GetViewPunchAngles Angle
+Player:GetViewPunchVelocity Angle
+Player:GetVoiceVolumeScale number
+Player:GetWalkSpeed number
+Player:GetWeapon Weapon
+Player:GetWeaponColor Vector
+Player:GetWeapons table
+Player:HasWeapon boolean
+Player:InVehicle boolean
+Player:IsBot boolean
+Player:IsDrivingEntity boolean
+Player:IsListenServerHost boolean
+Player:IsMuted boolean
+Player:IsPlayingTaunt boolean
+Player:IsSpeaking boolean
+Player:IsSprinting boolean
+Player:IsSuitEquipped boolean
+Player:IsTyping boolean
+Player:IsVoiceAudible boolean
+Player:IsWalking boolean
+Player:IsWorldClicking boolean
+Player:IsWorldClickingDisabled boolean
+Player:KeyDown boolean
+Player:KeyDownLast boolean
+Player:KeyPressed boolean
+Player:KeyReleased boolean
+Player:LagCompensation
+Player:LocalEyeAngles Angle
+Player:MotionSensorPos Vector
+Player:Nick string
+Player:PacketLoss number
+Player:Ping number
+Player:PrintMessage
+Player:RemoveAmmo
+Player:ResetHull
+Player:ScreenFade
+Player:SetAllowFullRotation
+Player:SetAmmo
+Player:SetAvoidPlayers
+Player:SetCanWalk
+Player:SetCanZoom
+Player:SetClassID
+Player:SetCrouchedWalkSpeed
+Player:SetCurrentViewOffset
+Player:SetDSP
+Player:SetDrivingEntity
+Player:SetDuckSpeed
+Player:SetEyeAngles
+Player:SetFOV
+Player:SetFlashlightColor
+Player:SetHands
+Player:SetHoveredWidget
+Player:SetHull
+Player:SetHullDuck
+Player:SetJumpPower
+Player:SetLadderClimbSpeed
+Player:SetMaxSpeed
+Player:SetMuted
+Player:SetNoCollideWithTeammates
+Player:SetObserverMode
+Player:SetPlayerColor
+Player:SetPressedWidget
+Player:SetRenderAngles
+Player:SetRunSpeed
+Player:SetSlowWalkSpeed
+Player:SetStepSize
+Player:SetSuitPower
+Player:SetSuppressPickupNotices
+Player:SetUnDuckSpeed
+Player:SetViewOffset
+Player:SetViewOffsetDucked
+Player:SetViewPunchAngles
+Player:SetViewPunchVelocity
+Player:SetVoiceVolumeScale
+Player:SetWalkSpeed
+Player:SetWeaponColor
+Player:ShouldDrawLocalPlayer boolean
+Player:ShowProfile
+Player:StartSprinting
+Player:StartWalking
+Player:SteamID string
+Player:SteamID64 string
+Player:StopSprinting
+Player:StopWalking
+Player:Team number
+Player:TranslateWeaponActivity number
+Player:UniqueID number
+Player:UserID number
+Player:ViewPunch
+Player:ViewPunchReset
+Player:VoiceVolume number
+ProjectedTexture:GetAngles Angle
+ProjectedTexture:GetBrightness number
+ProjectedTexture:GetColor Color
+ProjectedTexture:GetConstantAttenuation number
+ProjectedTexture:GetEnableShadows boolean
+ProjectedTexture:GetFarZ number
+ProjectedTexture:GetHorizontalFOV number
+ProjectedTexture:GetLightWorld boolean
+ProjectedTexture:GetLinearAttenuation number
+ProjectedTexture:GetNearZ number
+ProjectedTexture:GetNoCull boolean
+ProjectedTexture:GetOrthographic boolean
+ProjectedTexture:GetPos Vector
+ProjectedTexture:GetQuadraticAttenuation number
+ProjectedTexture:GetShadowDepthBias number
+ProjectedTexture:GetShadowFilter number
+ProjectedTexture:GetShadowSlopeScaleDepthBias number
+ProjectedTexture:GetSkipShadowUpdates boolean
+ProjectedTexture:GetTargetEntity Entity
+ProjectedTexture:GetTexture ITexture
+ProjectedTexture:GetTextureFrame number
+ProjectedTexture:GetVerticalFOV number
+ProjectedTexture:IsValid boolean
+ProjectedTexture:Remove
+ProjectedTexture:SetAngles
+ProjectedTexture:SetBrightness
+ProjectedTexture:SetColor
+ProjectedTexture:SetConstantAttenuation
+ProjectedTexture:SetEnableShadows
+ProjectedTexture:SetFOV
+ProjectedTexture:SetFarZ
+ProjectedTexture:SetHorizontalFOV
+ProjectedTexture:SetLightWorld
+ProjectedTexture:SetLinearAttenuation
+ProjectedTexture:SetNearZ
+ProjectedTexture:SetNoCull
+ProjectedTexture:SetOrthographic
+ProjectedTexture:SetPos
+ProjectedTexture:SetQuadraticAttenuation
+ProjectedTexture:SetShadowDepthBias
+ProjectedTexture:SetShadowFilter
+ProjectedTexture:SetShadowSlopeScaleDepthBias
+ProjectedTexture:SetSkipShadowUpdates
+ProjectedTexture:SetTargetEntity
+ProjectedTexture:SetTexture
+ProjectedTexture:SetTextureFrame
+ProjectedTexture:SetVerticalFOV
+ProjectedTexture:Update
+SurfaceInfo:GetMaterial IMaterial
+SurfaceInfo:GetVertices table
+SurfaceInfo:IsNoDraw boolean
+SurfaceInfo:IsSky boolean
+SurfaceInfo:IsWater boolean
+VMatrix:Add
+VMatrix:GetAngles Angle
+VMatrix:GetField number
+VMatrix:GetForward Vector
+VMatrix:GetInverse VMatrix
+VMatrix:GetInverseTR VMatrix
+VMatrix:GetRight Vector
+VMatrix:GetScale Vector
+VMatrix:GetTranslation Vector
+VMatrix:GetTransposed VMatrix
+VMatrix:GetUp Vector
+VMatrix:Identity
+VMatrix:Invert boolean
+VMatrix:InvertTR
+VMatrix:IsIdentity boolean
+VMatrix:IsRotationMatrix boolean
+VMatrix:IsZero boolean
+VMatrix:Mul
+VMatrix:Rotate
+VMatrix:Scale
+VMatrix:ScaleTranslation
+VMatrix:Set
+VMatrix:SetAngles
+VMatrix:SetField
+VMatrix:SetForward
+VMatrix:SetRight
+VMatrix:SetScale
+VMatrix:SetTranslation
+VMatrix:SetUnpacked
+VMatrix:SetUp
+VMatrix:Sub
+VMatrix:ToTable table
+VMatrix:Translate
+VMatrix:Unpack number
+VMatrix:Zero
+Vector:Add
+Vector:Angle Angle
+Vector:AngleEx Angle
+Vector:Cross Vector
+Vector:DistToSqr number
+Vector:Distance number
+Vector:Distance2D number
+Vector:Distance2DSqr number
+Vector:Div
+Vector:Dot number
+Vector:DotProduct number
+Vector:GetNegated Vector
+Vector:GetNormal Vector
+Vector:GetNormalized Vector
+Vector:IsEqualTol boolean
+Vector:IsZero boolean
+Vector:Length number
+Vector:Length2D number
+Vector:Length2DSqr number
+Vector:LengthSqr number
+Vector:Mul
+Vector:Negate
+Vector:Normalize
+Vector:Random
+Vector:Rotate
+Vector:Set
+Vector:SetUnpacked
+Vector:Sub
+Vector:ToScreen table
+Vector:ToTable table
+Vector:Unpack number
+Vector:WithinAABox boolean
+Vector:Zero
+Vehicle:GetAmmo number
+Vehicle:GetDriver Entity
+Vehicle:GetPassenger Entity
+Vehicle:GetVehicleViewPosition Vector
+Vehicle:IsValidVehicle boolean
+Weapon:AllowsAutoSwitchFrom boolean
+Weapon:AllowsAutoSwitchTo boolean
+Weapon:CallOnClient
+Weapon:Clip1 number
+Weapon:Clip2 number
+Weapon:DefaultReload boolean
+Weapon:GetActivity number
+Weapon:GetDeploySpeed number
+Weapon:GetHoldType string
+Weapon:GetMaxClip1 number
+Weapon:GetMaxClip2 number
+Weapon:GetNextPrimaryFire number
+Weapon:GetNextSecondaryFire number
+Weapon:GetPrimaryAmmoType number
+Weapon:GetPrintName string
+Weapon:GetSecondaryAmmoType number
+Weapon:GetSlot number
+Weapon:GetSlotPos number
+Weapon:GetWeaponViewModel string
+Weapon:GetWeaponWorldModel string
+Weapon:GetWeight number
+Weapon:HasAmmo boolean
+Weapon:IsCarriedByLocalPlayer boolean
+Weapon:IsScripted boolean
+Weapon:IsWeaponVisible boolean
+Weapon:LastShootTime number
+Weapon:SendWeaponAnim
+Weapon:SetActivity
+Weapon:SetClip1
+Weapon:SetClip2
+Weapon:SetHoldType
+Weapon:SetLastShootTime
+Weapon:SetNextPrimaryFire
+Weapon:SetNextSecondaryFire
+achievements.BalloonPopped
+achievements.Count number
+achievements.EatBall
+achievements.GetCount number
+achievements.GetDesc string
+achievements.GetGoal number
+achievements.GetName string
+achievements.IncBaddies
+achievements.IncBystander
+achievements.IncGoodies
+achievements.IsAchieved boolean
+achievements.Remover
+achievements.SpawnMenuOpen
+achievements.SpawnedNPC
+achievements.SpawnedProp
+achievements.SpawnedRagdoll
+bf_read:ReadAngle Angle
+bf_read:ReadBool boolean
+bf_read:ReadChar number
+bf_read:ReadEntity Entity
+bf_read:ReadFloat number
+bf_read:ReadLong number
+bf_read:ReadShort number
+bf_read:ReadString string
+bf_read:ReadVector Vector
+bf_read:ReadVectorNormal Vector
+bf_read:Reset
+bit.arshift number
+bit.band number
+bit.bnot number
+bit.bor number
+bit.bswap number
+bit.bxor number
+bit.lshift number
+bit.rol number
+bit.ror number
+bit.rshift number
+bit.tobit number
+bit.tohex string
+cam.ApplyShake
+cam.End
+cam.End2D
+cam.End3D
+cam.End3D2D
+cam.EndOrthoView
+cam.GetModelMatrix VMatrix
+cam.GetProjectionMatrix VMatrix
+cam.GetViewMatrix VMatrix
+cam.IgnoreZ
+cam.PopModelMatrix
+cam.PushModelMatrix
+cam.Start
+cam.Start3D2D
+cam.StartOrthoView
+chat.AddText
+chat.Close
+chat.GetChatBoxPos number
+chat.GetChatBoxSize number
+chat.Open
+chat.PlaySound
+coroutine.create thread
+coroutine.isyieldable boolean
+coroutine.resume boolean
+coroutine.running thread
+coroutine.status string
+coroutine.wrap function
+coroutine.yield vararg
+debug.debug
+debug.getfenv table
+debug.gethook function
+debug.getinfo table
+debug.getlocal string
+debug.getmetatable table
+debug.getupvalue string
+debug.setfenv table
+debug.sethook
+debug.setlocal string
+debug.setmetatable boolean
+debug.setupvalue string
+debug.traceback string
+debug.upvalueid number
+debug.upvaluejoin
+debugoverlay.Axis
+debugoverlay.Box
+debugoverlay.BoxAngles
+debugoverlay.Cross
+debugoverlay.EntityTextAtPosition
+debugoverlay.Grid
+debugoverlay.Line
+debugoverlay.ScreenText
+debugoverlay.Sphere
+debugoverlay.SweptBox
+debugoverlay.Text
+debugoverlay.Triangle
+duplicator.FigureOutRequiredAddons
+effects.BeamRingPoint
+effects.BubbleTrail
+effects.Bubbles
+effects.TracerSound
+engine.AbsoluteFrameTime number
+engine.ActiveGamemode string
+engine.GetAddons table
+engine.GetDemoPlaybackStartTick number
+engine.GetDemoPlaybackTick number
+engine.GetDemoPlaybackTimeScale number
+engine.GetDemoPlaybackTotalTicks number
+engine.GetGamemodes table
+engine.GetGames table
+engine.GetUserContent table
+engine.IsPlayingDemo boolean
+engine.IsRecordingDemo boolean
+engine.OpenDupe table
+engine.ServerFrameTime number
+engine.TickCount number
+engine.TickInterval number
+engine.VideoSettings table
+engine.WriteDupe
+engine.WriteSave
+ents.CreateClientProp Entity
+ents.CreateClientRope Entity
+ents.CreateClientside Entity
+ents.FindAlongRay table
+ents.FindByClass table
+ents.FindByModel table
+ents.FindByName table
+ents.FindInBox table
+ents.FindInCone table
+ents.FindInSphere table
+ents.GetAll table
+ents.GetByIndex Entity
+ents.GetCount number
+ents.GetMapCreatedEntity Entity
+file.AsyncRead number
+file.CreateDir
+file.Delete boolean
+file.Exists boolean
+file.Find table
+file.IsDir boolean
+file.Open file_class
+file.Rename boolean
+file.Size number
+file.Time number
+frame_blend.AddFrame
+frame_blend.BlendFrame
+frame_blend.CompleteFrame
+frame_blend.DrawPreview
+frame_blend.IsActive boolean
+frame_blend.IsLastFrame boolean
+frame_blend.RenderableFrames number
+frame_blend.ShouldSkipFrame boolean
+game.AddDecal
+game.AddParticles
+game.CleanUpMap
+game.Get3DSkyboxInfo table
+game.GetAmmoDamageType number
+game.GetAmmoData table
+game.GetAmmoForce number
+game.GetAmmoID number
+game.GetAmmoMax number
+game.GetAmmoNPCDamage number
+game.GetAmmoName string
+game.GetAmmoPlayerDamage number
+game.GetAmmoTypes table
+game.GetIPAddress string
+game.GetMap string
+game.GetSkillLevel number
+game.GetTimeScale number
+game.GetWindSpeed Vector
+game.GetWorld Entity
+game.IsDedicated boolean
+game.MaxPlayers number
+game.MountGMA boolean
+game.RemoveRagdolls
+game.SinglePlayer boolean
+gmod.GetGamemode table
+gui.ActivateGameUI
+gui.AddCaption
+gui.EnableScreenClicker
+gui.HideGameUI
+gui.InternalCursorMoved
+gui.InternalKeyCodePressed
+gui.InternalKeyCodeReleased
+gui.InternalKeyCodeTyped
+gui.InternalKeyTyped
+gui.InternalMouseDoublePressed
+gui.InternalMousePressed
+gui.InternalMouseReleased
+gui.InternalMouseWheeled
+gui.IsConsoleVisible boolean
+gui.IsGameUIVisible boolean
+gui.MousePos number
+gui.MouseX number
+gui.MouseY number
+gui.OpenURL
+gui.ScreenToVector Vector
+gui.SetMousePos
+input.CheckKeyTrapping number
+input.GetAnalogValue number
+input.GetCursorPos number
+input.GetKeyCode number
+input.GetKeyName string
+input.IsButtonDown boolean
+input.IsControlDown boolean
+input.IsKeyDown boolean
+input.IsKeyTrapping boolean
+input.IsMouseDown boolean
+input.IsShiftDown boolean
+input.LookupBinding string
+input.LookupKeyBinding string
+input.SelectWeapon
+input.SetCursorPos
+input.StartKeyTrapping
+input.TranslateAlias string
+input.WasKeyPressed boolean
+input.WasKeyReleased boolean
+input.WasKeyTyped boolean
+input.WasMouseDoublePressed boolean
+input.WasMousePressed boolean
+input.WasMouseReleased boolean
+jit.attach
+jit.flush
+jit.off
+jit.on
+jit.status boolean
+killicon.AddTexCoord
+language.Add
+language.GetPhrase string
+list.RemoveEntry
+math.abs number
+math.acos number
+math.asin number
+math.atan number
+math.atan2 number
+math.ceil number
+math.cos number
+math.cosh number
+math.deg number
+math.exp number
+math.floor number
+math.fmod number
+math.frexp number
+math.ldexp number
+math.log number
+math.log10 number
+math.max number
+math.min number
+math.mod number
+math.modf number
+math.pow number
+math.rad number
+math.random number
+math.randomseed
+math.sin number
+math.sinh number
+math.sqrt number
+math.tan number
+math.tanh number
+menu.RecordFrame
+menubar.Init
+menubar.IsParent boolean
+menubar.ParentTo
+mesh.AdvanceVertex
+mesh.Begin
+mesh.BoneData
+mesh.Color
+mesh.End
+mesh.Normal
+mesh.Position
+mesh.Quad
+mesh.QuadEasy
+mesh.Specular
+mesh.TangentS
+mesh.TangentT
+mesh.TexCoord
+mesh.UserData
+mesh.VertexCount number
+motionsensor.GetColourMaterial IMaterial
+motionsensor.GetSkeleton table
+motionsensor.IsActive boolean
+motionsensor.IsAvailable boolean
+motionsensor.Start boolean
+motionsensor.Stop
+net.Abort
+net.BytesLeft number
+net.BytesWritten number
+net.ReadAngle Angle
+net.ReadBit number
+net.ReadData string
+net.ReadDouble number
+net.ReadFloat number
+net.ReadHeader number
+net.ReadInt number
+net.ReadMatrix VMatrix
+net.ReadNormal Vector
+net.ReadString string
+net.ReadUInt number
+net.ReadUInt64 string
+net.ReadVector Vector
+net.SendToServer
+net.Start boolean
+net.WriteAngle
+net.WriteBit
+net.WriteData
+net.WriteDouble
+net.WriteFloat
+net.WriteInt
+net.WriteMatrix
+net.WriteNormal
+net.WriteString
+net.WriteUInt
+net.WriteUInt64
+net.WriteVector
+os.clock number
+os.date string
+os.difftime number
+os.time number
+package.seeall
+permissions.AskToConnect
+permissions.EnableVoiceChat
+permissions.IsGranted boolean
+physenv.AddSurfaceData
+physenv.GetAirDensity number
+physenv.GetGravity Vector
+physenv.GetLastSimulationTime number
+physenv.GetPerformanceSettings table
+physenv.GetPhysicsPaused boolean
+physenv.GetTimeScale number
+physenv.SetAirDensity
+physenv.SetGravity
+physenv.SetPerformanceSettings
+physenv.SetPhysicsPaused
+physenv.SetTimeScale
+player.GetAll table
+player.GetBots table
+player.GetByID Player
+player.GetCount number
+player.GetHumans table
+player_manager.GetAllPlayerModels table
+player_manager.GetPlayerClassTable table
+player_manager.RemoveValidModel
+properties.Remove
+render.AddBeam
+render.BindLocalCubemap
+render.BrushMaterialOverride
+render.Capture string
+render.CapturePixels
+render.Clear
+render.ClearBuffersObeyStencil
+render.ClearDepth
+render.ClearStencil
+render.ClearStencilBufferRectangle
+render.ComputeDynamicLighting Vector
+render.ComputeLighting Vector
+render.ComputePixelDiameterOfSphere number
+render.CopyRenderTargetToTexture
+render.CullMode
+render.DepthRange
+render.DrawBeam
+render.DrawBox
+render.DrawLine
+render.DrawQuad
+render.DrawQuadEasy
+render.DrawScreenQuad
+render.DrawScreenQuadEx
+render.DrawSphere
+render.DrawSprite
+render.DrawWireframeBox
+render.DrawWireframeSphere
+render.EnableClipping boolean
+render.EndBeam
+render.FogColor
+render.FogEnd
+render.FogMaxDensity
+render.FogMode
+render.FogStart
+render.GetAmbientLightColor Vector
+render.GetBlend number
+render.GetBloomTex0 ITexture
+render.GetBloomTex1 ITexture
+render.GetColorModulation number
+render.GetDXLevel number
+render.GetFogColor number
+render.GetFogDistances number
+render.GetFogMaxDensity number
+render.GetFogMode number
+render.GetFullScreenDepthTexture ITexture
+render.GetHDREnabled boolean
+render.GetLightColor Vector
+render.GetMoBlurTex0 ITexture
+render.GetMoBlurTex1 ITexture
+render.GetMorphTex0 ITexture
+render.GetMorphTex1 ITexture
+render.GetPowerOfTwoTexture ITexture
+render.GetRefractTexture ITexture
+render.GetRenderTarget ITexture
+render.GetResolvedFullFrameDepth ITexture
+render.GetScreenEffectTexture ITexture
+render.GetSmallTex0 ITexture
+render.GetSmallTex1 ITexture
+render.GetSuperFPTex ITexture
+render.GetSuperFPTex2 ITexture
+render.GetSurfaceColor Vector
+render.GetToneMappingScaleLinear Vector
+render.GetViewSetup table
+render.IsTakingScreenshot boolean
+render.MaterialOverride
+render.MaterialOverrideByIndex
+render.MaxTextureHeight number
+render.MaxTextureWidth number
+render.ModelMaterialOverride
+render.OverrideAlphaWriteEnable
+render.OverrideBlend
+render.OverrideBlendFunc
+render.OverrideColorWriteEnable
+render.OverrideDepthEnable
+render.PerformFullScreenStencilOperation
+render.PopCustomClipPlane
+render.PopFilterMag
+render.PopFilterMin
+render.PopFlashlightMode
+render.PopRenderTarget
+render.PushCustomClipPlane
+render.PushFilterMag
+render.PushFilterMin
+render.PushFlashlightMode
+render.PushRenderTarget
+render.ReadPixel number
+render.RedownloadAllLightmaps
+render.RenderFlashlights
+render.RenderHUD
+render.RenderView
+render.ResetModelLighting
+render.ResetToneMappingScale
+render.SetAmbientLight
+render.SetBlend
+render.SetColorModulation
+render.SetFogZ
+render.SetGoalToneMappingScale
+render.SetLightingMode
+render.SetLightingOrigin
+render.SetLightmapTexture
+render.SetLocalModelLights
+render.SetMaterial
+render.SetModelLighting
+render.SetRenderTarget
+render.SetRenderTargetEx
+render.SetScissorRect
+render.SetShadowColor
+render.SetShadowDirection
+render.SetShadowDistance
+render.SetShadowsDisabled
+render.SetStencilCompareFunction
+render.SetStencilEnable
+render.SetStencilFailOperation
+render.SetStencilPassOperation
+render.SetStencilReferenceValue
+render.SetStencilTestMask
+render.SetStencilWriteMask
+render.SetStencilZFailOperation
+render.SetToneMappingScaleLinear
+render.SetViewPort
+render.SetWriteDepthToDestAlpha
+render.Spin
+render.StartBeam
+render.SupportsPixelShaders_1_4 boolean
+render.SupportsPixelShaders_2_0 boolean
+render.SupportsVertexShaders_2_0 boolean
+render.SuppressEngineLighting
+render.TurnOnToneMapping
+render.UpdateFullScreenDepthTexture
+render.UpdatePowerOfTwoTexture ITexture
+render.UpdateRefractTexture
+render.UpdateScreenEffectTexture
+render.WorldMaterialOverride
+sound.Add
+sound.AddSoundOverrides
+sound.Generate number
+sound.GetProperties table
+sound.GetTable table
+sound.Play
+sound.PlayFile
+sound.PlayURL
+sound.SetActorGender
+spawnmenu.PopulateFromTextFiles
+spawnmenu.SaveToTextFiles
+sql.Query table
+sql.QueryTyped table
+steamworks.Download
+steamworks.DownloadUGC
+steamworks.FileInfo
+steamworks.GetList
+steamworks.GetPlayerName string
+steamworks.IsSubscribed boolean
+steamworks.OpenWorkshop
+steamworks.RequestPlayerInfo
+steamworks.ShouldMountAddon boolean
+steamworks.ViewFile
+steamworks.VoteInfo
+string.byte vararg
+string.char string
+string.dump string
+string.find number
+string.format string
+string.gfind function
+string.gmatch function
+string.gsub string
+string.len number
+string.lower string
+string.match vararg
+string.rep string
+string.reverse string
+string.sub string
+string.upper string
+surface.CreateFont
+surface.DisableClipping boolean
+surface.DrawCircle
+surface.DrawLine
+surface.DrawOutlinedRect
+surface.DrawPoly
+surface.DrawRect
+surface.DrawText
+surface.DrawTexturedRect
+surface.DrawTexturedRectRawUV
+surface.DrawTexturedRectRotated
+surface.DrawTexturedRectUV
+surface.GetAlphaMultiplier number
+surface.GetDrawColor Color
+surface.GetHUDTexture number
+surface.GetPanelPaintState table
+surface.GetScissorRect boolean
+surface.GetTextColor Color
+surface.GetTextPos number
+surface.GetTextSize number
+surface.GetTextureID number
+surface.GetTextureNameByID string
+surface.GetTextureSize number
+surface.PlaySound
+surface.ScreenHeight number
+surface.ScreenWidth number
+surface.SetAlphaMultiplier
+surface.SetDrawColor
+surface.SetFont
+surface.SetMaterial
+surface.SetTextColor
+surface.SetTextPos
+surface.SetTexture
+system.AppTime number
+system.BatteryPower number
+system.FlashWindow
+system.GetCountry string
+system.HasFocus boolean
+system.IsLinux boolean
+system.IsOSX boolean
+system.IsWindowed boolean
+system.IsWindows boolean
+system.SteamTime number
+system.UpTime number
+table.concat string
+table.foreachi
+table.getn number
+table.insert number
+table.maxn number
+table.remove any
+table.sort boolean
+timer.Adjust boolean
+timer.Check
+timer.Create
+timer.Destroy
+timer.Exists boolean
+timer.IsPaused boolean
+timer.Pause
+timer.Remove
+timer.RepsLeft number
+timer.Simple
+timer.Start
+timer.Stop
+timer.TimeLeft number
+timer.Toggle
+timer.UnPause
+util.AimVector Vector
+util.Base64Decode string
+util.Base64Encode string
+util.CRC string
+util.Compress string
+util.Decal
+util.DecalEx
+util.DecalMaterial string
+util.Decompress string
+util.DistanceToLine number
+util.Effect
+util.FilterText string
+util.GetActivityIDByName number
+util.GetActivityNameByID string
+util.GetAnimEventIDByName number
+util.GetAnimEventNameByID string
+util.GetModelInfo table
+util.GetModelMeshes table
+util.GetPixelVisibleHandle pixelvis_handle_t
+util.GetSunInfo table
+util.GetSurfaceData table
+util.GetSurfaceIndex number
+util.GetSurfacePropName string
+util.IntersectRayWithOBB Vector
+util.IntersectRayWithPlane Vector
+util.IntersectRayWithSphere number
+util.IntersectRayWithTriangle Vector
+util.IsBoxIntersectingBox boolean
+util.IsBoxIntersectingSphere boolean
+util.IsModelLoaded boolean
+util.IsOBBIntersectingOBB boolean
+util.IsPlayerSpeaking boolean
+util.IsPointInCone boolean
+util.IsRayIntersectingRay boolean
+util.IsSkyboxVisibleFromPoint boolean
+util.IsSphereIntersectingCone boolean
+util.IsSphereIntersectingSphere boolean
+util.IsValidModel boolean
+util.IsValidProp boolean
+util.IsValidRagdoll boolean
+util.JSONToTable table
+util.KeyValuesToTable table
+util.KeyValuesToTablePreserveOrder table
+util.MD5 string
+util.NetworkIDToString string
+util.NetworkStringToID number
+util.ParticleTracer
+util.ParticleTracerEx
+util.PixelVisible number
+util.PointContents number
+util.PrecacheModel
+util.PrecacheSound
+util.RemoveDecalsAt number
+util.SHA1 string
+util.SHA256 string
+util.ScreenShake
+util.SharedRandom number
+util.SteamIDFrom64 string
+util.SteamIDTo64 string
+util.TableToJSON string
+util.TableToKeyValues string
+util.TimerCycle number
+util.TraceEntity table
+util.TraceEntityHull table
+util.TraceHull table
+util.TraceLine table
+vgui.CursorVisible boolean
+vgui.FocusedHasParent boolean
+vgui.GetAll table
+vgui.GetHoveredPanel Panel
+vgui.GetKeyboardFocus Panel
+vgui.GetWorldPanel Panel
+vgui.IsHoveringWorld boolean
+video.Record IVideoWriter

@@ -1,0 +1,137 @@
+using System;
+
+// what is known of a weapon that gmod itself has
+public sealed record StockWeapon( string HoldType, string PrintName, int Slot, int SlotPosition, int Clip, int SecondClip, int Weight, string ViewModel, string WorldModel );
+
+// what gmod's weapon and vehicle classes tell
+public static class WeaponApi
+{
+	private const int NO_AMMO = 511;
+	private const int NONE = -1;
+
+	public static void Add( ClientLua lua )
+	{
+		var api = lua.Api;
+
+		void Get( string name, Func<LuaEntity, LuaValue> get )
+		{
+			api.AddGet( $"Weapon:{name}", get );
+		}
+
+		// adds what a script says in its table, and gmod's own weapons in their data
+		void GetFact( string name, Func<StockWeapon, LuaValue> stock, LuaValue standard, params string[] path )
+		{
+			Get( name, weapon =>
+			{
+				if ( lua.StockWeapons.TryGetValue( weapon.ClassName, out var facts ) )
+					return stock( facts );
+
+				LuaValue value = weapon.Table;
+
+				foreach ( var key in path )
+				{
+					value = value.Table?[key] ?? default;
+				}
+
+				return value.IsNil ? standard : value;
+			} );
+		}
+
+		GetFact( "GetPrintName", facts => facts.PrintName, "", "PrintName" );
+		GetFact( "GetSlot", facts => facts.Slot, 0, "Slot" );
+		GetFact( "GetSlotPos", facts => facts.SlotPosition, 0, "SlotPos" );
+		GetFact( "GetMaxClip1", facts => facts.Clip, NONE, "Primary", "ClipSize" );
+		GetFact( "GetMaxClip2", facts => facts.SecondClip, NONE, "Secondary", "ClipSize" );
+		GetFact( "GetWeight", facts => facts.Weight, 0, "Weight" );
+		GetFact( "GetWeaponViewModel", facts => facts.ViewModel, "", "ViewModel" );
+		GetFact( "GetWeaponWorldModel", facts => facts.WorldModel, "", "WorldModel" );
+		GetFact( "AllowsAutoSwitchTo", _ => LuaValue.True, LuaValue.True, "AutoSwitchTo" );
+		GetFact( "AllowsAutoSwitchFrom", _ => LuaValue.True, LuaValue.True, "AutoSwitchFrom" );
+
+		Get( "GetHoldType", weapon =>
+		{
+			if ( weapon.Variables.TryGetValue( "hold_type", out var changed ) )
+				return changed;
+
+			if ( lua.StockWeapons.TryGetValue( weapon.ClassName, out var facts ) )
+				return facts.HoldType;
+
+			return weapon.Source?.Get( "m_strHoldType" ).Text ?? "";
+		} );
+		api.Add( "Weapon:SetHoldType", call =>
+		{
+			call.Entity( 1 ).Variables["hold_type"] = call.String( 2 );
+			lua.Entities.CallScript( call.Entity( 1 ), "SetWeaponHoldType", call.String( 2 ) );
+			return call.Return();
+		} );
+
+		foreach ( var (index, name) in new[] { "Primary", "Secondary" }.Index() )
+		{
+			var clip = $"m_iClip{index + 1}";
+			var next = $"m_flNext{name}Attack";
+			Get( $"Clip{index + 1}", weapon => weapon.Numbers.TryGetValue( clip, out var changed ) ? changed : (weapon.Source?.GetInt( clip ) ?? 0) - 1 );
+			api.AddSet( $"Weapon:SetClip{index + 1}", clip );
+			Get( $"Get{name}AmmoType", weapon => EntityApi.GetNumber( weapon, $"m_i{name}AmmoType" ) is var type && type == NO_AMMO ? NONE : type );
+			Get( $"GetNext{name}Fire", weapon => weapon.Numbers.TryGetValue( next, out var changed ) ? changed : weapon.Source?.GetTime( next ) ?? 0 );
+			api.AddSet( $"Weapon:SetNext{name}Fire", next );
+		}
+
+		Get( "HasAmmo", weapon => HasAmmo( lua, weapon ) );
+		Get( "IsScripted", weapon => !lua.StockWeapons.ContainsKey( weapon.ClassName ) );
+		Get( "IsCarriedByLocalPlayer", weapon => GetOwner( lua, weapon ) == lua.LocalPlayer );
+		Get( "IsWeaponVisible", weapon => EntityApi.GetHandle( lua, GetOwner( lua, weapon ), "m_hActiveWeapon" ) == weapon );
+		Get( "GetOwner", weapon => GetOwner( lua, weapon ) );
+		api.AddNumber( "Weapon", "Activity", "activity" );
+		Get( "LastShootTime", weapon => EntityApi.GetNumber( weapon, "last_shot" ) );
+		api.Add( "Weapon:SetLastShootTime", call =>
+		{
+			call.Entity( 1 ).Numbers["last_shot"] = call.Number( 2, lua.Time );
+			return call.Return();
+		} );
+		api.Add( "Weapon:SendWeaponAnim", call =>
+		{
+			call.Entity( 1 ).Numbers["activity"] = call.Number( 2 );
+			return call.Return();
+		} );
+		Get( "GetDeploySpeed", weapon => EntityApi.GetNumber( weapon, "deploy_speed", false, 1 ) );
+		api.AddSet( "Weapon:SetDeploySpeed", "deploy_speed" );
+		api.Add( "Weapon:CallOnClient", call => call.Return() );
+		Get( "DefaultReload", _ => LuaValue.False );
+
+		api.AddGet( "Vehicle:GetDriver", vehicle => EntityApi.GetHandle( lua, vehicle, "m_hPlayer" ) );
+		api.Add( "Vehicle:GetPassenger", call => call.Return( call.Integer( 2 ) == 0 ? EntityApi.GetHandle( lua, call.Entity( 1 ), "m_hPlayer" ) : lua.Entities.Null ) );
+		api.AddGet( "Vehicle:IsValidVehicle", _ => LuaValue.True );
+		api.Add( "Vehicle:GetAmmo", call => call.Return( NONE, NONE, NONE ) );
+	}
+
+	// returns the facts from lines of a class and its values
+	public static Dictionary<string, StockWeapon> ReadStock( string text )
+	{
+		return text.Split( '\n', StringSplitOptions.RemoveEmptyEntries ).Select( line => line.TrimEnd().Split( ' ' ) ).ToDictionary( parts => parts[0], parts =>
+			new StockWeapon( parts[1], parts[2], int.Parse( parts[3] ), int.Parse( parts[4] ), int.Parse( parts[5] ), int.Parse( parts[6] ), int.Parse( parts[7] ), parts[10], parts[11] ) );
+	}
+
+	private static LuaEntity GetOwner( ClientLua lua, LuaEntity weapon )
+	{
+		return EntityApi.GetHandle( lua, weapon, "m_hOwner" ) is { IsValid: true } owner ? owner : EntityApi.GetHandle( lua, weapon, "m_hOwnerEntity" );
+	}
+
+	private static bool HasAmmo( ClientLua lua, LuaEntity weapon )
+	{
+		var owner = GetOwner( lua, weapon );
+		var is_used = false;
+
+		for ( var i = 1; i <= 2; i++ )
+		{
+			var type = (int)EntityApi.GetNumber( weapon, i == 1 ? "m_iPrimaryAmmoType" : "m_iSecondaryAmmoType", true, NO_AMMO );
+			var clip = EntityApi.GetNumber( weapon, $"m_iClip{i}" ) - 1;
+
+			if ( clip > 0 || type != NO_AMMO && owner.IsValid && PlayerApi.GetAmmo( owner, type ) > 0 )
+				return true;
+
+			is_used |= type != NO_AMMO;
+		}
+
+		return !is_used;
+	}
+}
