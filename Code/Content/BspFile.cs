@@ -42,6 +42,7 @@ public sealed class BspFile
 	private const int OLD_LEAF_SIZE = 56;
 	private const int AREA_MASK = 0x1ff;
 	private const int NO_AREA = -1;
+	private const float DEFAULT_SKY_SCALE = 16;
 	private const int MODEL_SIZE = 48;
 	private const int GAME_LUMP_SIZE = 16;
 	private const int STATIC_PROPS = 0x73707270;
@@ -74,6 +75,9 @@ public sealed class BspFile
 	public IReadOnlyList<BspStaticProp> StaticProps { get; }
 	public int ModelCount => models.Length / MODEL_SIZE;
 
+	// where the miniature room drawn as a distant skybox is seen from, or null if there is none
+	public BspSky Sky { get; }
+
 	// reads a map, throwing if it is malformed
 	public BspFile( byte[] file )
 	{
@@ -104,7 +108,10 @@ public sealed class BspFile
 			faces = ReadLump( FACES_HDR );
 
 		if ( Entities.FirstOrDefault( entity => entity.ClassName == "sky_camera" ) is { } sky )
+		{
 			sky_area = FindArea( sky.Origin );
+			Sky = new BspSky( sky.Origin, sky.GetNumbers( "scale" ).FirstOrDefault( DEFAULT_SKY_SCALE ) );
+		}
 	}
 
 	// returns the files packed into the map
@@ -134,9 +141,14 @@ public sealed class BspFile
 		}
 	}
 
-	// returns the visible surfaces of a model, where model 0 is the world and the rest belong to entities
-	// the miniature room drawn as a distant skybox is left out, as it would shade the real map
-	public List<BspSurface> GetSurfaces( int model )
+	// returns true if a point is in the miniature room drawn as a distant skybox
+	public bool IsInSky( Vector point )
+	{
+		return sky_area != NO_AREA && FindArea( point ) == sky_area;
+	}
+
+	// returns the visible surfaces of a model that are in the skybox room or outside it, where model 0 is the world and the rest belong to entities
+	public List<BspSurface> GetSurfaces( int model, bool in_sky = false )
 	{
 		var surfaces = new Dictionary<BspMaterial, BspSurface>();
 		var first = BitConverter.ToInt32( models, model * MODEL_SIZE + 40 );
@@ -144,14 +156,14 @@ public sealed class BspFile
 
 		for ( var i = first; i < first + count; i++ )
 		{
-			AddFace( i * FACE_SIZE, surfaces );
+			AddFace( i * FACE_SIZE, surfaces, in_sky );
 		}
 
 		return surfaces.Values.ToList();
 	}
 
-	// adds one face to the surface of its material
-	private void AddFace( int face, Dictionary<BspMaterial, BspSurface> surfaces )
+	// adds one face to the surface of its material, unless it is on the other side of the skybox
+	private void AddFace( int face, Dictionary<BspMaterial, BspSurface> surfaces, bool in_sky )
 	{
 		var info = BitConverter.ToInt16( faces, face + 10 ) * TEXTURE_INFO_SIZE;
 
@@ -162,7 +174,7 @@ public sealed class BspFile
 		var normal = ReadVector( planes, BitConverter.ToUInt16( faces, face ) * PLANE_SIZE );
 		var middle = corners.Aggregate( Vector.Zero, ( sum, corner ) => sum + corner ) / Math.Max( 1, corners.Length );
 
-		if ( sky_area != NO_AREA && FindArea( middle + normal ) == sky_area )
+		if ( IsInSky( middle + normal ) != in_sky )
 			return;
 
 		var material = materials[BitConverter.ToInt32( texture_info, info + 68 )];

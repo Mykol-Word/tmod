@@ -45,7 +45,8 @@ Testing against a server on the same machine:
 - [ ] Check that steam downloads workshop addons on a machine without gmod installed
 - [x] Bsp geometry, displacements, collision, entities to s&box lights
 - [x] Bsp static props and packed textures
-- [ ] Water, and the 3d skybox drawn at its real scale (left out for now)
+- [x] Water surfaces, and the 3d skybox at its real scale
+- [ ] Fog of the map, the skybox and under water, and the map's own sky
 - [x] Mdl, vvd, vtx, phy, vtf, vmt, with skins, body groups and animations. Checked against every model and texture a dedicated server comes with
 - [x] Stand-ins for props, vehicles, map textures, characters and weapons, from s&box and its sandbox mode
 - [ ] Stand-ins for effects and creatures

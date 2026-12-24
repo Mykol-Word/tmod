@@ -96,5 +96,6 @@ A server never sends gmod's or half-life 2's own files, since it expects every p
 - `exact.txt`: gmod's construction models that sandbox mode has its own copy of. The meshes match, turned by 270 degrees
 - `props.txt`: words in a path, and the shipped model or simple shape to show. The first match decides
 - `sizes.txt`: the bounding boxes of gmod's own models, as a map does not say how large its static props are. Networked entities bring their own size
+- `people.txt`: words in a character's path, and the clothes or creature to show
 
 A file the server does provide always wins over a stand-in. Player models come without their animations, which are in files servers do not send, so `BorrowedMotion` poses them after a hidden s&box person. Characters no download provides are s&box people dressed by `people.txt`.

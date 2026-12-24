@@ -32,6 +32,7 @@ public sealed class MapView
 	{
 		var file = await GameTask.RunInThreadAsync( () => new BspFile( contents ) );
 		var surfaces = await GameTask.RunInThreadAsync( () => file.GetSurfaces( 0 ) );
+		var sky = await GameTask.RunInThreadAsync( () => file.GetSurfaces( 0, true ) );
 		content.Files.AddFirst( await GameTask.RunInThreadAsync( file.OpenPak ) );
 
 		var map = new MapView( file, await GameTask.RunInThreadAsync( file.MakeCollision ), content, new GameObject( true, "map" ) );
@@ -39,23 +40,40 @@ public sealed class MapView
 		map.Root.AddComponent<ModelRenderer>().Model = world;
 		map.Root.AddComponent<ModelCollider>().Model = world;
 
-		foreach ( var entity in file.Entities )
-		{
-			if ( entity.ClassName == "light_environment" )
-				AddSun( map.Root, entity );
-			else if ( entity.ClassName is "light" or "light_spot" )
-				AddLamp( map.Root, entity );
-		}
+		map.AddContents( map.Root, false );
 
-		foreach ( var prop in file.StaticProps )
-		{
-			var view = new GameObject( map.Root, true, prop.Model ).AddComponent<StaticPropView>();
-			view.Prop = prop;
-			view.Content = content;
-			view.Map = map;
-		}
+		if ( file.Sky is not null )
+			SkyRoom.Show( map.Root, file.Sky, room => map.FillSky( room, sky ) );
 
 		return map;
+	}
+
+	// adds the miniature room drawn as a distant skybox to its own scene
+	private void FillSky( GameObject room, List<BspSurface> surfaces )
+	{
+		room.AddComponent<ModelRenderer>().Model = BuildModel( surfaces, 0 );
+		AddContents( room, true );
+	}
+
+	// adds the lights and props that are in the skybox room or outside it
+	private void AddContents( GameObject target, bool in_sky )
+	{
+		foreach ( var entity in file.Entities )
+		{
+			// both are lit by the same sun
+			if ( entity.ClassName == "light_environment" )
+				AddSun( target, entity );
+			else if ( entity.ClassName is "light" or "light_spot" && file.IsInSky( entity.Origin ) == in_sky )
+				AddLamp( target, entity );
+		}
+
+		foreach ( var prop in file.StaticProps.Where( prop => file.IsInSky( prop.Position ) == in_sky ) )
+		{
+			var view = new GameObject( target, true, prop.Model ).AddComponent<StaticPropView>();
+			view.Prop = prop;
+			view.Content = content;
+			view.Map = this;
+		}
 	}
 
 	// returns the shape of a door, lift or other moving part, or null if it has none
