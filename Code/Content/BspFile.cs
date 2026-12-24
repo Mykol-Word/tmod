@@ -1,0 +1,304 @@
+using System;
+using System.IO;
+using System.Text;
+using Vector = System.Numerics.Vector3;
+
+// a compiled source engine map
+public sealed class BspFile
+{
+	private const int MAGIC = 0x50534256;
+	private const int LZMA_MAGIC = 0x414d5a4c;
+	private const int LZMA_HEADER = 17;
+	private const int LUMP_ENTRY = 16;
+	private const int ENTITIES = 0;
+	private const int PLANES = 1;
+	private const int TEXTURE_DATA = 2;
+	private const int VERTICES = 3;
+	private const int NODES = 5;
+	private const int TEXTURE_INFO = 6;
+	private const int FACES = 7;
+	private const int LEAVES = 10;
+	private const int EDGES = 12;
+	private const int SURFACE_EDGES = 13;
+	private const int MODELS = 14;
+	private const int DISPLACEMENTS = 26;
+	private const int DISPLACEMENT_VERTICES = 33;
+	private const int TEXTURE_NAMES = 43;
+	private const int TEXTURE_NAME_OFFSETS = 44;
+	private const int FACES_HDR = 58;
+
+	private const int PLANE_SIZE = 20;
+	private const int TEXTURE_DATA_SIZE = 32;
+	private const int VECTOR_SIZE = 12;
+	private const int TEXTURE_INFO_SIZE = 72;
+	private const int FACE_SIZE = 56;
+	private const int NODE_SIZE = 32;
+	private const int LEAF_SIZE = 32;
+	private const int OLD_LEAF_SIZE = 56;
+	private const int AREA_MASK = 0x1ff;
+	private const int NO_AREA = -1;
+	private const int MODEL_SIZE = 48;
+	private const int DISPLACEMENT_SIZE = 176;
+	private const int DISPLACEMENT_VERTEX_SIZE = 20;
+	private const int MIN_POWER = 2;
+	private const int MAX_POWER = 4;
+
+	// sky, triggers, nodraw, hint and skip surfaces, which are never drawn
+	private const int INVISIBLE_FLAGS = 0x2 | 0x4 | 0x40 | 0x80 | 0x100 | 0x200;
+
+	private readonly byte[] file;
+	private readonly byte[] planes;
+	private readonly byte[] vertices;
+	private readonly byte[] edges;
+	private readonly byte[] surface_edges;
+	private readonly byte[] faces;
+	private readonly byte[] texture_info;
+	private readonly byte[] models;
+	private readonly byte[] displacements;
+	private readonly byte[] displacement_vertices;
+	private readonly byte[] nodes;
+	private readonly byte[] leaves;
+	private readonly int leaf_size;
+	private readonly int sky_area = NO_AREA;
+	private readonly List<BspMaterial> materials;
+
+	public IReadOnlyList<BspEntity> Entities { get; }
+	public int ModelCount => models.Length / MODEL_SIZE;
+
+	// reads a map, throwing if it is malformed
+	public BspFile( byte[] file )
+	{
+		this.file = file;
+
+		if ( file.Length < 8 || BitConverter.ToInt32( file ) != MAGIC )
+			throw new InvalidDataException( "not a source engine map" );
+
+		planes = ReadLump( PLANES );
+		vertices = ReadLump( VERTICES );
+		edges = ReadLump( EDGES );
+		surface_edges = ReadLump( SURFACE_EDGES );
+		faces = ReadLump( FACES );
+		texture_info = ReadLump( TEXTURE_INFO );
+		models = ReadLump( MODELS );
+		nodes = ReadLump( NODES );
+		leaves = ReadLump( LEAVES );
+		leaf_size = BitConverter.ToInt32( file, 8 + LEAVES * LUMP_ENTRY + 8 ) == 0 ? OLD_LEAF_SIZE : LEAF_SIZE;
+		displacements = ReadLump( DISPLACEMENTS );
+		displacement_vertices = ReadLump( DISPLACEMENT_VERTICES );
+		materials = ReadMaterials();
+		Entities = BspEntity.ParseAll( Encoding.UTF8.GetString( ReadLump( ENTITIES ) ) );
+
+		// maps lit only for hdr keep their faces elsewhere
+		if ( faces.Length == 0 )
+			faces = ReadLump( FACES_HDR );
+
+		if ( Entities.FirstOrDefault( entity => entity.ClassName == "sky_camera" ) is { } sky )
+			sky_area = FindArea( sky.Origin );
+	}
+
+	// returns the visible surfaces of a model, where model 0 is the world and the rest belong to entities
+	// the miniature room drawn as a distant skybox is left out, as it would shade the real map
+	public List<BspSurface> GetSurfaces( int model )
+	{
+		var surfaces = new Dictionary<BspMaterial, BspSurface>();
+		var first = BitConverter.ToInt32( models, model * MODEL_SIZE + 40 );
+		var count = BitConverter.ToInt32( models, model * MODEL_SIZE + 44 );
+
+		for ( var i = first; i < first + count; i++ )
+		{
+			AddFace( i * FACE_SIZE, surfaces );
+		}
+
+		return surfaces.Values.ToList();
+	}
+
+	// adds one face to the surface of its material
+	private void AddFace( int face, Dictionary<BspMaterial, BspSurface> surfaces )
+	{
+		var info = BitConverter.ToInt16( faces, face + 10 ) * TEXTURE_INFO_SIZE;
+
+		if ( info < 0 || (BitConverter.ToInt32( texture_info, info + 64 ) & INVISIBLE_FLAGS) != 0 )
+			return;
+
+		var corners = ReadCorners( face );
+		var normal = ReadVector( planes, BitConverter.ToUInt16( faces, face ) * PLANE_SIZE );
+		var middle = corners.Aggregate( Vector.Zero, ( sum, corner ) => sum + corner ) / Math.Max( 1, corners.Length );
+
+		if ( sky_area != NO_AREA && FindArea( middle + normal ) == sky_area )
+			return;
+
+		var material = materials[BitConverter.ToInt32( texture_info, info + 68 )];
+
+		if ( !surfaces.TryGetValue( material, out var surface ) )
+			surfaces[material] = surface = new BspSurface { Material = material };
+
+		var displacement = BitConverter.ToInt16( faces, face + 12 );
+
+		if ( displacement >= 0 )
+		{
+			AddDisplacement( displacement * DISPLACEMENT_SIZE, info, corners, normal, surface );
+			return;
+		}
+
+		var start = surface.Vertices.Count;
+
+		foreach ( var corner in corners )
+		{
+			surface.Vertices.Add( MakeVertex( corner, corner, normal, info, material ) );
+		}
+
+		// source winds faces clockwise, s&box the other way
+		for ( var i = 2; i < corners.Length; i++ )
+		{
+			surface.Indices.Add( start );
+			surface.Indices.Add( start + i );
+			surface.Indices.Add( start + i - 1 );
+		}
+	}
+
+	// returns the number of the sealed off part of the map a point is in
+	private int FindArea( Vector point )
+	{
+		var node = 0;
+
+		// a well formed tree is never deeper than its node count
+		for ( var i = 0; i <= nodes.Length / NODE_SIZE; i++ )
+		{
+			if ( node < 0 )
+				return BitConverter.ToInt16( leaves, (-1 - node) * leaf_size + 6 ) & AREA_MASK;
+
+			var plane = BitConverter.ToInt32( nodes, node * NODE_SIZE ) * PLANE_SIZE;
+			var is_behind = Vector.Dot( point, ReadVector( planes, plane ) ) < BitConverter.ToSingle( planes, plane + 12 );
+			node = BitConverter.ToInt32( nodes, node * NODE_SIZE + (is_behind ? 8 : 4) );
+		}
+
+		throw new InvalidDataException( "malformed map tree" );
+	}
+
+	// adds the terrain grid that replaces a four sided face
+	private void AddDisplacement( int displacement, int info, Vector[] corners, Vector face_normal, BspSurface surface )
+	{
+		var power = BitConverter.ToInt32( displacements, displacement + 20 );
+
+		if ( power < MIN_POWER || power > MAX_POWER || corners.Length != 4 )
+			throw new InvalidDataException( "malformed displacement" );
+
+		var origin = ReadVector( displacements, displacement );
+		var first = BitConverter.ToInt32( displacements, displacement + 12 );
+		var turn = Enumerable.Range( 0, 4 ).MinBy( i => Vector.DistanceSquared( corners[i], origin ) );
+		var size = (1 << power) + 1;
+		var flat = new Vector[size * size];
+		var raised = new Vector[size * size];
+
+		for ( var i = 0; i < flat.Length; i++ )
+		{
+			var along = i / size / (size - 1f);
+			var across = i % size / (size - 1f);
+			var left = Vector.Lerp( corners[turn], corners[(turn + 1) % 4], along );
+			var right = Vector.Lerp( corners[(turn + 3) % 4], corners[(turn + 2) % 4], along );
+			var offset = (first + i) * DISPLACEMENT_VERTEX_SIZE;
+			flat[i] = Vector.Lerp( left, right, across );
+			raised[i] = flat[i] + ReadVector( displacement_vertices, offset ) * BitConverter.ToSingle( displacement_vertices, offset + 12 );
+		}
+
+		var start = surface.Vertices.Count;
+
+		for ( var i = 0; i < flat.Length; i++ )
+		{
+			surface.Vertices.Add( MakeVertex( raised[i], flat[i], GridNormal( raised, size, i, face_normal ), info, surface.Material ) );
+		}
+
+		for ( var row = 0; row < size - 1; row++ )
+		{
+			for ( var column = 0; column < size - 1; column++ )
+			{
+				var corner = start + row * size + column;
+				surface.Indices.AddRange( [corner, corner + 1, corner + size, corner + 1, corner + size + 1, corner + size] );
+			}
+		}
+	}
+
+	// returns the direction a grid point faces, on the same side as the face it came from
+	private static Vector GridNormal( Vector[] grid, int size, int index, Vector face_normal )
+	{
+		var row = index / size;
+		var column = index % size;
+		var along = grid[Math.Min( row + 1, size - 1 ) * size + column] - grid[Math.Max( row - 1, 0 ) * size + column];
+		var across = grid[row * size + Math.Min( column + 1, size - 1 )] - grid[row * size + Math.Max( column - 1, 0 )];
+		var normal = Vector.Cross( across, along );
+
+		if ( normal.LengthSquared() < 0.0001f )
+			return face_normal;
+
+		normal = Vector.Normalize( normal );
+		return Vector.Dot( normal, face_normal ) < 0 ? -normal : normal;
+	}
+
+	// returns a vertex textured from where it was before any displacement
+	private BspVertex MakeVertex( Vector position, Vector flat, Vector normal, int info, BspMaterial material )
+	{
+		var across = ReadVector( texture_info, info );
+		var down = ReadVector( texture_info, info + 16 );
+		var u = Vector.Dot( flat, across ) + BitConverter.ToSingle( texture_info, info + 12 );
+		var v = Vector.Dot( flat, down ) + BitConverter.ToSingle( texture_info, info + 28 );
+		var tangent = across.LengthSquared() > 0 ? Vector.Normalize( across ) : Vector.UnitX;
+		return new BspVertex( position, normal, tangent, u / material.Width, v / material.Height );
+	}
+
+	// returns the outline of a face
+	private Vector[] ReadCorners( int face )
+	{
+		var first = BitConverter.ToInt32( faces, face + 4 );
+		var corners = new Vector[Math.Max( 0, (int)BitConverter.ToInt16( faces, face + 8 ) )];
+
+		for ( var i = 0; i < corners.Length; i++ )
+		{
+			// a negative edge is walked from its second vertex
+			var edge = BitConverter.ToInt32( surface_edges, (first + i) * 4 );
+			var vertex = BitConverter.ToUInt16( edges, edge >= 0 ? edge * 4 : -edge * 4 + 2 );
+			corners[i] = ReadVector( vertices, vertex * VECTOR_SIZE );
+		}
+
+		return corners;
+	}
+
+	// returns every material the map uses
+	private List<BspMaterial> ReadMaterials()
+	{
+		var data = ReadLump( TEXTURE_DATA );
+		var names = ReadLump( TEXTURE_NAMES );
+		var offsets = ReadLump( TEXTURE_NAME_OFFSETS );
+		var found = new List<BspMaterial>();
+
+		for ( var i = 0; i + TEXTURE_DATA_SIZE <= data.Length; i += TEXTURE_DATA_SIZE )
+		{
+			var name = names.AsSpan( BitConverter.ToInt32( offsets, BitConverter.ToInt32( data, i + 12 ) * 4 ) );
+			var width = Math.Max( 1, BitConverter.ToInt32( data, i + 16 ) );
+			var height = Math.Max( 1, BitConverter.ToInt32( data, i + 20 ) );
+			var text = Encoding.UTF8.GetString( name.Slice( 0, name.IndexOf( (byte)0 ) ) ).ToLowerInvariant();
+			found.Add( new BspMaterial( text, ReadVector( data, i ), width, height ) );
+		}
+
+		return found;
+	}
+
+	// returns a section of the file, unpacked if it is compressed
+	private byte[] ReadLump( int index )
+	{
+		var entry = 8 + index * LUMP_ENTRY;
+		var lump = file.AsSpan( BitConverter.ToInt32( file, entry ), BitConverter.ToInt32( file, entry + 4 ) );
+
+		if ( lump.Length < LZMA_HEADER || BitConverter.ToInt32( lump ) != LZMA_MAGIC )
+			return lump.ToArray();
+
+		// the engine stores the same fields as an .lzma file in another order
+		var size = BitConverter.GetBytes( (ulong)BitConverter.ToUInt32( lump.Slice( 4 ) ) );
+		return Lzma.Decompress( [.. lump.Slice( 12, 5 ), .. size, .. lump.Slice( LZMA_HEADER )] );
+	}
+
+	// returns three floats
+	private static Vector ReadVector( byte[] data, int offset )
+	{
+		return new Vector( BitConverter.ToSingle( data, offset ), BitConverter.ToSingle( data, offset + 4 ), BitConverter.ToSingle( data, offset + 8 ) );
+	}
+}
