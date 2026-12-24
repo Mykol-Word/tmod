@@ -1,0 +1,539 @@
+using System;
+using System.IO;
+
+// joins one gmod server and keeps the connection alive
+public sealed class GameClient
+{
+	private const int MESSAGE_BITS = 6;
+	private const int TABLE_BITS = 5;
+	private const int GMOD_LENGTH_BITS = 20;
+	private const int EDICT_BITS = 13;
+	private const int DELTA_SIZE_BITS = 24;
+	private const int CUSTOM_FILES = 4;
+	private const int CONVAR_NOT_FOUND = 1;
+	private const int NO_TICK = -1;
+	private const double RETRY_SECONDS = 1;
+	private const double TIMEOUT_SECONDS = 30;
+	private const string LUA_TABLE = "client_lua_files";
+
+	// hash of the entity class layout gmod was built with, read by Tools/class_tables.py
+	private const int SEND_TABLE_HASH = 1416329729;
+
+	private readonly Action<byte[]> send;
+	private readonly SteamTicket ticket;
+	private readonly string game_version;
+	private readonly PacketAssembler assembler = new();
+	private readonly HashSet<string> logged = new();
+	private readonly List<StringTable> tables = new();
+	private readonly int client_challenge = Random.Shared.Next();
+
+	private NetChannel channel;
+	private byte[] handshake;
+	private double last_handshake;
+	private double last_received;
+	private double now;
+	private int server_challenge;
+	private int server_count = -1;
+	private int server_tick = NO_TICK;
+	private int entity_tick = NO_TICK;
+
+	public Dictionary<string, string> UserInfo { get; } = new()
+	{
+		["name"] = "terry",
+		["rate"] = "1048576",
+		["cl_updaterate"] = "66",
+		["cl_cmdrate"] = "66",
+		["cl_interp"] = "0.1",
+		["cl_interp_ratio"] = "2",
+		["gmod_language"] = "en"
+	};
+
+	public string Password { get; init; } = "";
+	public SignonState State { get; private set; } = SignonState.Challenge;
+	public string DisconnectReason { get; private set; }
+	public string Map { get; private set; }
+	public string Gamemode { get; private set; }
+	public Dictionary<string, string> ServerConVars { get; } = new();
+	public IReadOnlyList<StringTable> Tables => tables;
+	public LuaFiles Lua { get; } = new();
+
+	public event Action<string> OnLog;
+
+	// raised with the id and contents of each lua net message
+	public event Action<ushort, BitReader> OnNetMessage;
+
+	// raised with lua the server wants run right away
+	public event Action<string> OnLuaCommand;
+
+	public GameClient( Action<byte[]> send, SteamTicket ticket, string game_version )
+	{
+		this.send = send;
+		this.ticket = ticket;
+		this.game_version = game_version;
+		handshake = Challenge.Request( client_challenge );
+	}
+
+	// sends whatever is due, called many times a second with a clock in seconds
+	public void Tick( double time )
+	{
+		if ( last_received == 0 )
+			last_received = time;
+
+		now = time;
+
+		if ( State == SignonState.None )
+			return;
+
+		if ( now - last_received > TIMEOUT_SECONDS )
+		{
+			Close( "timed out" );
+			return;
+		}
+
+		if ( channel is null )
+			RepeatHandshake();
+		else
+			channel.Transmit( BuildTick() );
+	}
+
+	// takes in one datagram from the server
+	public void Receive( byte[] datagram )
+	{
+		try
+		{
+			var packet = assembler.Receive( datagram );
+
+			if ( packet is null || State == SignonState.None )
+				return;
+
+			last_received = now;
+
+			if ( BitConverter.ToInt32( packet ) == -1 )
+				ReceiveHandshake( packet );
+			else
+				channel?.Receive( packet );
+		}
+		catch ( Exception error ) when ( error is InvalidDataException or IndexOutOfRangeException or ArgumentException )
+		{
+			Disconnect( $"malformed data from server: {error.Message}" );
+		}
+	}
+
+	// runs a command on the server as this player
+	public void SendCommand( string command )
+	{
+		var writer = Begin( ClientMessage.StringCommand );
+		writer.WriteString( command );
+		channel.SendReliable( writer );
+	}
+
+	// leaves the server, telling it why
+	public void Disconnect( string reason )
+	{
+		if ( channel is not null && State != SignonState.None )
+		{
+			var writer = Begin( ClientMessage.Disconnect );
+			writer.WriteString( reason );
+			channel.Transmit( writer );
+		}
+
+		Close( reason );
+	}
+
+	// stops the connection on this side
+	private void Close( string reason )
+	{
+		State = SignonState.None;
+		DisconnectReason = reason;
+		OnLog?.Invoke( $"disconnected: {reason}" );
+	}
+
+	// sends the current handshake packet until it is answered
+	private void RepeatHandshake()
+	{
+		if ( now - last_handshake < RETRY_SECONDS )
+			return;
+
+		last_handshake = now;
+		Send( handshake );
+	}
+
+	// takes in an answer from before the netchannel exists
+	private void ReceiveHandshake( byte[] packet )
+	{
+		if ( channel is not null )
+			return;
+
+		if ( Connectionless.Open( packet, (byte)'9' ) is { } refusal )
+		{
+			refusal.ReadInt();
+			Close( refusal.ReadString() );
+			return;
+		}
+
+		if ( Challenge.Parse( packet ) is { } challenge && challenge.ClientChallenge == client_challenge )
+		{
+			server_challenge = challenge.ServerChallenge;
+			handshake = new ConnectRequest
+			{
+				Challenge = challenge,
+				PlayerName = UserInfo["name"],
+				Password = Password,
+				GameVersion = game_version,
+				Ticket = ticket
+			}.ToPacket();
+			last_handshake = 0;
+			return;
+		}
+
+		if ( Connectionless.Open( packet, (byte)'B' ) is not null )
+			OpenChannel();
+	}
+
+	// starts the netchannel once the server accepts the player
+	private void OpenChannel()
+	{
+		channel = new NetChannel( server_challenge, Send );
+		channel.OnMessages += ReadMessages;
+		channel.OnFile += ( name, data ) => LogOnce( $"file {name} from the server is not stored yet" );
+
+		var writer = Begin( ClientMessage.SetConVar );
+		writer.WriteByte( (byte)UserInfo.Count );
+
+		foreach ( var (name, value) in UserInfo )
+		{
+			writer.WriteString( name );
+			writer.WriteString( value );
+		}
+
+		WriteSignonState( writer, SignonState.Connected );
+		channel.SendReliable( writer );
+		SetState( SignonState.Connected );
+	}
+
+	// sends a packet as however many datagrams it needs
+	private void Send( byte[] packet )
+	{
+		foreach ( var datagram in assembler.Split( packet ) )
+		{
+			send( datagram );
+		}
+	}
+
+	// handles every net message in a block
+	private void ReadMessages( BitReader reader )
+	{
+		while ( State != SignonState.None && reader.Remaining >= MESSAGE_BITS )
+		{
+			ReadMessage( (ServerMessage)reader.ReadBits( MESSAGE_BITS ), reader );
+		}
+	}
+
+	// handles one net message
+	private void ReadMessage( ServerMessage message, BitReader reader )
+	{
+		switch ( message )
+		{
+			case ServerMessage.Nop:
+				break;
+			case ServerMessage.Disconnect:
+				Close( reader.ReadString() );
+				break;
+			case ServerMessage.File:
+				ReadFileRequest( reader );
+				break;
+			case ServerMessage.Tick:
+				server_tick = reader.ReadInt();
+				reader.Skip( 32 );
+				break;
+			case ServerMessage.StringCommand:
+				OnLog?.Invoke( $"server command not supported: {reader.ReadString()}" );
+				break;
+			case ServerMessage.SetConVar:
+				ReadConVars( reader );
+				break;
+			case ServerMessage.SignonState:
+				ReadSignonState( reader );
+				break;
+			case ServerMessage.Print:
+				OnLog?.Invoke( reader.ReadString().TrimEnd() );
+				break;
+			case ServerMessage.ServerInfo:
+				ReadServerInfo( reader );
+				break;
+			case ServerMessage.CreateStringTable:
+				ReadNewTable( reader );
+				break;
+			case ServerMessage.UpdateStringTable:
+				ReadTableUpdate( reader );
+				break;
+			case ServerMessage.PacketEntities:
+				ReadEntities( reader );
+				break;
+			case ServerMessage.GetConVarValue:
+				AnswerConVar( reader );
+				break;
+			case ServerMessage.Gmod:
+				ReadGmod( new BitReader( reader.ReadPacked( (int)reader.ReadBits( GMOD_LENGTH_BITS ) ) ) );
+				break;
+			default:
+				LogOnce( $"message not supported: {message}" );
+				MessageSkipper.Skip( message, reader );
+				break;
+		}
+	}
+
+	// refuses a file the server asks for
+	private void ReadFileRequest( BitReader reader )
+	{
+		reader.ReadInt();
+
+		if ( !reader.ReadBit() )
+			return;
+
+		reader.ReadBit();
+		reader.ReadInt();
+		LogOnce( "server asked for a file, which is not supported" );
+	}
+
+	// stores server settings the client has to follow
+	private void ReadConVars( BitReader reader )
+	{
+		var count = reader.ReadByte();
+
+		for ( var i = 0; i < count; i++ )
+		{
+			ServerConVars[reader.ReadString()] = reader.ReadString();
+		}
+	}
+
+	// follows the server to the next step of joining
+	private void ReadSignonState( BitReader reader )
+	{
+		var state = (SignonState)reader.ReadByte();
+		server_count = reader.ReadInt();
+
+		if ( state == SignonState.ChangeLevel || state < State )
+		{
+			Disconnect( "map changes are not supported yet" );
+			return;
+		}
+
+		var writer = new BitWriter();
+
+		if ( state == SignonState.New )
+		{
+			WriteClientInfo( writer );
+			WriteLuaRequest( writer );
+		}
+
+		WriteSignonState( writer, state );
+		channel.SendReliable( writer );
+		SetState( state );
+	}
+
+	// stores what is being played
+	private void ReadServerInfo( BitReader reader )
+	{
+		reader.ReadUShort();
+		server_count = reader.ReadInt();
+		reader.Skip( 2 + 32 + 16 );
+		reader.ReadBytes( 16 );
+		reader.ReadUShort();
+		reader.ReadFloat();
+		reader.ReadByte();
+		reader.ReadString();
+		Map = reader.ReadString();
+		reader.ReadString();
+		reader.ReadString();
+		reader.ReadString();
+		Gamemode = reader.ReadString();
+
+		// undocumented, 0xffff from a local server
+		reader.ReadUShort();
+		tables.Clear();
+		OnLog?.Invoke( $"loading {Gamemode} on {Map}" );
+	}
+
+	// adds a string table with its first entries
+	private void ReadNewTable( BitReader reader )
+	{
+		var name = reader.ReadString().TrimStart( ':' );
+		var size_bits = (int)reader.ReadBits( TABLE_BITS );
+		var count = (int)reader.ReadBits( size_bits + 1 );
+		var length = (int)reader.ReadVarInt();
+		var fixed_bits = 0;
+
+		if ( reader.ReadBit() )
+		{
+			reader.ReadBits( 12 );
+			fixed_bits = (int)reader.ReadBits( 4 );
+		}
+
+		var is_compressed = reader.ReadBit();
+		var body = new BitReader( reader.ReadPacked( length ) );
+
+		if ( is_compressed )
+		{
+			body.ReadInt();
+			body = new BitReader( Lzss.Decompress( body.ReadBytes( body.ReadInt() ) ) );
+		}
+
+		var table = new StringTable( name, 1 << size_bits, fixed_bits );
+		table.Update( body, count );
+		tables.Add( table );
+	}
+
+	// applies changes to an existing string table
+	private void ReadTableUpdate( BitReader reader )
+	{
+		var index = (int)reader.ReadBits( TABLE_BITS );
+		var count = reader.ReadBit() ? reader.ReadUShort() : 1;
+		var body = new BitReader( reader.ReadPacked( (int)reader.ReadBits( 20 ) ) );
+
+		if ( index >= tables.Count )
+			throw new InvalidDataException( $"update for string table {index} of {tables.Count}" );
+
+		tables[index].Update( body, count );
+	}
+
+	// notes that a snapshot arrived, whose contents are not decoded yet
+	private void ReadEntities( BitReader reader )
+	{
+		reader.Skip( EDICT_BITS );
+
+		if ( reader.ReadBit() )
+			reader.ReadInt();
+
+		reader.Skip( 1 + EDICT_BITS );
+		var length = (int)reader.ReadBits( DELTA_SIZE_BITS );
+		reader.ReadBit();
+		reader.Skip( length );
+		LogOnce( "message not supported: PacketEntities" );
+
+		// acknowledging it lets the server send only changes from here on
+		entity_tick = server_tick;
+
+		if ( State != SignonState.Spawn )
+			return;
+
+		var writer = new BitWriter();
+		WriteSignonState( writer, SignonState.Full );
+		channel.SendReliable( writer );
+		SetState( SignonState.Full );
+	}
+
+	// tells the server the value of one of our settings
+	private void AnswerConVar( BitReader reader )
+	{
+		var cookie = reader.ReadInt();
+		var name = reader.ReadString();
+		var is_known = UserInfo.TryGetValue( name, out var value );
+
+		var writer = Begin( ClientMessage.ConVarValue );
+		writer.WriteInt( cookie );
+		writer.WriteBits( is_known ? 0u : CONVAR_NOT_FOUND, 4 );
+		writer.WriteString( name );
+		writer.WriteString( value ?? "" );
+		channel.SendReliable( writer );
+	}
+
+	// handles one of gmod's own messages
+	private void ReadGmod( BitReader reader )
+	{
+		var message = (GmodMessage)reader.ReadByte();
+
+		switch ( message )
+		{
+			case GmodMessage.Net:
+				OnNetMessage?.Invoke( reader.ReadUShort(), reader );
+				break;
+			case GmodMessage.LuaFile:
+				var path = FindTable( LUA_TABLE ).Entries[reader.ReadUShort()].Name;
+				Lua.Add( path, reader.ReadBytes( reader.Remaining / 8 ) );
+				break;
+			case GmodMessage.LuaCommand:
+				OnLuaCommand?.Invoke( reader.ReadString() );
+				break;
+			case GmodMessage.RequestLuaFiles:
+				break;
+			default:
+				LogOnce( $"gmod message not supported: {message}" );
+				break;
+		}
+	}
+
+	// returns the table with this name, throwing if the server never made it
+	private StringTable FindTable( string name )
+	{
+		return tables.Find( table => table.Name == name ) ?? throw new InvalidDataException( $"no string table {name}" );
+	}
+
+	// appends who the player is
+	private void WriteClientInfo( BitWriter writer )
+	{
+		writer.WriteBits( (uint)ClientMessage.ClientInfo, MESSAGE_BITS );
+		writer.WriteInt( server_count );
+		writer.WriteInt( SEND_TABLE_HASH );
+		writer.WriteBit( false );
+		writer.WriteInt( (int)ticket.SteamId );
+		writer.WriteString( "" );
+		writer.WriteBits( 0, CUSTOM_FILES );
+	}
+
+	// appends a request for every client side lua file, whose first table entry is the search paths
+	private void WriteLuaRequest( BitWriter writer )
+	{
+		var count = FindTable( LUA_TABLE ).Entries.Count;
+		OnLog?.Invoke( $"requesting {count - 1} lua files" );
+		writer.WriteBits( (uint)ClientMessage.Gmod, MESSAGE_BITS );
+		writer.WriteBits( (uint)(8 + count * 16), GMOD_LENGTH_BITS );
+		writer.WriteByte( (byte)GmodMessage.LuaFile );
+
+		for ( var i = 1; i < count; i++ )
+		{
+			writer.WriteUShort( (ushort)i );
+		}
+
+		writer.WriteUShort( 0 );
+	}
+
+	// appends how far this client has got
+	private void WriteSignonState( BitWriter writer, SignonState state )
+	{
+		writer.WriteBits( (uint)ClientMessage.SignonState, MESSAGE_BITS );
+		writer.WriteByte( (byte)state );
+		writer.WriteInt( server_count );
+	}
+
+	// returns the message that acknowledges the latest snapshot
+	private BitWriter BuildTick()
+	{
+		var writer = Begin( ClientMessage.Tick );
+		writer.WriteInt( entity_tick );
+		writer.WriteBits( 0, 32 );
+		return writer;
+	}
+
+	// returns a writer holding a message's type
+	private static BitWriter Begin( ClientMessage message )
+	{
+		var writer = new BitWriter();
+		writer.WriteBits( (uint)message, MESSAGE_BITS );
+		return writer;
+	}
+
+	// moves to a new state and logs it
+	private void SetState( SignonState state )
+	{
+		State = state;
+		OnLog?.Invoke( $"signon state {state}" );
+	}
+
+	// logs a message the first time it comes up
+	private void LogOnce( string text )
+	{
+		if ( logged.Add( text ) )
+			OnLog?.Invoke( text );
+	}
+}
