@@ -55,7 +55,9 @@ Done when: spectating a server shows its map, props and players moving.
 ## 3. Walk around
 
 - [x] User commands: movement, weapons, physgun, tools, vehicles, noclip, death and respawn
-- [x] Hud, chat, scoreboard, kill feed, notices, spawn menu and weapon menu, until gmod's own can run
+- [x] Hud, chat, scoreboard, kill feed, pickups, notices, spawn menu, weapon menu and context menu, until gmod's own can run
+- [x] On-screen text, screen fades and shakes, and the network variables lua gives entities
+- [ ] Using weapons through the context menu's cursor, driving props, persistent props
 - [x] Source player movement with prediction and error correction: walking, sprinting, jumping, ducking, stairs, swimming and noclip. Not ladders, vehicles, slippery floors or what a gamemode's lua changes, such as sandbox's jump boost
 - [x] Entity interpolation, animated players and human npcs
 - [x] Shots, tracers, impacts and attack, reload and jump gestures of every player

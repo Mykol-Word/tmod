@@ -31,6 +31,12 @@ public sealed class EntityView : Component
 	// the person shown for this entity, or null if it is not one
 	public CharacterView Character { get; private set; }
 
+	// the model the server gave for this entity, or null if something shipped is shown
+	public ContentModel Real => real;
+
+	// how far the corners of the entity's box are from its middle
+	public float Size => GetBounds().Size.Length / 2;
+
 	public Vector3 Velocity => motion.Velocity;
 	public bool IsLocal => Entity.Index == World.Client.PlayerIndex;
 
@@ -41,7 +47,7 @@ public sealed class EntityView : Component
 	private bool IsViewModel => Entity.Class.FindSlot( "m_nViewModelIndex" ) >= 0;
 
 	// true if this moves and looks like a person
-	private bool IsPlayer => Entity.Class.FindSlot( "m_angEyeAngles[0]" ) >= 0;
+	public bool IsPlayer => Entity.Class.FindSlot( "m_angEyeAngles[0]" ) >= 0;
 	private bool IsCharacter => IsPlayer || Entity.Class.FindSlot( "m_bPerformAvoidance" ) >= 0 && GetBounds().Size.z >= CHARACTER_HEIGHT;
 
 	// takes in the latest snapshot, which describes a point in server time

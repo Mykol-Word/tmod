@@ -1,0 +1,107 @@
+@using System
+@using Sandbox
+@using Sandbox.UI
+@namespace Sandbox.UI
+@inherits Panel
+
+@* points at entities with the mouse and offers what gmod's context menu can do to them *@
+<root>
+	<div class="tools-menu-slot" @ref="ToolsParent" @onmousedown=@( ( PanelEvent e ) => e.StopPropagation() )></div>
+</root>
+
+@code
+{
+	private const float REACH = 8192f;
+
+	private HighlightOutline outline;
+	private EntityView hovered;
+
+	public Panel ToolsParent { get; private set; }
+
+	protected override void OnAfterTreeRender( bool first_time )
+	{
+		this.Scene.Get<SpawnMenuHost>()?.MoveToolsMenu();
+	}
+
+	public override void Tick()
+	{
+		base.Tick();
+		hovered = SpawnMenuHost.IsContextOpen && HasHovered ? FindHovered() : null;
+		Style.Cursor = hovered.IsValid() ? "pointer" : null;
+
+		if ( !outline.IsValid() )
+			outline = ObjectHighlight.Create( this.Scene.Get<SpawnMenuHost>().GameObject );
+
+		if ( hovered.IsValid() )
+			outline.Show( hovered.GameObject, HighlightStyle.Selected );
+		else
+			outline.Hide();
+	}
+
+	public override void OnDeleted()
+	{
+		if ( outline.IsValid() )
+			outline.Destroy();
+
+		base.OnDeleted();
+	}
+
+	protected override void OnMouseDown( MousePanelEvent e )
+	{
+		InputFocus.Clear();
+
+		if ( e.MouseButton == MouseButtons.Right && hovered.IsValid() )
+			Open( hovered );
+	}
+
+	// returns the entity under the mouse if something can be done to it, or null
+	private EntityView FindHovered()
+	{
+		var camera = this.Scene.Camera;
+		var hit = this.Scene.Trace.Ray( camera.ScreenPixelToRay( Mouse.Position ), REACH )
+			.UseRenderMeshes( true )
+			.IgnoreGameObjectHierarchy( ServerSession.Player.ViewWeapon.GameObject )
+			.Run();
+
+		var view = hit.GameObject?.GetComponentInParent<EntityView>();
+		return view.IsValid() && EntityAction.CanTarget( view, camera.WorldPosition ) ? view : null;
+	}
+
+	// opens the menu of an entity under the mouse
+	private void Open( EntityView view )
+	{
+		var menu = new Menu();
+
+		foreach ( var action in EntityAction.All.Where( action => action.IsOffered( view ) ) )
+		{
+			if ( action.Choices is not null )
+				AddChoices( menu.AddMenu( action.Label, action.Icon ), action, view );
+			else if ( action.IsOn is not null )
+				menu.AddOption( action.Label, _ => Send( action, view ) ).Checked = action.IsOn( view );
+			else
+				menu.AddOption( action.Label, action.Icon, () => Send( action, view ) );
+		}
+
+		menu.Open( this, Popup.PositionMode.UnderMouse );
+	}
+
+	// lists what can be picked, with a menu for each group there is
+	private static void AddChoices( Menu menu, EntityAction action, EntityView view )
+	{
+		foreach ( var group in action.Choices( view ).GroupBy( choice => choice.Group ) )
+		{
+			var target = group.Key is null ? menu : menu.AddMenu( group.Key, null );
+
+			foreach ( var choice in group )
+			{
+				target.AddOption( choice.Label, _ => Send( action, view, choice.Values ) ).Checked = choice.IsPicked;
+			}
+		}
+	}
+
+	private static void Send( EntityAction action, EntityView view, params byte[] values )
+	{
+		if ( view.IsValid() )
+			action.Send( view, values );
+	}
+}

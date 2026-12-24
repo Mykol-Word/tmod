@@ -1,0 +1,24 @@
+@import "/ThirdParty/Sandbox/UI/Theme.scss";
+
+ContextMenu
+{
+	position: absolute;
+	width: 100%;
+	height: 100%;
+	pointer-events: all;
+
+	&.hidden
+	{
+		display: none;
+	}
+
+	.tools-menu-slot
+	{
+		position: absolute;
+		top: $deadzone-y;
+		right: $deadzone-x;
+		bottom: $deadzone-y;
+		width: 583px;
+		cursor: default;
+	}
+}

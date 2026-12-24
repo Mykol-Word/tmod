@@ -4,13 +4,14 @@
 @inherits PanelComponent
 @namespace Sandbox
 
-@* opens and closes sandbox mode's spawn menu. the context menu, selection and wiring of the original act on s&box objects, so they are left out *@
+@* opens and closes sandbox mode's spawn menu. the selection and wiring of the original act on s&box objects, so they are left out *@
 <root @onmousedown=@OnMenuClicked @onfocus=@OnMenuFocus>
     <div class="menu-wrapper">
         <div class="menu-slide">
             @if ( ServerSession.Player is not null )
             {
-                <SpawnMenu @key=@ServerSession.Client @ref="Menu" />
+                <SpawnMenu @key=@ServerSession.Client @ref="Menu" class=@( isContext ? "hidden" : "" ) />
+                <ContextMenu @ref="Context" class=@( isContext ? "" : "hidden" ) />
             }
         </div>
     </div>
@@ -20,12 +21,19 @@
 {
     bool stickOpen;
     bool lastState;
+    bool isContext;
     SpawnMenu Menu;
+    ContextMenu Context;
 
     /// <summary>
     /// Whether the menu is currently up, held or pinned.
     /// </summary>
     public static bool IsOpen { get; private set; }
+
+    /// <summary>
+    /// Whether the menu that is up is the one for pointing at things.
+    /// </summary>
+    public static bool IsContextOpen { get; private set; }
 
     internal ToolsMenu ToolsMenu { get; private set; }
 
@@ -50,6 +58,7 @@
     protected override void OnDisabled()
     {
         IsOpen = false;
+        IsContextOpen = false;
         base.OnDisabled();
     }
 
@@ -68,16 +77,21 @@
 
     void UpdateSpawnMenuState()
     {
-        if ( Input.Pressed( "Menu" ) )
+        if ( Input.Pressed( "Menu" ) || Input.Pressed( "ContextMenu" ) )
+        {
             stickOpen = false;
+            isContext = Input.Pressed( "ContextMenu" );
+            StateHasChanged();
+        }
 
-        var state = ServerSession.Player is not null && (stickOpen || Input.Down( "Menu" ) || (lastState && IsHeldOpenByPopup()));
+        var state = ServerSession.Player is not null && (stickOpen || Input.Down( "Menu" ) || Input.Down( "ContextMenu" ) || (lastState && IsHeldOpenByPopup()));
 
         if ( ToolsMenu.IsValid() )
             ToolsMenu.SetPinned( stickOpen );
 
         SetClass( "open", state );
         IsOpen = state;
+        IsContextOpen = state && isContext;
 
         if ( lastState && !state )
         {
@@ -111,11 +125,13 @@
     // Called when Razor has built the menu.
     internal void MoveToolsMenu()
     {
-        if ( Menu?.ToolsParent is not { IsValid: true } parent || (ToolsMenu.IsValid() && ToolsMenu.Parent == parent) ) return;
+        if ( (isContext ? Context?.ToolsParent : Menu?.ToolsParent) is not { IsValid: true } parent || (ToolsMenu.IsValid() && ToolsMenu.Parent == parent) ) return;
 
-        ToolsMenu?.Delete( true );
-        ToolsMenu = new ToolsMenu { Parent = parent };
+        if ( !ToolsMenu.IsValid() )
+            ToolsMenu = new ToolsMenu();
+
+        ToolsMenu.Parent = parent;
     }
 
-    protected override int BuildHash() => HashCode.Combine( ServerSession.Player, ServerSession.Client );
+    protected override int BuildHash() => HashCode.Combine( ServerSession.Player, ServerSession.Client, isContext );
 }
