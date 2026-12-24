@@ -31,8 +31,8 @@ public static class StandIn
 
 	private static readonly (string Word, WeaponStandIn Weapon)[] WEAPONS =
 	{
-		("physgun", new( "physgun", "physgun", "physgun", "physgun", "physgun" )),
-		("physcannon", new( "physgun", "physgun", "physgun", "physgun", "physgun" )),
+		("physgun", new( "physgun", "physgun", "physgun", "physgun", "physgun", 77 )),
+		("physcannon", new( "physgun", "physgun", "physgun", "physgun", "physgun", 77 )),
 		("tool", new( "toolgun", "toolgun", "toolgun", "toolgun", "pistol" )),
 		("crowbar", new( "crowbar", "crowbar", "crowbar", "crowbar", "melee_weapons" )),
 		("stunstick", new( "crowbar", "crowbar", "crowbar", "crowbar", "melee_weapons" )),

@@ -90,7 +90,7 @@ public sealed class PlayerControl : Component
 		Scene.Camera.WorldPosition = origin + offset;
 		Scene.Camera.WorldRotation = facing * look.ToRotation();
 		Scene.Camera.FieldOfView = GetFieldOfView();
-		ViewWeapon.Refresh( view.Velocity.Length );
+		ViewWeapon.Refresh( view.Velocity );
 		Beam.Refresh();
 	}
 
