@@ -37,22 +37,25 @@ Testing against a server on the same machine:
 ## 2. See the world
 
 - [x] String tables
-- [ ] Send tables, class info, entity snapshots and deltas
+- [x] Send tables, class info, entity snapshots and deltas
 - [ ] File system with gmod's search order; vpk, zip pakfile, lzma, bz2
 - [x] Downloads over the connection, with a cache per server
 - [ ] Downloads from FastDL and workshop collections. Most maps need these, as servers only send files up to `net_maxfilesize` (16 mb by default) themselves
 - [x] Bsp geometry, displacements, collision, entities to s&box lights
 - [ ] Bsp static props, water, and the 3d skybox drawn at its real scale (left out for now)
 - [ ] Mdl, vvd, vtx, phy, vtf, vmt
-- [ ] Stand-ins for base content
+- [x] Stand-ins for props, characters and weapons, from s&box and its sandbox mode
+- [ ] Stand-ins for the rest: vehicles, effects, map textures
 
 Done when: spectating a server shows its map, props and players moving.
 
 ## 3. Walk around
 
-- [ ] User commands and the server's view of them
+- [x] User commands: movement, weapons, physgun, tools, vehicles, noclip, death and respawn
+- [x] Hud, chat, spawn menu and weapon menu, until gmod's own can run
 - [ ] Source player movement with prediction and error correction
-- [ ] Entity interpolation, animation, player models
+- [x] Entity interpolation, animated players and human npcs
+- [ ] Player models, other npcs, gestures
 - [ ] Sounds and soundscapes, voice chat
 
 Done when: walking, jumping and bunny hopping on a server shows no visible corrections at normal ping.
