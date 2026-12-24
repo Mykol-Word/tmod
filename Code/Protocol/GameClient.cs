@@ -37,6 +37,7 @@ public sealed class GameClient
 	private readonly HashSet<string> logged = new();
 	private readonly List<StringTable> tables = new();
 	private readonly Queue<int> downloads = new();
+	private readonly List<int> new_weapons = new();
 	private readonly Queue<(int Sequence, int Command)> sent_commands = new();
 	private readonly int client_challenge = Random.Shared.Next();
 
@@ -75,6 +76,7 @@ public sealed class GameClient
 	public LuaFiles Lua { get; } = new();
 	public EntityList Entities { get; } = new();
 	public CommandSender Commands { get; } = new();
+	public NetworkVars NetworkVars { get; } = new();
 
 	// seconds of game time in one server tick
 	public float TickInterval { get; private set; }
@@ -111,6 +113,11 @@ public sealed class GameClient
 
 	// raised with where damage to the player came from
 	public event Action<Vector> OnDamage;
+
+	public event Action<Pickup> OnPickup;
+	public event Action<ViewShake> OnShake;
+	public event Action<ScreenFade> OnFade;
+	public event Action<HudText> OnHudText;
 
 	// raised with something that happened once in the world
 	public event Action<Entity> OnWorldEvent;
@@ -185,6 +192,24 @@ public sealed class GameClient
 		var writer = Begin( ClientMessage.StringCommand );
 		writer.WriteString( command );
 		channel.SendReliable( writer );
+	}
+
+	// sends a lua net message, returning false if the server's lua does not know its name
+	public bool SendNetMessage( string name, BitWriter contents )
+	{
+		var names = FindTable( NAME_TABLE ).Entries;
+		var id = Enumerable.Range( 0, names.Count ).FirstOrDefault( i => names[i].Name == name );
+
+		if ( id == 0 )
+			return false;
+
+		var writer = Begin( ClientMessage.Gmod );
+		writer.WriteBits( (uint)(8 + 16 + contents.Position), GMOD_LENGTH_BITS );
+		writer.WriteByte( (byte)GmodMessage.Net );
+		writer.WriteUShort( (ushort)id );
+		writer.WriteBitsFrom( contents );
+		channel.SendReliable( writer );
+		return true;
 	}
 
 	// changes one of the player's settings and tells the server
@@ -648,6 +673,7 @@ public sealed class GameClient
 	private void ReadEntities( BitReader reader )
 	{
 		Entities.Read( reader, server_tick, FindTable( BASELINE_TABLE ) );
+		ShowNewWeapons();
 
 		while ( sent_commands.TryPeek( out var sent ) && sent.Sequence <= channel.Acknowledged )
 		{
@@ -724,6 +750,27 @@ public sealed class GameClient
 			case UserMessage.Damage:
 				ReadDamage( reader );
 				break;
+			case UserMessage.HudMsg:
+				ReadHudText( reader );
+				break;
+			case UserMessage.ItemPickup:
+				OnPickup?.Invoke( new Pickup( PickupKind.Item, reader.ReadString() ) );
+				break;
+			case UserMessage.AmmoPickup:
+				OnPickup?.Invoke( new Pickup( PickupKind.Ammo, reader.ReadString(), (short)reader.ReadUShort() ) );
+				break;
+			case UserMessage.WeaponPickup:
+				new_weapons.Add( reader.ReadInt() );
+				break;
+			case UserMessage.Shake:
+				OnShake?.Invoke( new ViewShake( (ShakeCommand)reader.ReadByte(), reader.ReadFloat(), reader.ReadFloat(), reader.ReadFloat() ) );
+				break;
+			case UserMessage.Fade:
+				OnFade?.Invoke( new ScreenFade( reader.ReadFloat(), reader.ReadFloat(), (FadeFlags)reader.ReadUShort(), reader.ReadBits( 32 ) ) );
+				break;
+			case UserMessage.NetworkVar:
+				NetworkVars.Read( reader );
+				break;
 			default:
 				LogOnce( $"user message not supported: {message}" );
 				break;
@@ -756,6 +803,37 @@ public sealed class GameClient
 			OnChat?.Invoke( new ChatLine( null, text, false, false ) );
 		else
 			OnText?.Invoke( place, text );
+	}
+
+	// raises the pickup of weapons, which the server mentions before they exist here
+	private void ShowNewWeapons()
+	{
+		foreach ( var handle in new_weapons.ToList() )
+		{
+			if ( Entities.FindHandle( handle ) is not { } weapon )
+				continue;
+
+			new_weapons.Remove( handle );
+			OnPickup?.Invoke( new Pickup( PickupKind.Weapon, GetClassName( weapon ) ) );
+		}
+	}
+
+	// takes in text to show somewhere on the screen
+	private void ReadHudText( BitReader reader )
+	{
+		var channel = reader.ReadByte();
+		var x = reader.ReadFloat();
+		var y = reader.ReadFloat();
+		var colour = reader.ReadBits( 32 );
+
+		// a second colour and an effect for letters that appear one by one
+		reader.Skip( 32 + 8 );
+
+		var fade_in = reader.ReadFloat();
+		var fade_out = reader.ReadFloat();
+		var hold = reader.ReadFloat();
+		reader.Skip( 32 );
+		OnHudText?.Invoke( new HudText( channel, x, y, colour | 0xff000000, fade_in, fade_out, hold, reader.ReadString() ) );
 	}
 
 	// takes in where the player was hurt from

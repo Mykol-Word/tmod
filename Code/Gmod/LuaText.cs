@@ -27,4 +27,12 @@ public static class LuaText
 		var match = Regex.Match( path, $@"(?:^|/){folder}/([^/]+?)(?:\.lua$|/(?:shared|cl_init|init)\.lua$)" );
 		return match.Success ? match.Groups[1].Value : "";
 	}
+
+	// returns a field of a scripted weapon or entity, or nothing if no file of it sets one
+	public static string FindField( LuaFiles lua, string folder, string class_name, string table, string field )
+	{
+		return lua.Files.Where( file => GetClassName( file.Key, folder ) == class_name )
+			.Select( file => GetField( Decode( file.Value ), table, field, "" ) )
+			.FirstOrDefault( value => value != "", "" );
+	}
 }

@@ -1,0 +1,13 @@
+@import "/ThirdParty/Sandbox/UI/Theme.scss";
+
+PickupFeed
+{
+	position: absolute;
+	right: $deadzone-x;
+	bottom: calc( $deadzone-y + 96px );
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 6px;
+	pointer-events: none;
+	transition: transform 0.2s ease, opacity 0.2s ease;
+}

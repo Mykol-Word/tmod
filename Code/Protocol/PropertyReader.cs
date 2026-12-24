@@ -101,6 +101,13 @@ public static class PropertyReader
 		return is_negative ? -value : value;
 	}
 
+	// returns a position whose empty axes are left out
+	public static Vector ReadPosition( BitReader reader )
+	{
+		var axes = new[] { reader.ReadBit(), reader.ReadBit(), reader.ReadBit() };
+		return new Vector( axes[0] ? ReadCoordinate( reader ) : 0, axes[1] ? ReadCoordinate( reader ) : 0, axes[2] ? ReadCoordinate( reader ) : 0 );
+	}
+
 	// returns a world coordinate in the form made for multiplayer, which is shorter near the middle of the map
 	private static float ReadCoordinateMP( EntityProperty property, BitReader reader )
 	{

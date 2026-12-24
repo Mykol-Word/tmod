@@ -1,3 +1,4 @@
+@using System
 @inherits PanelComponent
 
 <root>
@@ -5,14 +6,47 @@
 	{
 		<label class="dead">you are dead, click to respawn</label>
 	}
+	@if ( Player.IsValid() )
+	{
+		<div class="cover" style="background-color: @Player.Effects.GetCover().Rgba"></div>
+		@foreach ( var text in Player.Effects.Texts )
+		{
+			<label class="screen-text @( text.X < 0 ? "centered" : "" )" Tokenize=@false style=@GetStyle( text ) Text=@text.Text @key=@text />
+		}
+	}
+	<PickupFeed />
 </root>
 
 @code
 {
 	private PlayerControl Player => ServerSession.Player;
 
+	// returns where a text goes and how it looks right now
+	private string GetStyle( HudText text )
+	{
+		var colour = ScreenEffects.Unpack( text.Colour ).WithAlpha( Player.Effects.GetOpacity( text ) );
+		var left = text.X < 0 ? 0 : text.X * 100;
+		var top = text.Y < 0 ? 50 : text.Y * 100;
+		return FormattableString.Invariant( $"left: {left}%; top: {top}%; color: {colour.Rgba};" );
+	}
+
 	protected override int BuildHash()
 	{
-		return System.HashCode.Combine( Player, Player is { Client.Player: not null, IsAlive: false } );
+		var hash = new HashCode();
+		hash.Add( Player );
+		hash.Add( Player is { Client.Player: not null, IsAlive: false } );
+
+		if ( !Player.IsValid() )
+			return hash.ToHashCode();
+
+		hash.Add( Player.Effects.GetCover() );
+
+		foreach ( var text in Player.Effects.Texts )
+		{
+			hash.Add( text );
+			hash.Add( Player.Effects.GetOpacity( text ) );
+		}
+
+		return hash.ToHashCode();
 	}
 }

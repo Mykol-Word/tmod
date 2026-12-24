@@ -29,6 +29,9 @@ public static class ServerSession
 	// raised with each death everyone is told about
 	public static event Action<DeathNotice> OnDeath;
 
+	// raised with each thing the player picks up
+	public static event Action<Pickup> OnPickup;
+
 	// raised with where damage to the player came from
 	public static event Action<Vector3> OnDamage;
 
@@ -72,6 +75,7 @@ public static class ServerSession
 			client.OnChat += line => OnChat?.Invoke( line );
 			client.OnDamage += origin => OnDamage?.Invoke( origin );
 			client.OnText += ShowText;
+			client.OnPickup += pickup => OnPickup?.Invoke( pickup );
 
 			var events = new GameEvents( client );
 			events.OnDeath += death => OnDeath?.Invoke( death );
@@ -166,6 +170,12 @@ public static class ServerSession
 		steps.Player = player;
 		steps.Sounds = sounds;
 
+		var effects = new ScreenEffects();
+		client.OnShake += effects.Add;
+		client.OnFade += effects.Add;
+		client.OnHudText += effects.Add;
+
+		player.Effects = effects;
 		player.ViewWeapon = view;
 		player.Beam = beam;
 		return player;

@@ -1,0 +1,99 @@
+@using System
+@using Sandbox
+@using Sandbox.UI
+@namespace Sandbox
+@inherits Panel
+
+@* lists what the player just picked up, told by the server instead of sandbox mode's inventory *@
+<root>
+    @if ( Hud.IsVisible( HudElement.Pickups ) )
+    {
+        @foreach ( var notice in VisibleNotices() )
+        {
+            <PickupRow Notice=@notice @key="notice" />
+        }
+    }
+</root>
+
+@code
+{
+    /// <summary>
+    /// A row in the feed. Only ammo has an amount, and repeat pickups of it add up.
+    /// </summary>
+    public sealed class PickupNotice
+    {
+        public string Title { get; init; }
+        public Texture Icon { get; init; }
+        public Pickup Source { get; init; }
+        public int Amount { get; set; }
+        public float ExpiresAt { get; set; }
+    }
+
+    const float PickupNoticeDuration = 3f;
+    const int MaxPickupNotices = 4;
+
+    readonly List<PickupNotice> notices = new();
+
+    public override void OnParentChanged()
+    {
+        base.OnParentChanged();
+        ServerSession.OnPickup -= AddNotice;
+        ServerSession.OnPickup += AddNotice;
+    }
+
+    public override void OnDeleted()
+    {
+        ServerSession.OnPickup -= AddNotice;
+        base.OnDeleted();
+    }
+
+    void AddNotice( Pickup pickup )
+    {
+        var now = RealTime.Now;
+        notices.RemoveAll( x => x.ExpiresAt <= now );
+
+        if ( pickup.Kind == PickupKind.Ammo && notices.Find( x => x.Source.Kind == pickup.Kind && x.Source.Name == pickup.Name ) is { } existing )
+        {
+            existing.Amount += pickup.Amount;
+            existing.ExpiresAt = now + PickupNoticeDuration;
+            return;
+        }
+
+        if ( notices.Count >= MaxPickupNotices ) notices.RemoveAt( 0 );
+
+        notices.Add( new PickupNotice
+        {
+            Title = GetTitle( pickup ),
+            Icon = pickup.Kind == PickupKind.Weapon ? Texture.Load( StandIn.ForWeapon( pickup.Name )?.IconPath ?? "", false ) : null,
+            Source = pickup,
+            Amount = pickup.Amount,
+            ExpiresAt = now + PickupNoticeDuration
+        } );
+    }
+
+    static string GetTitle( Pickup pickup )
+    {
+        return pickup.Kind switch
+        {
+            PickupKind.Weapon => WeaponNames.Find( pickup.Name, ServerSession.Client.Lua ),
+            PickupKind.Ammo => $"{pickup.Name.Replace( '_', ' ' )} ammo",
+            _ => pickup.Name.Replace( "item_", "" ).Replace( '_', ' ' )
+        };
+    }
+
+    IEnumerable<PickupNotice> VisibleNotices() => notices.Where( notice => notice.ExpiresAt > RealTime.Now );
+
+    protected override int BuildHash()
+    {
+        var hash = new HashCode();
+        hash.Add( Hud.IsVisible( HudElement.Pickups ) );
+
+        foreach ( var notice in VisibleNotices() )
+        {
+            hash.Add( notice );
+            hash.Add( notice.Amount );
+        }
+
+        return hash.ToHashCode();
+    }
+}

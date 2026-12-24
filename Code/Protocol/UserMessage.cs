@@ -3,5 +3,12 @@ public enum UserMessage
 {
 	SayText = 3,
 	TextMsg = 4,
-	Damage = 14
+	HudMsg = 5,
+	ItemPickup = 8,
+	Shake = 9,
+	Fade = 10,
+	Damage = 14,
+	AmmoPickup = 25,
+	WeaponPickup = 26,
+	NetworkVar = 27
 }

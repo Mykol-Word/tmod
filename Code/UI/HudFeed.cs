@@ -3,8 +3,6 @@ using System;
 // passes the player's health, ammo and weapons to the hud
 public sealed class HudFeed : Component, IHudEvents
 {
-	private const string NAME_PREFIX = "weapon_";
-
 	[Property, Group( "Warning" )] public Color WarningColor { get; set; } = new( 0.9f, 0.26f, 0f );
 	[Property, Group( "Warning" ), Range( 0, 1 )] public float WarningPulseAmount { get; set; } = 0.24f;
 	[Property, Group( "Warning" ), Range( 0, 6 )] public float WarningPulseRate { get; set; } = 0.5f;
@@ -89,7 +87,6 @@ public sealed class HudFeed : Component, IHudEvents
 	{
 		var name = player.Client.GetClassName( weapon );
 		var is_empty = WeaponAmmo.UsesAmmo( weapon ) && WeaponAmmo.GetClip( weapon ) <= 0 && WeaponAmmo.GetReserve( player.Client.Player, weapon ) == 0;
-		var title = name.StartsWith( NAME_PREFIX ) ? name[NAME_PREFIX.Length..] : name;
-		return new HudWeapon( weapon, title.Replace( '_', ' ' ), player.GetSlot( weapon ), StandIn.ForWeapon( name )?.IconPath, is_empty );
+		return new HudWeapon( weapon, player.GetTitle( weapon ), player.GetSlot( weapon ), StandIn.ForWeapon( name )?.IconPath, is_empty );
 	}
 }

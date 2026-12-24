@@ -267,7 +267,6 @@ public sealed class EntityView : Component
 	// returns the colour and opacity the server gives the entity
 	private Color GetTint()
 	{
-		var packed = (uint)Entity.GetInt( "m_clrRender" );
-		return new Color32( (byte)packed, (byte)(packed >> 8), (byte)(packed >> 16), (byte)(packed >> 24) );
+		return ScreenEffects.Unpack( (uint)Entity.GetInt( "m_clrRender" ) );
 	}
 }

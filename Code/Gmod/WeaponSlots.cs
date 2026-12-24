@@ -27,12 +27,6 @@ public static class WeaponSlots
 		if ( STOCK.TryGetValue( class_name, out var slot ) )
 			return slot;
 
-		foreach ( var (path, contents) in lua.Files )
-		{
-			if ( LuaText.GetClassName( path, "weapons" ) == class_name && int.TryParse( LuaText.GetField( LuaText.Decode( contents ), "SWEP", "Slot", "" ), out slot ) )
-				return int.Clamp( slot, 0, COUNT - 1 );
-		}
-
-		return 0;
+		return int.TryParse( LuaText.FindField( lua, "weapons", class_name, "SWEP", "Slot" ), out slot ) ? int.Clamp( slot, 0, COUNT - 1 ) : 0;
 	}
 }

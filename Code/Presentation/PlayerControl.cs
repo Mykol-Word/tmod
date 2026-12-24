@@ -31,6 +31,7 @@ public sealed class PlayerControl : Component
 	};
 
 	private readonly Dictionary<string, int> slots = new();
+	private readonly Dictionary<string, string> titles = new();
 	private PlayerPrediction prediction;
 	private Angles look;
 	private RealTimeSince since_pick;
@@ -38,6 +39,7 @@ public sealed class PlayerControl : Component
 	public WorldView World { get; set; }
 	public ViewWeapon ViewWeapon { get; set; }
 	public PhysgunBeam Beam { get; set; }
+	public ScreenEffects Effects { get; set; }
 
 	// the weapon in hand, or null
 	public Entity Weapon => Client.Entities.FindHandle( Client.Player.GetInt( "m_hActiveWeapon" ) );
@@ -100,6 +102,9 @@ public sealed class PlayerControl : Component
 
 		Scene.Camera.WorldPosition = prediction.IsActive ? prediction.GetEyes() : origin + offset;
 		Scene.Camera.WorldRotation = facing * look.ToRotation();
+		Effects.Update();
+		Scene.Camera.WorldPosition += Scene.Camera.WorldRotation * Effects.Offset;
+		Scene.Camera.WorldRotation *= Rotation.FromRoll( Effects.Roll );
 		Scene.Camera.FieldOfView = GetFieldOfView();
 		ViewWeapon.Refresh( prediction.IsActive ? prediction.Velocity : view.Velocity );
 		Beam.Refresh();
@@ -124,6 +129,17 @@ public sealed class PlayerControl : Component
 			slots[name] = slot = WeaponSlots.Find( name, Client.Lua );
 
 		return slot;
+	}
+
+	// returns the name to show for a weapon
+	public string GetTitle( Entity weapon )
+	{
+		var name = Client.GetClassName( weapon );
+
+		if ( !titles.TryGetValue( name, out var title ) )
+			titles[name] = title = WeaponNames.Find( name, Client.Lua );
+
+		return title;
 	}
 
 	// turns the player to a direction the server chose

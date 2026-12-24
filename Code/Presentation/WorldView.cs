@@ -112,6 +112,8 @@ public sealed class WorldView : Component
 		if ( entities.Remove( entity.Index, out var view ) )
 			view.DestroyGameObject();
 
+		Client.NetworkVars.Remove( entity.GetHandle() );
+
 		if ( ropes.Remove( entity.Index, out var rope ) )
 			rope.DestroyGameObject();
 	}
