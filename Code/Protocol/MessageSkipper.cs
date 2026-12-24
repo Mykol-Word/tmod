@@ -7,7 +7,7 @@ public static class MessageSkipper
 	private const int CLASS_BITS = 9;
 	private const int MODEL_BITS = 14;
 	private const int DECAL_BITS = 9;
-	private const int SOUND_BITS = 13;
+	private const int SOUND_BITS = 14;
 	private const int EVENT_BITS = 9;
 	private const int LENGTH_BITS = 11;
 	private const int ANGLE_BITS = 16;

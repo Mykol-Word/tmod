@@ -52,7 +52,8 @@ public sealed class GameClient
 		["cl_cmdrate"] = "66",
 		["cl_interp"] = "0.1",
 		["cl_interp_ratio"] = "2",
-		["gmod_language"] = "en"
+		["gmod_language"] = "en",
+		["cl_defaultweapon"] = "weapon_physgun"
 	};
 
 	public string Password { get; init; } = "";
