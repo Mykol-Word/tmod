@@ -142,9 +142,13 @@ public sealed class ContentModels
 	// adds the bones where the vertices expect them, and what they can do
 	private static void AddSkeleton( ModelBuilder builder, MdlFile file, List<(MdlSequence Sequence, List<Transform[]> Frames)> animations )
 	{
+		var rests = new List<Transform>();
+
 		foreach ( var bone in file.Bones )
 		{
-			builder.AddBone( bone.Name, bone.Position, bone.Rotation, bone.Parent < 0 ? null : file.Bones[bone.Parent].Name );
+			var rest = new Transform( bone.Position, bone.Rotation );
+			rests.Add( bone.Parent < 0 ? rest : rests[bone.Parent].ToWorld( rest ) );
+			builder.AddBone( bone.Name, rests[^1].Position, rests[^1].Rotation, bone.Parent < 0 ? null : file.Bones[bone.Parent].Name );
 		}
 
 		foreach ( var attachment in file.Attachments )
