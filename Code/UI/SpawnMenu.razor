@@ -73,7 +73,7 @@
 	private bool is_typing;
 
 	// open while the key is held or something is being searched for
-	private bool IsOpen => tabs is not null && ServerSession.Player is not null && (Input.Down( "Menu" ) || is_typing);
+	public bool IsOpen => tabs is not null && ServerSession.Player is not null && (Input.Down( "Menu" ) || is_typing);
 
 	protected override void OnUpdate()
 	{
