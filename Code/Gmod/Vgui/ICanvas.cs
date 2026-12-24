@@ -47,4 +47,7 @@ public interface ICanvas
 	void BeginTarget( LuaTexture target );
 	void EndTarget();
 	void Clear( Paint colour );
+
+	// returns an empty world that is seen on this canvas through a camera
+	IStage BeginStage( StageCamera camera );
 }

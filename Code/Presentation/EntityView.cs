@@ -24,9 +24,19 @@ public sealed class EntityView : Component
 	private ContentModel shaped_as;
 	private BBox shaped_bounds;
 	private List<ConvexShape> shapes;
+	private int lua_frame = -1;
+	private bool is_kept_hidden;
+	private Color? lua_tint;
+	private Material lua_material;
 
 	public Entity Entity { get; set; }
 	public WorldView World { get; set; }
+
+	// what shows the entity's model, if that is one thing
+	public ModelRenderer Renderer => renderer;
+
+	// true once lua drew the entity's model in this frame
+	public bool IsDrawnByLua => lua_frame == World.Lua.FrameNumber && !is_kept_hidden;
 
 	// the person shown for this entity, or null if it is not one
 	public CharacterView Character { get; private set; }
@@ -48,6 +58,13 @@ public sealed class EntityView : Component
 
 	// true if this moves and looks like a person
 	public bool IsPlayer => Entity.Class.FindSlot( "m_angEyeAngles[0]" ) >= 0;
+
+	// what lua holds and changed of the entity
+	private LuaEntity Lua => World.Lua.Entities.Find( Entity );
+
+	// lua draws after this is refreshed, so what it did last frame still stands
+	private bool WasDrawnByLua => World.Lua.FrameNumber - lua_frame <= 1;
+	private bool IsKeptHidden => WasDrawnByLua && is_kept_hidden;
 	private bool IsCharacter => IsPlayer || Entity.Class.FindSlot( "m_bPerformAvoidance" ) >= 0 && GetBounds().Size.z >= CHARACTER_HEIGHT;
 
 	// takes in the latest snapshot, which describes a point in server time
@@ -153,6 +170,25 @@ public sealed class EntityView : Component
 		return model.StartsWith( '*' ) && int.TryParse( model.AsSpan( 1 ), out var index ) && World.Map.GetBrushModel( index ) is not null ? index : null;
 	}
 
+	// shows or hides the entity's model for this frame, in lua's own colour and material
+	public void ShowByLua( bool is_shown, Paint colour, Material material )
+	{
+		lua_frame = World.Lua.FrameNumber;
+		is_kept_hidden = !is_shown;
+		lua_tint = is_shown ? new Color32( colour.Red, colour.Green, colour.Blue, colour.Alpha ) : null;
+		lua_material = material;
+	}
+
+	// takes in what lua decided about the entity's model, once it is done with the frame
+	public void FinishLua()
+	{
+		if ( body.IsValid() )
+			body.Enabled = IsShown() && !is_kept_hidden;
+
+		if ( renderer.IsValid() )
+			SetSurface( renderer );
+	}
+
 	// moves and redraws the entity for a point in server time
 	public void Refresh( double time )
 	{
@@ -162,15 +198,21 @@ public sealed class EntityView : Component
 			UpdateModel();
 
 		if ( body.IsValid() )
-			body.Enabled = is_shown;
+			body.Enabled = is_shown && !IsKeptHidden;
 
 		if ( !is_shown )
 			return;
 
 		WorldTransform = GetTransform( time );
 
+		if ( Lua.Position is { } position )
+			WorldPosition = position;
+
+		if ( Lua.Angles is { } angles )
+			WorldRotation = Rotation.From( angles.X, angles.Y, angles.Z );
+
 		if ( renderer.IsValid() )
-			renderer.Tint = GetTint();
+			SetSurface( renderer );
 
 		if ( real is not null )
 			UpdateReal();
@@ -184,7 +226,10 @@ public sealed class EntityView : Component
 		if ( IsLocal && !World.ShowsPlayer || IsViewModel || !Entity.IsVisible )
 			return false;
 
-		if ( (Entity.GetInt( "m_fEffects" ) & (EFFECT_NO_DRAW | EFFECT_BONE_MERGE)) != 0 )
+		if ( Lua.IsHidden )
+			return false;
+
+		if ( ((int)EntityApi.GetNumber( Lua, "m_fEffects" ) & (EFFECT_NO_DRAW | EFFECT_BONE_MERGE)) != 0 )
 			return false;
 
 		return !IsPlayer || Entity.GetInt( "m_lifeState" ) == 0;
@@ -193,7 +238,7 @@ public sealed class EntityView : Component
 	// rebuilds the body if the entity has changed shape
 	private void UpdateModel()
 	{
-		var model = World.Client.GetModelName( Entity );
+		var model = World.Lua.GetModel( Lua );
 		var bounds = GetBounds();
 
 		var found = model.EndsWith( ".mdl", StringComparison.OrdinalIgnoreCase ) ? World.Content.Models.Find( model ) : null;
@@ -249,10 +294,9 @@ public sealed class EntityView : Component
 	// follows the entity's skin, body groups, size and animation
 	private void UpdateReal()
 	{
-		var scale = Entity.GetFloat( "m_flModelScale" );
+		var scale = (float)EntityApi.GetNumber( Lua, "m_flModelScale", false, 1 );
 		body.LocalScale = scale > 0 ? scale : 1;
-		renderer.MaterialGroup = Entity.GetInt( "m_nSkin" ) is > 0 and var skin && skin < real.Model.MaterialGroupCount ? real.Model.GetMaterialGroupName( skin ) : null;
-		real.SetBody( renderer, Entity.GetInt( "m_nBody" ) );
+		real.SetLook( renderer, World.Lua, Lua );
 
 		if ( Character is null && renderer is SkinnedModelRenderer skinned && real.Sequences.TryGetValue( Entity.GetInt( "m_nSequence" ), out var name ) )
 			Animate( skinned.Sequence, name );
@@ -312,9 +356,11 @@ public sealed class EntityView : Component
 		return new BBox( Entity.GetVector( "m_vecMins" ), Entity.GetVector( "m_vecMaxs" ) );
 	}
 
-	// returns the colour and opacity the server gives the entity
-	private Color GetTint()
+	// gives the entity's model its colour and the material that covers it, if any
+	private void SetSurface( ModelRenderer target )
 	{
-		return ScreenEffects.Unpack( (uint)Entity.GetInt( "m_clrRender" ) );
+		var is_recent = WasDrawnByLua;
+		target.Tint = is_recent && lua_tint is { } tint ? tint : ScreenEffects.Unpack( EntityApi.GetColour( Lua ) );
+		target.MaterialOverride = is_recent ? lua_material : World.Images.FindSurface( Lua );
 	}
 }

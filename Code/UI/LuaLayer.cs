@@ -24,6 +24,9 @@ public sealed class LuaSurface : Panel
 	public PaintList List { get; init; }
 	public PanelTree Panels { get; init; }
 
+	// how far from the top left the list's own top left is
+	public float Offset { get; init; }
+
 	public LuaSurface()
 	{
 		Style.Position = PositionMode.Absolute;
@@ -48,6 +51,7 @@ public sealed class LuaSurface : Panel
 
 	public override void OnDraw( Painter painter )
 	{
+		painter.Translate( Offset );
 		List.Paint( painter );
 	}
 

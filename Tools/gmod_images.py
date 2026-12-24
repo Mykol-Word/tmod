@@ -3,6 +3,7 @@
 usage: gmod_images.py <output folder>
 """
 
+import colorsys
 import sys
 from pathlib import Path
 
@@ -256,6 +257,13 @@ def draw_key(text):
 	return image.resize((16, 16), Image.LANCZOS)
 
 
+def draw_hues():
+	"""returns every hue from red at the top to red at the bottom"""
+	image = Image.new("RGBA", (16, 256))
+	image.putdata([tuple(round(part * 255) for part in colorsys.hsv_to_rgb(y / 255, 1, 1)) + (255,) for y in range(256) for _ in range(16)])
+	return image
+
+
 def draw_checks():
 	"""returns the squares shown behind see-through colours"""
 	image = Image.new("RGBA", (128, 128), WHITE)
@@ -284,6 +292,7 @@ def main():
 		"gui/sm_hover": make_image(64, 64, lambda x, y: (max(abs(x * 2 - 1), abs(y * 2 - 1)) ** 6) * 0.8, BLUE_LIGHT),
 		"gui/icorner8": make_image(8, 8, lambda x, y: ((1 - x) ** 2 + (1 - y) ** 2) ** 0.5 * 8 - 7.5),
 		"gui/alpha_grid": draw_checks(),
+		"gui/colors": draw_hues(),
 		"gui/lmb": draw_mouse("left"),
 		"gui/rmb": draw_mouse("right"),
 		"gui/mwheel": draw_mouse("wheel"),
@@ -293,7 +302,7 @@ def main():
 		"sprites/light_glow": make_image(128, 128, lambda x, y: max(1 - far(x, y), 0) ** 2),
 		"sprites/spot": make_image(64, 64, lambda x, y: (1 - far(x, y)) * 32),
 		"sprites/ring": make_image(128, 128, lambda x, y: 1 - abs(far(x, y) - 0.86) * 12),
-		"sprites/beam": make_image(8, 64, lambda x, y: 1 - abs(y * 2 - 1)),
+		"sprites/beam": make_image(64, 8, lambda x, y: 1 - abs(x * 2 - 1)),
 	}
 	images |= {f"gui/corner{size}": make_corner(size) for size in (8, 16, 32, 64, 512)}
 

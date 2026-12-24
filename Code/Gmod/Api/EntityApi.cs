@@ -166,7 +166,7 @@ public static class EntityApi
 				var entity = call.Entity( 1 );
 
 				if ( entity.Source is null || name == "SetRenderOrigin" )
-					entity.Position = call[2].IsNil ? null : is_local && entity.Parent is { } parent ? SourceMath.Rotate( call.Vector( 2 ), lua.GetPlace( parent ).Angles ) + lua.GetPlace( parent ).Position : call.Vector( 2 );
+					entity.Position = call[2].IsNil ? null : !is_local && FindHolder( entity ) is { } parent ? ToLocal( lua.GetParentPlace( entity, parent ), (call.Vector( 2 ), Vector.Zero) ).Position : call.Vector( 2 );
 
 				return call.Return();
 			} );
@@ -179,7 +179,7 @@ public static class EntityApi
 				var entity = call.Entity( 1 );
 
 				if ( entity.Source is null || name == "SetRenderAngles" )
-					entity.Angles = call[2].IsNil ? null : name == "SetLocalAngles" && entity.Parent is { } parent ? SourceMath.Combine( lua.GetPlace( parent ).Angles, call.Angle( 2 ) ) : call.Angle( 2 );
+					entity.Angles = call[2].IsNil ? null : name != "SetLocalAngles" && FindHolder( entity ) is { } parent ? ToLocal( lua.GetParentPlace( entity, parent ), (Vector.Zero, call.Angle( 2 )) ).Angles : call.Angle( 2 );
 
 				return call.Return();
 			} );
@@ -187,7 +187,15 @@ public static class EntityApi
 
 		api.Add( "Entity:SetParent", call =>
 		{
-			call.Entity( 1 ).Parent = call[2].Reference as LuaEntity is { IsValid: true } parent ? parent : null;
+			var entity = call.Entity( 1 );
+			var parent = call[2].Reference is LuaEntity { IsValid: true } found && found != entity && !IsOn( found, entity ) ? found : null;
+			var place = lua.GetPlace( entity );
+			entity.Parent = parent;
+			entity.Numbers["m_iParentAttachment"] = call.Integer( 3, 0 );
+
+			if ( entity.Source is null )
+				(entity.Position, entity.Angles) = parent is null ? place : ToLocal( lua.GetParentPlace( entity, parent ), place );
+
 			return call.Return();
 		} );
 
@@ -267,7 +275,7 @@ public static class EntityApi
 
 		api.Add( "Entity:GetColor4Part", call =>
 		{
-			var colour = call.Entity( 1 ).Colour ?? (uint)GetNumber( call.Entity( 1 ), "m_clrRender", true, COLOUR_WHITE );
+			var colour = GetColour( call.Entity( 1 ) );
 			return call.Return( [colour & 255, colour >> 8 & 255, colour >> 16 & 255, colour >> 24] );
 		} );
 		api.Add( "Entity:SetColor4Part", call =>
@@ -276,7 +284,7 @@ public static class EntityApi
 			return call.Return();
 		} );
 
-		get( "GetMaterial", entity => entity.Material ?? lua.Client.GetMaterialName( entity.Source?.GetInt( "m_OverrideMaterial" ) ?? 0 ) );
+		get( "GetMaterial", entity => GetMaterial( lua, entity ) );
 		api.Add( "Entity:SetMaterial", call =>
 		{
 			call.Entity( 1 ).Material = call.String( 2, "" );
@@ -440,6 +448,18 @@ public static class EntityApi
 		return is_whole ? source.GetInt( property ) : source.GetFloat( property );
 	}
 
+	// returns the colour an entity is tinted with, with red in the lowest byte
+	public static uint GetColour( LuaEntity entity )
+	{
+		return entity.Colour ?? (uint)(int)GetNumber( entity, "m_clrRender", true, COLOUR_WHITE );
+	}
+
+	// returns the material shown over all of an entity's own, or an empty name
+	public static string GetMaterial( ClientLua lua, LuaEntity entity )
+	{
+		return entity.Material ?? lua.Client.GetMaterialName( entity.Source?.GetInt( "m_OverrideMaterial" ) ?? 0 );
+	}
+
 	// returns the entity a networked handle points at, or NULL
 	public static LuaEntity GetHandle( ClientLua lua, LuaEntity entity, string property )
 	{
@@ -509,14 +529,32 @@ public static class EntityApi
 
 	private static (Vector Position, Vector Angles) ToLocal( ClientLua lua, LuaEntity entity )
 	{
-		var (position, angles) = lua.GetPlace( entity );
 		var parent = GetParent( lua, entity );
+		return parent.IsValid ? ToLocal( lua.GetParentPlace( entity, parent ), lua.GetPlace( entity ) ) : lua.GetPlace( entity );
+	}
 
-		if ( !parent.IsValid )
-			return (position, angles);
+	// returns a place in the world as seen from another
+	private static (Vector Position, Vector Angles) ToLocal( (Vector Position, Vector Angles) outer, (Vector Position, Vector Angles) place )
+	{
+		return (SourceMath.Unrotate( place.Position - outer.Position, outer.Angles ), SourceMath.Separate( outer.Angles, place.Angles ));
+	}
 
-		var (origin, turn) = lua.GetPlace( parent );
-		return (SourceMath.Unrotate( position - origin, turn ), SourceMath.Separate( turn, angles ));
+	// returns what an entity only this client has is on, or null
+	private static LuaEntity FindHolder( LuaEntity entity )
+	{
+		return entity.Source is null && entity.Parent is { IsValid: true } parent ? parent : null;
+	}
+
+	// returns true if an entity is on another, directly or not
+	private static bool IsOn( LuaEntity entity, LuaEntity other )
+	{
+		for ( var parent = entity.Parent; parent is not null; parent = parent.Parent )
+		{
+			if ( parent == other )
+				return true;
+		}
+
+		return false;
 	}
 
 	private static int ReturnPlace( LuaCall call, IReadOnlyList<string> names, int first )

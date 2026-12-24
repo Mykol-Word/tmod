@@ -1,0 +1,133 @@
+using System;
+
+// the models lua draws that are not entities of the server
+public sealed class StageModels
+{
+	private const int BONE_MERGE = 1;
+
+	// one model on show, kept while lua goes on drawing it
+	private sealed class Shown
+	{
+		public string Path { get; init; }
+		public GameObject Holder { get; init; }
+		public ModelRenderer Renderer { get; init; }
+		public ContentModel Real { get; init; }
+		public bool IsUsed { get; set; }
+		public int Sequence { get; set; } = -1;
+	}
+
+	private readonly GameObject root;
+	private readonly ClientLua lua;
+	private readonly ServerContent content;
+	private readonly LuaImages images;
+	private readonly Dictionary<(LuaEntity Entity, int Turn), Shown> shown = new();
+	private readonly Dictionary<LuaEntity, int> turns = new();
+
+	public StageModels( GameObject root, LuaImages images )
+	{
+		this.root = root;
+		this.images = images;
+		lua = images.Lua;
+		content = images.Content;
+	}
+
+	// starts a new frame, in which nothing is drawn yet
+	public void Reset()
+	{
+		turns.Clear();
+
+		foreach ( var model in shown.Values )
+		{
+			model.IsUsed = false;
+		}
+	}
+
+	// takes away what was not drawn since the last reset
+	public void Finish()
+	{
+		foreach ( var (key, model) in shown.Where( pair => !pair.Value.IsUsed ).ToList() )
+		{
+			model.Holder.Destroy();
+			shown.Remove( key );
+		}
+	}
+
+	public void Draw( in StageModel model )
+	{
+		var path = lua.GetModel( model.Entity );
+
+		if ( path.Length == 0 )
+			return;
+
+		var key = (model.Entity, turns.GetValueOrDefault( model.Entity ));
+		turns[model.Entity] = key.Item2 + 1;
+
+		if ( !shown.TryGetValue( key, out var found ) || found.Path != path )
+		{
+			found?.Holder.Destroy();
+			shown[key] = found = Make( path );
+		}
+
+		found.IsUsed = true;
+		found.Holder.WorldTransform = new Transform( model.Position, Rotation.From( model.Angles.X, model.Angles.Y, model.Angles.Z ), model.Scale );
+
+		if ( found.Renderer is not { } renderer )
+			return;
+
+		renderer.Tint = new Color32( model.Colour.Red, model.Colour.Green, model.Colour.Blue, model.Colour.Alpha );
+		renderer.MaterialOverride = images.FindSurface( model.Material );
+
+		if ( found.Real is not null )
+			Dress( found, model.Entity );
+	}
+
+	private Shown Make( string path )
+	{
+		var holder = new GameObject( root, true, path );
+		var real = content.Models.Find( path );
+
+		if ( real is null )
+			return new Shown { Path = path, Holder = holder, Renderer = StandInProps.Show( holder, path, default ) };
+
+		var renderer = real.Model.BoneCount > 0 ? holder.AddComponent<SkinnedModelRenderer>() : holder.AddComponent<ModelRenderer>();
+		renderer.Model = real.Model;
+
+		if ( renderer is SkinnedModelRenderer skinned )
+			skinned.UseAnimGraph = false;
+
+		return new Shown { Path = path, Holder = holder, Renderer = renderer, Real = real };
+	}
+
+	// follows the skin, parts and animation lua chose
+	private void Dress( Shown model, LuaEntity entity )
+	{
+		model.Real.SetLook( model.Renderer, lua, entity );
+
+		if ( model.Renderer is not SkinnedModelRenderer skinned )
+			return;
+
+		skinned.BoneMergeTarget = ((int)EntityApi.GetNumber( entity, "m_fEffects" ) & BONE_MERGE) != 0 ? FindRenderer( entity.Parent ) : null;
+		var sequence = (int)EntityApi.GetNumber( entity, "m_nSequence" );
+
+		if ( !model.Real.Sequences.TryGetValue( sequence, out var name ) )
+			return;
+
+		if ( sequence != model.Sequence )
+			skinned.Sequence.Name = name;
+
+		model.Sequence = sequence;
+
+		// lua moves animations on by itself
+		skinned.Sequence.PlaybackRate = 0;
+		skinned.Sequence.TimeNormalized = (float)EntityApi.GetNumber( entity, "m_flCycle", false );
+	}
+
+	// returns what shows an entity's body, or null if nothing with bones does
+	private SkinnedModelRenderer FindRenderer( LuaEntity entity )
+	{
+		if ( entity is null )
+			return null;
+
+		return (entity.Source is null ? shown.GetValueOrDefault( (entity, 0) )?.Renderer : images.World?.FindIndex( entity.Index )?.Renderer) as SkinnedModelRenderer;
+	}
+}

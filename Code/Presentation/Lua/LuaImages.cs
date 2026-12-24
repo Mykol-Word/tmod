@@ -4,6 +4,7 @@ using System;
 public sealed class LuaImages
 {
 	private const string OWN = "ui/gmod/";
+	private const string SHAPE_SHADER = "shaders/lua_shape.shader";
 	private const string ICONS = "icon16/";
 	private const string AVATAR = "avatar:";
 	private const int AVATAR_SIZE = 184;
@@ -14,10 +15,14 @@ public sealed class LuaImages
 	private readonly Lazy<List<string>> icon_names = new( () => FileSystem.Mounted.ReadAllText( "lua/icons.txt" ).Split( '\n', StringSplitOptions.TrimEntries ).ToList() );
 	private readonly Lazy<Bitmap> icons = new( () => ReadOwn( "icon16" ) );
 	private readonly HashSet<string> logged = new();
+	private readonly Dictionary<(Texture, bool), Material> shapes = new();
 
 	// what lua draws for, set once it exists
 	public ClientLua Lua { get; set; }
 	public ServerContent Content { get; set; }
+
+	// the server's entities as they are shown, once there are any
+	public WorldView World { get; set; }
 
 	// returns the size of an image the game itself has under a gmod path, or null if it has none
 	public (int Width, int Height)? FindSize( string path )
@@ -47,6 +52,43 @@ public sealed class LuaImages
 			image.Shown = texture;
 
 		return image.Shown as Texture;
+	}
+
+	// returns what flat shapes with a material look like, which are plain without one, or null if its image is missing
+	public Material FindShape( LuaMaterial material )
+	{
+		var texture = material is null ? Texture.White : Find( material.Texture );
+
+		if ( texture is null )
+			return null;
+
+		var key = (texture, material?.IsAdditive ?? false);
+
+		if ( shapes.TryGetValue( key, out var known ) )
+			return known;
+
+		var shape = Material.Create( $"lua shape {shapes.Count}", SHAPE_SHADER );
+		shape.Set( "g_tColor", texture );
+		shape.SetFeature( "F_USE_ADDITIVE_BLEND", key.Item2 ? 1 : 0 );
+		return shapes[key] = shape;
+	}
+
+	// returns what covers an entity's own materials, or null if nothing does
+	public Material FindSurface( LuaEntity entity )
+	{
+		return EntityApi.GetMaterial( Lua, entity ) is { Length: > 0 } name ? FindSurface( Lua.Materials.Find( name ) ) : null;
+	}
+
+	// returns what a material looks like on a model, or null for the model's own
+	public Material FindSurface( LuaMaterial material )
+	{
+		if ( material is null || material.IsMissing && material.Name.Length == 0 )
+			return null;
+
+		if ( material.Shown is null )
+			material.Shown = Content.Materials.Find( material.Name ) ?? StandInMaterials.For( material.Name );
+
+		return material.Shown as Material;
 	}
 
 	// returns the colour of an image at a pixel

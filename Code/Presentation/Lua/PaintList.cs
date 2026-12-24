@@ -37,13 +37,16 @@ public sealed class PaintList : ICanvas
 	}
 
 	private readonly LuaImages images;
+	private readonly Studios studios;
 	private readonly List<Step> screen = new();
 	private readonly List<(Texture Texture, List<Step> Steps)> targets = new();
 	private readonly Stack<List<Step>> outer = new();
 	private List<Step> steps;
 
-	public PaintList( LuaImages images )
+	// makes an empty list, with the scenes that worlds shown on it are made in, or null if there can be none
+	public PaintList( LuaImages images, Studios studios )
 	{
+		this.studios = studios;
 		this.images = images;
 		steps = screen;
 	}
@@ -146,6 +149,16 @@ public sealed class PaintList : ICanvas
 	public void Clear( Paint colour )
 	{
 		steps.Add( new Step( Shape.Clear ) { Colour = ToColour( colour ) } );
+	}
+
+	public IStage BeginStage( StageCamera camera )
+	{
+		if ( studios is null || camera.Area.Width < 1 || camera.Area.Height < 1 )
+			return null;
+
+		var (stage, texture) = studios.Take( camera );
+		steps.Add( new Step( Shape.Texture ) { Area = ToRect( camera.Area ), Place = new Vector4( 0, 0, 1, 1 ), Texture = texture, Colour = Color.White } );
+		return stage;
 	}
 
 	private static void Replay( Painter painter, List<Step> steps )

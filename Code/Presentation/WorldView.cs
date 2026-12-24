@@ -16,6 +16,10 @@ public sealed class WorldView : Component
 	public MapView Map { get; set; }
 	public ServerContent Content { get; set; }
 
+	// the scripts that change how entities look
+	public ClientLua Lua { get; set; }
+	public LuaImages Images { get; set; }
+
 	// true while the player's own body is shown
 	public bool ShowsPlayer { get; set; }
 

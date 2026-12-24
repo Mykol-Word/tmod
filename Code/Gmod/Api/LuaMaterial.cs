@@ -27,12 +27,20 @@ public sealed class LuaMaterial : LuaUserdata
 	// settings by their lowercase name, like $basetexture
 	public Dictionary<string, LuaValue> Values { get; } = new();
 	public LuaTexture Texture => Values.GetValueOrDefault( "$basetexture" ).Reference as LuaTexture;
-	public bool IsAdditive => Values.GetValueOrDefault( "$additive" ).TryNumber( out var number ) && number != 0;
+	public bool IsAdditive => Is( "$additive" );
+
+	// true if this shows through what is in front of it
+	public bool IgnoresDepth => Is( "$ignorez" );
 
 	// what the game shows this with on models, made when it is first needed
 	public object Shown { get; set; }
 
 	public override string Kind => "IMaterial";
+
+	private bool Is( string name )
+	{
+		return Values.GetValueOrDefault( name ).TryNumber( out var number ) && number != 0;
+	}
 }
 
 // how text looks

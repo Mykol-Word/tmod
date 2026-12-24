@@ -21,7 +21,7 @@ public sealed class MaterialApi
 	private readonly ClientLua lua;
 	private readonly Dictionary<string, LuaMaterial> materials = new( StringComparer.OrdinalIgnoreCase );
 	private readonly Dictionary<string, LuaTexture> textures = new( StringComparer.OrdinalIgnoreCase );
-	private readonly Dictionary<string, (string Image, bool IsAdditive)> stock = new();
+	private readonly Dictionary<string, (string Image, string[] Settings)> stock = new();
 	private readonly LuaTexture missing;
 
 	public MaterialApi( ClientLua lua )
@@ -51,13 +51,13 @@ public sealed class MaterialApi
 		AddTextureClass( api );
 	}
 
-	// takes in which of our images stand for gmod's own, from lines of a material and an image
+	// takes in which of our images stand for gmod's own, from lines of a material, an image and settings that are on
 	public void AddStock( string text )
 	{
 		foreach ( var line in text.Split( '\n', StringSplitOptions.RemoveEmptyEntries ) )
 		{
 			var parts = line.Trim().Split( ' ' );
-			stock[parts[0]] = (parts[1], parts.Length > 2);
+			stock[parts[0]] = (parts[1], parts[2..]);
 		}
 	}
 
@@ -149,8 +149,10 @@ public sealed class MaterialApi
 		var material = new LuaMaterial { Name = texture.IsMissing ? ERROR : name, IsMissing = texture.IsMissing, Meta = meta };
 		material.Values["$basetexture"] = texture;
 
-		if ( known.IsAdditive )
-			material.Values["$additive"] = 1;
+		foreach ( var setting in known.Settings ?? [] )
+		{
+			material.Values[$"${setting}"] = 1;
+		}
 
 		if ( texture.IsMissing && name.Length > 0 )
 			lua.Api.ReportMissing( $"material {name}" );

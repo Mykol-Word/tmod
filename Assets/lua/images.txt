@@ -1,5 +1,5 @@
 color vgui/white
-color_ignorez vgui/white
+color_ignorez vgui/white ignorez
 debug/debugfillrate vgui/white
 debug/debugtranslucentvertexcolor vgui/white
 debug/debugvertexcolor vgui/white

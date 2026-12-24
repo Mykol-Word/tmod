@@ -17,7 +17,8 @@ public sealed class SurfaceApi
 	private readonly Dictionary<string, LuaFont> fonts = new( StringComparer.OrdinalIgnoreCase );
 	private readonly Dictionary<(string Text, LuaFont Font), (float Width, float Height)> sizes = new();
 	private readonly List<string> texture_names = [""];
-	private readonly Stack<Matrix4x4> transforms = new();
+	private readonly Stack<Frame> outer = new();
+	private Stack<Matrix4x4> transforms = new();
 	private readonly Stack<LuaTexture> targets = new();
 
 	private Paint colour = new( FULL, FULL, FULL );
@@ -30,12 +31,22 @@ public sealed class SurfaceApi
 	private bool is_unclipped;
 	private ScreenRect? scissor;
 
+	// what to go back to after drawing somewhere else for a while
+	private readonly record struct Frame( ICanvas Canvas, (float X, float Y) Origin, ScreenRect Area, float Alpha, bool IsUnclipped, ScreenRect? Scissor, Stack<Matrix4x4> Transforms );
+
 	// where drawing goes, or null while nothing may be drawn
 	public ICanvas Canvas { get; private set; }
 
 	// the screen position of what is being drawn, and the part of the screen it may cover
 	public (float X, float Y) Origin { get; private set; }
 	public ScreenRect Area { get; private set; }
+
+	// the size of the texture being drawn on, or else of the screen
+	public ScreenRect Whole => targets.TryPeek( out var target ) ? new ScreenRect( 0, 0, target.Width, target.Height ) : new ScreenRect( 0, 0, lua.Screen.Width, lua.Screen.Height );
+	public bool HasTarget => targets.Count > 0;
+
+	// what everything drawn is moved by
+	public Matrix4x4 Transform => transforms.TryPeek( out var transform ) ? transform : Matrix4x4.Identity;
 
 	public SurfaceApi( ClientLua lua )
 	{
@@ -87,8 +98,8 @@ public sealed class SurfaceApi
 		} );
 		api.Add( "surface.ScreenWidth", call => call.Return( lua.Screen.Width ) );
 		api.Add( "surface.ScreenHeight", call => call.Return( lua.Screen.Height ) );
-		api.Add( "Global.ScrW", call => call.Return( targets.TryPeek( out var target ) ? target.Width : lua.Screen.Width ) );
-		api.Add( "Global.ScrH", call => call.Return( targets.TryPeek( out var target ) ? target.Height : lua.Screen.Height ) );
+		api.Add( "Global.ScrW", call => call.Return( Whole.Width ) );
+		api.Add( "Global.ScrH", call => call.Return( Whole.Height ) );
 
 		foreach ( var name in new[] { "Global.DisableClipping", "surface.DisableClipping" } )
 		{
@@ -107,6 +118,7 @@ public sealed class SurfaceApi
 			scissor = call[5].IsTrue ? new ScreenRect( x, y, Math.Max( (float)call.Number( 3 ) - x, 0 ), Math.Max( (float)call.Number( 4 ) - y, 0 ) ) : null;
 			Clip();
 		} );
+		api.Add( "surface.GetScissorRect", call => call.Return( [!is_unclipped, Area.X, Area.Y, Area.Right, Area.Bottom] ) );
 		api.Add( "surface.GetPanelPaintState", call => call.Return( new LuaTable
 		{
 			["translate_x"] = Origin.X,
@@ -162,9 +174,15 @@ public sealed class SurfaceApi
 		add( "cam.PushModelMatrix", call =>
 		{
 			var matrix = ToMatrix( call.Matrix( 1 ) );
-			Push( call[2].IsTrue && transforms.TryPeek( out var outer ) ? matrix * outer : matrix );
+			transforms.Push( call[2].IsTrue ? matrix * Transform : matrix );
+			Canvas?.SetTransform( Transform );
 		} );
-		add( "cam.PopModelMatrix", _ => Pop() );
+		add( "cam.PopModelMatrix", _ =>
+		{
+			transforms.TryPop( out var _ );
+			Canvas?.SetTransform( Transform );
+		} );
+		api.Add( "cam.GetModelMatrix", call => call.Return( ToMatrix( api, Transform ) ) );
 
 		add( "render.PushRenderTarget", call =>
 		{
@@ -200,25 +218,40 @@ public sealed class SurfaceApi
 	// draws something with lua, whose positions start from the top left of the screen
 	public void Draw( ICanvas canvas, Action draw )
 	{
-		var outer = Canvas;
-		Canvas = canvas;
-		Move( (0, 0), new ScreenRect( 0, 0, lua.Screen.Width, lua.Screen.Height ) );
+		var depth = outer.Count;
+		Begin( canvas, Whole );
 		draw();
 
 		// scripts that fail leave things on
-		is_unclipped = false;
-		scissor = null;
-		alpha = 1;
-
 		while ( targets.TryPop( out var _ ) )
 		{
 			canvas.EndTarget();
 		}
 
-		transforms.Clear();
-		canvas.SetTransform( Matrix4x4.Identity );
-		canvas.SetClip( null );
-		Canvas = outer;
+		while ( outer.Count > depth )
+		{
+			End();
+		}
+	}
+
+	// starts drawing somewhere else until the matching end, limited to an area if there is one
+	public void Begin( ICanvas canvas, ScreenRect? area )
+	{
+		outer.Push( new Frame( Canvas, Origin, Area, alpha, is_unclipped, scissor, transforms ) );
+		Canvas = canvas;
+		transforms = new Stack<Matrix4x4>();
+		is_unclipped = area is null;
+		scissor = null;
+		Move( (0, 0), area ?? default );
+		Canvas?.SetTransform( Transform );
+	}
+
+	// goes back to where drawing went before
+	public void End()
+	{
+		(Canvas, var origin, var area, var alpha, is_unclipped, scissor, transforms) = outer.Pop();
+		Move( origin, area, alpha );
+		Canvas?.SetTransform( Transform );
 	}
 
 	// moves where positions start from and what may be covered
@@ -425,23 +458,17 @@ public sealed class SurfaceApi
 		return alpha == 1 ? colour : colour with { Alpha = (byte)(colour.Alpha * alpha) };
 	}
 
-	private void Push( Matrix4x4 transform )
-	{
-		transforms.Push( transform );
-		Canvas?.SetTransform( transform );
-	}
-
-	private void Pop()
-	{
-		transforms.TryPop( out var _ );
-		Canvas?.SetTransform( transforms.TryPeek( out var outer ) ? outer : Matrix4x4.Identity );
-	}
-
 	// returns gmod's matrix, whose rows are columns here
 	private static Matrix4x4 ToMatrix( LuaMatrix matrix )
 	{
 		var cells = matrix.Cells;
 		return Matrix4x4.Transpose( new Matrix4x4( cells[0], cells[1], cells[2], cells[3], cells[4], cells[5], cells[6], cells[7], cells[8], cells[9], cells[10], cells[11], cells[12], cells[13], cells[14], cells[15] ) );
+	}
+
+	private static LuaMatrix ToMatrix( LuaApi api, Matrix4x4 transform )
+	{
+		var cells = Matrix4x4.Transpose( transform );
+		return new LuaMatrix { Meta = api.GetClass( "VMatrix" ), Cells = [cells.M11, cells.M12, cells.M13, cells.M14, cells.M21, cells.M22, cells.M23, cells.M24, cells.M31, cells.M32, cells.M33, cells.M34, cells.M41, cells.M42, cells.M43, cells.M44] };
 	}
 
 	private LuaValue MakeColour( Paint colour )

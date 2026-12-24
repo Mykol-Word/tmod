@@ -10,6 +10,7 @@ public sealed class ClientLua
 	private const int LAST_BUTTON = 113;
 	private const float SOURCE_ASPECT = 4f / 3f;
 
+	private readonly WorldPainter painter;
 	private readonly Stack<string> loading = new();
 	private readonly Queue<Action> waiting = new();
 	private readonly Dictionary<string, Action<LuaCall>> replacements = new();
@@ -42,6 +43,7 @@ public sealed class ClientLua
 	public IGameScreen Screen { get; set; } = new BareScreen();
 	public MaterialApi Materials { get; }
 	public SurfaceApi Surface { get; }
+	public StageApi Stage { get; }
 	public PanelTree Panels { get; }
 
 	// texts by the name that stands for them, like the game's own #close
@@ -100,6 +102,8 @@ public sealed class ClientLua
 		Entities = new LuaEntities( this );
 		Materials = new MaterialApi( this );
 		Surface = new SurfaceApi( this );
+		Stage = new StageApi( this );
+		painter = new WorldPainter( this );
 		Panels = new PanelTree( this );
 		Ammo = new AmmoTypes( this );
 		VectorApi.Add( Api );
@@ -265,6 +269,12 @@ public sealed class ClientLua
 		return SourceMath.Normalize( forward - left * across - up * down );
 	}
 
+	// draws what scripts put in the world, and what they put on the screen meanwhile
+	public void DrawWorld( IStage stage, ICanvas canvas )
+	{
+		Surface.Draw( canvas, () => Stage.Draw( stage, () => painter.Draw( stage ) ) );
+	}
+
 	// draws what scripts put on the screen under the panels
 	public void DrawHud( ICanvas canvas )
 	{
@@ -298,7 +308,24 @@ public sealed class ClientLua
 	public (Vector Position, Vector Angles) GetPlace( LuaEntity entity )
 	{
 		var (position, angles) = entity.Source is { } source ? World.GetPlace( source ) : (Vector.Zero, Vector.Zero);
-		return (entity.Position ?? position, entity.Angles ?? angles);
+
+		if ( entity.Parent is not { IsValid: true } parent || entity.Source is not null )
+			return (entity.Position ?? position, entity.Angles ?? angles);
+
+		// what is on something else keeps its place on it
+		var (origin, turn) = GetParentPlace( entity, parent );
+		return (origin + SourceMath.Rotate( entity.Position ?? position, turn ), SourceMath.Combine( turn, entity.Angles ?? angles ));
+	}
+
+	// returns where the part of its parent is that an entity is on
+	public (Vector Position, Vector Angles) GetParentPlace( LuaEntity entity, LuaEntity parent )
+	{
+		var attachment = (int)EntityApi.GetNumber( entity, "m_iParentAttachment" );
+
+		if ( attachment > 0 && parent.Source is { } source && FindModel( parent )?.Attachments.ElementAtOrDefault( attachment - 1 ) is { } name && World.GetAttachment( source, name ) is { } place )
+			return place;
+
+		return GetPlace( parent );
 	}
 
 	// returns where an entity looks from and in which direction

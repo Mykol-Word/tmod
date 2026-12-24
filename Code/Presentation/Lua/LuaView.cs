@@ -37,6 +37,8 @@ public sealed class LuaView : Component, IHudEvents
 
 	private readonly Dictionary<string, int> last_calls = new();
 	private readonly HashSet<string> open = new();
+	private Studios studios;
+	private LuaStage stage;
 	private PaintList behind;
 	private PaintList front;
 	private RealTimeSince since_save;
@@ -47,6 +49,7 @@ public sealed class LuaView : Component, IHudEvents
 	private GameClient Client => Lua.Client;
 	private PlayerControl player;
 	private PlayerScreen screen;
+	private LuaImages images;
 
 	// raised with chat that no script shows itself
 	public event Action<ChatLine> OnChat;
@@ -57,7 +60,7 @@ public sealed class LuaView : Component, IHudEvents
 	// runs every script the server sent
 	public void Begin( GameClient client, ServerContent content, string address )
 	{
-		var images = new LuaImages { Content = content };
+		images = new LuaImages { Content = content };
 		screen = new PlayerScreen( images );
 		screen.OnChat += pieces => OnChatText?.Invoke( pieces );
 
@@ -70,6 +73,7 @@ public sealed class LuaView : Component, IHudEvents
 		images.Lua = Lua;
 		Lua.OnPrint += text => Log.Info( LuaText.FromBytes( text ) );
 		Lua.OnWarning += text => Log.Warning( LuaText.FromBytes( text ) );
+		studios = new Studios( images );
 		behind = AddLayer( images, LAYER_BEHIND, false );
 		front = AddLayer( images, LAYER_FRONT, true );
 
@@ -89,6 +93,10 @@ public sealed class LuaView : Component, IHudEvents
 	{
 		this.player = player;
 		Lua.World = new ShownWorld( player, sounds );
+		images.World = player.World;
+		player.World.Lua = Lua;
+		player.World.Images = images;
+		stage = new LuaStage( new GameObject( GameObject, true, "lua models" ), images ) { World = player.World };
 	}
 
 	protected override void OnDestroy()
@@ -102,6 +110,8 @@ public sealed class LuaView : Component, IHudEvents
 		Client.OnNetMessage -= Lua.Net.Receive;
 		Client.OnLuaCommand -= RunCommand;
 		Lua.Stop();
+		stage?.Delete();
+		studios.Delete();
 	}
 
 	protected override void OnUpdate()
@@ -140,8 +150,13 @@ public sealed class LuaView : Component, IHudEvents
 
 		behind.Reset();
 		front.Reset();
+		studios.Reset();
+		stage.Reset();
+		Lua.DrawWorld( stage, behind );
 		Lua.DrawHud( behind );
 		Lua.DrawPanels( front );
+		stage.Finish();
+		studios.Render();
 		behind.PaintTargets();
 		front.PaintTargets();
 	}
@@ -312,7 +327,7 @@ public sealed class LuaView : Component, IHudEvents
 		screen.Scale = 1;
 		screen.ZIndex = order;
 
-		var list = new PaintList( images );
+		var list = new PaintList( images, studios );
 		var layer = target.AddComponent<LuaLayer>();
 		layer.Panels = takes_input ? Lua.Panels : null;
 		layer.List = list;

@@ -91,6 +91,11 @@ ChatPanel
 		{
 			flex-wrap: wrap;
 			flex-shrink: 1;
+
+			.text
+			{
+				white-space: pre;
+			}
 		}
 
 		.chat-entry
