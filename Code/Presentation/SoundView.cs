@@ -13,6 +13,53 @@ public sealed class SoundView : Component
 
 	private sealed record Playing( SoundCue Cue, string Path, SoundHandle Handle, float Volume, float Pitch );
 
+	// a playing sound as lua changes it
+	private sealed class ShownSound( Playing sound ) : IGameSound
+	{
+		private readonly SoundFile file = sound.Handle.SoundFile;
+
+		public bool IsPlaying => sound.Handle.IsValid() && !sound.Handle.IsStopped;
+		public bool IsLooping { get; set; }
+		public double Length => file?.Duration ?? 0;
+		public float Level => sound.Handle.Amplitude;
+		public IReadOnlyList<float> Spectrum => [];
+
+		public bool IsPaused
+		{
+			get => sound.Handle.Paused;
+			set => sound.Handle.Paused = value;
+		}
+
+		public float Volume
+		{
+			get => sound.Handle.Volume / sound.Volume;
+			set => sound.Handle.Volume = sound.Volume * value;
+		}
+
+		public float Pitch
+		{
+			get => sound.Handle.Pitch / sound.Pitch;
+			set => sound.Handle.Pitch = sound.Pitch * value;
+		}
+
+		public System.Numerics.Vector3 Position
+		{
+			get => sound.Handle.Position;
+			set => sound.Handle.Position = value;
+		}
+
+		public double Time
+		{
+			get => sound.Handle.Time;
+			set => sound.Handle.Time = (float)value;
+		}
+
+		public void Stop()
+		{
+			sound.Handle.Stop();
+		}
+	}
+
 	private readonly List<Playing> sounds = new();
 	private readonly List<(RealTimeUntil Start, SoundCue Cue)> waiting = new();
 	private readonly HashSet<string> logged = new();
@@ -57,10 +104,16 @@ public sealed class SoundView : Component
 		Follow( handle, Scene.Camera.GameObject );
 	}
 
-	// plays a sound lua names
-	public void Play( SoundCue cue )
+	// plays a sound lua names, returning null if there is nothing to hear
+	public IGameSound Play( SoundCue cue )
 	{
-		Start( cue );
+		return Start( cue ) is { } playing ? new ShownSound( playing ) : null;
+	}
+
+	// plays one of the server's files for lua to control, returning null if it is not here
+	public IGameSound Open( string path, bool has_place )
+	{
+		return World.Content.Sounds.Find( ContentSounds.Clean( path ) ) is null ? null : Play( new SoundCue { Path = path, Level = has_place ? NORMAL_LEVEL : 0 } );
 	}
 
 	// stops a sound lua names
@@ -99,7 +152,8 @@ public sealed class SoundView : Component
 			Start( cue );
 	}
 
-	private void Start( SoundCue cue )
+	// plays a sound where a cue says, returning null if there is nothing to hear
+	private Playing Start( SoundCue cue )
 	{
 		var path = ContentSounds.Clean( cue.Path ?? World.Client.GetSoundName( cue.Number ) );
 
@@ -113,7 +167,7 @@ public sealed class SoundView : Component
 		}
 
 		if ( Open( path ) is not { } handle )
-			return;
+			return null;
 
 		var playing = new Playing( cue, path, handle, handle.Volume, handle.Pitch );
 		handle.Volume = playing.Volume * cue.Volume;
@@ -126,6 +180,8 @@ public sealed class SoundView : Component
 			Follow( handle, Scene.Camera.GameObject );
 		else if ( World.FindIndex( cue.Entity ) is { } view && World.Client.Entities.Find( cue.Entity ).IsVisible )
 			Follow( handle, view.GameObject );
+
+		return playing;
 	}
 
 	// changes how loud and high sounds that are already playing are

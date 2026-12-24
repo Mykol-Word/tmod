@@ -214,7 +214,7 @@ public sealed class NetApi
 	}
 
 	// returns a direction whose third axis is only sent as a sign
-	private static Vector ReadNormal( BitReader reader )
+	public static Vector ReadNormal( BitReader reader )
 	{
 		var has_x = reader.ReadBit();
 		var has_y = reader.ReadBit();

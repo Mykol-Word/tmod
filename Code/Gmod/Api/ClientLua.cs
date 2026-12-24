@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using Vector = System.Numerics.Vector3;
 
 // gmod's client side lua on one server: everything it can call, and what calls it
@@ -25,12 +26,16 @@ public sealed class ClientLua
 	public LuaTimers Timers { get; }
 	public NetApi Net { get; }
 	public SqlApi Sql { get; }
+	public SoundApi Sounds { get; }
 
 	// everything the server and its addons provide
 	public ContentFiles Files { get; init; } = new();
 
 	// where lua keeps the files it writes
 	public IDataFolder Data { get; }
+
+	// what reaches web servers
+	public Func<WebRequest, Task<WebAnswer>> Fetch { get; init; } = _ => Task.FromResult( new WebAnswer( 0, [], new Dictionary<string, string>(), "there is no web access" ) );
 
 	// what lua set for the whole server, over what the server says
 	public LuaEntity Globals { get; } = new();
@@ -122,8 +127,11 @@ public sealed class ClientLua
 		RecordApi.Add( this );
 		ScreenApi.Add( this );
 		PanelApi.Add( this );
+		UserMessageApi.Add( this );
+		WebApi.Add( this );
 		Net = new NetApi( this );
 		Sql = new SqlApi( this );
+		Sounds = new SoundApi( this );
 
 		client.Commands.OnCommand += ReadButtons;
 	}
@@ -133,6 +141,7 @@ public sealed class ClientLua
 	{
 		RunHook( "ShutDown" );
 		Sql.Save();
+		Sounds.Stop();
 		Entities.Stop();
 		Client.Commands.OnCommand -= ReadButtons;
 	}
@@ -205,6 +214,7 @@ public sealed class ClientLua
 
 		Entities.Update();
 		Timers.Run();
+		Sounds.Update();
 		RunHook( "Think" );
 		RunHook( "Tick" );
 		Panels.Think();

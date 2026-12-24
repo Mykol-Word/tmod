@@ -9,6 +9,7 @@ public sealed class ShownWorld : IGameWorld
 	private const uint STATIC_PROP = SOLID;
 	private const int NOT_SOLID_FLAG = 4;
 	private const float NORMAL_PITCH = 100;
+	private const int AUTO_CHANNEL = 0;
 
 	private readonly PlayerControl player;
 	private readonly SoundView sounds;
@@ -126,23 +127,29 @@ public sealed class ShownWorld : IGameWorld
 		return StandInProps.GetSize( path ) is { } size ? models[path] = new ShownModel( size ) : null;
 	}
 
-	public void PlaySound( string name, Vector? position, Entity source, float level, float pitch, float volume, int channel )
+	public IGameSound PlaySound( in SoundRequest request )
 	{
-		sounds.Play( new SoundCue
+		var is_somewhere = request.Position is not null || request.Source is not null;
+		return sounds.Play( new SoundCue
 		{
-			Path = name,
-			Entity = source?.Index ?? 0,
-			Origin = position ?? (source is null ? Vector.Zero : GetPlace( source ).Position),
-			Level = position is null && source is null ? 0 : (int)level,
-			Pitch = pitch / NORMAL_PITCH,
-			Volume = volume,
-			Channel = channel
+			Path = request.Path,
+			Entity = request.Source?.Index ?? 0,
+			Origin = request.Position ?? (request.Source is { } source ? World.Lua.GetPlace( source ).Position : Vector.Zero),
+			Level = is_somewhere ? (int)request.Level : 0,
+			Pitch = request.Pitch / NORMAL_PITCH,
+			Volume = request.Volume,
+			Channel = is_somewhere ? request.Channel : AUTO_CHANNEL
 		} );
 	}
 
-	public void StopSound( string name, Entity source )
+	public void StopSound( string name, LuaEntity source )
 	{
-		sounds.Stop( name, source?.Index ?? 0 );
+		sounds.Stop( name, source.Index );
+	}
+
+	public IGameSound OpenSound( string path, bool is_online, bool has_place )
+	{
+		return is_online ? new StreamedSound( path, has_place ) : sounds.Open( path, has_place );
 	}
 
 	public double GetSoundLength( string name )

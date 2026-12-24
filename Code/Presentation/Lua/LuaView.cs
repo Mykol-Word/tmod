@@ -68,7 +68,8 @@ public sealed class LuaView : Component, IHudEvents
 		{
 			Files = content.Files,
 			Address = address,
-			Screen = screen
+			Screen = screen,
+			Fetch = WebFetch.Send
 		};
 		images.Lua = Lua;
 		Lua.OnPrint += text => Log.Info( LuaText.FromBytes( text ) );
@@ -82,6 +83,7 @@ public sealed class LuaView : Component, IHudEvents
 		client.OnChat += TellChat;
 		client.OnNetMessage += Lua.Net.Receive;
 		client.OnLuaCommand += RunCommand;
+		client.OnLuaUserMessage += ReadMessage;
 
 		ReplaceInterface();
 		Lua.AddData( name => FileSystem.Mounted.ReadAllText( $"lua/{name}" ) );
@@ -109,6 +111,7 @@ public sealed class LuaView : Component, IHudEvents
 		Client.OnChat -= TellChat;
 		Client.OnNetMessage -= Lua.Net.Receive;
 		Client.OnLuaCommand -= RunCommand;
+		Client.OnLuaUserMessage -= ReadMessage;
 		Lua.Stop();
 		stage?.Delete();
 		studios.Delete();
@@ -249,6 +252,11 @@ public sealed class LuaView : Component, IHudEvents
 	private void RunCommand( string text )
 	{
 		Lua.RunText( LuaText.ToBytes( text ), "LuaCmd" );
+	}
+
+	private void ReadMessage( BitReader message )
+	{
+		UserMessageApi.Receive( Lua, message );
 	}
 
 	// opens one of the game's own menus, if scripts let it

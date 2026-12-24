@@ -125,7 +125,6 @@ public static class ScreenApi
 		} );
 		api.Add( "chat.GetChatBoxPos", call => call.Return( lua.Screen.Height / 32, lua.Screen.Height - CHAT_HEIGHT - lua.Screen.Height / 5 ) );
 		api.Add( "chat.GetChatBoxSize", call => call.Return( CHAT_WIDTH, CHAT_HEIGHT ) );
-		api.Add( "chat.PlaySound", call => call.Return() );
 	}
 
 	// returns the pieces of a chat line, where a colour goes for everything after it

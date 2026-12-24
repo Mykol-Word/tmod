@@ -9,6 +9,19 @@ public readonly record struct TraceQuery( Vector Start, Vector End, Vector Mins,
 // where a trace stopped, with no entity if that was the map
 public readonly record struct TraceHit( float Fraction, Vector Normal, bool IsHit, bool StartsSolid, Entity Entity, string Texture = "", uint Contents = 0, int SurfaceFlags = 0, int Material = 0 );
 
+// a sound to play: a file, and where or on what, which is nowhere for sounds of the interface
+public readonly record struct SoundRequest( string Path )
+{
+	public Vector? Position { get; init; }
+	public LuaEntity Source { get; init; }
+
+	// how far it carries in decibels, how high it is around 100, and how loud from 0 to 1
+	public float Level { get; init; } = 75;
+	public float Pitch { get; init; } = 100;
+	public float Volume { get; init; } = 1;
+	public int Channel { get; init; }
+}
+
 // what is known of a model without looking at an entity that has it
 public interface IModelInfo
 {
@@ -42,8 +55,13 @@ public interface IGameWorld
 
 	// returns a model, or null if neither the server nor the game has it
 	IModelInfo FindModel( string path );
-	void PlaySound( string name, Vector? position, Entity source, float level, float pitch, float volume, int channel );
-	void StopSound( string name, Entity source );
+
+	// plays a sound, returning null if there is nothing to hear
+	IGameSound PlaySound( in SoundRequest request );
+	void StopSound( string name, LuaEntity source );
+
+	// plays a file or what is at an address without anything stopping it, returning null if that is not possible
+	IGameSound OpenSound( string path, bool is_online, bool has_place );
 	double GetSoundLength( string name );
 }
 
@@ -97,12 +115,18 @@ public sealed class BareWorld : IGameWorld
 		return null;
 	}
 
-	public void PlaySound( string name, Vector? position, Entity source, float level, float pitch, float volume, int channel )
+	public IGameSound PlaySound( in SoundRequest request )
+	{
+		return null;
+	}
+
+	public void StopSound( string name, LuaEntity source )
 	{
 	}
 
-	public void StopSound( string name, Entity source )
+	public IGameSound OpenSound( string path, bool is_online, bool has_place )
 	{
+		return null;
 	}
 
 	public double GetSoundLength( string name )

@@ -22,6 +22,15 @@ public sealed class BitReader
 		length = bits;
 	}
 
+	// goes back to an earlier position
+	public void Return( int position )
+	{
+		if ( position < 0 || position > Position )
+			throw new ArgumentOutOfRangeException( nameof( position ) );
+
+		Position = position;
+	}
+
 	// returns the next bits as an unsigned number, throwing past the end of the data
 	public uint ReadBits( int count )
 	{
