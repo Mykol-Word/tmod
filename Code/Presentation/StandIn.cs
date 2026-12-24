@@ -31,22 +31,22 @@ public static class StandIn
 
 	private static readonly (string Word, WeaponStandIn Weapon)[] WEAPONS =
 	{
-		("physgun", new( "physgun", "physgun", "physgun", "physgun", "physgun", 77 )),
-		("physcannon", new( "physgun", "physgun", "physgun", "physgun", "physgun", 77 )),
-		("tool", new( "toolgun", "toolgun", "toolgun", "toolgun", "pistol" )),
-		("crowbar", new( "crowbar", "crowbar", "crowbar", "crowbar", "melee_weapons" )),
-		("stunstick", new( "crowbar", "crowbar", "crowbar", "crowbar", "melee_weapons" )),
-		("pistol", new( "usp", "usp", "usp", "up_45", "pistol" )),
-		("357", new( "magnum", "magnum", "revolver", "ironwood__357", "pistol" )),
-		("smg", new( "mp5", "mp5", "mp5", "sg_5", "rifle" )),
-		("ar2", new( "m4a1", "m4a1", "m4a1", "ar_4", "rifle" )),
-		("rifle", new( "m4a1", "m4a1", "m4a1", "ar_4", "rifle" )),
-		("shotgun", new( "shotgun", "spaghellim4", "shotgun", "spaghelli_m4", "shotgun" )),
-		("crossbow", new( "m700", "m700", "sniper", "m700", "rifle" )),
-		("sniper", new( "m700", "m700", "sniper", "m700", "rifle" )),
-		("frag", new( "grenade", "he_grenade", "grenade", "grenade", "holditem" )),
-		("grenade", new( "grenade", "he_grenade", "grenade", "grenade", "holditem" )),
-		("rpg", new( "rpg", "recoillessrifle", "rpg", "ashford_r_7", "rpg" ))
+		("physgun", new( "physgun", "physgun", "physgun", "physgun", "physgun", Crosshairs.Pistol, 77 )),
+		("physcannon", new( "physgun", "physgun", "physgun", "physgun", "physgun", Crosshairs.Pistol, 77 )),
+		("tool", new( "toolgun", "toolgun", "toolgun", "toolgun", "pistol", Crosshairs.Pistol )),
+		("crowbar", new( "crowbar", "crowbar", "crowbar", "crowbar", "melee_weapons", Crosshairs.Grenade )),
+		("stunstick", new( "crowbar", "crowbar", "crowbar", "crowbar", "melee_weapons", Crosshairs.Grenade )),
+		("pistol", new( "usp", "usp", "usp", "up_45", "pistol", Crosshairs.Pistol )),
+		("357", new( "magnum", "magnum", "revolver", "ironwood__357", "pistol", Crosshairs.Pistol )),
+		("smg", new( "mp5", "mp5", "mp5", "sg_5", "rifle", Crosshairs.Rifle )),
+		("ar2", new( "m4a1", "m4a1", "m4a1", "ar_4", "rifle", Crosshairs.Rifle )),
+		("rifle", new( "m4a1", "m4a1", "m4a1", "ar_4", "rifle", Crosshairs.Rifle )),
+		("shotgun", new( "shotgun", "spaghellim4", "shotgun", "spaghelli_m4", "shotgun", Crosshairs.Shotgun )),
+		("crossbow", new( "m700", "m700", "sniper", "m700", "rifle", Crosshairs.Pistol )),
+		("sniper", new( "m700", "m700", "sniper", "m700", "rifle", Crosshairs.Pistol )),
+		("frag", new( "grenade", "he_grenade", "grenade", "grenade", "holditem", Crosshairs.Grenade )),
+		("grenade", new( "grenade", "he_grenade", "grenade", "grenade", "holditem", Crosshairs.Grenade )),
+		("rpg", new( "rpg", "recoillessrifle", "rpg", "ashford_r_7", "rpg", Crosshairs.Rpg ))
 	};
 
 	// returns a model that resembles the one at a gmod path, or a plain box

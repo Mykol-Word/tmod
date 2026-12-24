@@ -7,6 +7,7 @@ public sealed class CharacterView
 	private const string MODEL = "models/citizen_human/human.vmdl";
 	private const string GRAPH = "animations/sandbox_player.ag";
 	private const string HAND = "hold_R";
+	private const float NAME_HEIGHT = 82f;
 	private const int FLAG_ON_GROUND = 1;
 	private const int FLAG_DUCKING = 2;
 
@@ -15,15 +16,30 @@ public sealed class CharacterView
 	private readonly ModelRenderer weapon;
 	private string held = "";
 
-	// the seed decides what the character wears
-	public CharacterView( GameObject body, WorldView world, int seed )
+	// the entity index decides what the character wears
+	public CharacterView( GameObject body, WorldView world, int index )
 	{
 		this.world = world;
 		renderer = body.AddComponent<SkinnedModelRenderer>();
 		renderer.Model = Model.Load( MODEL );
 		renderer.Animation.Graph = Graph.Load( GRAPH );
-		Dresser.GetOrCreate( renderer ).Apply( Outfits.Create( seed ) );
+		Dresser.GetOrCreate( renderer ).Apply( Outfits.Create( index ) );
 		weapon = new GameObject( body, true, "weapon" ).AddComponent<ModelRenderer>();
+
+		if ( world.Client.GetPlayer( index ) is { } player )
+			AddName( body, player );
+	}
+
+	// shows who a player is above their head
+	private static void AddName( GameObject body, PlayerInfo player )
+	{
+		var name = new GameObject( body, true, "name" );
+		name.LocalPosition = Vector3.Up * NAME_HEIGHT;
+
+		var panel = name.AddComponent<WorldPanel>();
+		panel.PanelSize = new Vector2( 1024, 512 );
+		panel.Billboard = TextRenderer.BillboardMode.Always;
+		name.AddComponent<Nameplate>().Player = player;
 	}
 
 	// poses the character the way its entity is moving

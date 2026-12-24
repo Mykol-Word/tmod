@@ -1,7 +1,7 @@
 using System;
 
 // passes the player's health, ammo and weapons to the hud
-public sealed class HudFeed : Component
+public sealed class HudFeed : Component, IHudEvents
 {
 	private const string NAME_PREFIX = "weapon_";
 
@@ -19,6 +19,8 @@ public sealed class HudFeed : Component
 	private VitalsSection vitals;
 	private InventorySection inventory;
 
+	private static bool IsPlaying => ServerSession.Player is { Client.Player: not null, IsAlive: true };
+
 	protected override void OnUpdate()
 	{
 		vitals = HudLayer.FindSection( this, vitals );
@@ -28,7 +30,7 @@ public sealed class HudFeed : Component
 			return;
 
 		var player = ServerSession.Player;
-		var is_shown = player is { Client.Player: not null, IsAlive: true } && !SpawnMenuHost.IsOpen;
+		var is_shown = IsPlaying && !SpawnMenuHost.IsOpen;
 
 		vitals.Settings = this;
 		vitals.Data = is_shown ? ReadVitals( player ) : default;
@@ -39,6 +41,16 @@ public sealed class HudFeed : Component
 
 		inventory.Weapons = player.GetWeapons().Select( weapon => Describe( player, weapon ) ).ToList();
 		inventory.Selected = inventory.Weapons.FirstOrDefault( weapon => weapon.Entity == player.Picked );
+	}
+
+	// hides what only makes sense while walking around
+	void IHudEvents.OnHudVisibility( ref HudElement hidden )
+	{
+		if ( !IsPlaying )
+			hidden |= HudElement.Crosshair | HudElement.ToolInfo;
+
+		if ( SpawnMenuHost.IsOpen )
+			hidden |= HudElement.Crosshair | HudElement.ToolInfo | HudElement.Scoreboard;
 	}
 
 	// returns the numbers in the corners of the screen

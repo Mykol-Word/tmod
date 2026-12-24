@@ -18,7 +18,9 @@ Checked 2026-12-24 by reading the source. "Usable" means the license allows its 
 
 A gmod server decides what every weapon, tool and prop does, so sandbox mode's own weapon, tool, undo and networking code has nothing to act on here. What it shows the player is reused:
 
-- `Code/ThirdParty/Sandbox`: hud, spawn menu and viewmodel movement, adapted to read gmod's values. The license is beside it
+- `Code/ThirdParty/Sandbox`: hud, spawn menu, scoreboard, kill feed, notices, nameplates, tool info, crosshairs, damage indicators and viewmodel movement, adapted to read gmod's values. The license is beside it
+- `Code/ThirdParty/Menu`: the chat box of s&box's own menu. The platform's chat only shows in s&box lobbies, which this game does not use
+- `Code/UI` and `Code/Gmod` hold what feeds these; new interface should start from sandbox mode's version where it has one
 - `Localization`: the phrases those use, in every language sandbox mode has
 - `Assets/weapons`, `Assets/animations`: animation graphs for the weapon models s&box ships. Weapon graphs are only available compiled
 - `Assets/ui`, `Assets/shaders`: weapon icons and hud effects

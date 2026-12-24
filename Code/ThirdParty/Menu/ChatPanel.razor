@@ -1,0 +1,248 @@
+@using Sandbox;
+@using Sandbox.UI;
+@using System;
+@inherits Panel
+@namespace Sandbox.UI
+
+<root class="@RootClasses">
+
+	<div @ref="MessageList" class="messages">
+		@foreach ( var entry in Entries )
+		{
+			var fadeClass = !ShowInput && entry.TimeSinceAdded > MessageFadeTime ? "faded" : "";
+
+			<div class="chat-entry @fadeClass @entry.ExtraClass @entry.Channel">
+				@if ( entry.SteamId > 0 )
+				{
+					<div class="avatar" style="background-image: url( avatar:@entry.SteamId )"
+						onclick=@(e => OpenUserMenu( e, entry )) onrightclick=@(e => OpenUserMenu( e, entry ))></div>
+				}
+				@if ( !string.IsNullOrEmpty( entry.Name ) )
+				{
+					<span class="name @(entry.SteamId > 0 ? "clickable" : "")" onclick=@(e => OpenUserMenu( e, entry ))
+						onrightclick=@(e => OpenUserMenu( e, entry ))><Label Tokenize=@false Text=@entry.Name /></span>
+				}
+				@if ( !string.IsNullOrEmpty( entry.Icon ) )
+				{
+					<icon>@entry.Icon</icon>
+				}
+				<Label class="text" Tokenize=@false Text=@entry.Message />
+			</div>
+		}
+	</div>
+	
+	@if ( ShowInput )
+	{
+		<div class="input-bar">
+				@if ( !string.IsNullOrEmpty( InputPrefix ) )
+				{
+					<span class="channel-label">@InputPrefix</span>
+				}
+				<TextEntry @ref="InputBox" MaxLength="@MaxMessageLength" Placeholder="#spawnmenu.chat.type_a_message" onsubmit="@OnInputSubmit" oncancel=@( () => OnDismiss?.Invoke() ) />
+		</div>
+	}
+
+</root>
+
+@code
+{
+	record ChatLine( string Name, string Message, long SteamId, RealTimeSince TimeSinceAdded, string ExtraClass = "", string Channel = "", string Icon = "" );
+
+	Panel MessageList;
+	TextEntry InputBox;
+	readonly List<ChatLine> Entries = new();
+
+	bool WantsFocus;
+
+	/// <summary>
+	/// Between <see cref="FocusInput"/> and <see cref="BlurInput"/>, when focus landing on this goes on to the text input
+	/// </summary>
+	bool IsTyping;
+
+	string RootClasses => ShowInput ? "input-visible" : "input-hidden";
+
+	/// <summary>
+	/// Fired when the user submits text in the input box.
+	/// </summary>
+	[Parameter] public Action<string> OnSubmit { get; set; }
+
+	/// <summary>
+	/// Fired when the input is dismissed (submit with empty text).
+	/// </summary>
+	[Parameter] public Action OnDismiss { get; set; }
+
+	/// <summary>
+	/// Whether the text input is currently shown.
+	/// </summary>
+	[Parameter] public bool ShowInput { get; set; }
+
+	/// <summary>
+	/// How long before messages start fading (seconds).
+	/// </summary>
+	[Parameter] public float MessageFadeTime { get; set; } = 8f;
+
+	/// <summary>
+	/// Maximum number of visible messages in the list.
+	/// </summary>
+	[Parameter] public int MaxVisibleMessages { get; set; } = 50;
+
+	/// <summary>
+	/// Text shown to the left of the input box (e.g. "Say" or "Party").
+	/// </summary>
+	[Parameter] public string InputPrefix { get; set; }
+
+	/// <summary>
+	/// The longest message that can be typed.
+	/// </summary>
+	[Parameter] public int MaxMessageLength { get; set; }
+
+	/// <summary>
+	/// Add a user message to the chat.
+	/// </summary>
+	public void AddMessage( string name, string text, long steamId = 0, string channel = "" )
+	{
+		if ( string.IsNullOrWhiteSpace( text ) ) return;
+
+		Entries.Add( new ChatLine( name, text, steamId, 0, Channel: channel ) );
+		TrimEntries();
+		StateHasChanged();
+		MessageList?.TryScrollToBottom();
+	}
+
+	/// <summary>
+	/// Add a system message (join/leave/info).
+	/// </summary>
+	public void AddSystemMessage( string icon, string text )
+	{
+		if ( string.IsNullOrWhiteSpace( text ) ) return;
+
+		Entries.Add( new ChatLine( icon, text, 0, 0, "system" ) );
+		TrimEntries();
+		StateHasChanged();
+		MessageList?.TryScrollToBottom();
+	}
+
+	/// <summary>
+	/// Add a notice from the engine - a server setting changed, say - with a material icon before it
+	/// </summary>
+	public void AddNotice( string icon, string text )
+	{
+		if ( string.IsNullOrWhiteSpace( text ) ) return;
+
+		Entries.Add( new ChatLine( "", text, 0, 0, "notice", Icon: icon ) );
+		TrimEntries();
+		StateHasChanged();
+		MessageList?.TryScrollToBottom();
+	}
+
+	public ChatPanel()
+	{
+		// Clicking a message, or the card of who sent it, isn't clicking away from the chat
+		AcceptsFocus = true;
+		TabIndex = -1;
+	}
+
+	/// <summary>
+	/// Clicked somewhere in here that isn't the text input - keep typing in that. The input hands its focus to this when
+	/// it blurs too, which isn't a reason to take it back once we're done typing.
+	/// </summary>
+	protected override void OnFocus( PanelEvent e )
+	{
+		if ( e.Target == this && IsTyping ) FocusInput();
+	}
+
+	/// <summary>
+	/// Focus the text input.
+	/// </summary>
+	public void FocusInput()
+	{
+		IsTyping = true;
+		WantsFocus = true;
+
+		if ( InputBox is not null )
+			InputBox.Focus();
+	}
+
+	/// <summary>
+	/// Blur the text input, and put away the card opened from a message - in a game, there's no cursor to use it with.
+	/// </summary>
+	public void BlurInput()
+	{
+		// This rather than the input, which would hand its focus to this. Not if something else was clicked and has it now.
+		if ( HasInputFocus ) Blur();
+
+		IsTyping = false;
+		WantsFocus = false;
+
+		Game.Overlay.ClosePlayerCard();
+	}
+
+	/// <summary>
+	/// Whether the text input has focus, or has asked for it and is waiting - it's made a frame after it's
+	/// shown, and focus lands a frame after that. This has it for a moment when it's clicked, before passing it on.
+	/// </summary>
+	public bool HasInputFocus => WantsFocus || HasFocus || (InputBox?.HasFocus ?? false);
+
+	protected override void OnAfterTreeRender( bool firstTime )
+	{
+		// Tick stops asking once it's landed
+		if ( WantsFocus && InputBox is not null )
+			InputBox.Focus();
+	}
+
+	public override void Tick()
+	{
+		if ( WantsFocus && InputBox is not null )
+		{
+			InputBox.Focus();
+
+			if ( InputBox.HasFocus )
+				WantsFocus = false;
+		}
+	}
+
+	void OnInputSubmit()
+	{
+		if ( InputBox is null ) return;
+
+		var text = InputBox.Text?.Trim();
+		InputBox.Text = "";
+
+		if ( !string.IsNullOrWhiteSpace( text ) )
+		{
+			InputBox.AddToHistory( text );
+			OnSubmit?.Invoke( text );
+		}
+		else
+		{
+			OnDismiss?.Invoke();
+		}
+	}
+
+	void TrimEntries()
+	{
+		while ( Entries.Count > MaxVisibleMessages )
+			Entries.RemoveAt( 0 );
+	}
+
+	void OpenUserMenu( PanelEvent e, ChatLine entry )
+	{
+		if ( entry.SteamId <= 0 ) return;
+
+		Game.Overlay.ShowPlayerCard( entry.SteamId );
+	}
+
+	protected override int BuildHash()
+	{
+		// Rebuilt as each one's due to fade - by its own real time since it came in. Time.Now is the
+		// menu scene's clock, which stands still while a game's running, so a message that came in
+		// then (someone joining) never faded until something else rebuilt it
+		int faded = 0;
+		foreach ( var entry in Entries )
+		{
+			if ( entry.TimeSinceAdded > MessageFadeTime ) faded++;
+		}
+
+		return System.HashCode.Combine( ShowInput, InputPrefix, Entries.Count, faded );
+	}
+}

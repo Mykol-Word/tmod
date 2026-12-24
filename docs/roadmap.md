@@ -52,7 +52,7 @@ Done when: spectating a server shows its map, props and players moving.
 ## 3. Walk around
 
 - [x] User commands: movement, weapons, physgun, tools, vehicles, noclip, death and respawn
-- [x] Hud, chat, spawn menu and weapon menu, until gmod's own can run
+- [x] Hud, chat, scoreboard, kill feed, notices, spawn menu and weapon menu, until gmod's own can run
 - [ ] Source player movement with prediction and error correction
 - [x] Entity interpolation, animated players and human npcs
 - [ ] Player models, other npcs, gestures

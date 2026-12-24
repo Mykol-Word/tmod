@@ -1,35 +1,15 @@
 @using System
 @inherits PanelComponent
 
-<root>
-	@if ( ServerSession.Player is not null )
-	{
-		<div class="lines">
-			@foreach ( var (line, age) in lines.Where( entry => is_open || entry.Age < SHOW_SECONDS ) )
-			{
-				<div class="line">
-					@if ( line.Player.Length > 0 )
-					{
-						<label class="player">@(line.IsDead ? "*DEAD* " : "")@(line.IsTeam ? "(TEAM) " : "")@line.Player:</label>
-					}
-					<label class="text">@line.Text</label>
-				</div>
-			}
-		</div>
-		@if ( is_open )
-		{
-			<TextEntry @ref="entry" class="entry" Placeholder="say something" onsubmit=@Send onblur=@Close />
-		}
-	}
+<root class="in-game">
+	<ChatPanel @ref="Chat" ShowInput=@is_open InputPrefix=@(is_open ? "say" : "") MaxMessageLength=@MAX_LENGTH OnSubmit=@Send OnDismiss=@Dismiss />
 </root>
 
 @code
 {
-	private const float SHOW_SECONDS = 10f;
-	private const int MAX_LINES = 12;
+	private const int MAX_LENGTH = 126;
 
-	private readonly List<(ChatLine Line, RealTimeSince Age)> lines = new();
-	private TextEntry entry;
+	private ChatPanel Chat;
 	private bool is_open;
 
 	protected override void OnEnabled()
@@ -46,41 +26,55 @@
 
 	protected override void OnUpdate()
 	{
-		if ( ServerSession.Player is not null && !is_open && Input.Pressed( "Chat" ) )
-			is_open = true;
+		if ( !is_open && ServerSession.Player is not null && Input.Pressed( "Chat" ) )
+			Open();
+		else if ( is_open && (ServerSession.Player is null || !Chat.HasInputFocus) )
+			Close();
 
-		if ( is_open && entry.IsValid() && !entry.HasFocus )
-			entry.Focus();
+		SetClass( "open", is_open );
 	}
 
-	// adds a line, dropping the oldest when there are too many
+	// adds a line somebody or the server said
 	private void Add( ChatLine line )
 	{
-		lines.Add( (line, 0) );
-
-		if ( lines.Count > MAX_LINES )
-			lines.RemoveAt( 0 );
+		if ( line.Player is null )
+			Chat.AddSystemMessage( "", line.Text );
+		else
+			Chat.AddMessage( $"{(line.IsDead ? "*DEAD* " : "")}{(line.IsTeam ? "(TEAM) " : "")}{line.Player.Name}", line.Text, line.Player.SteamId );
 	}
 
-	// says what was typed
-	private void Send()
+	// starts typing
+	private void Open()
 	{
-		var text = entry.Text.Trim();
-
-		if ( text.Length > 0 )
-			ServerSession.Say( text );
-
-		Close();
+		is_open = true;
+		Chat.FocusInput();
 	}
 
 	// stops typing
 	private void Close()
 	{
 		is_open = false;
+		Chat.BlurInput();
+	}
+
+	// says what was typed
+	private void Send( string text )
+	{
+		ServerSession.Say( text );
+		Close();
+	}
+
+	// closes the chat, unless the key that opened it is still held and repeating
+	private void Dismiss()
+	{
+		if ( Input.Down( "Chat" ) || Input.Released( "Chat" ) )
+			Chat.FocusInput();
+		else
+			Close();
 	}
 
 	protected override int BuildHash()
 	{
-		return HashCode.Combine( ServerSession.Player, is_open, lines.LastOrDefault().Line, lines.Count( entry => entry.Age < SHOW_SECONDS ) );
+		return HashCode.Combine( is_open );
 	}
 }

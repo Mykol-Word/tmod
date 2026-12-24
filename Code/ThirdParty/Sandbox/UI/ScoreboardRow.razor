@@ -1,0 +1,67 @@
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox.UI
+@inherits Panel
+
+<root class="row player">
+
+	@if ( Score.SteamId != 0 )
+	{
+		<img class="avatar-column" src="avatar:@Score.SteamId" />
+	}
+	<div class="name">
+		<Label class="player-name" Tokenize=@false Text=@Score.Name />
+	</div>
+	<label class="stat">@Score.Kills</label>
+	<label class="stat">@Score.Deaths</label>
+	<label class="stat">@Score.Ping</label>
+
+</root>
+
+@code
+{
+    /// <summary>
+    /// The player represented by this scoreboard row.
+    /// </summary>
+    public PlayerScore Score { get; set; }
+
+    /// <inheritdoc/>
+    public override void Tick()
+    {
+        if ( Score is null ) return;
+        SetClass( "me", Score.Index == ServerSession.Client?.PlayerIndex );
+        SetClass( "friend", Score.SteamId != 0 && new Friend( Score.SteamId ).IsFriend );
+        SetClass( "dead", !Score.IsAlive );
+    }
+
+    protected override int BuildHash() => System.HashCode.Combine( Score );
+
+    /// <summary>
+    /// Their player card, to see who they are. Bots do not have one.
+    /// </summary>
+    protected override void OnClick( MousePanelEvent e )
+    {
+        if ( Score.SteamId == 0 ) return;
+
+        e.StopPropagation();
+        Game.Overlay.ShowPlayerCard( Score.SteamId );
+    }
+
+    protected override void OnRightClick( MousePanelEvent e )
+    {
+        if ( Score.SteamId == 0 ) return;
+
+        var steamId = Score.SteamId;
+        var name = Score.Name;
+        var menu = new Sandbox.UI.Menu();
+        menu.AddOption( "#ui.scoreboard.view_profile", "person", () => new Friend( steamId ).OpenInOverlay() );
+        menu.AddOption( "#spawnmenu.utility.copy_steam_id", "content_copy", () =>
+        {
+            Clipboard.SetText( steamId.ToString() );
+            Notices.AddNotice( "copy_all", Color.Cyan, Game.Language.GetPhrase( "spawnmenu.utility.copied_steam_id", new() { { "name", name } } ), 5 );
+        } );
+
+        e.StopPropagation();
+        menu.Open( this, Popup.PositionMode.UnderMouse );
+    }
+}

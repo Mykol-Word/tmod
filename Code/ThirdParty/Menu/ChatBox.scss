@@ -1,0 +1,239 @@
+// the parts of the menu's theme that its chat uses
+$platform-font: Poppins;
+$platform-text: #f2f5fa;
+$platform-muted: #9aa3b5;
+$platform-faint: #6b7487;
+$platform-icon: #aeb9cf;
+$platform-selected: #3273eb;
+$platform-pill: 20px;
+$platform-steam-blue: #66c0f4;
+$platform-glass: rgba( 17, 20, 29, 0.98 );
+$platform-glass-fill: linear-gradient( 180deg, rgba( 25, 29, 42, 0.98 ), rgba( 13, 15, 22, 0.98 ) );
+$platform-radius: 4px;
+
+@mixin platform-overlay-strip
+{
+	border-radius: $platform-radius;
+	background-color: rgba( black, 0.3 );
+	backdrop-filter: blur( 10px );
+}
+
+@mixin platform-surface
+{
+	position: relative;
+	flex-direction: column;
+	border-radius: 6px;
+	background-color: $platform-glass;
+	background-image: $platform-glass-fill;
+	backdrop-filter: blur( 8px );
+	font-family: $platform-font;
+	color: $platform-text;
+}
+
+@mixin platform-chip
+{
+	flex-direction: row;
+	flex-shrink: 0;
+	align-items: center;
+	gap: 4px;
+	height: 22px;
+	padding: 0 9px;
+	border-radius: $platform-pill;
+	background-color: rgba( 128, 175, 255, 0.1 );
+
+	i, icon
+	{
+		font-size: 13px;
+		color: $platform-icon;
+	}
+
+	label
+	{
+		font-size: 11.5px;
+		font-weight: 600;
+		white-space: nowrap;
+		color: $platform-text;
+	}
+}
+
+@mixin platform-field( $height: 34px )
+{
+	height: $height;
+	min-width: 0;
+	align-items: center;
+	padding: 0 14px;
+	border-radius: $platform-pill;
+	border: 1px solid rgba( 255, 255, 255, 0.08 );
+	background-color: rgba( 8, 9, 12, 0.6 );
+	font-size: 14px;
+	color: $platform-text;
+	cursor: text;
+	transition: border-color 0.1s ease;
+
+	.placeholder
+	{
+		color: $platform-faint;
+	}
+
+	&:hover
+	{
+		border-color: rgba( 128, 175, 255, 0.25 );
+	}
+
+	&:focus
+	{
+		border-color: $platform-selected;
+	}
+}
+
+ChatBox
+{
+	// In the corner as the platform's other panels are - 24 in from the edge, and as far over the dock (its 48) as the
+	// friends list
+	position: absolute;
+	left: 24px;
+	bottom: 64px;
+	width: 570px;
+	flex-direction: column;
+	pointer-events: none;
+	z-index: -1000;
+
+	&.in-game
+	{
+		left: 64px;
+		bottom: 20%;
+		width: 600px;
+	}
+
+	&:not( .open )
+	{
+		ChatPanel .messages .chat-entry
+		{
+			align-self: flex-start;
+			max-width: 100%;
+			// On its own strip, as far in from its sides as from its top and bottom
+			padding: 4px 8px;
+			@include platform-overlay-strip;
+		}
+	}
+
+	&.open
+	{
+		pointer-events: all;
+
+		ChatPanel
+		{
+			@include platform-surface;
+			border: 1px solid rgba( 255, 255, 255, 0.06 );
+			box-shadow: 0 8px 24px rgba( 0, 0, 0, 0.45 );
+		}
+	}
+
+	// Match the platform panels' typography and use Steam's blue for names.
+	ChatPanel
+	{
+		flex-grow: 1;
+		padding: 14px;
+		gap: 10px;
+		font-family: $platform-font;
+
+		.channel-label
+		{
+			@include platform-chip;
+			height: 34px;
+			padding: 0 14px;
+			background-color: rgba( 255, 255, 255, 0.06 );
+			box-shadow: none;
+			font-size: 10.5px;
+			font-weight: 700;
+			letter-spacing: 1px;
+			color: $platform-muted;
+		}
+
+		.messages
+		{
+			gap: 2px;
+		}
+
+		.messages .chat-entry
+		{
+			align-items: center;
+			gap: 8px;
+			padding: 3px 0;
+			border-radius: $platform-radius;
+
+			.avatar
+			{
+				width: 22px;
+				height: 22px;
+				min-width: 22px;
+				min-height: 22px;
+				box-shadow: none;
+			}
+
+			.name
+			{
+				font-family: $platform-font;
+				font-size: 13px;
+				font-weight: 600;
+				color: $platform-steam-blue;
+				text-shadow: none;
+			}
+
+			.text
+			{
+				margin-top: 0;
+				font-family: $platform-font;
+				font-size: 13px;
+				font-weight: 400;
+				color: $platform-text;
+				text-shadow: none;
+			}
+
+			// A message's own channel, small beside it
+			.channel-label
+			{
+				height: 20px;
+				margin-top: 0;
+				padding: 0 7px;
+				font-size: 9px;
+			}
+
+			&.system
+			{
+				opacity: 1;
+
+				.name:empty
+				{
+					display: none;
+				}
+
+				.text
+				{
+					font-size: 12px;
+					font-weight: 500;
+					color: $platform-muted;
+				}
+			}
+		}
+
+		.input-bar
+		{
+			align-items: center;
+			gap: 8px;
+
+			.textentry
+			{
+				@include platform-field( 34px );
+				flex-grow: 1;
+				font-family: $platform-font;
+				font-size: 13px;
+
+				&:focus
+				{
+					border-color: rgba( $platform-selected, 0.6 );
+				}
+			}
+		}
+	}
+}

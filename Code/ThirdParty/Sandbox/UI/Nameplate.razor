@@ -1,0 +1,28 @@
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox
+@inherits PanelComponent
+
+<root>
+	@if ( Player is not null && Hud.IsVisible( HudElement.Nameplates ) )
+	{
+		<div class="card">
+
+			@if ( Player.SteamId != 0 )
+			{
+				<div class="avatar-wrap">
+					<div class="avatar" style="background-image: url( avatar:@Player.SteamId )"></div>
+				</div>
+			}
+
+			<Label class="name" Tokenize=@false Text=@Player.Name />
+		</div>
+	}
+</root>
+
+@code
+{
+	public PlayerInfo Player { get; set; }
+
+	protected override int BuildHash() => System.HashCode.Combine( Player, Hud.IsVisible( HudElement.Nameplates ) );
+}

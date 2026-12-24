@@ -1,0 +1,57 @@
+@using Sandbox;
+@using Sandbox.UI;
+@namespace Sandbox.UI
+@inherits PanelComponent
+
+<root>
+    <div class="board">
+        <div class="heading">
+            <Label class="hostname" Tokenize=@false Text=@ServerSession.Client?.ServerName />
+            <Label class="map" Tokenize=@false Text=@Game.Language.GetPhrase( "ui.scoreboard.playing_on", new() { { "map", ServerSession.Client?.Map ?? "" } } ) />
+
+        </div>
+
+        <div class="section">
+            <div class="title-bar">
+                <label class="name">#server.section.players</label>
+                <label class="stat">#ui.scoreboard.kills</label>
+                <label class="stat">#ui.scoreboard.deaths</label>
+                <label class="stat">#ui.scoreboard.ping</label>
+            </div>
+
+            <div class="rows">
+                @foreach ( var score in PlayerScore.GetAll( ServerSession.Client ) )
+                {
+                    <ScoreboardRow Score="@score" @key=@score.Index />
+                }
+            </div>
+        </div>
+    </div>
+</root>
+
+@code
+{
+    protected override void OnUpdate()
+    {
+	    if ( SpawnMenuHost.IsOpen )
+		    Input.Clear( "Score" );
+
+	    var visible = ServerSession.Player is not null && Input.Down( "Score" ) && Hud.IsVisible( HudElement.Scoreboard );
+
+	    // A player card opened from a row goes away with the scoreboard
+	    if ( _visible && !visible )
+	    {
+		    Game.Overlay.ClosePlayerCard();
+	    }
+
+	    _visible = visible;
+	    SetClass( "visible", visible );
+    }
+
+    bool _visible;
+
+    /// <summary>
+    /// Update every second while it's open. Hidden it stays the same, so opening it always rebuilds it.
+    /// </summary>
+    protected override int BuildHash() => _visible ? System.HashCode.Combine( RealTime.Now.CeilToInt(), ServerSession.Client ) : 0;
+}

@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using Sandbox.UI;
 
 // the gmod server being played on, controlled from the menu or the console
 public static class ServerSession
@@ -23,6 +24,12 @@ public static class ServerSession
 
 	// raised with each line of chat
 	public static event Action<ChatLine> OnChat;
+
+	// raised with each death everyone is told about
+	public static event Action<DeathNotice> OnDeath;
+
+	// raised with where damage to the player came from
+	public static event Action<Vector3> OnDamage;
 
 	// joins a server given as host:port and stays until either side leaves
 	[ConCmd( "gmod_connect" )]
@@ -50,6 +57,12 @@ public static class ServerSession
 			client.OnFile += cache.Save;
 			client.OnLog += SetStatus;
 			client.OnChat += line => OnChat?.Invoke( line );
+			client.OnDamage += origin => OnDamage?.Invoke( origin );
+			client.OnText += ShowText;
+
+			var events = new GameEvents( client );
+			events.OnDeath += death => OnDeath?.Invoke( death );
+			events.OnNotice += text => Notices.AddNotice( "info", text );
 			bridge.OnDatagram += client.Receive;
 			Client = client;
 
@@ -146,6 +159,15 @@ public static class ServerSession
 			SetStatus( $"no answer to the info query, joining as {GameClient.GAME_VERSION}" );
 			return GameClient.GAME_VERSION;
 		}
+	}
+
+	// shows text the server printed, or logs it if it is not meant for the screen
+	private static void ShowText( TextPlace place, string text )
+	{
+		if ( place == TextPlace.Center )
+			Notices.AddNotice( "info", text );
+		else
+			Log.Info( text );
 	}
 
 	// shows and logs what is happening

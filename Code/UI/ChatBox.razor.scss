@@ -1,40 +1,7 @@
-ChatBox
+@import "/ThirdParty/Menu/ChatBox.scss";
+
+// clear of the health in the corner
+ChatBox.in-game
 {
-	position: absolute;
-	left: 32px;
-	bottom: 220px;
-	width: 640px;
-	flex-direction: column;
-	gap: 8px;
-	font-family: Roboto;
-	font-size: 20px;
-	color: white;
-	text-shadow: 1px 1px 2px black;
-
-	.lines
-	{
-		flex-direction: column;
-		gap: 2px;
-	}
-
-	.line
-	{
-		gap: 6px;
-	}
-
-	.player
-	{
-		flex-shrink: 0;
-		color: #ffff64;
-	}
-
-	.entry
-	{
-		height: 40px;
-		padding: 0 12px;
-		align-items: center;
-		background-color: rgba( 0, 0, 0, 0.6 );
-		border-radius: 4px;
-		pointer-events: all;
-	}
+	bottom: 24%;
 }

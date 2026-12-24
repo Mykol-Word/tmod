@@ -1,16 +1,9 @@
 @inherits PanelComponent
 
 <root>
-	@if ( Player is { Client.Player: not null } )
+	@if ( Player is { Client.Player: not null, IsAlive: false } )
 	{
-		@if ( Player.IsAlive )
-		{
-			<div class="crosshair"></div>
-		}
-		else
-		{
-			<label class="dead">you are dead, click to respawn</label>
-		}
+		<label class="dead">you are dead, click to respawn</label>
 	}
 </root>
 
@@ -20,6 +13,6 @@
 
 	protected override int BuildHash()
 	{
-		return System.HashCode.Combine( Player, Player is { Client.Player: not null, IsAlive: true } );
+		return System.HashCode.Combine( Player, Player is { Client.Player: not null, IsAlive: false } );
 	}
 }

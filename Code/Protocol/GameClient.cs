@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using Vector = System.Numerics.Vector3;
 
 // joins one gmod server and keeps the connection alive
 public sealed class GameClient
@@ -10,6 +11,8 @@ public sealed class GameClient
 	private const int USER_LENGTH_BITS = 11;
 	private const int CUSTOM_FILES = 4;
 	private const int ANGLE_BITS = 16;
+	private const int DAMAGE_TYPE_BITS = 32;
+	private const int TEXT_VALUES = 4;
 	private const int CONVAR_NOT_FOUND = 1;
 	private const double RETRY_SECONDS = 1;
 	private const double TIMEOUT_SECONDS = 30;
@@ -61,6 +64,8 @@ public sealed class GameClient
 	public string DisconnectReason { get; private set; }
 	public string Map { get; private set; }
 	public string Gamemode { get; private set; }
+	public string ServerName { get; private set; }
+	public int MaxPlayers { get; private set; }
 	public Dictionary<string, string> ServerConVars { get; } = new();
 	public IReadOnlyList<StringTable> Tables => tables;
 	public LuaFiles Lua { get; } = new();
@@ -87,6 +92,12 @@ public sealed class GameClient
 	public event Action<string> OnLuaCommand;
 
 	public event Action<ChatLine> OnChat;
+
+	// raised with text the server wants shown somewhere other than the chat
+	public event Action<TextPlace, string> OnText;
+
+	// raised with where damage to the player came from
+	public event Action<Vector> OnDamage;
 
 	// raised with the pitch and yaw the server turns the player to
 	public event Action<float, float> OnViewAngles;
@@ -492,13 +503,13 @@ public sealed class GameClient
 		reader.Skip( 2 + 32 + 16 );
 		reader.ReadBytes( 16 );
 		PlayerIndex = reader.ReadByte() + 1;
-		reader.ReadByte();
+		MaxPlayers = reader.ReadByte();
 		TickInterval = reader.ReadFloat();
 		reader.ReadByte();
 		reader.ReadString();
 		Map = reader.ReadString();
 		reader.ReadString();
-		reader.ReadString();
+		ServerName = reader.ReadString();
 		reader.ReadString();
 		Gamemode = reader.ReadString();
 
@@ -608,30 +619,90 @@ public sealed class GameClient
 		channel.SendReliable( writer );
 	}
 
-	// handles a message from the server's game code
+	// handles a message from the server's game code, ignoring it if lua sent something else under its number
 	private void ReadUserMessage( UserMessage message, BitReader reader )
 	{
-		if ( message != UserMessage.SayText )
+		try
 		{
-			LogOnce( $"user message not supported: {message}" );
-			return;
+			HandleUserMessage( message, reader );
 		}
-
-		var speaker = reader.ReadByte();
-		var text = reader.ReadString().Trim();
-		reader.ReadByte();
-		OnChat?.Invoke( new ChatLine( GetPlayerName( speaker ), text, reader.ReadByte() != 0, reader.ReadByte() != 0 ) );
+		catch ( InvalidDataException error )
+		{
+			LogOnce( $"user message {message} is malformed: {error.Message}" );
+		}
 	}
 
-	// returns the name of the player with this entity index, or nothing if there is none
-	private string GetPlayerName( int entity )
+	// passes on what a message says
+	private void HandleUserMessage( UserMessage message, BitReader reader )
+	{
+		switch ( message )
+		{
+			case UserMessage.SayText:
+				ReadChat( reader );
+				break;
+			case UserMessage.TextMsg:
+				ReadText( reader );
+				break;
+			case UserMessage.Damage:
+				ReadDamage( reader );
+				break;
+			default:
+				LogOnce( $"user message not supported: {message}" );
+				break;
+		}
+	}
+
+	// takes in a line of chat
+	private void ReadChat( BitReader reader )
+	{
+		var speaker = GetPlayer( reader.ReadByte() );
+		var text = reader.ReadString().Trim();
+		reader.ReadByte();
+		OnChat?.Invoke( new ChatLine( speaker, text, reader.ReadByte() != 0, reader.ReadByte() != 0 ) );
+	}
+
+	// takes in text printed by the server's lua
+	private void ReadText( BitReader reader )
+	{
+		var place = (TextPlace)reader.ReadByte();
+		var text = reader.ReadString();
+
+		for ( var i = 1; i <= TEXT_VALUES; i++ )
+		{
+			text = text.Replace( $"%s{i}", reader.ReadString() );
+		}
+
+		text = text.Trim();
+
+		if ( place == TextPlace.Talk )
+			OnChat?.Invoke( new ChatLine( null, text, false, false ) );
+		else
+			OnText?.Invoke( place, text );
+	}
+
+	// takes in where the player was hurt from
+	private void ReadDamage( BitReader reader )
+	{
+		var amount = reader.ReadByte() + reader.ReadByte();
+		reader.Skip( DAMAGE_TYPE_BITS );
+		var origin = new Vector( reader.ReadFloat(), reader.ReadFloat(), reader.ReadFloat() );
+
+		if ( amount > 0 && origin != Vector.Zero )
+			OnDamage?.Invoke( origin );
+	}
+
+	// returns the player with this entity index, or null if there is none
+	public PlayerInfo GetPlayer( int entity )
 	{
 		var players = FindTable( PLAYER_TABLE ).Entries;
+		return entity >= 1 && entity <= players.Count && players[entity - 1].Data is { Length: > 0 } data ? PlayerInfo.Parse( data ) : null;
+	}
 
-		if ( entity < 1 || entity > players.Count || players[entity - 1].Data is not { Length: > 0 } data )
-			return "";
-
-		return new BitReader( data ).ReadString();
+	// returns the name behind the number of a lua message
+	public string GetNetworkString( int id )
+	{
+		var names = FindTable( NAME_TABLE ).Entries;
+		return id < names.Count ? names[id].Name : "";
 	}
 
 	// handles one of gmod's own messages
