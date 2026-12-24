@@ -4,7 +4,10 @@ using System.Text;
 using Vector = System.Numerics.Vector3;
 
 // one piece of a model that collides, made of convex shapes
-public sealed record PhySolid( List<List<Vector>> Hulls );
+public sealed record PhySolid( List<PhyHull> Hulls );
+
+// a convex shape, given by its corners and which three make each triangle
+public sealed record PhyHull( List<Vector> Corners, List<int> Triangles );
 
 // the collision shapes that come with a source engine model or map
 public sealed class PhyFile
@@ -45,7 +48,7 @@ public sealed class PhyFile
 	// reads one solid, which maps also use for their moving parts
 	public static PhySolid ReadSolid( ByteView file, int at, int size )
 	{
-		var hulls = new List<List<Vector>>();
+		var hulls = new List<PhyHull>();
 		file.Slice( at, size );
 
 		// the oldest models leave out the header, and a few use a height map
@@ -78,19 +81,28 @@ public sealed class PhyFile
 		return new PhySolid( hulls );
 	}
 
-	// returns the corners of a convex shape
-	private static List<Vector> ReadHull( ByteView file, int ledge )
+	private static PhyHull ReadHull( ByteView file, int ledge )
 	{
 		var points = ledge + file.Int( ledge );
 		var triangles = Math.Max( 0, (int)file.Short( ledge + 12 ) );
-		var used = new HashSet<int>();
+		var used = new List<int>();
+		var corners = new List<int>();
 
 		for ( var i = 0; i < triangles * 3; i++ )
 		{
-			used.Add( file.UShort( ledge + LEDGE_SIZE + i / 3 * TRIANGLE_SIZE + 4 + i % 3 * 4 ) );
+			var point = file.UShort( ledge + LEDGE_SIZE + i / 3 * TRIANGLE_SIZE + 4 + i % 3 * 4 );
+			var corner = used.IndexOf( point );
+
+			if ( corner < 0 )
+			{
+				corner = used.Count;
+				used.Add( point );
+			}
+
+			corners.Add( corner );
 		}
 
-		return used.Select( index => ReadPoint( file, points + index * POINT_SIZE ) ).ToList();
+		return new PhyHull( used.Select( index => ReadPoint( file, points + index * POINT_SIZE ) ).ToList(), corners );
 	}
 
 	// returns a point turned from the physics engine's metres and axes to source's

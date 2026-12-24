@@ -1,0 +1,167 @@
+using System;
+using System.IO;
+using Vector = System.Numerics.Vector3;
+
+// what of a map stops players, which is not always what can be seen
+public sealed class BspCollision
+{
+	private const int PLANE_SIZE = 20;
+	private const int NODE_SIZE = 32;
+	private const int BRUSH_SIZE = 12;
+	private const int SIDE_SIZE = 8;
+	private const int MODEL_SIZE = 48;
+	private const int WATER = 0x20 | 0x10;
+
+	// solid, window, grate, moving parts, clips and npcs
+	private const int BLOCKS_PLAYERS = 0x1 | 0x2 | 0x8 | 0x4000 | 0x10000 | 0x2000000;
+
+	// a piece of terrain, whose triangles are only looked at near it
+	private sealed record Terrain( List<ConvexShape> Triangles, Vector Low, Vector High );
+
+	private readonly ByteView planes;
+	private readonly ByteView nodes;
+	private readonly ByteView leaves;
+	private readonly ByteView leaf_brushes;
+	private readonly ByteView models;
+	private readonly int leaf_size;
+	private readonly ConvexShape[] brushes;
+	private readonly int[] seen;
+	private readonly List<Terrain> terrain;
+	private int search;
+
+	public BspCollision( byte[] planes, byte[] nodes, byte[] leaves, int leaf_size, byte[] leaf_brushes, byte[] brushes, byte[] sides, byte[] models, IEnumerable<Vector[]> terrain )
+	{
+		this.planes = new ByteView( planes );
+		this.nodes = new ByteView( nodes );
+		this.leaves = new ByteView( leaves );
+		this.leaf_brushes = new ByteView( leaf_brushes );
+		this.models = new ByteView( models );
+		this.leaf_size = leaf_size;
+		this.brushes = ReadBrushes( new ByteView( brushes ), new ByteView( sides ) );
+		seen = new int[this.brushes.Length];
+		this.terrain = terrain.Select( MakeTerrain ).ToList();
+	}
+
+	// shortens the path of a box, given by its middle and half its size, if the world is in the way
+	public void Clip( ref MoveTrace trace, Vector start, Vector end, Vector half )
+	{
+		Clip( ref trace, start, end, half, 0 );
+		var low = Vector.Min( start, end ) - half - Vector.One;
+		var high = Vector.Max( start, end ) + half + Vector.One;
+
+		foreach ( var piece in terrain )
+		{
+			if ( !IsNear( piece, low, high ) )
+				continue;
+
+			foreach ( var triangle in piece.Triangles )
+			{
+				if ( triangle.Overlaps( low, high ) )
+					triangle.Clip( ref trace, start, end, half );
+			}
+		}
+	}
+
+	// does the same for one of the map's moving parts, with the path given relative to it
+	public void Clip( ref MoveTrace trace, Vector start, Vector end, Vector half, int model )
+	{
+		search++;
+		var low = Vector.Min( start, end ) - half - Vector.One;
+		var high = Vector.Max( start, end ) + half + Vector.One;
+		var waiting = new Stack<int>();
+		waiting.Push( models.Int( model * MODEL_SIZE + 36 ) );
+
+		for ( var visited = 0; waiting.TryPop( out var node ); visited++ )
+		{
+			if ( visited > nodes.Length )
+				throw new InvalidDataException( "malformed map tree" );
+
+			if ( node < 0 )
+			{
+				ClipLeaf( ref trace, start, end, half, low, high, -1 - node );
+				continue;
+			}
+
+			var (normal, distance) = ReadPlane( nodes.Int( node * NODE_SIZE ) );
+			var middle = Vector.Dot( (low + high) / 2, normal ) - distance;
+			var reach = Vector.Dot( (high - low) / 2, Vector.Abs( normal ) );
+
+			if ( middle > -reach )
+				waiting.Push( nodes.Int( node * NODE_SIZE + 4 ) );
+
+			if ( middle < reach )
+				waiting.Push( nodes.Int( node * NODE_SIZE + 8 ) );
+		}
+	}
+
+	// returns true if a point is in water or slime
+	public bool IsWater( Vector point )
+	{
+		var node = 0;
+
+		// a well formed tree is never deeper than its node count
+		for ( var i = 0; i <= nodes.Length / NODE_SIZE && node >= 0; i++ )
+		{
+			var (normal, distance) = ReadPlane( nodes.Int( node * NODE_SIZE ) );
+			node = nodes.Int( node * NODE_SIZE + (Vector.Dot( point, normal ) < distance ? 8 : 4) );
+		}
+
+		return node < 0 && (leaves.Int( (-1 - node) * leaf_size ) & WATER) != 0;
+	}
+
+	private void ClipLeaf( ref MoveTrace trace, Vector start, Vector end, Vector half, Vector low, Vector high, int leaf )
+	{
+		var first = leaves.UShort( leaf * leaf_size + 24 );
+		var count = leaves.UShort( leaf * leaf_size + 26 );
+
+		for ( var i = first; i < first + count; i++ )
+		{
+			var index = leaf_brushes.UShort( i * 2 );
+
+			if ( index >= brushes.Length || seen[index] == search )
+				continue;
+
+			seen[index] = search;
+
+			if ( brushes[index] is { } brush && brush.Overlaps( low, high ) )
+				brush.Clip( ref trace, start, end, half );
+		}
+	}
+
+	// returns every brush, with null for those players pass through
+	private ConvexShape[] ReadBrushes( ByteView brushes, ByteView sides )
+	{
+		var shapes = new ConvexShape[brushes.Length / BRUSH_SIZE];
+
+		for ( var i = 0; i < shapes.Length; i++ )
+		{
+			var first = brushes.Int( i * BRUSH_SIZE );
+			var count = brushes.Int( i * BRUSH_SIZE + 4 );
+
+			if ( (brushes.Int( i * BRUSH_SIZE + 8 ) & BLOCKS_PLAYERS) == 0 )
+				continue;
+
+			sides.Slice( first * SIDE_SIZE, count * SIDE_SIZE );
+			shapes[i] = ConvexShape.FromPlanes( Enumerable.Range( first, count ).Select( side => ReadPlane( sides.UShort( side * SIDE_SIZE ) ) ) );
+		}
+
+		return shapes;
+	}
+
+	private (Vector Normal, float Distance) ReadPlane( int index )
+	{
+		return (planes.Vector( index * PLANE_SIZE ), planes.Float( index * PLANE_SIZE + 12 ));
+	}
+
+	// returns a piece of terrain from the corners of its triangles
+	private static Terrain MakeTerrain( Vector[] corners )
+	{
+		var triangles = Enumerable.Range( 0, corners.Length / 3 ).Select( i => ConvexShape.FromTriangle( corners[i * 3], corners[i * 3 + 1], corners[i * 3 + 2] ) ).Where( shape => shape is not null ).ToList();
+		return new Terrain( triangles, corners.Aggregate( Vector.Min ), corners.Aggregate( Vector.Max ) );
+	}
+
+	private static bool IsNear( Terrain piece, Vector low, Vector high )
+	{
+		return piece.Low.X <= high.X && piece.High.X >= low.X && piece.Low.Y <= high.Y && piece.High.Y >= low.Y && piece.Low.Z <= high.Z && piece.High.Z >= low.Z;
+	}
+}

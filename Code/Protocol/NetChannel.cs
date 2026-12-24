@@ -20,6 +20,10 @@ public sealed class NetChannel
 	private int in_sequence;
 	private int in_reliable_state;
 
+	// the number of the next packet, and of the last one the server has
+	public int NextSequence => out_sequence;
+	public int Acknowledged { get; private set; }
+
 	// raised with each block of net messages, in order
 	public event Action<BitReader> OnMessages;
 
@@ -93,6 +97,7 @@ public sealed class NetChannel
 
 		sender.Acknowledge( server_state, acknowledged );
 		in_sequence = sequence;
+		Acknowledged = acknowledged;
 
 		if ( (flags & FLAG_RELIABLE) != 0 && !ReceiveReliable( reader ) )
 			return;

@@ -117,14 +117,16 @@ public sealed class ContentModels
 		if ( is_moving )
 			AddSkeleton( builder, file, animations );
 
-		foreach ( var hull in collision is { Solids.Count: 1 } ? collision.Solids[0].Hulls : new() )
+		var hulls = collision is { Solids.Count: 1 } ? collision.Solids[0].Hulls : new List<PhyHull>();
+
+		foreach ( var hull in hulls )
 		{
-			builder.AddCollisionHull( hull.Select( corner => (Vector3)corner ).ToList() );
+			builder.AddCollisionHull( hull.Corners.Select( corner => (Vector3)corner ).ToList() );
 		}
 
 		var sequences = animations.ToDictionary( animation => animation.Sequence.Index, animation => animation.Sequence.Name );
 		var groups = file.BodyGroups.Select( ( name, i ) => (name, meshes.Where( mesh => mesh.BodyGroup == i ).Select( mesh => mesh.Choice + 1 ).DefaultIfEmpty( 1 ).Max()) ).ToList();
-		return new ContentModel( builder.Create(), sequences, groups );
+		return new ContentModel( builder.Create(), sequences, groups, hulls );
 	}
 
 	private Mesh MakeMesh( MdlFile file, MdlMesh source )

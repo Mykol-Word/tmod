@@ -7,6 +7,10 @@ public sealed class EntityView : Component
 	private const int EFFECT_NO_DRAW = 32;
 	private const float CHARACTER_HEIGHT = 56f;
 	private const int MAX_PARENTS = 8;
+	private const int NOT_SOLID_FLAG = 4;
+
+	// collision groups players do not pass through: anything ordinary, vehicles, players and npcs
+	private static readonly int[] BLOCKING_GROUPS = { 0, 4, 5, 6, 7, 8, 9, 17, 18, 19, 20 };
 
 	private readonly EntityMotion motion = new();
 	private GameObject body;
@@ -16,6 +20,10 @@ public sealed class EntityView : Component
 	private int shown_sequence;
 	private float shown_cycle;
 	private BBox shown_bounds;
+	private Transform shaped_at;
+	private ContentModel shaped_as;
+	private BBox shaped_bounds;
+	private List<ConvexShape> shapes;
 
 	public Entity Entity { get; set; }
 	public WorldView World { get; set; }
@@ -25,6 +33,9 @@ public sealed class EntityView : Component
 
 	public Vector3 Velocity => motion.Velocity;
 	public bool IsLocal => Entity.Index == World.Client.PlayerIndex;
+
+	// true if the player cannot walk through this
+	public bool BlocksPlayers => !IsLocal && Entity.IsVisible && Entity.GetInt( "m_nSolidType" ) != 0 && (Entity.GetInt( "m_usSolidFlags" ) & NOT_SOLID_FLAG) == 0 && BLOCKING_GROUPS.Contains( Entity.GetInt( "m_CollisionGroup" ) );
 
 	// true for the arms and weapon only their owner sees
 	private bool IsViewModel => Entity.Class.FindSlot( "m_nViewModelIndex" ) >= 0;
@@ -58,6 +69,55 @@ public sealed class EntityView : Component
 			return local;
 
 		return parent.GetTransform( time, depth + 1 ).ToWorld( local );
+	}
+
+	// shortens the path of a box, given by its middle and half its size, if this is in the way
+	public void Clip( ref MoveTrace trace, System.Numerics.Vector3 start, System.Numerics.Vector3 end, System.Numerics.Vector3 half, System.Numerics.Vector3 low, System.Numerics.Vector3 high )
+	{
+		var place = GetTransform( double.MaxValue );
+
+		if ( GetBrushModel() is { } index )
+		{
+			var before = trace.Fraction;
+			World.Map.Collision.Clip( ref trace, place.PointToLocal( start ), place.PointToLocal( end ), half, index );
+
+			if ( trace.Fraction < before )
+				trace.Normal = place.Rotation * trace.Normal;
+
+			return;
+		}
+
+		foreach ( var shape in GetShapes( place ) )
+		{
+			if ( shape.Overlaps( low, high ) )
+				shape.Clip( ref trace, start, end, half );
+		}
+	}
+
+	// returns the solid parts where they are now, or the entity's box if its model has none here
+	private List<ConvexShape> GetShapes( Transform place )
+	{
+		var bounds = GetBounds();
+
+		if ( shapes is not null && place == shaped_at && real == shaped_as && bounds == shaped_bounds )
+			return shapes;
+
+		shaped_at = place;
+		shaped_as = real;
+		shaped_bounds = bounds;
+		var scale = Entity.GetFloat( "m_flModelScale" ) is > 0 and var size ? size : 1;
+		var rotation = IsCharacter ? Rotation.Identity : place.Rotation;
+
+		return shapes = real is { Hulls.Count: > 0 }
+			? real.Hulls.Select( hull => ConvexShape.FromHull( hull.Corners, hull.Triangles, place.Position, rotation, scale ) ).ToList()
+			: [ConvexShape.FromBox( bounds.Mins, bounds.Maxs, place.Position, rotation )];
+	}
+
+	// returns the number of the map's moving part this is, or null if it is not one
+	private int? GetBrushModel()
+	{
+		var model = World.Client.GetModelName( Entity );
+		return model.StartsWith( '*' ) && int.TryParse( model.AsSpan( 1 ), out var index ) && World.Map.GetBrushModel( index ) is not null ? index : null;
 	}
 
 	// moves and redraws the entity for a point in server time
@@ -117,7 +177,7 @@ public sealed class EntityView : Component
 		renderer = null;
 		Character = null;
 
-		if ( model.StartsWith( '*' ) && int.TryParse( model.AsSpan( 1 ), out var index ) )
+		if ( GetBrushModel() is { } index )
 			ShowModel( World.Map.GetBrushModel( index ), global::Transform.Zero );
 		else if ( real is not null )
 			ShowReal();

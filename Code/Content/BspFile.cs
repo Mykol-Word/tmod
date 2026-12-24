@@ -19,6 +19,9 @@ public sealed class BspFile
 	private const int FACES = 7;
 	private const int LEAVES = 10;
 	private const int EDGES = 12;
+	private const int LEAF_BRUSHES = 17;
+	private const int BRUSHES = 18;
+	private const int BRUSH_SIDES = 19;
 	private const int SURFACE_EDGES = 13;
 	private const int MODELS = 14;
 	private const int DISPLACEMENTS = 26;
@@ -110,6 +113,27 @@ public sealed class BspFile
 		return new PakFile( ReadLump( PAK_FILE ) );
 	}
 
+	// returns what of the map stops players
+	public BspCollision MakeCollision()
+	{
+		return new BspCollision( planes, nodes, leaves, leaf_size, ReadLump( LEAF_BRUSHES ), ReadLump( BRUSHES ), ReadLump( BRUSH_SIDES ), models, GetTerrain() );
+	}
+
+	// returns the corners of every triangle of each piece of terrain
+	private IEnumerable<Vector[]> GetTerrain()
+	{
+		for ( var face = 0; face + FACE_SIZE <= faces.Length; face += FACE_SIZE )
+		{
+			var displacement = BitConverter.ToInt16( faces, face + 12 );
+
+			if ( displacement < 0 )
+				continue;
+
+			var (_, raised, _, size) = ReadGrid( displacement * DISPLACEMENT_SIZE, ReadCorners( face ) );
+			yield return GetTriangles( size ).Select( corner => raised[corner] ).ToArray();
+		}
+	}
+
 	// returns the visible surfaces of a model, where model 0 is the world and the rest belong to entities
 	// the miniature room drawn as a distant skybox is left out, as it would shade the real map
 	public List<BspSurface> GetSurfaces( int model )
@@ -192,6 +216,37 @@ public sealed class BspFile
 	// adds the terrain grid that replaces a four sided face
 	private void AddDisplacement( int displacement, int info, Vector[] corners, Vector face_normal, BspSurface surface )
 	{
+		var (flat, raised, blends, size) = ReadGrid( displacement, corners );
+		var start = surface.Vertices.Count;
+
+		for ( var i = 0; i < flat.Length; i++ )
+		{
+			surface.Vertices.Add( MakeVertex( raised[i], flat[i], GridNormal( raised, size, i, face_normal ), info, surface.Material, blends[i] ) );
+		}
+
+		surface.Indices.AddRange( GetTriangles( size ).Select( corner => start + corner ) );
+	}
+
+	// returns the corners of a grid's triangles
+	private static IEnumerable<int> GetTriangles( int size )
+	{
+		for ( var i = 0; i < (size - 1) * (size - 1); i++ )
+		{
+			var corner = i / (size - 1) * size + i % (size - 1);
+
+			// the diagonal turns with every cell
+			int[] offsets = corner % 2 == 1 ? [0, 1, size, 1, size + 1, size] : [0, 1, size + 1, 0, size + 1, size];
+
+			foreach ( var offset in offsets )
+			{
+				yield return corner + offset;
+			}
+		}
+	}
+
+	// returns a terrain grid before and after it is raised, and how much of its second layer shows
+	private (Vector[] Flat, Vector[] Raised, float[] Blends, int Size) ReadGrid( int displacement, Vector[] corners )
+	{
 		var power = BitConverter.ToInt32( displacements, displacement + 20 );
 
 		if ( power < MIN_POWER || power > MAX_POWER || corners.Length != 4 )
@@ -217,21 +272,7 @@ public sealed class BspFile
 			blends[i] = BitConverter.ToSingle( displacement_vertices, offset + 16 ) / MOST_BLEND;
 		}
 
-		var start = surface.Vertices.Count;
-
-		for ( var i = 0; i < flat.Length; i++ )
-		{
-			surface.Vertices.Add( MakeVertex( raised[i], flat[i], GridNormal( raised, size, i, face_normal ), info, surface.Material, blends[i] ) );
-		}
-
-		for ( var row = 0; row < size - 1; row++ )
-		{
-			for ( var column = 0; column < size - 1; column++ )
-			{
-				var corner = start + row * size + column;
-				surface.Indices.AddRange( [corner, corner + 1, corner + size, corner + 1, corner + size + 1, corner + size] );
-			}
-		}
+		return (flat, raised, blends, size);
 	}
 
 	// returns the direction a grid point faces, on the same side as the face it came from
@@ -334,7 +375,6 @@ public sealed class BspFile
 	// returns a section's contents, which may be compressed
 	private static byte[] Unpack( ReadOnlySpan<byte> lump )
 	{
-
 		if ( lump.Length < LZMA_HEADER || BitConverter.ToInt32( lump ) != LZMA_MAGIC )
 			return lump.ToArray();
 

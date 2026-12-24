@@ -56,7 +56,7 @@ Done when: spectating a server shows its map, props and players moving.
 
 - [x] User commands: movement, weapons, physgun, tools, vehicles, noclip, death and respawn
 - [x] Hud, chat, scoreboard, kill feed, notices, spawn menu and weapon menu, until gmod's own can run
-- [ ] Source player movement with prediction and error correction
+- [x] Source player movement with prediction and error correction: walking, sprinting, jumping, ducking, stairs, swimming and noclip. Not ladders, vehicles, slippery floors or what a gamemode's lua changes, such as sandbox's jump boost
 - [x] Entity interpolation, animated players and human npcs
 - [x] Shots, tracers, impacts and attack, reload and jump gestures of every player
 - [ ] Player models, other npcs, other gestures, other world events

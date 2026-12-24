@@ -1,0 +1,227 @@
+using System;
+using System.Numerics;
+using Vector = System.Numerics.Vector3;
+
+// moves the player at once instead of waiting for the server, then corrects whatever it disagrees with
+public sealed class PlayerPrediction
+{
+	private const int MAX_WAITING = 128;
+	private const float TELEPORT = 64;
+	private const float SMOOTH_SECONDS = 0.1f;
+	private const float STAIR_SPEED = 160;
+	private const int DUCKING_FLAG = 2;
+	private const int ON_GROUND_FLAG = 1;
+	private const int FROZEN_FLAG = 64;
+
+	private readonly WorldView world;
+	private readonly PlayerMovement movement;
+	private readonly List<(UserCommand Command, MoveState Result)> waiting = new();
+	private readonly List<EntityView> solids = new();
+	private MoveSettings settings = new();
+	private MoveState last;
+	private MoveState current;
+	private Vector3 error;
+	private float eye_height;
+	private float stair;
+	private int seen_tick = -1;
+	private RealTimeSince since_command;
+
+	private GameClient Client => world.Client;
+
+	// true while the player moves in a way that can be foreseen
+	public bool IsActive { get; private set; }
+
+	public Vector3 Velocity => current.Velocity;
+	public bool IsOnGround => current.IsOnGround;
+
+	// how far the server last disagreed about where a command led
+	public float Error { get; private set; }
+
+	public PlayerPrediction( WorldView world )
+	{
+		this.world = world;
+		movement = new PlayerMovement( Trace, point => world.Map.Collision.IsWater( point ) );
+		Client.Commands.OnCommand += Add;
+	}
+
+	// stops following the player's commands
+	public void Dispose()
+	{
+		Client.Commands.OnCommand -= Add;
+	}
+
+	// takes in the server's latest word on where the player is
+	public void Update()
+	{
+		if ( Client.Entities.Tick == seen_tick )
+			return;
+
+		seen_tick = Client.Entities.Tick;
+		var was_active = IsActive;
+		IsActive = CanPredict();
+
+		if ( !IsActive )
+		{
+			waiting.Clear();
+			return;
+		}
+
+		solids.Clear();
+		solids.AddRange( world.All.Where( view => view.BlocksPlayers ) );
+		settings = ReadSettings();
+
+		var done = FindProcessed( Client.Player.GetVector( "m_vecOrigin" ) );
+		var confirmed = ReadState( done < 0 ? current.Buttons : waiting[done].Command.Buttons );
+		Error = done < 0 ? 0 : Vector.Distance( waiting[done].Result.Origin, confirmed.Origin );
+		waiting.RemoveRange( 0, Math.Max( 0, done ) );
+
+		var before = current;
+		last = current = confirmed;
+
+		// the last processed one is kept, as the next answer may include no more than it
+		for ( var i = done < 0 ? 0 : 1; i < waiting.Count; i++ )
+		{
+			last = current;
+			current = movement.Run( current, waiting[i].Command, settings, Client.TickInterval );
+			waiting[i] = (waiting[i].Command, current);
+		}
+
+		var jump = (Vector3)(before.Origin - current.Origin);
+		error = !was_active || jump.Length > TELEPORT ? Vector3.Zero : error + jump;
+	}
+
+	// returns which waiting command the server's answer includes last, or -1 if it is not known
+	// a packet can be acknowledged a tick before or after its command is run
+	private int FindProcessed( Vector origin )
+	{
+		var acknowledged = waiting.FindIndex( entry => entry.Command.Number == Client.ProcessedCommand );
+
+		if ( acknowledged < 0 )
+			return -1;
+
+		return new[] { acknowledged, acknowledged - 1, acknowledged + 1 }
+			.Where( index => index >= 0 && index < waiting.Count )
+			.MinBy( index => MathF.Round( Vector.Distance( waiting[index].Result.Origin, origin ), 1 ) );
+	}
+
+	// returns where the player's eyes are right now
+	public Vector3 GetEyes()
+	{
+		var fraction = (since_command / Client.TickInterval).Clamp( 0, 1 );
+		var origin = (Vector3)Vector.Lerp( last.Origin, current.Origin, fraction );
+		error = Vector3.Lerp( error, Vector3.Zero, (Time.Delta / SMOOTH_SECONDS).Clamp( 0, 1 ) );
+		stair = stair.Approach( 0, STAIR_SPEED * Time.Delta );
+
+		var height = Client.Player.GetVector( current.IsDucked != current.IsDucking ? "m_ViewOffsetDucked" : "m_ViewOffset" ).Z;
+		var seconds = current.IsDucked ? settings.StandSeconds : settings.DuckSeconds;
+
+		// in the air the feet move instead of the eyes
+		eye_height = current.IsOnGround && eye_height > 0 ? eye_height.Approach( height, settings.EyeHeight * Time.Delta / MathF.Max( 0.01f, seconds ) ) : height;
+		return origin + error + Vector3.Up * (eye_height + stair);
+	}
+
+	// moves the player for a command that is about to be sent
+	private void Add( UserCommand command )
+	{
+		if ( !IsActive )
+			return;
+
+		if ( waiting.Count == MAX_WAITING )
+			waiting.RemoveAt( 0 );
+
+		last = current;
+		current = movement.Run( current, command, settings, Client.TickInterval );
+		waiting.Add( (command, current) );
+		since_command = 0;
+
+		// a step is climbed in one tick, which the eyes follow more slowly
+		var rise = current.Origin.Z - last.Origin.Z;
+
+		if ( last.IsOnGround && current.IsOnGround && last.IsDucked == current.IsDucked && MathF.Abs( rise ) > MathF.Abs( current.Velocity.X ) + MathF.Abs( current.Velocity.Y ) * Client.TickInterval )
+			stair -= rise;
+	}
+
+	private bool CanPredict()
+	{
+		var player = Client.Player;
+
+		return player is not null
+			&& player.GetInt( "m_lifeState" ) == 0
+			&& Entity.GetIndex( player.GetInt( "m_hVehicle" ) ) <= 0
+			&& (MoveType)player.GetInt( "movetype" ) is MoveType.Walk or MoveType.Noclip
+			&& (player.GetInt( "m_fFlags" ) & FROZEN_FLAG) == 0
+			&& player.GetInt( "moveparent" ) is var parent && Client.Entities.FindHandle( parent ) is null
+			&& player.GetFloat( "m_flLaggedMovementValue" ) == 1;
+	}
+
+	private MoveState ReadState( PlayerButtons buttons )
+	{
+		var player = Client.Player;
+		var flags = player.GetInt( "m_fFlags" );
+
+		return new MoveState
+		{
+			Type = (MoveType)player.GetInt( "movetype" ),
+			Origin = player.GetVector( "m_vecOrigin" ),
+			Velocity = new Vector( player.GetFloat( "m_vecVelocity[0]" ), player.GetFloat( "m_vecVelocity[1]" ), player.GetFloat( "m_vecVelocity[2]" ) ),
+			IsOnGround = (flags & ON_GROUND_FLAG) != 0,
+			IsDucked = (flags & DUCKING_FLAG) != 0,
+			IsDucking = player.GetInt( "m_bDucking" ) != 0,
+			DuckTime = player.GetFloat( "m_flDucktime" ),
+			Grip = 1,
+			Buttons = buttons
+		};
+	}
+
+	private MoveSettings ReadSettings()
+	{
+		var player = Client.Player;
+		var gravity = player.GetFloat( "m_flGravity" );
+		var standard = new MoveSettings();
+
+		return new MoveSettings
+		{
+			Gravity = Client.GetSetting( "sv_gravity", standard.Gravity ),
+			Friction = Client.GetSetting( "sv_friction", standard.Friction ),
+			StopSpeed = Client.GetSetting( "sv_stopspeed", standard.StopSpeed ),
+			Accelerate = Client.GetSetting( "sv_accelerate", standard.Accelerate ),
+			AirAccelerate = Client.GetSetting( "sv_airaccelerate", standard.AirAccelerate ),
+			WaterAccelerate = Client.GetSetting( "sv_wateraccelerate", standard.WaterAccelerate ),
+			MaxVelocity = Client.GetSetting( "sv_maxvelocity", standard.MaxVelocity ),
+			MaxSpeed = Client.GetSetting( "sv_maxspeed", standard.MaxSpeed ),
+			NoclipSpeed = Client.GetSetting( "sv_noclipspeed", standard.NoclipSpeed ),
+			WalkSpeed = player.GetFloat( "m_fWalkSpeed" ),
+			SprintSpeed = player.GetFloat( "m_fSprintSpeed" ),
+			SlowWalkSpeed = player.GetFloat( "m_fSlowWalkSpeed" ),
+			DuckedSpeed = player.GetFloat( "m_fCrouchedWalkSpeed" ),
+			DuckSeconds = player.GetFloat( "m_fDuckSpeed" ),
+			StandSeconds = player.GetFloat( "m_fUnDuckSpeed" ),
+			JumpPower = player.GetFloat( "m_JumpPower" ),
+			StepSize = player.GetFloat( "m_StepSize" ),
+			GravityScale = gravity == 0 ? 1 : gravity,
+			EyeHeight = player.GetVector( "m_ViewOffset" ).Z
+		};
+	}
+
+	// returns how far a box gets through the map and everything solid on it
+	private MoveTrace Trace( Vector start, Vector end, Vector half )
+	{
+		var trace = new MoveTrace( end );
+		var low = Vector.Min( start, end ) - half - Vector.One;
+		var high = Vector.Max( start, end ) + half + Vector.One;
+		world.Map.Collision.Clip( ref trace, start, end, half );
+
+		foreach ( var shape in world.Map.PropShapes )
+		{
+			if ( shape.Overlaps( low, high ) )
+				shape.Clip( ref trace, start, end, half );
+		}
+
+		foreach ( var view in solids )
+		{
+			view.Clip( ref trace, start, end, half, low, high );
+		}
+
+		return trace;
+	}
+}

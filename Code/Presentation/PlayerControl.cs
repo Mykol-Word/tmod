@@ -31,6 +31,7 @@ public sealed class PlayerControl : Component
 	};
 
 	private readonly Dictionary<string, int> slots = new();
+	private PlayerPrediction prediction;
 	private Angles look;
 	private RealTimeSince since_pick;
 
@@ -45,6 +46,7 @@ public sealed class PlayerControl : Component
 	public Entity Picked { get; private set; }
 
 	public GameClient Client => World.Client;
+	public PlayerPrediction Prediction => prediction;
 	public bool IsSeated => Entity.GetIndex( Client.Player.GetInt( "m_hVehicle" ) ) > 0;
 	public bool IsAlive => Client.Player is { } player && player.GetInt( "m_lifeState" ) == 0;
 
@@ -59,6 +61,7 @@ public sealed class PlayerControl : Component
 
 	protected override void OnStart()
 	{
+		prediction = new PlayerPrediction( World );
 		Client.OnViewAngles += SetLook;
 		Scene.Camera.ZNear = NEAR_PLANE;
 		Scene.Camera.FovAxis = CameraComponent.Axis.Vertical;
@@ -67,6 +70,7 @@ public sealed class PlayerControl : Component
 	protected override void OnDestroy()
 	{
 		Client.OnViewAngles -= SetLook;
+		prediction.Dispose();
 	}
 
 	protected override void OnUpdate()
@@ -85,6 +89,7 @@ public sealed class PlayerControl : Component
 		if ( Client.Player is null || World.Find( Client.Player.GetHandle() ) is not { } view )
 			return;
 
+		prediction.Update();
 		var time = World.ShownTime + 2 * Client.TickInterval;
 		var offset = new Vector3( GetOffset( 0 ), GetOffset( 1 ), GetOffset( 2 ) );
 		var origin = view.GetTransform( time ).Position;
@@ -93,10 +98,10 @@ public sealed class PlayerControl : Component
 		var seat = World.Find( Client.Player.GetInt( "m_hVehicle" ) );
 		var facing = seat?.GetTransform( time ).Rotation ?? Rotation.Identity;
 
-		Scene.Camera.WorldPosition = origin + offset;
+		Scene.Camera.WorldPosition = prediction.IsActive ? prediction.GetEyes() : origin + offset;
 		Scene.Camera.WorldRotation = facing * look.ToRotation();
 		Scene.Camera.FieldOfView = GetFieldOfView();
-		ViewWeapon.Refresh( view.Velocity );
+		ViewWeapon.Refresh( prediction.IsActive ? prediction.Velocity : view.Velocity );
 		Beam.Refresh();
 	}
 

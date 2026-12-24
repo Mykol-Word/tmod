@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Threading.Tasks;
 using Vector = System.Numerics.Vector3;
@@ -35,6 +36,7 @@ public sealed class GameClient
 	private readonly HashSet<string> logged = new();
 	private readonly List<StringTable> tables = new();
 	private readonly Queue<int> downloads = new();
+	private readonly Queue<(int Sequence, int Command)> sent_commands = new();
 	private readonly int client_challenge = Random.Shared.Next();
 
 	private NetChannel channel;
@@ -80,6 +82,9 @@ public sealed class GameClient
 	public int PlayerIndex { get; private set; }
 
 	public Entity Player => Entities.Find( PlayerIndex );
+
+	// the last of the player's commands that the latest snapshot includes
+	public int ProcessedCommand { get; private set; }
 
 	// tells whether a file the server offers is already here
 	public Func<string, bool> HasFile { get; init; } = _ => false;
@@ -188,6 +193,12 @@ public sealed class GameClient
 		writer.WriteString( name );
 		writer.WriteString( value );
 		channel.SendReliable( writer );
+	}
+
+	// returns one of the server's settings, which it only sends if it was changed
+	public float GetSetting( string name, float standard )
+	{
+		return ServerConVars.TryGetValue( name, out var text ) && float.TryParse( text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value ) ? value : standard;
 	}
 
 	// returns the class lua knows an entity by, or the engine's own name if the server sent none
@@ -537,6 +548,8 @@ public sealed class GameClient
 		downloads.Clear();
 		downloading = null;
 		Commands.Reset();
+		sent_commands.Clear();
+		ProcessedCommand = 0;
 		SetState( SignonState.Connected );
 		OnMapLeft?.Invoke();
 	}
@@ -621,6 +634,11 @@ public sealed class GameClient
 	private void ReadEntities( BitReader reader )
 	{
 		Entities.Read( reader, server_tick, FindTable( BASELINE_TABLE ) );
+
+		while ( sent_commands.TryPeek( out var sent ) && sent.Sequence <= channel.Acknowledged )
+		{
+			ProcessedCommand = sent_commands.Dequeue().Command;
+		}
 
 		if ( State != SignonState.Spawn )
 			return;
@@ -831,6 +849,7 @@ public sealed class GameClient
 			Commands.Update( now, TickInterval, server_tick );
 			writer.WriteBits( (uint)ClientMessage.Move, MESSAGE_BITS );
 			Commands.Write( writer );
+			sent_commands.Enqueue( (channel.NextSequence, Commands.LastNumber) );
 		}
 
 		return writer;

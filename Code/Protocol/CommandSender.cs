@@ -12,6 +12,9 @@ public sealed class CommandSender
 	private double next_time;
 	private int unsent;
 
+	// the number of the last command made
+	public int LastNumber => recent.LastOrDefault().Number;
+
 	// what is held right now, where a weapon, impulse or wheel turn only counts once
 	public UserCommand Input { get; set; }
 

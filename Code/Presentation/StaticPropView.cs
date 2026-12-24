@@ -5,6 +5,7 @@ public sealed class StaticPropView : Component
 
 	public BspStaticProp Prop { get; set; }
 	public ServerContent Content { get; set; }
+	public MapView Map { get; set; }
 
 	protected override void OnStart()
 	{
@@ -13,7 +14,12 @@ public sealed class StaticPropView : Component
 
 		// maps do not say how large their props are, so only gmod's own can be replaced
 		if ( !Content.Files.Contains( Prop.Model ) && StandInProps.GetSize( Prop.Model ) is { } size && StandInProps.Show( GameObject, Prop.Model, size ) is { } stand_in )
+		{
 			MakeSolid( stand_in );
+
+			if ( Prop.IsSolid )
+				Map.PropShapes.Add( ConvexShape.FromBox( size.Mins, size.Maxs, Prop.Position, WorldRotation ) );
+		}
 	}
 
 	protected override void OnUpdate()
@@ -32,6 +38,9 @@ public sealed class StaticPropView : Component
 			renderer.MaterialGroup = model.GetMaterialGroupName( Prop.Skin );
 
 		MakeSolid( renderer );
+
+		if ( Prop.IsSolid )
+			Map.PropShapes.AddRange( shown.Hulls.Select( hull => ConvexShape.FromHull( hull.Corners, hull.Triangles, Prop.Position, WorldRotation, 1 ) ) );
 	}
 
 	// stops players and physics where the map says the prop does

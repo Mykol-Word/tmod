@@ -1,0 +1,182 @@
+using System;
+using System.Numerics;
+using Vector = System.Numerics.Vector3;
+
+// a solid bounded by planes that a moving box can hit
+public sealed class ConvexShape
+{
+	// source keeps things this far apart
+	private const float GAP = 0.03125f;
+
+	private readonly record struct Side( Vector Normal, float Distance );
+
+	private readonly Side[] sides;
+
+	public Vector Low { get; }
+	public Vector High { get; }
+
+	private ConvexShape( List<Side> sides, Vector low, Vector high )
+	{
+		this.sides = sides.ToArray();
+		Low = low;
+		High = high;
+	}
+
+	// returns a brush from its planes, whose bounds follow from those that face along an axis
+	public static ConvexShape FromPlanes( IEnumerable<(Vector Normal, float Distance)> planes )
+	{
+		var sides = planes.Select( plane => new Side( plane.Normal, plane.Distance ) ).ToList();
+		var low = new Vector( float.MinValue );
+		var high = new Vector( float.MaxValue );
+
+		foreach ( var (normal, distance) in sides )
+		{
+			for ( var axis = 0; axis < 3; axis++ )
+			{
+				if ( normal[axis] == 1 )
+					high[axis] = MathF.Min( high[axis], distance );
+				else if ( normal[axis] == -1 )
+					low[axis] = MathF.Max( low[axis], -distance );
+			}
+		}
+
+		return new ConvexShape( sides, low, high );
+	}
+
+	// returns one triangle of terrain, or null if it has no area
+	public static ConvexShape FromTriangle( Vector a, Vector b, Vector c )
+	{
+		var normal = Vector.Cross( b - a, c - a );
+
+		if ( normal.LengthSquared() < 0.001f )
+			return null;
+
+		var corners = new[] { a, b, c };
+		var directions = new List<Vector> { Vector.Normalize( normal ), -Vector.Normalize( normal ) };
+
+		// a box can also touch a triangle edge to edge
+		foreach ( var edge in new[] { b - a, c - b, a - c } )
+		{
+			foreach ( var axis in new[] { Vector.UnitX, Vector.UnitY, Vector.UnitZ } )
+			{
+				var across = Vector.Cross( edge, axis );
+
+				if ( across.LengthSquared() > 0.001f )
+					directions.AddRange( [Vector.Normalize( across ), -Vector.Normalize( across )] );
+			}
+		}
+
+		return FromCorners( corners, directions );
+	}
+
+	// returns a solid from its corners and the triangles between them, placed in the world
+	public static ConvexShape FromHull( IReadOnlyList<Vector> corners, IReadOnlyList<int> triangles, Vector position, Quaternion rotation, float scale )
+	{
+		var placed = corners.Select( corner => position + Vector.Transform( corner * scale, rotation ) ).ToArray();
+		var middle = placed.Aggregate( Vector.Zero, ( sum, corner ) => sum + corner ) / placed.Length;
+		var directions = new List<Vector>();
+
+		for ( var i = 0; i + 2 < triangles.Count; i += 3 )
+		{
+			var corner = placed[triangles[i]];
+			var normal = Vector.Cross( placed[triangles[i + 1]] - corner, placed[triangles[i + 2]] - corner );
+
+			if ( normal.LengthSquared() < 0.0001f )
+				continue;
+
+			normal = Vector.Normalize( normal );
+			directions.Add( Vector.Dot( normal, corner - middle ) < 0 ? -normal : normal );
+		}
+
+		return FromCorners( placed, directions );
+	}
+
+	// returns a box placed in the world
+	public static ConvexShape FromBox( Vector low, Vector high, Vector position, Quaternion rotation )
+	{
+		var corners = Enumerable.Range( 0, 8 ).Select( i => position + Vector.Transform( new Vector( (i & 1) == 0 ? low.X : high.X, (i & 2) == 0 ? low.Y : high.Y, (i & 4) == 0 ? low.Z : high.Z ), rotation ) ).ToArray();
+		var directions = new[] { Vector.UnitX, Vector.UnitY, Vector.UnitZ }.Select( axis => Vector.Transform( axis, rotation ) );
+		return FromCorners( corners, directions.SelectMany( direction => new[] { direction, -direction } ) );
+	}
+
+	// returns the space all corners share along every direction, including the world's axes
+	private static ConvexShape FromCorners( Vector[] corners, IEnumerable<Vector> directions )
+	{
+		var axes = new[] { Vector.UnitX, -Vector.UnitX, Vector.UnitY, -Vector.UnitY, Vector.UnitZ, -Vector.UnitZ };
+		var sides = directions.Concat( axes ).Distinct().Select( direction => new Side( direction, corners.Max( corner => Vector.Dot( corner, direction ) ) ) ).ToList();
+		return new ConvexShape( sides, corners.Aggregate( Vector.Min ), corners.Aggregate( Vector.Max ) );
+	}
+
+	// returns true if the shape is within a box
+	public bool Overlaps( Vector low, Vector high )
+	{
+		return Low.X <= high.X && High.X >= low.X && Low.Y <= high.Y && High.Y >= low.Y && Low.Z <= high.Z && High.Z >= low.Z;
+	}
+
+	// shortens the path of a box, given by its middle and half its size, if the shape is in the way
+	public void Clip( ref MoveTrace trace, Vector start, Vector end, Vector half )
+	{
+		var enter = float.MinValue;
+		var leave = 1f;
+		var normal = Vector.Zero;
+		var starts_out = false;
+		var gets_out = false;
+
+		foreach ( var side in sides )
+		{
+			var distance = side.Distance + Vector.Dot( Vector.Abs( side.Normal ), half );
+			var from = Vector.Dot( start, side.Normal ) - distance;
+			var to = Vector.Dot( end, side.Normal ) - distance;
+
+			if ( from > 0 )
+			{
+				starts_out = true;
+
+				if ( to > 0 )
+					return;
+			}
+			else if ( to > 0 )
+			{
+				gets_out = true;
+			}
+			else
+			{
+				continue;
+			}
+
+			if ( from > to )
+			{
+				var fraction = MathF.Max( 0, from - GAP ) / (from - to);
+
+				if ( fraction > enter )
+				{
+					enter = fraction;
+					normal = side.Normal;
+				}
+			}
+			else
+			{
+				leave = MathF.Min( leave, (from + GAP) / (from - to) );
+			}
+		}
+
+		if ( !starts_out )
+		{
+			trace.IsStuck = true;
+
+			if ( !gets_out )
+			{
+				trace.IsBuried = true;
+				trace.Fraction = 0;
+			}
+
+			return;
+		}
+
+		if ( enter >= leave || enter == float.MinValue || enter >= trace.Fraction )
+			return;
+
+		trace.Fraction = enter;
+		trace.Normal = normal;
+	}
+}

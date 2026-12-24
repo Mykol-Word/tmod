@@ -14,10 +14,15 @@ public sealed class MapView
 	private readonly Dictionary<int, Model> brush_models = new();
 
 	public GameObject Root { get; }
+	public BspCollision Collision { get; }
 
-	private MapView( BspFile file, ServerContent content, GameObject root )
+	// the solid parts of the props that belong to the map
+	public List<ConvexShape> PropShapes { get; } = new();
+
+	private MapView( BspFile file, BspCollision collision, ServerContent content, GameObject root )
 	{
 		this.file = file;
+		Collision = collision;
 		this.content = content;
 		Root = root;
 	}
@@ -29,7 +34,7 @@ public sealed class MapView
 		var surfaces = await GameTask.RunInThreadAsync( () => file.GetSurfaces( 0 ) );
 		content.Files.AddFirst( await GameTask.RunInThreadAsync( file.OpenPak ) );
 
-		var map = new MapView( file, content, new GameObject( true, "map" ) );
+		var map = new MapView( file, await GameTask.RunInThreadAsync( file.MakeCollision ), content, new GameObject( true, "map" ) );
 		var world = map.BuildModel( surfaces, 0 );
 		map.Root.AddComponent<ModelRenderer>().Model = world;
 		map.Root.AddComponent<ModelCollider>().Model = world;
@@ -47,6 +52,7 @@ public sealed class MapView
 			var view = new GameObject( map.Root, true, prop.Model ).AddComponent<StaticPropView>();
 			view.Prop = prop;
 			view.Content = content;
+			view.Map = map;
 		}
 
 		return map;

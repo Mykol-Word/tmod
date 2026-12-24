@@ -1,0 +1,107 @@
+using System;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Quaternion = System.Numerics.Quaternion;
+using Vector = System.Numerics.Vector3;
+
+[TestClass]
+public class MovementTests
+{
+	private const float TICK = 0.015f;
+	private static readonly MoveSettings settings = new();
+
+	[TestMethod]
+	public void WalkingReachesWalkSpeedAndStops()
+	{
+		var movement = MakeWorld();
+		var state = Hold( movement, Start(), PlayerButtons.Forward, 100 );
+		Assert.AreEqual( settings.WalkSpeed, state.Velocity.X, 0.01f );
+		Assert.IsTrue( state.IsOnGround );
+		Assert.AreEqual( 0, Hold( movement, state, default, 100 ).Velocity.Length() );
+	}
+
+	[TestMethod]
+	public void SprintingAndDuckingChangeSpeed()
+	{
+		var movement = MakeWorld();
+		Assert.AreEqual( settings.SprintSpeed, Hold( movement, Start(), PlayerButtons.Forward | PlayerButtons.Speed, 100 ).Velocity.X, 0.01f );
+		Assert.AreEqual( settings.WalkSpeed * settings.DuckedSpeed, Hold( movement, Start(), PlayerButtons.Forward | PlayerButtons.Duck, 100 ).Velocity.X, 0.01f );
+	}
+
+	[TestMethod]
+	public void LowStepsAreClimbedAndHighOnesAreNot()
+	{
+		Assert.AreEqual( 16, Hold( MakeWorld( Box( 100, 1000, 16 ) ), Start(), PlayerButtons.Forward, 80 ).Origin.Z, 0.1f );
+
+		var blocked = Hold( MakeWorld( Box( 100, 1000, 20 ) ), Start(), PlayerButtons.Forward, 80 );
+		Assert.AreEqual( 0, blocked.Origin.Z, 0.1f );
+		Assert.AreEqual( 100 - 16, blocked.Origin.X, 0.1f );
+	}
+
+	[TestMethod]
+	public void JumpingNeedsTheKeyToBePressedAgain()
+	{
+		var movement = MakeWorld();
+		var state = Start();
+		var top = 0f;
+		var landings = 0;
+
+		for ( var i = 0; i < 200; i++ )
+		{
+			var next = Hold( movement, state, PlayerButtons.Jump, 1 );
+			landings += next.IsOnGround && !state.IsOnGround ? 1 : 0;
+			top = MathF.Max( top, next.Origin.Z );
+			state = next;
+		}
+
+		Assert.AreEqual( settings.JumpPower * settings.JumpPower / (2 * settings.Gravity), top, 1.6f );
+		Assert.AreEqual( 1, landings );
+	}
+
+	[TestMethod]
+	public void DuckedPlayersStayDuckedUnderCeilings()
+	{
+		var movement = MakeWorld( ConvexShape.FromBox( new Vector( 50, -500, 50 ), new Vector( 1000, 500, 80 ), Vector.Zero, Quaternion.Identity ) );
+		var under = Hold( movement, Start(), PlayerButtons.Forward | PlayerButtons.Duck, 200 );
+		Assert.IsTrue( under.Origin.X > 100 );
+		Assert.IsTrue( Hold( movement, under, default, 50 ).IsDucked );
+		Assert.IsFalse( Hold( MakeWorld(), under, default, 50 ).IsDucked );
+	}
+
+	private static MoveState Start()
+	{
+		return new MoveState { Type = MoveType.Walk, IsOnGround = true, Grip = 1, Origin = new Vector( 0, 0, 0.03125f ) };
+	}
+
+	private static MoveState Hold( PlayerMovement movement, MoveState state, PlayerButtons buttons, int ticks )
+	{
+		for ( var i = 0; i < ticks; i++ )
+		{
+			state = movement.Run( state, new UserCommand { Buttons = buttons, Forward = buttons.HasFlag( PlayerButtons.Forward ) ? 10000 : 0 }, settings, TICK );
+		}
+
+		return state;
+	}
+
+	private static ConvexShape Box( float from, float to, float height )
+	{
+		return ConvexShape.FromBox( new Vector( from, -500, 0 ), new Vector( to, 500, height ), Vector.Zero, Quaternion.Identity );
+	}
+
+	// returns movement over a floor and whatever else is given
+	private static PlayerMovement MakeWorld( params ConvexShape[] shapes )
+	{
+		ConvexShape[] all = [ConvexShape.FromBox( new Vector( -5000, -5000, -10 ), new Vector( 5000, 5000, 0 ), Vector.Zero, Quaternion.Identity ), .. shapes];
+
+		return new PlayerMovement( ( start, end, half ) =>
+		{
+			var trace = new MoveTrace( end );
+
+			foreach ( var shape in all )
+			{
+				shape.Clip( ref trace, start, end, half );
+			}
+
+			return trace;
+		}, _ => false );
+	}
+}
