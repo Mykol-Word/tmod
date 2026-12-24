@@ -1,0 +1,38 @@
+// files downloaded from one server, kept apart so servers cannot replace each other's
+public sealed class DownloadCache
+{
+	private const string ROOT = "gmod/downloads";
+
+	private readonly string folder;
+
+	public DownloadCache( string address )
+	{
+		folder = $"{ROOT}/{ContentPath.Clean( address.Replace( ':', '_' ) )}";
+	}
+
+	// returns true if the file was downloaded before
+	public bool Has( string path )
+	{
+		return FileSystem.Data.FileExists( Locate( path ) );
+	}
+
+	// stores a downloaded file
+	public void Save( string path, byte[] contents )
+	{
+		var target = Locate( path );
+		FileSystem.Data.CreateDirectory( System.IO.Path.GetDirectoryName( target ) );
+		FileSystem.Data.WriteAllBytes( target, contents );
+	}
+
+	// returns a downloaded file, throwing if there is none
+	public byte[] Load( string path )
+	{
+		return FileSystem.Data.ReadAllBytes( Locate( path ) ).ToArray();
+	}
+
+	// returns where a server's file is kept
+	private string Locate( string path )
+	{
+		return $"{folder}/{ContentPath.Clean( path )}";
+	}
+}
