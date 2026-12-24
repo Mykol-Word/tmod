@@ -1,29 +1,28 @@
-using Sandbox.Citizen;
+using System;
+using Sandbox.Animation;
 
-// the citizen only ships with the older kind of animation graph that this helper drives
-#pragma warning disable CS0618
-
-// shows a player or human npc as a citizen
+// shows a player or human npc as one of s&box's people
 public sealed class CharacterView
 {
-	private const string MODEL = "models/citizen/citizen.vmdl";
+	private const string MODEL = "models/citizen_human/human.vmdl";
+	private const string GRAPH = "animations/sandbox_player.ag";
 	private const string HAND = "hold_R";
 	private const int FLAG_ON_GROUND = 1;
 	private const int FLAG_DUCKING = 2;
 
 	private readonly WorldView world;
 	private readonly SkinnedModelRenderer renderer;
-	private readonly CitizenAnimationHelper animation;
 	private readonly ModelRenderer weapon;
 	private string held = "";
 
-	public CharacterView( GameObject body, WorldView world )
+	// the seed decides what the character wears
+	public CharacterView( GameObject body, WorldView world, int seed )
 	{
 		this.world = world;
 		renderer = body.AddComponent<SkinnedModelRenderer>();
 		renderer.Model = Model.Load( MODEL );
-		animation = body.AddComponent<CitizenAnimationHelper>();
-		animation.Target = renderer;
+		renderer.Animation.Graph = Graph.Load( GRAPH );
+		Dresser.GetOrCreate( renderer ).Apply( Outfits.Create( seed ) );
 		weapon = new GameObject( body, true, "weapon" ).AddComponent<ModelRenderer>();
 	}
 
@@ -33,13 +32,21 @@ public sealed class CharacterView
 		var entity = view.Entity;
 		var flags = entity.GetInt( "m_fFlags" );
 		var is_player = entity.Class.FindSlot( "m_fFlags" ) >= 0;
-		var look = Rotation.From( entity.GetFloat( "m_angEyeAngles[0]" ), view.WorldRotation.Yaw(), 0 );
+		var velocity = view.WorldRotation.Inverse * view.Velocity;
+		var parameters = renderer.Animation.Parameters;
 
-		animation.WithVelocity( view.Velocity );
-		animation.WithWishVelocity( view.Velocity );
-		animation.WithLook( look.Forward );
-		animation.IsGrounded = !is_player || (flags & FLAG_ON_GROUND) != 0;
-		animation.DuckLevel = (flags & FLAG_DUCKING) != 0 ? 1 : 0;
+		foreach ( var prefix in new[] { "move", "wish" } )
+		{
+			parameters.TrySet( $"{prefix}_x", velocity.x );
+			parameters.TrySet( $"{prefix}_y", -velocity.y );
+			parameters.TrySet( $"{prefix}_z", velocity.z );
+		}
+
+		parameters.TrySet( "wish_groundspeed", velocity.WithZ( 0 ).Length );
+		parameters.TrySet( "b_grounded", !is_player || (flags & FLAG_ON_GROUND) != 0 );
+		parameters.TrySet( "duck", (flags & FLAG_DUCKING) != 0 ? 1f : 0f );
+		parameters.TrySet( "aim_body_pitch", entity.GetFloat( "m_angEyeAngles[0]" ) );
+		parameters.TrySet( "aim_head_pitch", entity.GetFloat( "m_angEyeAngles[0]" ) );
 		ShowWeapon( world.Client.Entities.FindHandle( entity.GetInt( "m_hActiveWeapon" ) ) );
 	}
 
@@ -53,7 +60,7 @@ public sealed class CharacterView
 			var stand_in = StandIn.ForWeapon( name );
 			held = name;
 			weapon.Model = stand_in?.WorldModel;
-			animation.HoldType = stand_in?.HoldType ?? CitizenAnimationHelper.HoldTypes.None;
+			renderer.Animation.Parameters.TrySet( "holdtype", stand_in?.HoldType ?? "none" );
 		}
 
 		weapon.Enabled = weapon.Model is not null;

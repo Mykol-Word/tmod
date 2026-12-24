@@ -10,6 +10,9 @@ public sealed class MapView
 	private const float LAMP_SCALE = 1f / 100f;
 	private const float LAMP_RADIUS_SCALE = 30f;
 
+	// kept for good, since the engine gives the name of a freed copy to the next material it loads
+	private static readonly Dictionary<Color32, Material> materials = new();
+
 	private readonly BspFile file;
 	private readonly Dictionary<int, Model> brush_models = new();
 
@@ -85,8 +88,14 @@ public sealed class MapView
 	// returns a stand-in with the material's average colour, until its textures can be read
 	private static Material MakeMaterial( BspMaterial source )
 	{
-		var material = Material.Load( BASE_MATERIAL ).CreateCopy();
-		material.Set( "g_vColorTint", new Color( Gamma( source.Colour.X ), Gamma( source.Colour.Y ), Gamma( source.Colour.Z ) ) );
+		var colour = new Color( Gamma( source.Colour.X ), Gamma( source.Colour.Y ), Gamma( source.Colour.Z ) );
+
+		if ( !materials.TryGetValue( colour, out var material ) )
+		{
+			materials[colour] = material = Material.Load( BASE_MATERIAL ).CreateCopy();
+			material.Set( "g_vColorTint", colour );
+		}
+
 		return material;
 	}
 

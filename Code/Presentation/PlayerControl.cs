@@ -8,9 +8,10 @@ public sealed class PlayerControl : Component
 	private const float NEAR_PLANE = 1f;
 	private const float DEFAULT_FOV = 75f;
 	private const float SOURCE_ASPECT = 4f / 3f;
-	private const float SWITCH_SECONDS = 0.5f;
+	private const float PICK_SECONDS = 3f;
 	private const int MAX_WEAPONS = 256;
 	private const byte FLASHLIGHT_IMPULSE = 100;
+	private const byte NOCLIP_IMPULSE = 154;
 	private const string PHYSGUN = "weapon_physgun";
 
 	private static readonly (string Action, PlayerButtons Button)[] BUTTONS =
@@ -31,21 +32,24 @@ public sealed class PlayerControl : Component
 
 	private readonly Dictionary<string, int> slots = new();
 	private Angles look;
+	private RealTimeSince since_pick;
 
 	public WorldView World { get; set; }
 	public ViewWeapon ViewWeapon { get; set; }
 	public PhysgunBeam Beam { get; set; }
 
-	// seconds since the player last picked a weapon
-	public RealTimeSince SinceSwitch { get; private set; } = float.MaxValue;
+	// the weapon in hand, or null
+	public Entity Weapon => Client.Entities.FindHandle( Client.Player.GetInt( "m_hActiveWeapon" ) );
 
-	// the weapon being switched to, or the one in hand
-	public Entity Weapon { get; private set; }
+	// the weapon highlighted in the weapon menu, or null while it is closed
+	public Entity Picked { get; private set; }
 
 	public GameClient Client => World.Client;
+	public bool IsSeated => Entity.GetIndex( Client.Player.GetInt( "m_hVehicle" ) ) > 0;
 	public bool IsAlive => Client.Player is { } player && player.GetInt( "m_lifeState" ) == 0;
 
-	private bool HoldsProp => Weapon is not null && Entity.GetIndex( Weapon.GetInt( "m_hGrabbedEntity" ) ) > 0 && Client.GetClassName( Weapon ) == PHYSGUN;
+	// true while the physgun has hold of something
+	public bool IsHoldingProp => Input.Down( "Attack1" ) && Weapon is not null && Entity.GetIndex( Weapon.GetInt( "m_hGrabbedEntity" ) ) > 0 && Client.GetClassName( Weapon ) == PHYSGUN;
 
 	protected override void OnStart()
 	{
@@ -122,7 +126,7 @@ public sealed class PlayerControl : Component
 	{
 		var input = Client.Commands.Input;
 
-		if ( HoldsProp && Input.Down( "Use" ) && Input.Down( "Attack1" ) )
+		if ( IsHoldingProp && Input.Down( "Use" ) )
 		{
 			Client.Commands.Input = input with
 			{
@@ -159,15 +163,32 @@ public sealed class PlayerControl : Component
 		};
 	}
 
-	// switches weapon with the number keys and wheel, which moves props while the physgun holds one
+	// switches to the highlighted weapon on a click, or closes the menu if it was left alone
+	private void FinishPick()
+	{
+		if ( Input.Pressed( "Attack1" ) )
+		{
+			// the click that picks a weapon must not fire it
+			Input.ReleaseAction( "Attack1" );
+			Client.Commands.Input = Client.Commands.Input with { Weapon = Picked.Index };
+			Picked = null;
+		}
+		else if ( Input.Pressed( "Attack2" ) || since_pick > PICK_SECONDS )
+		{
+			Input.ReleaseAction( "Attack2" );
+			Picked = null;
+		}
+	}
+
+	// highlights weapons with the number keys and wheel, which moves props while the physgun holds one
 	private void ReadWeapon()
 	{
-		if ( SinceSwitch > SWITCH_SECONDS || Weapon is null )
-			Weapon = Client.Entities.FindHandle( Client.Player.GetInt( "m_hActiveWeapon" ) );
+		if ( Picked is not null )
+			FinishPick();
 
 		var wheel = Math.Sign( Input.MouseWheel.y );
 
-		if ( HoldsProp && Input.Down( "Attack1" ) )
+		if ( IsHoldingProp )
 		{
 			Client.Commands.Input = Client.Commands.Input with { Wheel = (sbyte)(Client.Commands.Input.Wheel + wheel) };
 			return;
@@ -184,32 +205,32 @@ public sealed class PlayerControl : Component
 	}
 
 	// switches to a carried weapon by its class
-	public void PickWeapon( string class_name )
+	public void SwitchTo( string class_name )
 	{
-		PickNext( GetWeapons().Where( weapon => Client.GetClassName( weapon ) == class_name ).ToList(), 1 );
+		if ( GetWeapons().Find( weapon => Client.GetClassName( weapon ) == class_name ) is { } weapon )
+			Client.Commands.Input = Client.Commands.Input with { Weapon = weapon.Index };
 	}
 
-	// switches to the weapon after the current one, or to the first if it is not in the list
+	// highlights the weapon after the current one, or the first if it is not in the list
 	private void PickNext( List<Entity> weapons, int direction )
 	{
 		if ( weapons.Count == 0 )
 			return;
 
-		var current = weapons.IndexOf( Weapon );
+		var current = weapons.IndexOf( Picked ?? Weapon );
 		var next = current < 0 ? 0 : (current + direction + weapons.Count) % weapons.Count;
-		Weapon = weapons[next];
-		SinceSwitch = 0;
-		Client.Commands.Input = Client.Commands.Input with { Weapon = Weapon.Index };
+		Picked = weapons[next];
+		since_pick = 0;
 	}
 
-	// runs the commands gmod binds to keys
+	// does what gmod binds to keys
 	private void ReadCommands()
 	{
 		if ( Input.Pressed( "Flashlight" ) )
 			Client.Commands.Input = Client.Commands.Input with { Impulse = FLASHLIGHT_IMPULSE };
 
 		if ( Input.Pressed( "Noclip" ) )
-			Client.SendCommand( "noclip" );
+			Client.Commands.Input = Client.Commands.Input with { Impulse = NOCLIP_IMPULSE };
 
 		if ( Input.Pressed( "Undo" ) )
 			Client.SendCommand( "undo" );

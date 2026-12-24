@@ -6,77 +6,20 @@
 		@if ( Player.IsAlive )
 		{
 			<div class="crosshair"></div>
-
-			<div class="left">
-				<div class="box"><label class="name">HEALTH</label><label class="value">@Health</label></div>
-				@if ( Armour > 0 )
-				{
-					<div class="box"><label class="name">SUIT</label><label class="value">@Armour</label></div>
-				}
-			</div>
-
-			@if ( Clip >= 0 || Reserve > 0 )
-			{
-				<div class="right box">
-					<label class="name">AMMO</label>
-					<label class="value">@(Clip >= 0 ? Clip : Reserve)</label>
-					@if ( Clip >= 0 )
-					{
-						<label class="reserve">@Reserve</label>
-					}
-				</div>
-			}
 		}
 		else
 		{
 			<label class="dead">you are dead, click to respawn</label>
-		}
-
-		@if ( IsPicking )
-		{
-			<div class="weapons">
-				@foreach ( var slot in Player.GetWeapons().GroupBy( Player.GetSlot ) )
-				{
-					<div class="slot">
-						<label class="number">@(slot.Key + 1)</label>
-						@foreach ( var weapon in slot )
-						{
-							<label class="weapon @(weapon == Player.Weapon ? "picked" : "")">@Player.Client.GetClassName( weapon )</label>
-						}
-					</div>
-				}
-			</div>
 		}
 	}
 </root>
 
 @code
 {
-	private const float PICK_SECONDS = 2f;
-	private const int NO_AMMO = 511;
-
 	private PlayerControl Player => ServerSession.Player;
-	private int Health => Player.Client.Player.GetInt( "m_iHealth" );
-	private int Armour => Player.Client.Player.GetInt( "m_ArmorValue" );
-	private bool IsPicking => Player.SinceSwitch < PICK_SECONDS;
-
-	// the server sends one more than is loaded, so that zero can mean the weapon has no clip
-	private int Clip => (Player.Weapon?.GetInt( "m_iClip1" ) ?? 0) - 1;
-
-	private int Reserve
-	{
-		get
-		{
-			var type = Player.Weapon?.GetInt( "m_iPrimaryAmmoType" ) ?? NO_AMMO;
-			return type == NO_AMMO ? 0 : Player.Client.Player.GetInt( $"m_iAmmo.{type:000}" );
-		}
-	}
 
 	protected override int BuildHash()
 	{
-		if ( Player is not { Client.Player: not null } )
-			return 0;
-
-		return System.HashCode.Combine( Player, Player.IsAlive, Health, Armour, Clip, Reserve, IsPicking, Player.Weapon );
+		return System.HashCode.Combine( Player, Player is { Client.Player: not null, IsAlive: true } );
 	}
 }

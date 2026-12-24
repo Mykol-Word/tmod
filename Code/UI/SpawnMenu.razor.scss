@@ -4,18 +4,20 @@ SpawnMenu
 	width: 100%;
 	height: 100%;
 	padding: 60px;
-	gap: 16px;
-	font-family: Roboto;
-	font-size: 16px;
-	color: white;
+	gap: 12px;
+	font-family: Inter;
+	font-size: 14px;
+	font-weight: 500;
+	color: #e8e8ec;
 
 	.window
 	{
 		height: 100%;
 		flex-direction: column;
 		gap: 12px;
-		padding: 16px;
-		background-color: rgba( 20, 24, 30, 0.92 );
+		padding: 12px;
+		background-color: rgba( 32, 33, 36, 0.97 );
+		border: 1px solid rgba( 255, 255, 255, 0.08 );
 		border-radius: 8px;
 		pointer-events: all;
 	}
@@ -27,79 +29,127 @@ SpawnMenu
 
 	.tools
 	{
-		width: 300px;
+		width: 240px;
 		flex-shrink: 0;
 	}
 
 	.tabs
 	{
 		flex-shrink: 0;
-		gap: 8px;
+		gap: 4px;
 	}
 
-	.tab
+	.tab, .list
 	{
-		padding: 10px 18px;
-		background-color: rgba( 255, 255, 255, 0.08 );
+		flex-shrink: 0;
+		padding: 7px 14px;
 		border-radius: 4px;
 		cursor: pointer;
+
+		&:hover
+		{
+			background-color: rgba( 255, 255, 255, 0.1 );
+		}
+
+		&.picked
+		{
+			color: white;
+			background-color: #4d90fc;
+		}
 	}
 
-	.path
+	.search
 	{
 		flex-grow: 1;
-		padding: 0 12px;
+		padding: 0 10px;
 		align-items: center;
-		background-color: rgba( 255, 255, 255, 0.08 );
+		background-color: rgba( 0, 0, 0, 0.3 );
+		border: 1px solid rgba( 255, 255, 255, 0.08 );
 		border-radius: 4px;
 	}
 
-	.grid
+	.content
 	{
-		flex-wrap: wrap;
-		align-content: flex-start;
-		gap: 8px;
+		flex-grow: 1;
+		height: 0px;
+		gap: 12px;
+	}
+
+	.lists
+	{
+		width: 200px;
+		flex-shrink: 1;
+		flex-direction: column;
+		gap: 2px;
 		overflow-y: scroll;
 	}
 
-	.list
+	.content .lists
 	{
-		flex-direction: column;
-		gap: 4px;
-		overflow-y: scroll;
+		flex-shrink: 0;
+	}
+
+	.tools .lists
+	{
+		width: 100%;
 	}
 
 	.category
 	{
 		flex-shrink: 0;
-		padding-top: 8px;
+		padding: 12px 6px 4px 6px;
+		font-size: 12px;
 		font-weight: 700;
-		opacity: 0.6;
+		opacity: 0.5;
 	}
 
-	.item
+	.grid
 	{
-		flex-shrink: 0;
-		padding: 10px 14px;
+		flex-grow: 1;
+		height: 100%;
+	}
+
+	.tile
+	{
+		width: 112px;
+		height: 112px;
+		margin: 4px;
+		flex-direction: column;
+		overflow: hidden;
 		background-color: rgba( 255, 255, 255, 0.06 );
-		border-radius: 4px;
+		border-radius: 7px;
 		cursor: pointer;
+
+		&:hover
+		{
+			background-color: rgba( 255, 255, 255, 0.14 );
+		}
+
+		&:active
+		{
+			transform: scale( 0.94 );
+		}
 	}
 
-	.grid .item
+	.initial
 	{
-		width: 230px;
-		height: 56px;
+		flex-grow: 1;
 		align-items: center;
+		justify-content: center;
+		font-size: 36px;
+		font-weight: 700;
+		opacity: 0.2;
 	}
 
-	.item:hover, .tab:hover
+	.title
 	{
-		background-color: rgba( 255, 255, 255, 0.2 );
-	}
-
-	.picked
-	{
-		background-color: #1a78c8;
+		width: 100%;
+		padding: 5px 6px;
+		justify-content: center;
+		font-size: 11px;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		background-color: rgba( 0, 0, 0, 0.35 );
 	}
 }

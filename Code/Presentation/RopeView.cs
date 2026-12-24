@@ -13,9 +13,7 @@ public sealed class RopeView : Component
 
 	protected override void OnAwake()
 	{
-		line = AddComponent<LineRenderer>();
-		line.UseVectorPoints = true;
-		line.VectorPoints = new List<Vector3>();
+		line = Lines.Create( this );
 	}
 
 	// redraws the rope for a point in server time

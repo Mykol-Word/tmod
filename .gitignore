@@ -23,3 +23,6 @@ code/Properties/*
 
 # Exported / standalone games
 Exports/
+
+# animations that only exist compiled
+!Assets/weapons/**/*_c

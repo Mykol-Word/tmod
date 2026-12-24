@@ -1,8 +1,3 @@
-using Sandbox.Citizen;
-
-// the citizen only ships with the older kind of animation graph that this helper drives
-#pragma warning disable CS0618
-
 // picks shipped models to show in place of gmod's, until those can be read
 public static class StandIn
 {
@@ -34,24 +29,24 @@ public static class StandIn
 		("ball", "beachball")
 	};
 
-	private static readonly (string Word, WeaponStandIn Weapon)[] WEAPON_MODELS =
+	private static readonly (string Word, WeaponStandIn Weapon)[] WEAPONS =
 	{
-		("physgun", new( "physgun/w_physgun", CitizenAnimationHelper.HoldTypes.Physgun )),
-		("physcannon", new( "physgun/w_physgun", CitizenAnimationHelper.HoldTypes.Physgun )),
-		("tool", new( "toolgun/w_toolgun", CitizenAnimationHelper.HoldTypes.Pistol )),
-		("crowbar", new( "crowbar/w_crowbar", CitizenAnimationHelper.HoldTypes.Swing )),
-		("stunstick", new( "crowbar/w_crowbar", CitizenAnimationHelper.HoldTypes.Swing )),
-		("pistol", new( "usp/w_usp", CitizenAnimationHelper.HoldTypes.Pistol )),
-		("357", new( "magnum/w_magnum", CitizenAnimationHelper.HoldTypes.Pistol )),
-		("smg", new( "mp5/w_mp5", CitizenAnimationHelper.HoldTypes.Rifle )),
-		("ar2", new( "m4a1/w_m4a1", CitizenAnimationHelper.HoldTypes.Rifle )),
-		("rifle", new( "m4a1/w_m4a1", CitizenAnimationHelper.HoldTypes.Rifle )),
-		("shotgun", new( "shotgun/w_spaghellim4", CitizenAnimationHelper.HoldTypes.Shotgun )),
-		("crossbow", new( "m700/w_m700", CitizenAnimationHelper.HoldTypes.Rifle )),
-		("sniper", new( "m700/w_m700", CitizenAnimationHelper.HoldTypes.Rifle )),
-		("frag", new( "grenade/w_he_grenade", CitizenAnimationHelper.HoldTypes.HoldItem )),
-		("grenade", new( "grenade/w_he_grenade", CitizenAnimationHelper.HoldTypes.HoldItem )),
-		("rpg", new( "rpg/w_recoillessrifle", CitizenAnimationHelper.HoldTypes.RPG ))
+		("physgun", new( "physgun", "physgun", "physgun", "physgun", "physgun" )),
+		("physcannon", new( "physgun", "physgun", "physgun", "physgun", "physgun" )),
+		("tool", new( "toolgun", "toolgun", "toolgun", "toolgun", "pistol" )),
+		("crowbar", new( "crowbar", "crowbar", "crowbar", "crowbar", "melee_weapons" )),
+		("stunstick", new( "crowbar", "crowbar", "crowbar", "crowbar", "melee_weapons" )),
+		("pistol", new( "usp", "usp", "usp", "up_45", "pistol" )),
+		("357", new( "magnum", "magnum", "revolver", "ironwood__357", "pistol" )),
+		("smg", new( "mp5", "mp5", "mp5", "sg_5", "rifle" )),
+		("ar2", new( "m4a1", "m4a1", "m4a1", "ar_4", "rifle" )),
+		("rifle", new( "m4a1", "m4a1", "m4a1", "ar_4", "rifle" )),
+		("shotgun", new( "shotgun", "spaghellim4", "shotgun", "spaghelli_m4", "shotgun" )),
+		("crossbow", new( "m700", "m700", "sniper", "m700", "rifle" )),
+		("sniper", new( "m700", "m700", "sniper", "m700", "rifle" )),
+		("frag", new( "grenade", "he_grenade", "grenade", "grenade", "holditem" )),
+		("grenade", new( "grenade", "he_grenade", "grenade", "grenade", "holditem" )),
+		("rpg", new( "rpg", "recoillessrifle", "rpg", "ashford_r_7", "rpg" ))
 	};
 
 	// returns a model that resembles the one at a gmod path, or a plain box
@@ -64,7 +59,7 @@ public static class StandIn
 	// returns what to show for a weapon class, or null if nothing resembles it
 	public static WeaponStandIn ForWeapon( string class_name )
 	{
-		return WEAPON_MODELS.FirstOrDefault( weapon => class_name.Contains( weapon.Word, System.StringComparison.OrdinalIgnoreCase ) ).Weapon;
+		return WEAPONS.FirstOrDefault( weapon => class_name.Contains( weapon.Word, System.StringComparison.OrdinalIgnoreCase ) ).Weapon;
 	}
 
 	// returns where to put a model so that it fills a box, in the box's own space

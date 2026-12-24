@@ -6,7 +6,7 @@
   "Ident": "terry_s_mod",
   "Schema": 1,
   "IncludeSourceFiles": false,
-  "Resources": null,
+  "Resources": "/animations/*\n/weapons/*\n/shaders/*\n/fonts/*\n/ui/*\n/spawnlists/*",
   "PublishUsedAssetsOnly": true,
   "PackageReferences": [],
   "EditorReferences": null,

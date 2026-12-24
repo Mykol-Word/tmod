@@ -114,7 +114,7 @@ public sealed class EntityView : Component
 		if ( IsCharacter )
 		{
 			body = new GameObject( GameObject, true, "body" );
-			character = new CharacterView( body, World );
+			character = new CharacterView( body, World, Entity.Index );
 			return;
 		}
 

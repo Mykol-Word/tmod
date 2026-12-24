@@ -7,11 +7,23 @@ Checked 2026-12-24 by reading the source. "Usable" means the license allows its 
 | [Source.NET](https://github.com/SourceDotNET/Source.NET) | c# source engine; its readme says it connects to real gmod servers. Netchannel, datatables for gmod's classes, a large part of the lua api | Source 1 SDK: free distribution only, for modified valve games | Main reference and a second client to compare against. Do not copy code in |
 | [sbox-mounts](https://github.com/Facepunch/sbox-mounts) `SourceEngine/` | facepunch's own gma, vpk, bsp, mdl, phy, vtf, vmt and pcf loaders for s&box, listed as fully working for gmod | none stated | Best fit for the content layer. Ask facepunch for permission first |
 | [leysourceengineclient](https://github.com/Leystryku/leysourceengineclient) | small c++ client that joins gmod servers. Handles gmod's lua messages only as stubs | MIT, credit requested; `src/valve` is valve's code | Port the netchannel from here, with credit, leaving out `src/valve` |
+| [sandbox mode](https://github.com/Facepunch/sbox-public) `game/addons/sandbox` | s&box's own gmod-like game: hud, weapon models and animations, prop lists, physgun beam | MIT; its Envato sounds and `SandboxID` font are not | How the game looks and feels, see below |
 | [garrysmod](https://github.com/Facepunch/garrysmod) | gmod's own lua: base gamemodes, derma, libraries (597 files) | none stated | Test corpus. Shipping it needs permission |
 | [Lua-CSharp](https://github.com/nuskey8/Lua-CSharp) | fast lua 5.2 in c# | MIT | Does not fit: uses `unsafe`, which platform games cannot, and is not 5.1 (no `setfenv`) |
 | [MoonSharp](https://github.com/moonsharp-devs/moonsharp) | lua 5.2 in c# | BSD-3 | Does not fit: relies on `System.Reflection`, and is not 5.1 |
 | Breen (`Game.Scripting`) | s&box's own c# scripting, callable from published games | part of s&box | Too slow to translate lua into, see below |
 | [gmod-mount](https://github.com/cmg-divined/gmod-mount) | community gmod mount | none stated | Superseded by sbox-mounts |
+
+## Sandbox mode: the look, not the rules
+
+A gmod server decides what every weapon, tool and prop does, so sandbox mode's own weapon, tool, undo and networking code has nothing to act on here. What it shows the player is reused:
+
+- `Code/ThirdParty/Sandbox`: hud, adapted to read gmod's values. The license is beside it
+- `Assets/weapons`, `Assets/animations`: animation graphs for the weapon models s&box ships. Weapon graphs are only available compiled
+- `Assets/ui`, `Assets/shaders`: weapon icons and hud effects
+- `Assets/spawnlists/props.json`: which props the spawn menu lists, written by `Tools/spawnlists.py`
+
+Left out for their licenses: the Envato sounds and the `SandboxID` font. Inconsolata is used instead, under the SIL Open Font License (`Assets/fonts/OFL.txt`).
 
 ## Lua: our own
 
