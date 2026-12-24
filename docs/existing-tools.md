@@ -10,8 +10,18 @@ Checked 2026-12-24 by reading the source. "Usable" means the license allows its 
 | [garrysmod](https://github.com/Facepunch/garrysmod) | gmod's own lua: base gamemodes, derma, libraries (597 files) | none stated | Test corpus. Shipping it needs permission |
 | [Lua-CSharp](https://github.com/nuskey8/Lua-CSharp) | fast lua 5.2 in c# | MIT | Does not fit: uses `unsafe`, which platform games cannot, and is not 5.1 (no `setfenv`) |
 | [MoonSharp](https://github.com/moonsharp-devs/moonsharp) | lua 5.2 in c# | BSD-3 | Does not fit: relies on `System.Reflection`, and is not 5.1 |
+| Breen (`Game.Scripting`) | s&box's own c# scripting, callable from published games | part of s&box | Too slow to translate lua into, see below |
 | [gmod-mount](https://github.com/cmg-divined/gmod-mount) | community gmod mount | none stated | Superseded by sbox-mounts |
 
 ## Lua: our own
 
 Both c# interpreters would need their core rewritten to pass the whitelist, then again for 5.1 semantics and gmod's syntax. The runtime is written here instead, using Lua-CSharp's MIT code as a guide where useful.
+
+Breen was the other candidate: translate lua to c# and let s&box compile it. Measured in the editor on 2026-12-24, engine 26.12.18, against the lua interpreters on .net 10:
+
+| Test | Breen | Lua-CSharp | MoonSharp |
+| --- | --- | --- | --- |
+| `fib(32)`, about 7 million calls | 4250 ms | 424 ms | 1486 ms |
+| loop, 1 million steps | about 350 ms | 23 ms | 177 ms |
+
+It also stops any script after 1,000,000 loop iterations, has no `goto`, and took 2.2 s to compile 238 kb of source. Worth measuring again if facepunch speeds it up.
