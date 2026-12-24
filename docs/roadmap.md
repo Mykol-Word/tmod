@@ -14,18 +14,30 @@ Done when: `gmod_probe <ip:port>` in the s&box console prints a live server's in
 
 ## 1. Join and stay connected
 
-- [ ] Local gmod dedicated server to test against (app 4020)
-- [ ] Bridge: steam auth ticket for app 4000
-- [ ] Connect packet
-- [ ] Netchannel: sequencing, checksums, reliable streams, fragments, split and compressed packets
-- [ ] Net messages with a handler or a logged "unsupported" for every type
-- [ ] Signon to fully connected, convar replies, keepalive, clean disconnect
+- [x] Local gmod dedicated server to test against (app 4020)
+- [x] Bridge: steam auth ticket for app 4000
+- [x] Connect packet
+- [x] Netchannel: sequencing, checksums, reliable streams, fragments, split and compressed packets
+- [x] Net messages with a handler or a logged "unsupported" for every type
+- [x] Signon to fully connected, convar replies, keepalive, clean disconnect
+- [ ] Map changes
 
 Done when: the client stays in a local server's player list for ten minutes and chat works both ways.
 
+Owning gmod: a server with steam authentication refuses a join without a gmod ticket at once (`#GameUI_ServerRejectSteam`), and steam should only issue those tickets to accounts that own it. Without one, only servers running with `sv_lan 1` let a player in. Installing gmod is not needed either way.
+
+Two values in `GameClient` belong to one gmod build and must be updated when gmod is: `GAME_VERSION`, and `SEND_TABLE_HASH`, which `Tools/class_tables.py` reads from a running 64 bit dedicated server. A server refuses clients whose values differ from its own.
+
+Testing against a server on the same machine:
+
+- it ignores datagrams from 127.0.0.1, so the bridge sends from 127.0.0.5
+- with `hide_server 1` it does not answer info queries, only join requests
+- it does not load `.gma` files placed in `addons/`, only unpacked folders
+
 ## 2. See the world
 
-- [ ] String tables, send tables, class info, entity snapshots and deltas
+- [x] String tables
+- [ ] Send tables, class info, entity snapshots and deltas
 - [ ] File system with gmod's search order; vpk, zip pakfile, lzma, bz2
 - [ ] Downloads: FastDL, server file transfer, workshop collections, with a cache
 - [ ] Bsp geometry, displacements, collision, static props, entities to s&box lights
@@ -51,7 +63,7 @@ Can start any time, only its last step needs milestone 1.
 - [ ] Compiler and vm for lua 5.1: metatables, coroutines, varargs, `setfenv`, pcall, instruction budget
 - [ ] Standard library, `bit`, `jit` stubs
 - [ ] `include`, `AddCSLuaFile`, `require`, file realms, autorefresh
-- [ ] Receive the server's client lua
+- [x] Receive the server's client lua
 
 Done when: gmod's own `includes/` loads without errors and its `hook`, `net` and `table` libraries pass tests.
 

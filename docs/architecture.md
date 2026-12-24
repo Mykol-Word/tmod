@@ -43,6 +43,7 @@ Binary websocket messages, one byte of type then the payload. Defined once in `C
 | --- | --- | --- |
 | Hello | both | pairing code; echoed empty when accepted |
 | Open | both | `host:port`; echoed empty when ready |
+| Ticket | both | empty request; steam id (8 bytes), then the ticket |
 | Datagram | both | one raw udp datagram |
 | Error | to game | reason, utf8 |
 
