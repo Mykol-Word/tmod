@@ -10,25 +10,37 @@ public sealed class CharacterView
 	private const float NAME_HEIGHT = 82f;
 	private const int FLAG_ON_GROUND = 1;
 	private const int FLAG_DUCKING = 2;
+	private const string SHIRTS = "/shirt/";
 
 	private readonly WorldView world;
 	private readonly SkinnedModelRenderer renderer;
 	private readonly GameObject body;
 	private Physgun beam;
+	private readonly BorrowedMotion motion;
+	private readonly List<SkinnedModelRenderer> shirts = new();
 	private string held = "";
 
 	// the weapon in the character's hand, or null
 	public BaseWeaponModel Weapon { get; private set; }
 
-	// the entity index decides what the character wears
-	public CharacterView( GameObject body, WorldView world, int index )
+	// dresses like the model if it is not here, with the entity index deciding the rest
+	public CharacterView( GameObject body, WorldView world, int index, string model, SkinnedModelRenderer real )
 	{
 		this.world = world;
 		this.body = body;
 		renderer = body.AddComponent<SkinnedModelRenderer>();
 		renderer.Model = Model.Load( MODEL );
 		renderer.Animation.Graph = Graph.Load( GRAPH );
-		Dresser.GetOrCreate( renderer ).Apply( Outfits.Create( index ) );
+
+		if ( real is not null )
+		{
+			motion = BorrowedMotion.Create( renderer, real );
+		}
+		else
+		{
+			Dresser.GetOrCreate( renderer ).Apply( Outfits.Create( model, index ) );
+			shirts.AddRange( body.GetComponentsInChildren<SkinnedModelRenderer>().Where( part => part.Model.ResourcePath.Contains( SHIRTS ) ) );
+		}
 
 		if ( world.Client.GetPlayer( index ) is { } player )
 			AddName( body, player );
@@ -67,6 +79,13 @@ public sealed class CharacterView
 		parameters.TrySet( "duck", (flags & FLAG_DUCKING) != 0 ? 1f : 0f );
 		parameters.TrySet( "aim_body_pitch", entity.GetFloat( "m_angEyeAngles[0]" ) );
 		parameters.TrySet( "aim_head_pitch", entity.GetFloat( "m_angEyeAngles[0]" ) );
+
+		motion?.Update();
+
+		foreach ( var shirt in shirts )
+		{
+			shirt.Tint = GetColour( entity );
+		}
 
 		var weapon = world.Client.Entities.FindHandle( entity.GetInt( "m_hActiveWeapon" ) );
 		ShowWeapon( weapon );
@@ -117,7 +136,18 @@ public sealed class CharacterView
 		}
 
 		if ( Weapon.IsValid() && renderer.TryGetBoneTransform( HAND, out var hand ) )
-			Weapon.WorldTransform = hand;
+			Weapon.WorldTransform = motion?.MoveToHand( hand ) ?? hand;
+	}
+
+	// returns the colour a player chose, brightened as it only tints clothes that are not white here
+	private static Color GetColour( Entity entity )
+	{
+		if ( entity.Class.FindSlot( "m_PlayerColor" ) < 0 )
+			return Color.White;
+
+		var colour = entity.GetVector( "m_PlayerColor" );
+		var most = MathF.Max( colour.X, MathF.Max( colour.Y, colour.Z ) );
+		return most <= 0 ? Color.White : new Color( colour.X / most, colour.Y / most, colour.Z / most );
 	}
 
 	// draws a physgun's beam while it holds something, as servers do not say when it only reaches

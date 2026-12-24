@@ -61,7 +61,8 @@ Done when: spectating a server shows its map, props and players moving.
 - [x] Source player movement with prediction and error correction: walking, sprinting, jumping, ducking, stairs, swimming and noclip. Not ladders, vehicles, slippery floors or what a gamemode's lua changes, such as sandbox's jump boost
 - [x] Entity interpolation, animated players and human npcs
 - [x] Shots, tracers, impacts and attack, reload and jump gestures of every player
-- [ ] Player models, other npcs, other gestures, other world events
+- [x] Player models from addons, moved with s&box's animations, and outfits for gmod's own characters
+- [ ] Creature npcs, other gestures, other world events
 - [x] Sounds the server starts, the player's own steps and shots. Files servers provide are played, gmod's own are substituted by the ones listed in `Assets/stand_ins/sounds.txt`, and unknown ones are logged
 - [ ] Soundscapes, spoken sentences, voice chat
 

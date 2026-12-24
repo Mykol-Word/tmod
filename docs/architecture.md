@@ -97,4 +97,4 @@ A server never sends gmod's or half-life 2's own files, since it expects every p
 - `props.txt`: words in a path, and the shipped model or simple shape to show. The first match decides
 - `sizes.txt`: the bounding boxes of gmod's own models, as a map does not say how large its static props are. Networked entities bring their own size
 
-A file the server does provide always wins over a stand-in. People are the exception: their animations are in files servers do not send, so they are shown as s&box's people.
+A file the server does provide always wins over a stand-in. Player models come without their animations, which are in files servers do not send, so `BorrowedMotion` poses them after a hidden s&box person. Characters no download provides are s&box people dressed by `people.txt`.

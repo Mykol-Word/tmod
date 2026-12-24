@@ -169,8 +169,11 @@ public sealed class EntityView : Component
 		var model = World.Client.GetModelName( Entity );
 		var bounds = GetBounds();
 
-		// people move with animations that servers do not send
-		var found = model.EndsWith( ".mdl", StringComparison.OrdinalIgnoreCase ) && !IsCharacter ? World.Content.Models.Find( model ) : null;
+		var found = model.EndsWith( ".mdl", StringComparison.OrdinalIgnoreCase ) ? World.Content.Models.Find( model ) : null;
+
+		// people move with animations that servers do not send, so theirs have to be borrowed
+		if ( IsCharacter && found is not null && !BorrowedMotion.Fits( found.Model ) )
+			found = null;
 
 		if ( model == shown_model && bounds == shown_bounds && found == real )
 			return;
@@ -200,8 +203,20 @@ public sealed class EntityView : Component
 
 		shown_sequence = -1;
 
-		if ( renderer is SkinnedModelRenderer skinned )
-			skinned.UseAnimGraph = false;
+		if ( renderer is not SkinnedModelRenderer skinned )
+			return;
+
+		skinned.UseAnimGraph = false;
+
+		if ( IsCharacter )
+			ShowCharacter( skinned );
+	}
+
+	// shows a person, who moves the given model if there is one
+	private void ShowCharacter( SkinnedModelRenderer model )
+	{
+		var person = new GameObject( body, true, "person" );
+		Character = new CharacterView( person, World, Entity.Index, shown_model, model );
 	}
 
 	// follows the entity's skin, body groups, size and animation
@@ -212,7 +227,7 @@ public sealed class EntityView : Component
 		renderer.MaterialGroup = Entity.GetInt( "m_nSkin" ) is > 0 and var skin && skin < real.Model.MaterialGroupCount ? real.Model.GetMaterialGroupName( skin ) : null;
 		real.SetBody( renderer, Entity.GetInt( "m_nBody" ) );
 
-		if ( renderer is SkinnedModelRenderer skinned && real.Sequences.TryGetValue( Entity.GetInt( "m_nSequence" ), out var name ) )
+		if ( Character is null && renderer is SkinnedModelRenderer skinned && real.Sequences.TryGetValue( Entity.GetInt( "m_nSequence" ), out var name ) )
 			Animate( skinned.Sequence, name );
 	}
 
@@ -238,7 +253,7 @@ public sealed class EntityView : Component
 		if ( IsCharacter )
 		{
 			body = new GameObject( GameObject, true, "body" );
-			Character = new CharacterView( body, World, Entity.Index );
+			ShowCharacter( null );
 			return;
 		}
 
