@@ -38,14 +38,16 @@ Testing against a server on the same machine:
 
 - [x] String tables
 - [x] Send tables, class info, entity snapshots and deltas
-- [ ] File system with gmod's search order; vpk, zip pakfile, lzma, bz2
+- [x] File system over a map's pakfile and downloaded files
+- [ ] Workshop gmas in the file system, in gmod's search order
 - [x] Downloads over the connection, with a cache per server
 - [ ] Downloads from FastDL and workshop collections. Most maps need these, as servers only send files up to `net_maxfilesize` (16 mb by default) themselves
 - [x] Bsp geometry, displacements, collision, entities to s&box lights
-- [ ] Bsp static props, water, and the 3d skybox drawn at its real scale (left out for now)
-- [ ] Mdl, vvd, vtx, phy, vtf, vmt
-- [x] Stand-ins for props, characters and weapons, from s&box and its sandbox mode
-- [ ] Stand-ins for the rest: vehicles, effects, map textures
+- [x] Bsp static props and packed textures
+- [ ] Water, and the 3d skybox drawn at its real scale (left out for now)
+- [x] Mdl, vvd, vtx, phy, vtf, vmt, with skins, body groups and animations. Checked against every model and texture a dedicated server comes with
+- [x] Stand-ins for props, vehicles, map textures, characters and weapons, from s&box and its sandbox mode
+- [ ] Stand-ins for effects and creatures
 
 Done when: spectating a server shows its map, props and players moving.
 

@@ -4,6 +4,7 @@ using System;
 public static class StandInMaterials
 {
 	private const string PLAIN = "materials/default/white.vmat";
+	private const string STEEL = "materials/construction/steel/steel.vmat";
 
 	// the first word found in a material's name decides, so the more telling ones come first
 	private static readonly (string Word, string Material)[] SURFACES =
@@ -16,6 +17,7 @@ public static class StandInMaterials
 		("tilefloor", "materials/sbox/floor/tile_b.vmat"),
 		("tile", "materials/sbox/wall/tile_a.vmat"),
 		("woodfloor", "materials/sbox/floor/wooden_flooring_b.vmat"),
+		("crate", "materials/sbox/floor/wooden_flooring_a.vmat"),
 		("wood", "materials/sbox/floor/wooden_flooring_a.vmat"),
 		("plywood", "materials/sbox/floor/wooden_flooring_a.vmat"),
 		("roof", "materials/sbox/roof/roof_bitumen_panels.vmat"),
@@ -28,7 +30,24 @@ public static class StandInMaterials
 		("concrete", "materials/sbox/wall/concrete_rough_a.vmat"),
 		("stone", "materials/sbox/wall/concrete_rough_a.vmat"),
 		("rock", "materials/sbox/wall/concrete_rough_a.vmat"),
-		("cliff", "materials/sbox/wall/concrete_rough_a.vmat")
+		("cliff", "materials/sbox/wall/concrete_rough_a.vmat"),
+		("building", "materials/sbox/wall/wall_brick_b_trim_noalpha.vmat"),
+		("project_", "materials/sbox/wall/wall_brick_b_trim_noalpha.vmat"),
+		("row_", "materials/sbox/wall/wall_brick_b_trim_noalpha.vmat"),
+		("hunter/", "materials/construction/tiles/generic_tiles.vmat"),
+		("plastic", "materials/construction/tiles/generic_tiles.vmat"),
+		("metal", STEEL),
+		("steel", STEEL),
+		("combine", STEEL),
+		("props_phx", STEEL),
+		("xqm", STEEL),
+		("mechanics", STEEL),
+		("sf_plate", STEEL),
+		("vehicle", STEEL),
+		("train", STEEL),
+		("pipe", STEEL),
+		("fence", STEEL),
+		("rail", STEEL)
 	};
 
 	// tinted copies are kept for good, since the engine gives the name of a freed copy to the next material it loads
@@ -40,11 +59,21 @@ public static class StandInMaterials
 		return Material.Load( FindSurface( name ) ?? PLAIN );
 	}
 
+	// returns a surface of one colour
+	public static Material Plain( Color colour )
+	{
+		return Tint( PLAIN, colour );
+	}
+
 	// returns a surface that suits a material's name, tinted towards the average colour the map gives for it
 	public static Material For( string name, Color average )
 	{
 		var surface = FindSurface( name ) ?? PLAIN;
-		var tint = surface == PLAIN ? average : Brighten( average );
+		return Tint( surface, surface == PLAIN ? average : Brighten( average ) );
+	}
+
+	private static Material Tint( string surface, Color tint )
+	{
 		var key = (surface, (Color32)tint);
 
 		if ( !materials.TryGetValue( key, out var material ) )

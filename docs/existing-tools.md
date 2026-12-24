@@ -23,6 +23,7 @@ A gmod server decides what every weapon, tool and prop does, so sandbox mode's o
 - `Code/UI` and `Code/Gmod` hold what feeds these; new interface should start from sandbox mode's version where it has one
 - `Localization`: the phrases those use, in every language sandbox mode has
 - `Assets/weapons`, `Assets/animations`: animation graphs, view and world model prefabs, effects and screens for the weapon models s&box ships. Weapon graphs and screen materials are only available compiled
+- `Assets/models/construction`, `Assets/materials/construction`, `Assets/vehicles/buggy`: beams, gears, wheels, robot parts and a car, only available compiled
 - `Assets/ui`, `Assets/shaders`: weapon icons and hud effects
 - `Assets/spawnlists/props.json`: which props the spawn menu lists, written by `Tools/spawnlists.py`
 

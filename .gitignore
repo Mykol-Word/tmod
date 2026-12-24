@@ -28,6 +28,8 @@ Exports/
 !Assets/weapons/**/*_c
 !Assets/materials/**/*_c
 !Assets/textures/**/*_c
+!Assets/models/**/*_c
+!Assets/vehicles/**/*_c
 
 # built from the sources beside them
 Assets/weapons/**/*.prefab_c

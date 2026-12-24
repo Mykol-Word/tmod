@@ -182,8 +182,8 @@ public sealed class EntityView : Component
 			return;
 		}
 
-		var model = StandIn.ForProp( path );
-		ShowModel( model, StandIn.Fit( model, bounds ) );
+		renderer = StandInProps.Show( GameObject, path, bounds );
+		body = renderer?.GameObject;
 	}
 
 	// shows a model at a place relative to the entity

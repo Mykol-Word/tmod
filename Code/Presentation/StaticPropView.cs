@@ -11,8 +11,9 @@ public sealed class StaticPropView : Component
 		WorldPosition = Prop.Position;
 		WorldRotation = Rotation.From( Prop.Angles.X, Prop.Angles.Y, Prop.Angles.Z );
 
-		if ( !Content.Files.Contains( Prop.Model ) && StandIn.FindProp( Prop.Model ) is { } path )
-			Show( Model.Load( path ) );
+		// maps do not say how large their props are, so only gmod's own can be replaced
+		if ( !Content.Files.Contains( Prop.Model ) && StandInProps.GetSize( Prop.Model ) is { } size && StandInProps.Show( GameObject, Prop.Model, size ) is { } stand_in )
+			MakeSolid( stand_in );
 	}
 
 	protected override void OnUpdate()
@@ -30,7 +31,13 @@ public sealed class StaticPropView : Component
 		if ( Prop.Skin > 0 && Prop.Skin < model.MaterialGroupCount )
 			renderer.MaterialGroup = model.GetMaterialGroupName( Prop.Skin );
 
+		MakeSolid( renderer );
+	}
+
+	// stops players and physics where the map says the prop does
+	private void MakeSolid( ModelRenderer renderer )
+	{
 		if ( Prop.IsSolid )
-			AddComponent<ModelCollider>().Model = model;
+			renderer.AddComponent<ModelCollider>().Model = renderer.Model;
 	}
 }

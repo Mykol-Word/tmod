@@ -51,7 +51,7 @@ public sealed class PropsPage : ItemsPage
 
 	protected override string GetIcon( SpawnItem item )
 	{
-		return StandIn.FindProp( item.Command ) is { } path ? $"thumb:{path}" : null;
+		return StandInProps.FindModel( item.Command.Split( ' ' ).Last() ) is { } path ? $"thumb:{path}" : null;
 	}
 
 	// lists a sidebar entry for each list, with its groups as headings

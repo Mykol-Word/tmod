@@ -69,4 +69,12 @@ Player movement is the exception. It is predicted, so it must reproduce source m
 
 ## Base content
 
-A server never sends gmod's or half-life 2's own files, since it expects every player to have them. Those files are not ours to ship. Paths that no download provides resolve to stand-ins made from s&box assets, matched by size and purpose, and gmod's missing-model error only when no stand-in exists.
+A server never sends gmod's or half-life 2's own files, since it expects every player to have them. Those files are not ours to ship. Paths that no download provides resolve to stand-ins made from s&box assets, matched by size and purpose, and a textured box when nothing resembles them.
+
+`Assets/stand_ins` says what is shown for which path:
+
+- `exact.txt`: gmod's construction models that sandbox mode has its own copy of. The meshes match, turned by 270 degrees
+- `props.txt`: words in a path, and the shipped model or simple shape to show. The first match decides
+- `sizes.txt`: the bounding boxes of gmod's own models, as a map does not say how large its static props are. Networked entities bring their own size
+
+A file the server does provide always wins over a stand-in. People are the exception: their animations are in files servers do not send, so they are shown as s&box's people.
