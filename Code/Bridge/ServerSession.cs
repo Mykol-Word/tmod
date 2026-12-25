@@ -93,6 +93,9 @@ public static class ServerSession
 
 			while ( client.State != SignonState.None && current == bridge )
 			{
+				if ( !bridge.IsConnected )
+					throw new InvalidOperationException( "the bridge was closed" );
+
 				client.Tick( RealTime.Now );
 
 				if ( client.State == SignonState.Full )

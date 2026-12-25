@@ -42,7 +42,7 @@ Testing against a server on the same machine:
 - [x] Workshop gmas in the file system
 - [x] Downloads over the connection, with a cache per server
 - [x] Downloads from FastDL and the workshop. Most maps need these, as servers only send files up to `net_maxfilesize` (16 mb by default) themselves
-- [ ] Check that steam downloads workshop addons on a machine without gmod installed
+- [x] Workshop addons for accounts without gmod, checked by running the bridge with `--anonymous`
 - [x] Bsp geometry, displacements, collision, entities to s&box lights
 - [x] Bsp static props and packed textures
 - [x] Water surfaces, and the 3d skybox at its real scale

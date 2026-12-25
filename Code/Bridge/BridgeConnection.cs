@@ -17,6 +17,9 @@ public sealed class BridgeConnection : IDisposable
 
 	public event Action<byte[]> OnDatagram;
 
+	// false once the bridge is gone, which nothing comes back from
+	public bool IsConnected => socket.IsConnected;
+
 	// connects to a running bridge and pairs with it, throwing if either fails
 	public async Task Connect( string pairing_code )
 	{
@@ -30,11 +33,11 @@ public sealed class BridgeConnection : IDisposable
 		return Request( BridgeFrame.Open, address );
 	}
 
-	// returns a fresh steam ticket for gmod, throwing if steam will not issue one
+	// returns a fresh steam ticket for gmod, or only the player's id if their account has no gmod, which few servers accept
 	public async Task<SteamTicket> GetTicket()
 	{
 		var payload = await Request( BridgeFrame.Ticket, "" );
-		return new SteamTicket( BitConverter.ToUInt64( payload ), payload.AsSpan( sizeof( ulong ) ).ToArray() );
+		return payload.Length == 0 ? new SteamTicket( (ulong)Game.SteamId.Value, [] ) : new SteamTicket( BitConverter.ToUInt64( payload ), payload.AsSpan( sizeof( ulong ) ).ToArray() );
 	}
 
 	// has the bridge get a file, throwing if it cannot; only one can be ready at a time

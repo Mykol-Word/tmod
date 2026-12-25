@@ -23,8 +23,12 @@ public sealed class Session : IDisposable
 	private Task fetching = Task.CompletedTask;
 	private bool paired;
 
-	public Session( WebSocket game, Pairing pairing )
+	// true to act as if no steam account here had gmod
+	private readonly bool is_anonymous;
+
+	public Session( WebSocket game, Pairing pairing, bool is_anonymous )
 	{
+		this.is_anonymous = is_anonymous;
 		this.game = game;
 		this.pairing = pairing;
 	}
@@ -144,7 +148,7 @@ public sealed class Session : IDisposable
 		_ = RelayReplies();
 	}
 
-	// sends the game a steam ticket for the signed in player
+	// sends the game a steam ticket for the signed in player, or nothing if they have no gmod, which few servers accept
 	private async Task SendTicket()
 	{
 		byte[] ticket;
@@ -155,8 +159,8 @@ public sealed class Session : IDisposable
 		}
 		catch ( InvalidOperationException error )
 		{
-			await Fail( error.Message );
-			return;
+			Console.WriteLine( $"joining without a ticket: {error.Message}" );
+			ticket = [];
 		}
 
 		await Send( BridgeFrame.Ticket, ticket );
@@ -165,7 +169,7 @@ public sealed class Session : IDisposable
 	// returns the signed in account, throwing if there is none that owns gmod
 	private SteamUser GetSteam()
 	{
-		return steam ??= new SteamUser();
+		return is_anonymous ? throw new InvalidOperationException( "running without an account" ) : steam ??= new SteamUser();
 	}
 
 	// gets a file ready and tells the game its size and version, or why it cannot be had

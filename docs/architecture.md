@@ -23,7 +23,7 @@ What only the bridge can do:
 | --- | --- |
 | Udp to the server | no sockets |
 | Steam auth ticket for app 4000 | the game runs as s&box's own app |
-| Workshop downloads | needs steam |
+| Workshop downloads | needs steam, or valve's steamcmd |
 | FastDL from ip addresses | `Http` refuses them |
 
 ## Bridge security
@@ -56,7 +56,7 @@ Binary websocket messages, one byte of type then the payload. Defined once in `C
 
 A server lists files its players need in the `downloadables` table. Workshop addons come first, as `<id>.gma`, since they may hold the rest.
 
-- **Workshop**: the bridge has steam download the addon for the signed in account, then the game copies it to `gmod/workshop`, shared between servers and replaced when the addon is updated
+- **Workshop**: the bridge has steam download the addon for the signed in account, then the game copies it to `gmod/workshop`, shared between servers and replaced when the addon is updated. If steam cannot, because the account has no gmod, the bridge gets valve's steamcmd (about 180 mb with its updates) and has it download the addon without an account, as gmod's own servers do
 - **FastDL** (`sv_downloadurl`): the game asks for the `.bz2` first, then the plain file. Addresses without a name go through the bridge
 - **The connection**: whatever the web does not have is asked of the server itself
 

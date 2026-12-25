@@ -7,8 +7,11 @@ public static class Program
 	// localhost ports the game is allowed to reach, in the order it tries them
 	private static readonly int[] PORTS = [8080, 8443];
 
+	// makes the bridge act as if no steam account here had gmod
+	private const string ANONYMOUS = "--anonymous";
+
 	// runs the bridge until the window is closed
-	public static async Task Main()
+	public static async Task Main( string[] words )
 	{
 		var listener = Listen( out var port );
 		var pairing = Pairing.Load();
@@ -19,7 +22,7 @@ public static class Program
 		while ( true )
 		{
 			var context = await listener.GetContextAsync();
-			_ = Handle( context, pairing );
+			_ = Handle( context, pairing, words.Contains( ANONYMOUS ) );
 		}
 	}
 
@@ -47,7 +50,7 @@ public static class Program
 	}
 
 	// serves one game connection, refusing anything that is not the game
-	private static async Task Handle( HttpListenerContext context, Pairing pairing )
+	private static async Task Handle( HttpListenerContext context, Pairing pairing, bool is_anonymous )
 	{
 		if ( !context.Request.IsWebSocketRequest || !IsFromGame( context.Request ) )
 		{
@@ -59,7 +62,7 @@ public static class Program
 		try
 		{
 			var socket = await context.AcceptWebSocketAsync( null );
-			using var session = new Session( socket.WebSocket, pairing );
+			using var session = new Session( socket.WebSocket, pairing, is_anonymous );
 			await session.Run();
 		}
 		catch ( Exception error )

@@ -1,6 +1,6 @@
 namespace TerrysMod;
 
-// addons from gmod's workshop, downloaded by steam for the signed in account
+// addons from gmod's workshop, downloaded by steam for the signed in account, or by steamcmd for one without gmod
 public sealed class Workshop
 {
 	private const int POLL_MS = 250;
@@ -10,13 +10,33 @@ public sealed class Workshop
 
 	private readonly SteamUser steam;
 
-	public Workshop( SteamUser steam )
+	private Workshop( SteamUser steam )
 	{
 		this.steam = steam;
 	}
 
-	// returns an addon's file and when it was made, throwing if steam cannot get it
-	public async Task<(string Path, uint Version)> Download( ulong id, Action<ulong, ulong> on_progress, CancellationToken stop )
+	// returns an addon's file and when it was made, throwing if it cannot be had
+	public static async Task<(string Path, uint Version)> Download( ulong id, Func<SteamUser> steam, Action<ulong, ulong> on_progress, CancellationToken stop )
+	{
+		var (place, version) = await GetPlace( id, steam, on_progress, stop );
+		return (FindFile( place ) ?? throw new InvalidOperationException( $"{id} has no addon file" ), version);
+	}
+
+	private static async Task<(string Place, uint Version)> GetPlace( ulong id, Func<SteamUser> steam, Action<ulong, ulong> on_progress, CancellationToken stop )
+	{
+		try
+		{
+			return await new Workshop( steam() ).Download( id, on_progress, stop );
+		}
+		catch ( InvalidOperationException error )
+		{
+			Console.WriteLine( $"{error.Message}, trying without an account" );
+			return await SteamTool.Download( id, on_progress, stop );
+		}
+	}
+
+	// has steam get an addon, returning its folder and when it was made
+	private async Task<(string Place, uint Version)> Download( ulong id, Action<ulong, ulong> on_progress, CancellationToken stop )
 	{
 		if ( !IsReady( id ) && !steam.DownloadItem( id ) )
 			throw new InvalidOperationException( $"steam refused to download {id}" );
@@ -36,8 +56,7 @@ public sealed class Workshop
 			on_progress( received, total );
 		}
 
-		var (place, version) = steam.GetItemPlace( id );
-		return (FindFile( place ) ?? throw new InvalidOperationException( $"{id} has no addon file" ), version);
+		return steam.GetItemPlace( id );
 	}
 
 	private bool IsReady( ulong id )

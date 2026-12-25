@@ -8,17 +8,19 @@ public sealed class Pairing
 	private const string ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 	private const int LENGTH = 12;
 
+	// where the bridge keeps its own files
+	public static string Folder { get; } = Path.Combine( Environment.GetFolderPath( Environment.SpecialFolder.LocalApplicationData ), "terrys-mod-bridge" );
+
 	public string Code { get; private init; }
 
 	// returns this machine's pairing code, creating it on first run
 	public static Pairing Load()
 	{
-		var folder = Path.Combine( Environment.GetFolderPath( Environment.SpecialFolder.LocalApplicationData ), "terrys-mod-bridge" );
-		var path = Path.Combine( folder, "pairing.txt" );
+		var path = Path.Combine( Folder, "pairing.txt" );
 
 		if ( !File.Exists( path ) )
 		{
-			Directory.CreateDirectory( folder );
+			Directory.CreateDirectory( Folder );
 			File.WriteAllText( path, RandomNumberGenerator.GetString( ALPHABET, LENGTH ) );
 		}
 

@@ -23,7 +23,7 @@ public sealed class Transfer : IDisposable
 	{
 		if ( source.StartsWith( WORKSHOP ) && ulong.TryParse( source.AsSpan( WORKSHOP.Length ), out var id ) )
 		{
-			var (path, version) = await new Workshop( steam() ).Download( id, on_progress, stop );
+			var (path, version) = await Workshop.Download( id, steam, on_progress, stop );
 			return new Transfer( new FileStream( path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete ) ) { Version = version };
 		}
 
