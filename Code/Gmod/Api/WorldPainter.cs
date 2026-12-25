@@ -145,7 +145,7 @@ public sealed class WorldPainter
 	private bool IsSeenHeld( LuaEntity weapon )
 	{
 		var owner = EntityApi.GetHandle( lua, weapon, "m_hOwner" );
-		return !owner.IsValid || EntityApi.GetHandle( lua, owner, "m_hActiveWeapon" ) == weapon && (owner != lua.LocalPlayer || lua.World.IsPlayerShown);
+		return !EntityApi.IsUndrawn( weapon ) && (!owner.IsValid || EntityApi.GetHandle( lua, owner, "m_hActiveWeapon" ) == weapon && (owner != lua.LocalPlayer || lua.World.IsPlayerShown));
 	}
 
 	// draws the player's own weapon the way scripts want

@@ -56,7 +56,7 @@ public sealed class HeldWeapon
 	// puts it in a hand, given where shipped weapons are held and where gmod's bone of the hand is
 	public void Refresh( Transform held, Transform? hand, bool is_aimed, bool is_shown, LuaImages images, LuaEntity entity )
 	{
-		body.Enabled = is_shown;
+		body.Enabled = is_shown && !EntityApi.IsUndrawn( entity );
 		body.WorldTransform = grip is { } bone && hand is { } wrist ? Fit( bone, wrist, is_aimed ? held.Rotation : null ) : held;
 		SetSurface( ScreenEffects.Unpack( EntityApi.GetColour( entity ) ), images.FindSurface( entity ) );
 		model?.SetLook( renderer, images, entity );

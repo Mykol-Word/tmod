@@ -285,7 +285,7 @@ public static class EntityApi
 		add_number( "PlaybackRate", "m_flPlaybackRate", false, 1 );
 		add_number( "RenderGroup", "render_group", true, 7 );
 		get( "SkinCount", entity => lua.FindModel( entity )?.SkinCount ?? 1 );
-		get( "GetNoDraw", entity => entity.IsHidden || ((long)GetNumber( entity, "m_fEffects" ) & NO_DRAW) != 0 );
+		get( "GetNoDraw", entity => IsUndrawn( entity ) );
 		api.Add( "Entity:SetNoDraw", call =>
 		{
 			call.Entity( 1 ).IsHidden = call[2].IsTrue;
@@ -539,6 +539,12 @@ public static class EntityApi
 		var entity = call.Entity( 1 );
 		entity.Set( property, (double)change( (long)GetNumber( entity, property ), (long)call.Number( 2 ) ) );
 		return call.Return();
+	}
+
+	// returns true if an entity is not to be drawn at all
+	public static bool IsUndrawn( LuaEntity entity )
+	{
+		return entity.IsHidden || ((long)GetNumber( entity, "m_fEffects" ) & NO_DRAW) != 0;
 	}
 
 	// returns what an entity is on, or NULL

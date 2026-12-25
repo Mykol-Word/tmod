@@ -5,8 +5,9 @@ using Vector = System.Numerics.Vector3;
 public static class EntityStateApi
 {
 	private const int NOT_SOLID = 4;
-	private const string PERSISTENT = "persistent";
-	private const string SPAWN_EFFECT = "spawn_effect";
+	private const string FLAGS = "m_iGModFlags";
+	private const int SPAWN_EFFECT = 2;
+	private const int PERSISTENT = 4;
 
 	// what servers decide, or what has nothing to change here
 	private static readonly string[] IGNORED =
@@ -77,10 +78,15 @@ public static class EntityStateApi
 			return call.Return();
 		} );
 
-		foreach ( var (name, property) in new[] { ("Persistent", PERSISTENT), ("SpawnEffect", SPAWN_EFFECT) } )
+		foreach ( var (name, flag) in new[] { ("Persistent", PERSISTENT), ("SpawnEffect", SPAWN_EFFECT) } )
 		{
-			api.AddGet( $"Entity:Get{name}", entity => EntityApi.GetNumber( entity, property ) != 0 );
-			api.AddSet( $"Entity:Set{name}", property );
+			api.AddGet( $"Entity:Get{name}", entity => ((int)EntityApi.GetNumber( entity, FLAGS ) & flag) != 0 );
+			api.Add( $"Entity:Set{name}", call =>
+			{
+				var flags = (int)EntityApi.GetNumber( call.Entity( 1 ), FLAGS );
+				call.Entity( 1 ).Set( FLAGS, (double)(call[2].IsTrue ? flags | flag : flags & ~flag) );
+				return call.Return();
+			} );
 		}
 
 		api.Add( "Entity:DrawShadow", call =>
