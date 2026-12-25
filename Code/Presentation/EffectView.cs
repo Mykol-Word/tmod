@@ -83,7 +83,9 @@ public sealed class EffectView : Component
 
 		if ( definition is null )
 		{
-			PlaceMark( request );
+			if ( !request.IsPartOfMap )
+				PlaceMark( request );
+
 			return;
 		}
 

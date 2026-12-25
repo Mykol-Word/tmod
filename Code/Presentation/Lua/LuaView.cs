@@ -189,7 +189,7 @@ public sealed class LuaView : Component, IHudEvents
 			return (position, angles, field_of_view);
 
 		var view = Lua.GetView( new Viewpoint( position, new Vector( angles.pitch, angles.yaw, angles.roll ), field_of_view, false ), NEAR, FAR );
-		player.World.ShowsPlayer = view.ShowsPlayer;
+		player.World.ShowsPlayer = view.ShowsPlayer || SpectatorCamera.FindCamera( player.World ) is not null;
 		return (view.Position, new Angles( view.Angles.X, view.Angles.Y, view.Angles.Z ), view.FieldOfView);
 	}
 

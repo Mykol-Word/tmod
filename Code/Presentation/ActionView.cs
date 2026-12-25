@@ -49,6 +49,14 @@ public sealed class ActionView : Component
 		World.Client.OnWorldEvent -= Show;
 	}
 
+	protected override void OnUpdate()
+	{
+		while ( World.Client.MapDecals.TryDequeue( out var mark ) )
+		{
+			ShowDecal( mark.Decal, mark.Place, mark.Entity, true );
+		}
+	}
+
 	// shows an event if its kind is known
 	private void Show( Entity action )
 	{
@@ -130,9 +138,12 @@ public sealed class ActionView : Component
 		if ( action.Class.FindSlot( "m_nIndex" ) < 0 )
 			return;
 
-		var place = action.GetVector( "m_vecOrigin" );
-		var entity = World.Lua.Entities.FindIndex( action.Class.FindSlot( "m_nEntity" ) >= 0 ? action.GetInt( "m_nEntity" ) : 0 );
-		World.Lua.World.ShowDecal( new DecalRequest( World.Client.GetDecalName( action.GetInt( "m_nIndex" ) ), place, FindNormal( place ), entity ) );
+		ShowDecal( action.GetInt( "m_nIndex" ), action.GetVector( "m_vecOrigin" ), action.Class.FindSlot( "m_nEntity" ) >= 0 ? action.GetInt( "m_nEntity" ) : 0 );
+	}
+
+	private void ShowDecal( int decal, Vector3 place, int entity, bool is_part_of_map = false )
+	{
+		World.Lua.World.ShowDecal( new DecalRequest( World.Client.GetDecalName( decal ), place, FindNormal( place ), World.Lua.Entities.FindIndex( entity ) ) { IsPartOfMap = is_part_of_map } );
 	}
 
 	// returns the way the nearest surface to a point faces

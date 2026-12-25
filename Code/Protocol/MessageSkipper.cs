@@ -5,13 +5,9 @@ public static class MessageSkipper
 {
 	private const int EDICT_BITS = 13;
 	private const int CLASS_BITS = 9;
-	private const int MODEL_BITS = 14;
-	private const int DECAL_BITS = 9;
 	private const int SOUND_BITS = 14;
 	private const int LENGTH_BITS = 11;
 	private const int ANGLE_BITS = 16;
-	private const int COORD_INTEGER_BITS = 14;
-	private const int COORD_FRACTION_BITS = 5;
 
 	// moves past the body of a message, throwing if its layout is unknown
 	public static void Skip( ServerMessage message, BitReader reader )
@@ -42,9 +38,6 @@ public static class MessageSkipper
 				break;
 			case ServerMessage.CrosshairAngle:
 				reader.Skip( ANGLE_BITS * 3 );
-				break;
-			case ServerMessage.Decal:
-				SkipDecal( reader );
 				break;
 			case ServerMessage.EntityMessage:
 				reader.Skip( EDICT_BITS + CLASS_BITS );
@@ -77,36 +70,5 @@ public static class MessageSkipper
 			reader.ReadString();
 			reader.ReadString();
 		}
-	}
-
-	// moves past a decal's position and what it is stuck to
-	private static void SkipDecal( BitReader reader )
-	{
-		var axes = new[] { reader.ReadBit(), reader.ReadBit(), reader.ReadBit() };
-
-		foreach ( var has_axis in axes )
-		{
-			if ( has_axis )
-				SkipCoordinate( reader );
-		}
-
-		reader.Skip( DECAL_BITS );
-
-		if ( reader.ReadBit() )
-			reader.Skip( EDICT_BITS + MODEL_BITS );
-
-		reader.ReadBit();
-	}
-
-	// moves past one world coordinate
-	private static void SkipCoordinate( BitReader reader )
-	{
-		var has_integer = reader.ReadBit();
-		var has_fraction = reader.ReadBit();
-
-		if ( has_integer || has_fraction )
-			reader.ReadBit();
-
-		reader.Skip( (has_integer ? COORD_INTEGER_BITS : 0) + (has_fraction ? COORD_FRACTION_BITS : 0) );
 	}
 }

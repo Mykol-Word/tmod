@@ -67,7 +67,7 @@ public static class PlayerApi
 		Get( "PacketLoss", _ => 0 );
 		Get( "Team", player => EntityApi.GetNumber( player, "m_iTeamNum" ) );
 		Get( "Alive", player => EntityApi.GetNumber( player, "m_lifeState" ) == 0 );
-		Get( "Armor", player => player.Source?.GetInt( "m_ArmorValue" ) is > 0 and var armour ? armour : GetScore( lua, player, "m_iArmor" ) );
+		Get( "Armor", player => player == lua.LocalPlayer ? lua.Client.Armour : GetScore( lua, player, "m_iArmor" ) );
 		api.AddNumber( "Player", "MaxArmor", "m_iMaxArmor" );
 		api.AddNumber( "Player", "SuitPower", "m_flSuitPower", false );
 		api.AddNumber( "Player", "MaxSpeed", "m_flMaxspeed", false );

@@ -9,6 +9,9 @@ public readonly record struct DecalRequest( string Name, Vector Position, Vector
 	// how large it is, or 0 for as large as such pictures usually are
 	public float Width { get; init; }
 	public float Height { get; init; }
+
+	// true if the map always had it, so nothing just hit the surface
+	public bool IsPartOfMap { get; init; }
 }
 
 // gmod's functions that put pictures on surfaces

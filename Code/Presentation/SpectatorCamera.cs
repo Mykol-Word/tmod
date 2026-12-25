@@ -18,6 +18,9 @@ public static class SpectatorCamera
 		var is_dead = player.GetInt( "m_lifeState" ) != 0;
 		var target = world.Find( player.GetInt( "m_hObserverTarget" ) );
 
+		if ( FindCamera( world ) is { } camera )
+			return camera.IsPlayer ? (GetEyes( world, camera ), camera.WorldRotation) : (camera.WorldPosition, camera.WorldRotation);
+
 		if ( mode == THROUGH_EYES && target is not null )
 			return (GetEyes( world, target ), target.IsPlayer ? Rotation.From( target.Entity.GetFloat( "m_angEyeAngles[0]" ), target.Entity.GetFloat( "m_angEyeAngles[1]" ), 0 ) : target.WorldRotation);
 
@@ -29,6 +32,12 @@ public static class SpectatorCamera
 			return (StepBack( world, world.Find( player.GetInt( "m_hRagdoll" ) )?.Corpse is { } corpse ? corpse.WorldPosition + Vector3.Up * DEAD_HEIGHT : eyes, rotation ), rotation);
 
 		return (eyes, rotation);
+	}
+
+	// returns what the server has the player see from instead of their own eyes, or null
+	public static EntityView FindCamera( WorldView world )
+	{
+		return world.Client.Player is { } player && world.Find( player.GetInt( "m_hViewEntity" ) ) is { IsLocal: false } view ? view : null;
 	}
 
 	// returns whose eyes the player sees through instead of their own, or null

@@ -85,6 +85,12 @@ public sealed class GameClient
 	public string Gamemode { get; private set; }
 	public string ServerName { get; private set; }
 	public int MaxPlayers { get; private set; }
+	// what the suit the player wears still takes
+	public int Armour { get; private set; }
+
+	// marks that belong to the map and were not shown yet
+	public Queue<MapDecal> MapDecals { get; } = new();
+
 	public Dictionary<string, string> ServerConVars { get; } = new();
 	public IReadOnlyList<StringTable> Tables => tables;
 	public LuaFiles Lua { get; } = new();
@@ -488,6 +494,14 @@ public sealed class GameClient
 				var length = (int)reader.ReadBits( GMOD_LENGTH_BITS );
 				ReadGmod( new BitReader( reader.ReadPacked( length ), length ) );
 				break;
+			case ServerMessage.Decal:
+				MapDecals.Enqueue( MapDecal.Read( reader ) );
+				break;
+			// the classes are known and the view comes with the player
+			case ServerMessage.ClassInfo:
+			case ServerMessage.SetView:
+				MessageSkipper.Skip( message, reader );
+				break;
 			default:
 				LogOnce( $"message not supported: {message}" );
 				MessageSkipper.Skip( message, reader );
@@ -868,6 +882,9 @@ public sealed class GameClient
 			case UserMessage.TextMsg:
 				ReadText( reader );
 				break;
+			case UserMessage.Battery:
+				Armour = (short)reader.ReadUShort();
+				break;
 			case UserMessage.Damage:
 				ReadDamage( reader );
 				break;
@@ -899,7 +916,6 @@ public sealed class GameClient
 			case UserMessage.Train:
 			case UserMessage.ResetHud:
 			case UserMessage.Rumble:
-			case UserMessage.Battery:
 			case UserMessage.RequestState:
 			case UserMessage.AmmoDenied:
 				break;

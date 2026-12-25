@@ -38,7 +38,7 @@ public sealed class CharacterView
 		else
 			person = new StandInPerson( renderer, model, index );
 
-		if ( world.Client.GetPlayer( index ) is { } player )
+		if ( index != world.Client.PlayerIndex && world.Client.GetPlayer( index ) is { } player )
 			AddName( body, player );
 	}
 

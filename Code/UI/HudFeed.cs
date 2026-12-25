@@ -71,7 +71,7 @@ public sealed class HudFeed : Component, IHudEvents
 			ShowVitals = Hud.IsVisible( HudElement.Vitals ),
 			Health = entity.GetInt( "m_iHealth" ),
 			MaxHealth = entity.GetInt( "m_iMaxHealth" ),
-			Armour = entity.GetInt( "m_ArmorValue" ),
+			Armour = player.Client.Armour,
 			ShowAmmo = uses_ammo && Hud.IsVisible( HudElement.Ammo ),
 			UsesClips = clip >= 0,
 			Clip = clip,
