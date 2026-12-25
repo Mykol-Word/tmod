@@ -22,7 +22,7 @@ public static class UtilApi
 	// returns true if nothing is between a point and the sky in a direction
 	private static bool SeesSky( ClientLua lua, Vector point, Vector way )
 	{
-		var trace = lua.World.Trace( new TraceQuery( point, point + way * SKY_DISTANCE, Vector.Zero, Vector.Zero, SOLID, false, _ => false ) );
+		var trace = lua.World.Trace( new TraceQuery( point, point + way * SKY_DISTANCE, Vector.Zero, Vector.Zero, SOLID, false, null ) );
 		return trace.Fraction == 1 || (trace.SurfaceFlags & SKY_FLAGS) != 0;
 	}
 

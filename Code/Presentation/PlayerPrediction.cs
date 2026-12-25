@@ -20,7 +20,6 @@ public sealed class PlayerPrediction
 	private readonly WorldView world;
 	private readonly PlayerMovement movement;
 	private readonly List<(UserCommand Command, MoveState Result)> waiting = new();
-	private readonly List<EntityView> solids = new();
 	private MoveSettings settings = new();
 
 	// what the player stands on, and how far it goes in a tick and has gone since the server's last word
@@ -76,8 +75,6 @@ public sealed class PlayerPrediction
 			return;
 		}
 
-		solids.Clear();
-		solids.AddRange( world.All.Where( view => view.BlocksPlayers ) );
 		settings = ReadSettings();
 
 		var done = FindProcessed( Client.Player.GetVector( "m_vecOrigin" ) );
@@ -261,17 +258,20 @@ public sealed class PlayerPrediction
 		var high = Vector.Max( start, end ) + half + Vector.One;
 		world.Map.Collision.Clip( ref trace, start, end, half );
 
-		foreach ( var shape in world.Map.PropShapes )
+		foreach ( var shape in world.Map.PropShapes.Find( low, high ) )
 		{
-			if ( shape.Overlaps( low, high ) )
-				shape.Clip( ref trace, start, end, half );
+			shape.Clip( ref trace, start, end, half );
 		}
 
-		foreach ( var view in solids )
+		foreach ( var view in world.FindSolid( low, high ) )
 		{
-			var offset = view == carrier ? carried : Vector.Zero;
-			view.Clip( ref trace, start - offset, end - offset, half, low - offset, high - offset );
+			if ( view != carrier && view.BlocksPlayers )
+				view.Clip( ref trace, start, end, half, low, high );
 		}
+
+		// it has gone further than where it was last seen
+		if ( carrier is { IsValid: true, BlocksPlayers: true } )
+			carrier.Clip( ref trace, start - carried, end - carried, half, low - carried, high - carried );
 
 		return trace;
 	}

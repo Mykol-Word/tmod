@@ -80,8 +80,11 @@ public sealed class EntityView : Component
 	public Vector3 Velocity => motion.Velocity;
 	public bool IsLocal => Entity.Index == World.Client.PlayerIndex;
 
+	// true if traces can hit this
+	public bool IsSolid => Entity.IsVisible && Entity.GetInt( "m_nSolidType" ) != 0 && (Entity.GetInt( "m_usSolidFlags" ) & NOT_SOLID_FLAG) == 0;
+
 	// true if the player cannot walk through this
-	public bool BlocksPlayers => !IsLocal && Entity.IsVisible && Entity.GetInt( "m_nSolidType" ) != 0 && (Entity.GetInt( "m_usSolidFlags" ) & NOT_SOLID_FLAG) == 0 && BLOCKING_GROUPS.Contains( Entity.GetInt( "m_CollisionGroup" ) );
+	public bool BlocksPlayers => !IsLocal && IsSolid && BLOCKING_GROUPS.Contains( Entity.GetInt( "m_CollisionGroup" ) );
 
 	// true for the arms and weapon only their owner sees
 	private bool IsViewModel => Entity.Class.FindSlot( "m_nViewModelIndex" ) >= 0;
@@ -197,13 +200,12 @@ public sealed class EntityView : Component
 		}
 	}
 
-	// returns true if the entity could touch a box in the world
-	public bool IsNear( System.Numerics.Vector3 low, System.Numerics.Vector3 high )
+	// returns the corners of a box in the world the entity fits in, however it is turned
+	public (Vector3 Low, Vector3 High) GetReach()
 	{
 		var bounds = GetBounds();
-		var reach = bounds.Size.Length;
-		var middle = (System.Numerics.Vector3)GetTransform( double.MaxValue ).PointToWorld( bounds.Center );
-		return middle.X + reach >= low.X && middle.X - reach <= high.X && middle.Y + reach >= low.Y && middle.Y - reach <= high.Y && middle.Z + reach >= low.Z && middle.Z - reach <= high.Z;
+		var middle = GetTransform( double.MaxValue ).PointToWorld( bounds.Center );
+		return (middle - bounds.Size.Length, middle + bounds.Size.Length);
 	}
 
 	// returns where one of the model's bones is in the world, or null if it has none by that name

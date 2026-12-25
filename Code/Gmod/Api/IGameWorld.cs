@@ -3,7 +3,7 @@ using Vector = System.Numerics.Vector3;
 // how the world is seen, with angles as pitch, yaw and roll
 public readonly record struct Viewpoint( Vector Position, Vector Angles, float FieldOfView, bool ShowsPlayer );
 
-// what a trace asks: a path, how large what moves along it is, and what it stops at
+// what a trace asks: a path, how large what moves along it is, and what it stops at, which is only the map without a filter
 public readonly record struct TraceQuery( Vector Start, Vector End, Vector Mins, Vector Maxs, uint Mask, bool IgnoresWorld, System.Func<Entity, bool> Filter );
 
 // where a trace stopped, with no entity if that was the map

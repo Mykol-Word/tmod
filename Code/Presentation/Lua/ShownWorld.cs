@@ -8,7 +8,6 @@ public sealed class ShownWorld : IGameWorld
 	private const uint SOLID = 0x1;
 	private const uint MONSTER = 0x2000000;
 	private const uint STATIC_PROP = SOLID;
-	private const int NOT_SOLID_FLAG = 4;
 	private const float NORMAL_PITCH = 100;
 	private const int AUTO_CHANNEL = 0;
 	private const int SKY_FLAGS = 0x2 | 0x4;
@@ -54,7 +53,7 @@ public sealed class ShownWorld : IGameWorld
 			return Shade;
 
 		var sky = point - (Vector)sun.WorldRotation.Forward * SKY_DISTANCE;
-		var trace = Trace( new TraceQuery( point, sky, Vector.Zero, Vector.Zero, SOLID, false, _ => false ) );
+		var trace = Trace( new TraceQuery( point, sky, Vector.Zero, Vector.Zero, SOLID, false, null ) );
 		return Vector.Clamp( Shade + (trace.Fraction == 1 || (trace.SurfaceFlags & SKY_FLAGS) != 0 ? ToVector( sun.LightColor ) : Vector.Zero), Vector.Zero, Vector.One );
 	}
 
@@ -163,22 +162,20 @@ public sealed class ShownWorld : IGameWorld
 
 		if ( !query.IgnoresWorld && (query.Mask & STATIC_PROP) != 0 )
 		{
-			foreach ( var shape in World.Map.PropShapes )
+			foreach ( var shape in World.Map.PropShapes.Find( low, high ) )
 			{
-				if ( shape.Overlaps( low, high ) )
-					shape.Clip( ref trace, start, end, half );
+				shape.Clip( ref trace, start, end, half );
 			}
 		}
 
 		Entity found = null;
 
-		foreach ( var view in World.All )
+		foreach ( var view in query.Filter is null ? [] : World.FindSolid( low, high ) )
 		{
-			var before = (trace.Fraction, trace.IsStuck);
-
-			if ( !IsSolid( view, query.Mask ) || !view.IsNear( low, high ) )
+			if ( (query.Mask & (IsAlive( view.Entity ) ? MONSTER : SOLID)) == 0 )
 				continue;
 
+			var before = (trace.Fraction, trace.IsStuck);
 			var last = trace;
 			view.Clip( ref trace, start, end, half, low, high );
 
@@ -308,16 +305,6 @@ public sealed class ShownWorld : IGameWorld
 	public void PlayGesture( Entity entity, PlayerGesture gesture )
 	{
 		World.FindIndex( entity.Index )?.Character?.Play( gesture );
-	}
-
-	private static bool IsSolid( EntityView view, uint mask )
-	{
-		var entity = view.Entity;
-
-		if ( !entity.IsVisible || entity.GetInt( "m_nSolidType" ) == 0 || (entity.GetInt( "m_usSolidFlags" ) & NOT_SOLID_FLAG) != 0 )
-			return false;
-
-		return (mask & (IsAlive( entity ) ? MONSTER : SOLID)) != 0;
 	}
 
 	// returns true for players and npcs, which traces can leave out

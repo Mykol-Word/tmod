@@ -26,7 +26,13 @@ public sealed class MapView
 	public BspCollision Collision { get; }
 
 	// the solid parts of the props that belong to the map
-	public List<ConvexShape> PropShapes { get; } = new();
+	public BoxGrid<ConvexShape> PropShapes { get; } = new();
+
+	// makes a part of a prop stop what moves
+	public void AddPropShape( ConvexShape shape )
+	{
+		PropShapes.Add( shape, shape.Low, shape.High );
+	}
 
 	private MapView( BspFile file, BspCollision collision, ServerContent content, GameObject root )
 	{

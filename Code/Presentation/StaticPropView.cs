@@ -18,7 +18,7 @@ public sealed class StaticPropView : Component
 			MakeSolid( stand_in );
 
 			if ( Prop.IsSolid && StandInProps.GetSolid( Prop.Model, size ) is { } solid )
-				Map.PropShapes.Add( ConvexShape.FromModelBox( solid.Mins, solid.Maxs, Prop.Position, WorldRotation ) );
+				Map.AddPropShape( ConvexShape.FromModelBox( solid.Mins, solid.Maxs, Prop.Position, WorldRotation ) );
 		}
 	}
 
@@ -39,8 +39,13 @@ public sealed class StaticPropView : Component
 
 		MakeSolid( renderer );
 
-		if ( Prop.IsSolid )
-			Map.PropShapes.AddRange( shown.Hulls.Select( hull => ConvexShape.FromHull( hull.Corners, hull.Triangles, Prop.Position, WorldRotation, 1 ) ) );
+		if ( !Prop.IsSolid )
+			return;
+
+		foreach ( var hull in shown.Hulls )
+		{
+			Map.AddPropShape( ConvexShape.FromHull( hull.Corners, hull.Triangles, Prop.Position, WorldRotation, 1 ) );
+		}
 	}
 
 	// stops players and physics where the map says the prop does

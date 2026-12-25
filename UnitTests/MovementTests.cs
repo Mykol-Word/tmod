@@ -10,6 +10,33 @@ public class MovementTests
 	private static readonly MoveSettings settings = new();
 
 	[TestMethod]
+	public void BoxGridFindsWhatTouchesABoxOnce()
+	{
+		var random = new Random( 1 );
+		var grid = new BoxGrid<int>();
+		var boxes = new List<(Vector Low, Vector High)>();
+		Vector Pick( float most ) => new( random.NextSingle() * most, random.NextSingle() * most, random.NextSingle() * most );
+
+		for ( var i = 0; i < 500; i++ )
+		{
+			var low = Pick( 8000 ) - new Vector( 4000 );
+			boxes.Add( (low, low + Pick( i % 50 == 0 ? 9000 : 300 )) );
+			grid.Add( i, boxes[i].Low, boxes[i].High );
+		}
+
+		for ( var i = 0; i < 200; i++ )
+		{
+			var low = Pick( 8000 ) - new Vector( 4000 );
+			var high = low + Pick( i % 4 == 0 ? 9000 : 400 );
+			var expected = Enumerable.Range( 0, boxes.Count ).Where( n => Touch( boxes[n].Low, high ) && Touch( low, boxes[n].High ) ).ToList();
+			CollectionAssert.AreEquivalent( expected, grid.Find( low, high ) );
+		}
+
+		Assert.AreEqual( 0, grid.Find( new Vector( float.NaN ), new Vector( float.NaN ) ).Count );
+		static bool Touch( Vector low, Vector high ) => low.X <= high.X && low.Y <= high.Y && low.Z <= high.Z;
+	}
+
+	[TestMethod]
 	public void WalkingReachesWalkSpeedAndStops()
 	{
 		var movement = MakeWorld();

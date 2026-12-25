@@ -10,6 +10,10 @@ public sealed class WorldView : Component
 
 	private readonly Dictionary<int, EntityView> entities = new();
 	private readonly Dictionary<int, RopeView> ropes = new();
+
+	// where everything solid is, found again once something may have moved
+	private readonly BoxGrid<EntityView> solids = new();
+	private bool are_solids_known;
 	private double clock;
 	private int last_tick = -1;
 
@@ -55,6 +59,7 @@ public sealed class WorldView : Component
 
 	protected override void OnUpdate()
 	{
+		are_solids_known = false;
 		UpdateClock();
 		Corpses.Update();
 		Debris.Update();
@@ -82,6 +87,24 @@ public sealed class WorldView : Component
 	public EntityView FindIndex( int index )
 	{
 		return entities.GetValueOrDefault( index );
+	}
+
+	// returns what is solid and could touch a box in the world
+	public List<EntityView> FindSolid( Vector3 low, Vector3 high )
+	{
+		if ( !are_solids_known )
+		{
+			are_solids_known = true;
+			solids.Clear();
+
+			foreach ( var view in entities.Values.Where( view => view.IsSolid ) )
+			{
+				var reach = view.GetReach();
+				solids.Add( view, reach.Low, reach.High );
+			}
+		}
+
+		return solids.Find( low, high );
 	}
 
 	// follows the server's time evenly, however unevenly snapshots arrive
@@ -134,6 +157,8 @@ public sealed class WorldView : Component
 	// removes the view of an entity that is gone
 	private void Remove( Entity entity )
 	{
+		are_solids_known = false;
+
 		if ( entities.Remove( entity.Index, out var view ) )
 			view.DestroyGameObject();
 

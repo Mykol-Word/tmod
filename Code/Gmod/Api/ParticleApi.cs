@@ -238,7 +238,7 @@ public sealed class ParticleApi
 		particle.Angles += particle.Turning * seconds;
 		var next = particle.Position + particle.Velocity * seconds;
 
-		if ( particle.Collides && particle.Velocity != Vector.Zero && lua.World.Trace( new TraceQuery( particle.Position, next, Vector.Zero, Vector.Zero, MASK_WORLD, false, _ => false ) ) is { IsHit: true } hit )
+		if ( particle.Collides && particle.Velocity != Vector.Zero && lua.World.Trace( new TraceQuery( particle.Position, next, Vector.Zero, Vector.Zero, MASK_WORLD, false, null ) ) is { IsHit: true } hit )
 			next = Collide( particle, next, hit );
 
 		particle.Position = next;
