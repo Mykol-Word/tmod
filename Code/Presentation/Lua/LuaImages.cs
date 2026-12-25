@@ -21,6 +21,9 @@ public sealed class LuaImages
 	public ClientLua Lua { get; set; }
 	public ServerContent Content { get; set; }
 
+	// what takes pictures of models
+	public ModelPictures Pictures { get; set; }
+
 	// the server's entities as they are shown, once there are any
 	public WorldView World { get; set; }
 
@@ -29,6 +32,9 @@ public sealed class LuaImages
 	{
 		if ( path.StartsWith( AVATAR ) )
 			return (AVATAR_SIZE, AVATAR_SIZE);
+
+		if ( ModelPictures.GetModel( path ) is not null )
+			return (ModelPictures.SIZE, ModelPictures.SIZE);
 
 		var name = Trim( path );
 
@@ -132,6 +138,9 @@ public sealed class LuaImages
 	{
 		if ( image.IsTarget )
 			return Texture.CreateRenderTarget().WithSize( image.Width, image.Height ).WithFormat( ImageFormat.RGBA8888 ).Create();
+
+		if ( ModelPictures.GetModel( image.Name ) is { } model )
+			return Pictures.Find( model );
 
 		if ( image.Name.StartsWith( AVATAR ) )
 			return long.TryParse( Trim( image.Name )[AVATAR.Length..], out var id ) ? Texture.LoadAvatar( id, AVATAR_SIZE ) : null;

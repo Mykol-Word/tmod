@@ -12,6 +12,7 @@ public sealed class ContentModels
 
 	private readonly ContentFiles files;
 	private readonly ContentMaterials materials;
+	private readonly HashSet<string> loading = new( StringComparer.OrdinalIgnoreCase );
 	private readonly Dictionary<string, ContentModel> models = new( StringComparer.OrdinalIgnoreCase );
 
 	public ContentModels( ContentFiles files, ContentMaterials materials )
@@ -34,9 +35,17 @@ public sealed class ContentModels
 		return null;
 	}
 
+	// returns true while a model is being read
+	public bool IsLoading( string path )
+	{
+		return loading.Contains( path );
+	}
+
 	// reads a model away from the main thread, then builds it
 	private async Task Load( string path )
 	{
+		loading.Add( path );
+
 		try
 		{
 			var parts = await GameTask.RunInThreadAsync( () => Read( path ) );
@@ -46,6 +55,8 @@ public sealed class ContentModels
 		{
 			Log.Warning( $"could not read {path}: {error.Message}" );
 		}
+
+		loading.Remove( path );
 	}
 
 	private Parts Read( string path )

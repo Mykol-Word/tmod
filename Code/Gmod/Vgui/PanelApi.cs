@@ -49,6 +49,7 @@ public static class PanelApi
 		AddLooks( lua );
 		AddText( lua );
 		AddInput( lua );
+		WebPanelApi.Add( lua );
 	}
 
 	private static LuaPanel Get( LuaCall call )
@@ -267,6 +268,11 @@ public static class PanelApi
 		AddSet( api, "SetPlayer", ( panel, call ) => panel.Image = lua.Materials.Find( $"avatar:{lua.Client.GetPlayer( call.Entity( 2 ).Index )?.SteamId}.png" ) );
 		AddSet( api, "SetSteamID", ( panel, call ) => panel.Image = lua.Materials.Find( $"avatar:{call.String( 2 )}.png" ) );
 		AddSet( api, "SetModel", ( panel, call ) => panel.Image = lua.Materials.Find( $"model:{call.String( 2 )}.png" ) );
+		AddSet( api, "LoadTGAImage", ( panel, call ) => panel.Image = lua.Materials.Find( call.String( 2 ) ) );
+
+		// these pictures are never out of date
+		AddSet( api, "RebuildSpawnIcon", ( _, _ ) => { } );
+		AddSet( api, "RebuildSpawnIconEx", ( _, _ ) => { } );
 		AddSet( api, "SetSpawnIcon", ( panel, call ) => panel.Image = lua.Materials.Find( call.String( 2 ) ) );
 	}
 
@@ -360,6 +366,12 @@ public static class PanelApi
 			if ( panel.Rich is { } rich )
 				rich.Colour = SurfaceApi.ReadColour( call, 2 );
 		} );
+		AddSet( api, "InsertClickableTextStart", ( panel, call ) => SetRich( panel, rich => rich.Link = call.String( 2 ) ) );
+		AddSet( api, "InsertClickableTextEnd", ( panel, _ ) => SetRich( panel, rich => rich.Link = null ) );
+		AddSet( api, "InsertFade", ( panel, call ) => SetRich( panel, rich => rich.Fade( lua.Time + call.Number( 2 ), call.Number( 3 ) ) ) );
+		AddSet( api, "ResetAllFades", ( panel, call ) => SetRich( panel, rich => rich.ResetFades( lua.Time, call[2].IsTrue, call[3].IsTrue, call.Number( 4, -1 ) ) ) );
+		AddSet( api, "SetLineHeight", ( panel, call ) => SetRich( panel, rich => rich.LineHeight = (float)call.Number( 2 ) ) );
+		AddSet( api, "SetToFullHeight", ( panel, _ ) => SetRich( panel, _ => tree.SetSize( panel, panel.Width, PanelText.GetFullHeight( lua, panel ) ) ) );
 		AddSet( api, "GotoTextEnd", ( panel, _ ) => panel.Rich?.ScrollTo( 0 ) );
 		AddSet( api, "GotoTextStart", ( panel, _ ) => panel.Rich?.ScrollTo( int.MaxValue ) );
 	}
@@ -395,6 +407,12 @@ public static class PanelApi
 					tree.Focus( null );
 			} );
 		}
+	}
+
+	private static void SetRich( LuaPanel panel, Action<RichText> change )
+	{
+		if ( panel.Rich is { } rich )
+			change( rich );
 	}
 
 	private static void SetEditor( LuaPanel panel, Action<TextEditor> change )

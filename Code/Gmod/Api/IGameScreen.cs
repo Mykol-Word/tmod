@@ -41,7 +41,12 @@ public interface IGameScreen
 	byte[] Capture( LuaTexture image, ScreenRect area, string kind, int quality );
 
 	void AddChat( IReadOnlyList<ChatPiece> pieces );
+	// asks the player to open a page outside of the game
 	void OpenUrl( string url );
+
+	// returns a web page for a panel, or null if there can be none
+	IWebPage OpenPage();
+	void OpenPauseMenu();
 	void Fade( in ScreenFade fade );
 	void Shake( in ViewShake shake );
 }
@@ -102,6 +107,15 @@ public sealed class BareScreen : IGameScreen
 	}
 
 	public void OpenUrl( string url )
+	{
+	}
+
+	public IWebPage OpenPage()
+	{
+		return null;
+	}
+
+	public void OpenPauseMenu()
 	{
 	}
 

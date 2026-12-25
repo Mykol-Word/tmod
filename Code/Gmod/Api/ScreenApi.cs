@@ -126,6 +126,11 @@ public static class ScreenApi
 		api.Add( "gui.IsGameUIVisible", call => call.Return( LuaValue.False ) );
 		api.Add( "gui.IsConsoleVisible", call => call.Return( LuaValue.False ) );
 		api.Add( "gui.HideGameUI", call => call.Return() );
+		api.Add( "gui.ActivateGameUI", call =>
+		{
+			lua.Screen.OpenPauseMenu();
+			return call.Return();
+		} );
 		api.Add( "gui.OpenURL", call =>
 		{
 			var url = call.String( 1 );

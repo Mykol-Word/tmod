@@ -92,6 +92,9 @@ public sealed class LuaPanel : LuaUserdata
 	// what a rich text panel shows, or null for other panels
 	public RichText Rich { get; init; }
 
+	// the web page shown on a panel for those, or null for other panels
+	public WebView Web { get; set; }
+
 	// a picture shown over the whole panel, like an avatar
 	public LuaMaterial Image { get; set; }
 

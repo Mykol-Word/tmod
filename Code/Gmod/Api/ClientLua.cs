@@ -180,6 +180,7 @@ public sealed class ClientLua
 		Sql.Save();
 		Sounds.Stop();
 		Entities.Stop();
+		Panels.Stop();
 		Client.Commands.OnCommand -= TakeCommand;
 		Client.NetworkVars.OnChanged -= TellChange;
 	}

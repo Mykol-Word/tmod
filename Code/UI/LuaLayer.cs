@@ -27,6 +27,9 @@ public sealed class LuaSurface : Panel
 	// how far from the top left the list's own top left is
 	public float Offset { get; init; }
 
+	// the web page that is typed into, or null
+	private WebPage Page => Panels?.Focused?.Web?.Page as WebPage;
+
 	public LuaSurface()
 	{
 		Style.Position = PositionMode.Absolute;
@@ -82,12 +85,17 @@ public sealed class LuaSurface : Panel
 
 	public override void OnButtonEvent( ButtonEvent e )
 	{
+		if ( Page is { } page )
+			page.PressKey( (uint)e.VirtualKey, e.KeyboardModifiers, e.Pressed );
+
 		if ( !e.Pressed && PlayerScreen.FindButton( e.Button ) is > 0 and < FIRST_MOUSE and var key )
 			Panels?.ReleaseKey( key );
 	}
 
 	public override void OnKeyTyped( char k )
 	{
+		Page?.Type( k );
+
 		if ( !char.IsControl( k ) )
 			Panels?.Type( k.ToString() );
 	}

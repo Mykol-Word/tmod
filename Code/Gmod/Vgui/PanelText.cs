@@ -41,7 +41,9 @@ public static class PanelText
 		if ( panel.Image is { } image )
 			lua.Surface.DrawImage( image, panel.Width, panel.Height );
 
-		if ( panel.IsText )
+		if ( panel.Web?.Page is { } page )
+			lua.Surface.DrawImage( page.Picture, panel.Width, panel.Height );
+		else if ( panel.IsText )
 			PaintLabel( lua, panel );
 		else if ( panel.Rich is not null )
 			PaintRich( lua, panel );
@@ -232,22 +234,57 @@ public static class PanelText
 
 	private static void PaintRich( ClientLua lua, LuaPanel panel )
 	{
-		var lines = panel.Rich.Wrap( panel.Width - ENTRY_INSET * 2, panel.Font, lua.Surface );
-		var height = lua.Surface.Measure( "Wg", panel.Font ).Height;
-		var shown = Math.Max( (int)((panel.Height - ENTRY_INSET * 2) / height), 1 );
+		var height = GetLineHeight( lua, panel );
 		var y = (float)ENTRY_INSET;
 
-		foreach ( var line in lines.Take( Math.Max( lines.Count - panel.Rich.Scroll, Math.Min( shown, lines.Count ) ) ).TakeLast( shown ) )
+		foreach ( var line in GetShownLines( lua, panel ) )
 		{
 			var x = (float)ENTRY_INSET;
 
-			foreach ( var (text, colour) in line )
+			foreach ( var piece in line )
 			{
-				lua.Surface.DrawText( text, panel.Font, x, y, colour );
-				x += lua.Surface.Measure( text, panel.Font ).Width;
+				lua.Surface.DrawText( piece.Text, panel.Font, x, y, piece.GetColour( lua.Time ) );
+				x += lua.Surface.Measure( piece.Text, panel.Font ).Width;
 			}
 
 			y += height;
 		}
+	}
+
+	// returns the name of the text that can be pressed at a point of a rich text panel, or null
+	public static string FindLink( ClientLua lua, LuaPanel panel, float x, float y )
+	{
+		var row = (int)MathF.Floor( (y - ENTRY_INSET) / GetLineHeight( lua, panel ) );
+		var left = (float)ENTRY_INSET;
+
+		foreach ( var piece in GetShownLines( lua, panel ).ElementAtOrDefault( row ) ?? [] )
+		{
+			var width = lua.Surface.Measure( piece.Text, panel.Font ).Width;
+
+			if ( x >= left && x < left + width )
+				return piece.Link;
+
+			left += width;
+		}
+
+		return null;
+	}
+
+	// returns how high all of a rich text panel's text is
+	public static float GetFullHeight( ClientLua lua, LuaPanel panel )
+	{
+		return panel.Rich.Wrap( panel.Width - ENTRY_INSET * 2, panel.Font, lua.Surface ).Count * GetLineHeight( lua, panel ) + ENTRY_INSET * 2;
+	}
+
+	private static float GetLineHeight( ClientLua lua, LuaPanel panel )
+	{
+		return panel.Rich.LineHeight > 0 ? panel.Rich.LineHeight : lua.Surface.Measure( "Wg", panel.Font ).Height;
+	}
+
+	private static List<List<RichPiece>> GetShownLines( ClientLua lua, LuaPanel panel )
+	{
+		var lines = panel.Rich.Wrap( panel.Width - ENTRY_INSET * 2, panel.Font, lua.Surface );
+		var shown = Math.Max( (int)((panel.Height - ENTRY_INSET * 2) / GetLineHeight( lua, panel )), 1 );
+		return lines.Take( Math.Max( lines.Count - panel.Rich.Scroll, Math.Min( shown, lines.Count ) ) ).TakeLast( shown ).ToList();
 	}
 }

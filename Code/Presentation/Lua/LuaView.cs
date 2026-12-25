@@ -61,7 +61,7 @@ public sealed class LuaView : Component, IHudEvents
 	// runs every script the server sent
 	public void Begin( GameClient client, ServerContent content, string address )
 	{
-		images = new LuaImages { Content = content };
+		images = new LuaImages { Content = content, Pictures = new ModelPictures( content ) };
 		screen = new PlayerScreen( images );
 		screen.OnChat += pieces => OnChatText?.Invoke( pieces );
 
@@ -119,6 +119,7 @@ public sealed class LuaView : Component, IHudEvents
 		stage?.Delete();
 		studios.Delete();
 		views.Delete();
+		images.Pictures.Delete();
 		behind.Delete();
 		front.Delete();
 	}
@@ -168,6 +169,7 @@ public sealed class LuaView : Component, IHudEvents
 		stage.Finish();
 		studios.Render();
 		views.Render();
+		images.Pictures.Update();
 		behind.PaintTargets();
 		front.PaintTargets();
 	}

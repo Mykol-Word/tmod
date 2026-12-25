@@ -157,7 +157,17 @@ public sealed class PlayerScreen : IGameScreen
 
 	public void OpenUrl( string url )
 	{
-		Log.Info( $"the server wants to show {url}" );
+		Game.Overlay.OpenUrl( url );
+	}
+
+	public IWebPage OpenPage()
+	{
+		return new WebPage( images.Lua );
+	}
+
+	public void OpenPauseMenu()
+	{
+		Game.Overlay.ShowPauseMenu();
 	}
 
 	// returns how the engine draws a font

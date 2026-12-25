@@ -5,6 +5,7 @@ public sealed class PanelTree
 {
 	private const int LEFT_MOUSE = 107;
 	private const int FULL = 255;
+	private static readonly string[] WEB_CLASSES = ["HTML", "Awesomium", "Chromium"];
 
 	private readonly ClientLua lua;
 	private readonly List<LuaPanel> popups = new();
@@ -53,8 +54,12 @@ public sealed class PanelTree
 			Meta = lua.Api.GetClass( "Panel" ),
 			TakesKeyboard = class_name is "EditablePanel" or "TextEntry",
 			Editor = class_name == "TextEntry" ? new TextEditor() : null,
-			Rich = class_name == "RichText" ? new RichText() : null
+			Rich = class_name == "RichText" || WEB_CLASSES.Contains( class_name ) ? new RichText() : null
 		};
+
+		if ( WEB_CLASSES.Contains( class_name ) )
+			panel.Web = new WebView( lua, panel );
+
 		SetParent( panel, parent ?? World );
 		return panel;
 	}
@@ -130,6 +135,9 @@ public sealed class PanelTree
 		var old = Focused;
 		Focused = panel;
 
+		old?.Web?.Page?.Focus( false );
+		panel?.Web?.Page?.Focus( true );
+
 		if ( old is { IsRemoved: false } )
 		{
 			CallHook( old, "OnFocusChanged", LuaValue.False );
@@ -197,6 +205,7 @@ public sealed class PanelTree
 		{
 			CallHook( panel, "AnimationThink" );
 			CallHook( panel, "Think" );
+			panel.Web?.Update();
 		}
 
 		LayOutTree( World );
@@ -279,8 +288,13 @@ public sealed class PanelTree
 		if ( target.FindPopup() is { } popup )
 			MoveToFront( popup );
 
-		if ( target.Editor is not null && target.TakesKeyboard && target.IsEnabled )
+		if ( target.Editor is not null && target.TakesKeyboard && target.IsEnabled || target.Web?.Page is not null )
 			Focus( target );
+
+		target.Web?.Page?.PressMouse( button - LEFT_MOUSE, true );
+
+		if ( button == LEFT_MOUSE && target.Rich is not null && PanelText.FindLink( lua, target, cursor.X - target.GetOrigin().X, cursor.Y - target.GetOrigin().Y ) is { } link )
+			CallMethod( target, "OnTextClicked", link );
 
 		if ( !CallHook( target, "OnMousePressed", button ).IsTrue && button == LEFT_MOUSE && target.Editor is not null )
 			PanelText.PlaceCaret( lua, target, cursor.X - target.GetOrigin().X, cursor.Y - target.GetOrigin().Y );
@@ -293,7 +307,10 @@ public sealed class PanelTree
 		UpdateHover();
 
 		if ( (Captured ?? Hovered) is { } target && target != World )
+		{
+			target.Web?.Page?.PressMouse( button - LEFT_MOUSE, false );
 			CallHook( target, "OnMouseReleased", button );
+		}
 		else
 			lua.RunHook( "GUIMouseReleased", button, VectorApi.Make( lua.Api, lua.GetAim() ) );
 	}
@@ -305,6 +322,8 @@ public sealed class PanelTree
 		{
 			if ( panel.Rich is { } rich )
 				rich.ScrollTo( rich.Scroll + turn * 3 );
+
+			panel.Web?.Page?.TurnWheel( turn );
 
 			if ( !FindHook( panel, "OnMouseWheeled" ).IsNil && CallHook( panel, "OnMouseWheeled", turn ).IsTrue )
 				return;
@@ -346,6 +365,25 @@ public sealed class PanelTree
 	public LuaValue CallHook( LuaPanel panel, string name, params ReadOnlySpan<LuaValue> arguments )
 	{
 		return FindHook( panel, name ) is { IsNil: false } function ? lua.Call( function, [panel, .. arguments] ) : default;
+	}
+
+	// calls what a panel has under a name that the engine does not look for by itself
+	public void CallMethod( LuaPanel panel, string name, params ReadOnlySpan<LuaValue> arguments )
+	{
+		var own = panel.Table[name];
+		var function = own.IsNil ? LuaApi.Find( panel.Meta, name ) : own;
+
+		if ( !function.IsNil )
+			lua.Call( function, [panel, .. arguments] );
+	}
+
+	// lets go of what panels have open outside of lua
+	public void Stop()
+	{
+		foreach ( var panel in All )
+		{
+			panel.Web?.Close();
+		}
 	}
 
 	public LuaValue FindHook( LuaPanel panel, string name )
@@ -521,6 +559,7 @@ public sealed class PanelTree
 		if ( cursor != last && (Captured ?? Hovered) is { } target )
 		{
 			var (x, y) = target.GetOrigin();
+			target.Web?.Page?.MoveMouse( cursor.X - x, cursor.Y - y );
 			CallHook( target, "OnCursorMoved", cursor.X - x, cursor.Y - y );
 		}
 	}
@@ -577,6 +616,7 @@ public sealed class PanelTree
 			{
 				CallHook( gone, "OnRemove" );
 				gone.IsRemoved = true;
+				gone.Web?.Close();
 				popups.Remove( gone );
 
 				if ( Focused == gone )
