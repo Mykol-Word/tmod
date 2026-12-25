@@ -29,6 +29,30 @@ public static class BulletApi
 		} );
 	}
 
+	// returns false if scripts do not want a shot of one of gmod's own guns to be seen
+	public static bool Allows( ClientLua lua, LuaEntity shooter, int count, Vector spread )
+	{
+		var (eyes, angles) = lua.GetEyes( shooter );
+		var weapon = FindWeapon( lua, shooter );
+		var data = new LuaTable
+		{
+			["Num"] = count,
+			["Src"] = VectorApi.Make( lua.Api, eyes ),
+			["Dir"] = VectorApi.Make( lua.Api, SourceMath.GetAxes( angles ).Forward ),
+			["Spread"] = VectorApi.Make( lua.Api, spread ),
+			["Tracer"] = 1,
+			["TracerName"] = TRACER,
+			["Force"] = 1,
+			["Damage"] = 0,
+			["Distance"] = REACH,
+			["HullSize"] = 0,
+			["Attacker"] = shooter,
+			["Inflictor"] = weapon
+		};
+		var answer = lua.RunHook( "EntityFireBullets", shooter, data );
+		return answer.IsNil || answer.IsTrue;
+	}
+
 	private static void Fire( ClientLua lua, LuaEntity shooter, LuaTable data, ref int fired )
 	{
 		var origin = ReadVector( data, "Src" ) ?? lua.GetEyes( shooter ).Position;

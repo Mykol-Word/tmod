@@ -317,7 +317,7 @@ public sealed class ActionView : Component
 	// shows a shot of the player's own, which the server leaves to this side
 	public void ShowOwnShot( Shot shot )
 	{
-		if ( World.FindIndex( World.Client.PlayerIndex ) is { } view )
+		if ( World.FindIndex( World.Client.PlayerIndex ) is { } view && BulletApi.Allows( World.Lua, World.Lua.LocalPlayer, shot.Count, new( shot.Spread, shot.Rise, 0 ) ) )
 			ShowBullets( view, Player.Eyes.Position, Player.Eyes.Angles.Forward, shot, Game.Random.Int( int.MaxValue - 1 ), true, true );
 	}
 
