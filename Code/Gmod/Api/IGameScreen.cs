@@ -52,6 +52,9 @@ public interface IGameScreen
 	// asks the player to open a page outside of the game
 	void OpenUrl( string url );
 
+	// asks the player whether to leave for another server
+	void AskToConnect( string address );
+
 	// returns a web page for a panel, or null if there can be none
 	IWebPage OpenPage();
 	void OpenPauseMenu();
@@ -128,6 +131,10 @@ public sealed class BareScreen : IGameScreen
 	}
 
 	public void OpenUrl( string url )
+	{
+	}
+
+	public void AskToConnect( string address )
 	{
 	}
 

@@ -202,6 +202,11 @@ public sealed class PlayerScreen : IGameScreen
 		Game.Overlay.OpenUrl( url );
 	}
 
+	public void AskToConnect( string address )
+	{
+		JoinOffer.Ask( address );
+	}
+
 	public IWebPage OpenPage()
 	{
 		return new WebPage( images.Lua );

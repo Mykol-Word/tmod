@@ -128,23 +128,15 @@ public static class ServiceApi
 			} );
 		}
 
-		// scripts wait for an answer even if there is nothing to give
-		foreach ( var (name, answer) in new[] { ("Download", 3), ("DownloadUGC", 2), ("GetList", 7) } )
+		api.Add( "permissions.AskToConnect", call =>
 		{
-			api.Add( $"steamworks.{name}", call =>
-			{
-				api.ReportMissing( $"steamworks.{name}" );
-				var tell = call[answer];
-
-				if ( !tell.IsNil )
-					lua.RunLater( () => lua.Call( tell, LuaValue.Nil ) );
-
-				return call.Return();
-			} );
-		}
+			lua.Screen.AskToConnect( LuaText.FromBytes( call.String( 1 ) ) );
+			return call.Return();
+		} );
 	}
 
-	private static ulong ReadId( LuaCall call )
+	// returns the number of a workshop item, or 0 if it is not one
+	public static ulong ReadId( LuaCall call )
 	{
 		return ulong.TryParse( call.Runtime.ToText( call.Any( 1 ) ), out var id ) ? id : 0;
 	}
@@ -175,6 +167,8 @@ public static class ServiceApi
 		{
 			tags.Add( tag["tag"].String?.Text ?? "" );
 		}
+
+		lua.Addons.AddPicture( item["hcontent_preview"].String?.Text ?? "", item["preview_url"].String?.Text ?? "" );
 
 		return new LuaTable
 		{
