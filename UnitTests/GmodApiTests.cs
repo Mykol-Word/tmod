@@ -181,6 +181,21 @@ public class GmodApiTests
 	}
 
 	[TestMethod]
+	public void EarlyLayoutsLeaveTheStyleForLater()
+	{
+		var output = Run( """
+			local panel = vgui.Create( "Panel" )
+			panel:GetTable().ApplySchemeSettings = function() print( "styled" ) end
+			panel:InvalidateLayout( true )
+			print( "ready" )
+			panel:Prepare()
+			panel:InvalidateLayout( true )
+			panel:InvalidateLayout( true )
+			""" );
+		Assert.AreEqual( "ready\nstyled", output );
+	}
+
+	[TestMethod]
 	public void EndlessScriptsAreReported()
 	{
 		StringAssert.Contains( Run( "while true do end" ), "ERROR" );

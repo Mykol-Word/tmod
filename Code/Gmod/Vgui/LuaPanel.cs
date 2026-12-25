@@ -131,9 +131,11 @@ public sealed class LuaPanel : LuaUserdata
 		return true;
 	}
 
-	// tells the engine about the functions a script put in the panel's table
+	// tells the engine about the functions a script put in the panel's table, and has it style the panel again
 	public void Prepare()
 	{
+		NeedsScheme = true;
+
 		for ( var i = 0; i < HOOKS.Length; i++ )
 		{
 			if ( Table[HOOKS[i]].Reference is LuaFunction )
