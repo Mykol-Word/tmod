@@ -36,6 +36,27 @@ public class MovementTests
 	}
 
 	[TestMethod]
+	public void LaddersAreClimbedToTheirEndsAndJumpedOff()
+	{
+		var movement = new PlayerMovement( ( _, end, _ ) => new MoveTrace( end ), _ => false );
+		var start = new MoveState { Type = MoveType.Ladder, Ladder = new Ladder( new Vector( 0, 0, 100 ), Vector.Zero ), Origin = new Vector( 0, 0, 10 ) };
+		var state = movement.Run( start, new UserCommand { Buttons = PlayerButtons.Forward, Forward = 200, Pitch = -60 }, settings, TICK );
+		Assert.AreEqual( 13, state.Origin.Z, 0.01f );
+		Assert.AreEqual( 7, movement.Run( start, new UserCommand { Buttons = PlayerButtons.Forward, Forward = 200, Pitch = 60 }, settings, TICK ).Origin.Z, 0.01f );
+		Assert.AreEqual( 10, movement.Run( start, new UserCommand(), settings, TICK ).Origin.Z, 0.01f );
+
+		for ( var i = 0; i < 100; i++ )
+		{
+			state = movement.Run( state, new UserCommand { Buttons = PlayerButtons.Forward, Forward = 200, Pitch = -60 }, settings, TICK );
+		}
+
+		Assert.AreEqual( 100, state.Origin.Z, 3 );
+		state = movement.Run( state, new UserCommand { Buttons = PlayerButtons.Jump }, settings, TICK );
+		Assert.AreEqual( MoveType.Walk, state.Type );
+		Assert.IsTrue( state.Velocity.X > 190 );
+	}
+
+	[TestMethod]
 	public void BoxGridFindsWhatTouchesABoxOnce()
 	{
 		var random = new Random( 1 );

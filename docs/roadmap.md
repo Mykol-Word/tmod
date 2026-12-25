@@ -64,7 +64,8 @@ Done when: spectating a server shows its map, props and players moving.
 - [x] On-screen text, screen fades and shakes, and the network variables lua gives entities
 - [ ] Driving props, persistent props
 - [x] Source player movement with prediction and error correction: walking, sprinting, jumping, ducking, stairs, swimming, lifts and noclip
-- [ ] Prediction on ladders, and of what the `SetupMove`, `Move` and `FinishMove` hooks change
+- [x] Prediction on ladders
+- [ ] Prediction of what the `SetupMove`, `Move` and `FinishMove` hooks change
 - [x] Entity interpolation, animated players and human npcs
 - [x] Shots, tracers, impacts and attack, reload and jump gestures of every player
 - [x] Player models from addons, moved with s&box's animations, and outfits for gmod's own characters

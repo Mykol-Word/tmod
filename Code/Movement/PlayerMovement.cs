@@ -27,6 +27,11 @@ public sealed class PlayerMovement
 	private const float NOCLIP_UNIT = 100;
 	private const float NOCLIP_FAST = 3;
 	private const float NOCLIP_SLOW = 0.1f;
+	private const float LADDER_REACH = 6;
+	private const float LADDER_JUMP = 200;
+	private const float LADDER_JUMP_UP = 50;
+	private const float LEVEL_LADDER = 64;
+	private const float LADDER_TURN = 0.3f;
 	private const int MAX_BUMPS = 4;
 	private const int MAX_PLANES = 5;
 
@@ -76,14 +81,18 @@ public sealed class PlayerMovement
 			Duck( command.Buttons.HasFlag( PlayerButtons.Duck ), from.Buttons.HasFlag( PlayerButtons.Duck ) );
 			Fly( command.Buttons );
 		}
-		else if ( state.Type == MoveType.Walk )
+		else if ( state.Type is MoveType.Walk or MoveType.Ladder )
 		{
 			max_speed = GetMaxSpeed( command.Buttons );
 			LimitInput();
 			state.DuckTime = MathF.Max( 0, state.DuckTime - seconds * 1000 );
 			FindGround();
 			Duck( command.Buttons.HasFlag( PlayerButtons.Duck ), from.Buttons.HasFlag( PlayerButtons.Duck ) );
-			Walk( command.Buttons.HasFlag( PlayerButtons.Jump ), jumps );
+
+			if ( state.Type == MoveType.Ladder && HoldLadder( command.Buttons ) )
+				ClimbLadder();
+			else
+				Walk( command.Buttons.HasFlag( PlayerButtons.Jump ), jumps );
 		}
 
 		state.Origin = origin;
@@ -186,6 +195,65 @@ public sealed class PlayerMovement
 
 		if ( state.IsOnGround )
 			velocity.Z = 0;
+	}
+
+	// sets how fast the player climbs, or lets go of the ladder and returns false
+	private bool HoldLadder( PlayerButtons buttons )
+	{
+		if ( buttons.HasFlag( PlayerButtons.Jump ) )
+		{
+			state.Type = MoveType.Walk;
+			velocity = (forward_move < 0 ? -forward : forward) * LADDER_JUMP;
+
+			if ( forward.Z >= 0 )
+				velocity.Z += LADDER_JUMP_UP;
+
+			return false;
+		}
+
+		var ahead = (buttons.HasFlag( PlayerButtons.Forward ) ? 1 : 0) - (buttons.HasFlag( PlayerButtons.Back ) ? 1 : 0);
+		var aside = (buttons.HasFlag( PlayerButtons.MoveRight ) ? 1 : 0) - (buttons.HasFlag( PlayerButtons.MoveLeft ) ? 1 : 0);
+		velocity = Vector.Zero;
+
+		if ( ahead == 0 && aside == 0 )
+			return true;
+
+		var way = state.Ladder.Top - state.Ladder.Bottom;
+		var up = Vector.Normalize( way );
+
+		if ( Vector.Distance( origin, state.Ladder.Bottom + way * FindOnLadder() ) > LADDER_REACH )
+		{
+			state.Type = MoveType.Walk;
+			return false;
+		}
+
+		var wish = Vector.Normalize( forward * ahead + right * aside );
+		var turn = MathF.Abs( way.Z ) < LEVEL_LADDER ? 0 : LADDER_TURN;
+		var goes_down = wish.Z >= 0 ? Vector.Dot( up, wish ) < -turn : -Vector.Dot( up, wish ) > turn;
+		velocity = up * (goes_down ? -settings.LadderSpeed : settings.LadderSpeed);
+		return true;
+	}
+
+	// moves along the ladder but not past its ends, which only the server lets the player leave by
+	private void ClimbLadder()
+	{
+		FindWater();
+		state.IsOnGround = false;
+		var (start, start_velocity, before) = (origin, velocity, FindOnLadder());
+		Slide();
+
+		var after = FindOnLadder();
+		var slack = 1 / Vector.Distance( state.Ladder.Top, state.Ladder.Bottom );
+
+		if ( after > 1 + slack && after > before || after < -slack && after < before )
+			(origin, velocity) = (start, start_velocity);
+	}
+
+	// returns how far up the ladder the player is, from 0 at the bottom to 1 at the top
+	private float FindOnLadder()
+	{
+		var way = state.Ladder.Top - state.Ladder.Bottom;
+		return Vector.Dot( origin - state.Ladder.Bottom, way ) / way.LengthSquared();
 	}
 
 	// starts leaving the water if there is an edge ahead that can be stood on

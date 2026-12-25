@@ -16,6 +16,8 @@ public sealed class PlayerPrediction
 	private const float MOST_SUNK = 2;
 	private const int CLIMBING_FLAG = 8;
 	private const int FROZEN_FLAG = 64;
+	private const string LADDER_TOP = "m_vecPlayerMountPositionTop";
+	private const string LADDER_BOTTOM = "m_vecPlayerMountPositionBottom";
 
 	private readonly WorldView world;
 	private readonly PlayerMovement movement;
@@ -183,10 +185,21 @@ public sealed class PlayerPrediction
 		return player is not null
 			&& (player.GetInt( "m_lifeState" ) == 0 || IsRoaming( player ))
 			&& Entity.GetIndex( player.GetInt( "m_hVehicle" ) ) <= 0
-			&& (MoveType)player.GetInt( "movetype" ) is var type && (type is MoveType.Walk or MoveType.Noclip || type == MoveType.Observer && IsRoaming( player ))
+			&& (MoveType)player.GetInt( "movetype" ) is var type && (type is MoveType.Walk or MoveType.Noclip || type == MoveType.Ladder && FindLadder( player ) is not null || type == MoveType.Observer && IsRoaming( player ))
 			&& (player.GetInt( "m_fFlags" ) & FROZEN_FLAG) == 0
 			&& player.GetInt( "moveparent" ) is var parent && Client.Entities.FindHandle( parent ) is null
 			&& player.GetFloat( "m_flLaggedMovementValue" ) == 1;
+	}
+
+	// returns the ladder the player is on, or null if there is none with two ends
+	private Ladder? FindLadder( Entity player )
+	{
+		if ( Client.Entities.FindHandle( player.GetInt( "m_hLadder" ) ) is not { } ladder || ladder.Class.FindSlot( LADDER_TOP ) < 0 )
+			return null;
+
+		var origin = ladder.GetVector( "m_vecOrigin" );
+		var found = new Ladder( origin + ladder.GetVector( LADDER_TOP ), origin + ladder.GetVector( LADDER_BOTTOM ) );
+		return found.Top == found.Bottom ? null : found;
 	}
 
 	// returns true while someone who watches flies around by themselves, which is noclip in all but name
@@ -215,6 +228,7 @@ public sealed class PlayerPrediction
 			Grip = 1,
 			ClimbTime = is_known ? foreseen.ClimbTime : is_climbing ? PlayerMovement.CLIMB_TIME : 0,
 			Climb = is_known ? foreseen.Climb : (Vector)Rotation.FromYaw( player.GetFloat( "m_angEyeAngles[1]" ) ).Forward * PlayerMovement.CLIMB_SPEED,
+			Ladder = FindLadder( player ) ?? default,
 			Buttons = foreseen.Buttons
 		};
 	}
@@ -242,6 +256,7 @@ public sealed class PlayerPrediction
 			DuckedSpeed = player.GetFloat( "m_fCrouchedWalkSpeed" ),
 			DuckSeconds = player.GetFloat( "m_fDuckSpeed" ),
 			StandSeconds = player.GetFloat( "m_fUnDuckSpeed" ),
+			LadderSpeed = player.GetFloat( "m_fLadderSpeed" ),
 			JumpPower = player.GetFloat( "m_JumpPower" ),
 			StepSize = player.GetFloat( "m_StepSize" ),
 			GravityScale = gravity == 0 ? 1 : gravity,

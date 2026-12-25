@@ -10,6 +10,9 @@ public enum MoveType
 	Ladder = 9
 }
 
+// the line a player climbs along
+public readonly record struct Ladder( Vector Top, Vector Bottom );
+
 // where a player is and what they are in the middle of
 public record struct MoveState
 {
@@ -35,6 +38,9 @@ public record struct MoveState
 	public float ClimbTime { get; set; }
 	public Vector Climb { get; set; }
 
+	// what the player climbs, if they are on a ladder
+	public Ladder Ladder { get; set; }
+
 	// what was held during the last command
 	public PlayerButtons Buttons { get; set; }
 }
@@ -58,6 +64,7 @@ public sealed record MoveSettings
 	public float DuckedSpeed { get; init; } = 0.3f;
 	public float DuckSeconds { get; init; } = 0.1f;
 	public float StandSeconds { get; init; } = 0.1f;
+	public float LadderSpeed { get; init; } = 200;
 	public float JumpPower { get; init; } = 200;
 	public float StepSize { get; init; } = 18;
 	public float GravityScale { get; init; } = 1;
