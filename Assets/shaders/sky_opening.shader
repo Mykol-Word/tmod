@@ -7,7 +7,8 @@ Mode( Forward );
 #include "sbox/system.slangh" // Keep first in COMMON.
 #include "sbox/shading.slangh"
 
-// 0 hides what is behind the openings, 1 marks where they are seen, 2 makes those places as far away as the sky
+// 0 makes the marked places as far away as the sky, 1 marks where the openings are seen, 2 hides what is behind them
+// the engine only gives a view a stencil if the first of these uses it and covers the screen
 DynamicCombo( D_STEP, 0..2, Sys( ALL ) );
 
 struct VS_INPUT
@@ -24,16 +25,21 @@ struct PS_OUTPUT
 {
 	float4 vColor : SV_Target0;
 
-	#if ( D_STEP == 2 )
+	#if ( D_STEP == 0 )
 		float flDepth : SV_Depth;
 	#endif
 };
 
-RenderState( CullMode, BACK );
 RenderState( DepthEnable, true );
 RenderState( ColorWriteEnable0, 0 );
 
 #if ( D_STEP == 0 )
+	RenderState( CullMode, NONE );
+#else
+	RenderState( CullMode, BACK );
+#endif
+
+#if ( D_STEP == 2 )
 	RenderState( DepthWriteEnable, true );
 	RenderState( DepthFunc, GREATER_EQUAL );
 #else
@@ -56,7 +62,13 @@ RenderState( ColorWriteEnable0, 0 );
 [shader( "vertex" )] PS_INPUT MainVs( const VS_INPUT i )
 {
 	PS_INPUT o;
-	o.vPositionPs = Position3WsToPs( i.vPositionWs );
+
+	#if ( D_STEP == 0 )
+		o.vPositionPs = float4( i.vPositionWs.xy, 0, 1 );
+	#else
+		o.vPositionPs = Position3WsToPs( i.vPositionWs );
+	#endif
+
 	return o;
 }
 
@@ -65,7 +77,7 @@ RenderState( ColorWriteEnable0, 0 );
 	PS_OUTPUT o;
 	o.vColor = 0;
 
-	#if ( D_STEP == 2 )
+	#if ( D_STEP == 0 )
 		o.flDepth = 0;
 	#endif
 

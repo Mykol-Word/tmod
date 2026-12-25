@@ -7,9 +7,9 @@ public sealed class SkyOpenings : BasePostProcess<SkyOpenings>
 	private const string STEP = "D_STEP";
 
 	// what the shader does before solid things are drawn, and after
-	private const int HIDE = 0;
+	private const int HIDE = 2;
 	private const int MARK = 1;
-	private const int OPEN = 2;
+	private const int OPEN = 0;
 
 	private readonly CommandList before = new( "hide behind sky" );
 	private readonly CommandList after = new( "open sky" );
@@ -23,15 +23,20 @@ public sealed class SkyOpenings : BasePostProcess<SkyOpenings>
 		after.Reset();
 		Draw( before, HIDE );
 		Draw( after, MARK );
-		Draw( after, OPEN );
+		after.Blit( Sides.Materials[0], MakeSettings( OPEN ) );
 		InsertCommandList( before, Stage.AfterDepthPrepass, 0, "hide behind sky" );
 		InsertCommandList( after, Stage.AfterOpaque, 0, "open sky" );
 	}
 
 	private void Draw( CommandList list, int step )
 	{
+		list.DrawModel( Sides, global::Transform.Zero, MakeSettings( step ) );
+	}
+
+	private static RenderAttributes MakeSettings( int step )
+	{
 		var settings = new RenderAttributes();
 		settings.SetCombo( STEP, step );
-		list.DrawModel( Sides, global::Transform.Zero, settings );
+		return settings;
 	}
 }
