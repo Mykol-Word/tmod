@@ -30,6 +30,10 @@ public sealed class ClientLua
 	public SoundApi Sounds { get; }
 	public EffectApi Effects { get; }
 	public ParticleApi Particles { get; }
+	public ParticleSystemApi ParticleSystems { get; }
+	public LightApi Lights { get; }
+	public BeamApi Beams { get; }
+	public EngineEntities EngineEntities { get; }
 
 	// the weapon in the player's hand
 	public WeaponRunner Weapon { get; }
@@ -150,6 +154,10 @@ public sealed class ClientLua
 		DecalApi.Add( this );
 		Effects = new EffectApi( this );
 		Particles = new ParticleApi( this );
+		ParticleSystems = new ParticleSystemApi( this );
+		Lights = new LightApi( this );
+		Beams = new BeamApi( this );
+		EngineEntities = new EngineEntities( this );
 		Weapon = new WeaponRunner( this );
 
 		client.Commands.OnCommand += TakeCommand;
@@ -236,6 +244,7 @@ public sealed class ClientLua
 		Sounds.Update();
 		Effects.Think();
 		Particles.Think();
+		ParticleSystems.Think();
 		RunHook( "Think" );
 		RunHook( "Tick" );
 		Panels.Think();
@@ -378,10 +387,22 @@ public sealed class ClientLua
 		if ( ((int)EntityApi.GetNumber( entity, "m_fEffects" ) & FOLLOW_BONE) != 0 )
 			return BoneApi.FindPlace( this, parent, attachment ) ?? GetPlace( parent );
 
-		if ( attachment > 0 && FindModel( parent )?.Attachments.ElementAtOrDefault( attachment - 1 ) is { } name && World.GetAttachment( parent, name ) is { } place )
+		return GetAttachmentPlace( parent, attachment );
+	}
+
+	// returns where one of an entity's attachments is, or the entity itself if it has no such attachment
+	public (Vector Position, Vector Angles) GetAttachmentPlace( LuaEntity entity, int attachment )
+	{
+		if ( attachment > 0 && FindModel( entity )?.Attachments.ElementAtOrDefault( attachment - 1 ) is { } name && World.GetAttachment( entity, name ) is { } place )
 			return place;
 
-		return GetPlace( parent );
+		return GetPlace( entity );
+	}
+
+	// returns where an attachment of the entity a handle points at is, or null if there is no such entity
+	public (Vector Position, Vector Angles)? GetEntityPlace( int handle, int attachment )
+	{
+		return Entities.FindHandle( handle ) is { IsValid: true } entity ? GetAttachmentPlace( entity, attachment ) : null;
 	}
 
 	// returns where an entity looks from and in which direction

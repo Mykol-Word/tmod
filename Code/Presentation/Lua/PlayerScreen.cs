@@ -52,6 +52,9 @@ public sealed class PlayerScreen : IGameScreen
 		this.images = images;
 	}
 
+	// what moves and covers the screen, once there is a world
+	public ScreenEffects Effects { get; set; }
+
 	public int Width => (int)Screen.Width;
 	public int Height => (int)Screen.Height;
 	public bool HasFocus => Application.IsFocused;
@@ -113,6 +116,16 @@ public sealed class PlayerScreen : IGameScreen
 	public (int Width, int Height)? FindImage( string path )
 	{
 		return images.FindSize( path );
+	}
+
+	public void Fade( in ScreenFade fade )
+	{
+		Effects?.Add( fade );
+	}
+
+	public void Shake( in ViewShake shake )
+	{
+		Effects?.Add( shake );
 	}
 
 	public Paint GetPixel( LuaTexture image, int x, int y )

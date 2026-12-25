@@ -195,6 +195,11 @@ public sealed class ShownWorld : IGameWorld
 		effects.Show( request );
 	}
 
+	public IGameParticles StartParticles( string name )
+	{
+		return NamedParticles.Start( name, World.GameObject );
+	}
+
 	public void PlayGesture( Entity entity, PlayerGesture gesture )
 	{
 		World.FindIndex( entity.Index )?.Character?.Play( gesture );

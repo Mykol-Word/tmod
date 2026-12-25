@@ -97,6 +97,7 @@ public sealed class LuaView : Component, IHudEvents
 		images.World = player.World;
 		player.World.Lua = Lua;
 		player.World.Images = images;
+		screen.Effects = player.Effects;
 		stage = new LuaStage( new GameObject( GameObject, true, "lua models" ), images ) { World = player.World, ViewWeapon = player.ViewWeapon };
 		Lua.World = new ShownWorld( player, sounds, effects ) { Models = stage.Models };
 	}

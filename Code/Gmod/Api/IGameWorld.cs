@@ -69,6 +69,9 @@ public interface IGameWorld
 	void ShowEffect( in EffectRequest request );
 	void ShowDecal( in DecalRequest request );
 
+	// starts one of gmod's particle systems, returning null if it is over at once or unknown
+	IGameParticles StartParticles( string name );
+
 	// has a player's body do something, which only others see otherwise
 	void PlayGesture( Entity player, PlayerGesture gesture );
 }
@@ -130,6 +133,11 @@ public sealed class BareWorld : IGameWorld
 
 	public void StopSound( string name, LuaEntity source )
 	{
+	}
+
+	public IGameParticles StartParticles( string name )
+	{
+		return null;
 	}
 
 	public IGameSound OpenSound( string path, bool is_online, bool has_place )

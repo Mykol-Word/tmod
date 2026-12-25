@@ -9,6 +9,19 @@ public readonly record struct StageCamera( Vector Position, Vector Angles, float
 // a model where lua wants it drawn
 public readonly record struct StageModel( LuaEntity Entity, Vector Position, Vector Angles, float Scale, Paint Colour, LuaMaterial Material );
 
+// a light in the world, with its colour where 1 is as bright as a usual lamp
+public readonly record struct StageLight( Vector Position, Vector Colour, float Reach )
+{
+	public Vector Angles { get; init; }
+
+	// how wide it shines in degrees, or 0 for every way
+	public float Cone { get; init; }
+
+	// the image it throws, if that is not plain light
+	public LuaTexture Texture { get; init; }
+	public bool HasShadows { get; init; }
+}
+
 // a world gmod's lua draws in
 public interface IStage
 {
@@ -23,4 +36,7 @@ public interface IStage
 
 	// keeps an entity the server sent from being seen in this frame unless its model is drawn
 	void HideModel( LuaEntity entity );
+
+	// lights the world in this frame
+	void AddLight( in StageLight light );
 }

@@ -36,6 +36,8 @@ public interface IGameScreen
 
 	void AddChat( IReadOnlyList<ChatPiece> pieces );
 	void OpenUrl( string url );
+	void Fade( in ScreenFade fade );
+	void Shake( in ViewShake shake );
 }
 
 // a screen nothing is shown on, for running lua without a player
@@ -85,6 +87,14 @@ public sealed class BareScreen : IGameScreen
 	}
 
 	public void OpenUrl( string url )
+	{
+	}
+
+	public void Fade( in ScreenFade fade )
+	{
+	}
+
+	public void Shake( in ViewShake shake )
 	{
 	}
 }

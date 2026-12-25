@@ -24,6 +24,7 @@ public sealed class EffectApi
 {
 	public const string CLASS = "class CLuaEffect";
 	private const int MAX_EFFECTS = 2048;
+	private const string TRACER = "Tracer";
 
 	private readonly ClientLua lua;
 	private readonly List<LuaEntity> running = new();
@@ -37,6 +38,16 @@ public sealed class EffectApi
 			Play( name, Read( name, call.Object<LuaRecord>( 2, "CEffectData" ) ) );
 			return call.Return();
 		} );
+
+		// these start at the weapon of who shoots if that is known
+		foreach ( var name in new[] { "util.ParticleTracer", "util.ParticleTracerEx" } )
+		{
+			lua.Api.Add( name, call =>
+			{
+				lua.World.ShowEffect( new EffectRequest( TRACER, call.Vector( 3 ) ) { Start = call.Vector( 2 ), Entity = call[5].IsNil ? null : lua.Entities.FindIndex( call.Integer( 5 ) ), Attachment = call.Integer( 6, 0 ) } );
+				return call.Return();
+			} );
+		}
 	}
 
 	// starts an effect by its name

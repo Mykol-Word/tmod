@@ -2,7 +2,7 @@ using System;
 using Vector = System.Numerics.Vector3;
 
 // an engine object that only holds named values
-public sealed class LuaRecord : LuaUserdata
+public class LuaRecord : LuaUserdata
 {
 	public Dictionary<string, LuaValue> Values { get; } = new();
 
@@ -29,6 +29,7 @@ public static class RecordApi
 	private const int BULLET = 2;
 	private const int FALL = 32;
 	private const int BLAST = 64;
+	private const int FULL = 255;
 
 	public static void Add( ClientLua lua )
 	{
@@ -124,7 +125,7 @@ public static class RecordApi
 	}
 
 	// adds a pair of functions for each value, listed with its type or starting number unless that is 0
-	private static void AddFields( ClientLua lua, string type, string fields )
+	public static void AddFields( ClientLua lua, string type, string fields )
 	{
 		foreach ( var field in fields.Split( ' ' ) )
 		{
@@ -142,6 +143,9 @@ public static class RecordApi
 					"Vector" => VectorApi.Make( lua.Api, default ),
 					"Angle" => AngleApi.Make( lua.Api, default ),
 					"Entity" => lua.Entities.Null,
+					"Color" => GlobalApi.MakeColour( lua, (FULL, FULL, FULL, FULL) ),
+					"Texture" => default,
+					"true" or "false" => kind == "true",
 					_ => int.Parse( kind )
 				} );
 			} );
@@ -151,7 +155,10 @@ public static class RecordApi
 				{
 					"Vector" => VectorApi.Make( lua.Api, call.Vector( 2 ) ),
 					"Angle" => AngleApi.Make( lua.Api, call.Angle( 2 ) ),
-					"Entity" => call[2].Reference as LuaEntity ?? throw call.Expected( 2, "Entity" ),
+					"Entity" => call[2].IsNil ? lua.Entities.Null : call[2].Reference as LuaEntity ?? throw call.Expected( 2, "Entity" ),
+					"Color" => call.Table( 2 ),
+					"Texture" => call[2].Reference as LuaTexture ?? lua.Materials.FindTexture( call.String( 2 ) ),
+					"true" or "false" => call[2].IsTrue,
 					_ => call.Number( 2 )
 				};
 				return call.Return();

@@ -378,6 +378,28 @@ public sealed class StageApi
 		(Stage, Camera) = outer.Pop();
 	}
 
+	// draws an image that faces the player
+	public void DrawSprite( LuaMaterial look, Vector position, float width, float height, Paint colour )
+	{
+		var (_, left, up) = SourceMath.GetAxes( Camera.Angles );
+		var old = material;
+		material = look;
+		AddQuad( position, -left * width / 2, -up * height / 2, colour );
+		Finish();
+		material = old;
+	}
+
+	// draws a strip through points, whose u is how wide it is there
+	public void DrawBeam( LuaMaterial look, List<StageCorner> points )
+	{
+		var old = material;
+		material = look;
+		beam.Clear();
+		beam.AddRange( points );
+		DrawBeam();
+		material = old;
+	}
+
 	private void DrawLine( Vector start, Vector end, Paint colour, bool ignores )
 	{
 		var (old_material, old_ignores) = (material, ignores_depth);

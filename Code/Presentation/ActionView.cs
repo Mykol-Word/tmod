@@ -12,6 +12,7 @@ public sealed class ActionView : Component
 	private const string DISPATCH = "CTEEffectDispatch";
 	private const string PARTICLES = "ParticleEffect";
 	private const string DECAL = "Decal";
+	private const string LIGHT = "CTEDynamicLight";
 	private const float REACH_NEAR = 8f;
 
 	// events for one effect each, by the name that effect also goes by
@@ -61,6 +62,10 @@ public sealed class ActionView : Component
 			ShowNamed( action );
 		else if ( name.EndsWith( DECAL ) )
 			ShowDecal( action );
+		else if ( name == LIGHT )
+			ShowLight( action );
+		else if ( World.Lua.Beams.Show( action ) )
+			return;
 		else if ( SHAPES.TryGetValue( name, out var effect ) )
 			Play( ReadShape( action, effect ) );
 		else if ( logged.Add( name ) )
@@ -96,6 +101,12 @@ public sealed class ActionView : Component
 			DamageType = action.GetInt( "m_nDamageType" ),
 			HitBox = action.GetInt( "m_nHitBox" )
 		} );
+	}
+
+	private void ShowLight( Entity action )
+	{
+		var colour = new Paint( (byte)action.GetInt( "r" ), (byte)action.GetInt( "g" ), (byte)action.GetInt( "b" ) );
+		World.Lua.Lights.Flash( action.GetVector( "m_vecOrigin" ), colour, action.GetInt( "exponent" ), action.GetFloat( "m_fRadius" ), action.GetFloat( "m_fTime" ), action.GetFloat( "m_fDecay" ) );
 	}
 
 	// returns an effect that has an event of its own as if it had been given by name

@@ -37,6 +37,20 @@ public static class ScreenApi
 			api.Add( name, call => call.Return( lua.Screen.IsButtonDown( call.Integer( 1 ) ) ) );
 		}
 
+		api.Add( "util.ScreenShake", call =>
+		{
+			lua.Screen.Shake( new ViewShake( ShakeCommand.Start, (float)call.Number( 2 ), (float)call.Number( 3 ), (float)call.Number( 4 ) ) );
+			return call.Return();
+		} );
+		api.Add( "Player:ScreenFade", call =>
+		{
+			var colour = call[3].Table is { } table ? SurfaceApi.ReadColour( table ) : new Paint( 255, 255, 255 );
+
+			if ( call.Entity( 1 ) == lua.LocalPlayer )
+				lua.Screen.Fade( new ScreenFade( (float)call.Number( 4 ), (float)call.Number( 5 ), (FadeFlags)call.Integer( 2 ), (uint)(colour.Red | colour.Green << 8 | colour.Blue << 16 | colour.Alpha << 24) ) );
+
+			return call.Return();
+		} );
 		api.Add( "input.IsShiftDown", call => call.Return( lua.Screen.IsButtonDown( LEFT_SHIFT ) || lua.Screen.IsButtonDown( LEFT_SHIFT + 1 ) ) );
 		api.Add( "input.IsControlDown", call => call.Return( lua.Screen.IsButtonDown( LEFT_CONTROL ) || lua.Screen.IsButtonDown( LEFT_CONTROL + 1 ) ) );
 		api.Add( "input.GetKeyName", call => call.Return( GetButton( call.Integer( 1 ) ) ) );

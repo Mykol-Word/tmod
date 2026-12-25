@@ -13,6 +13,7 @@ public sealed class LuaStage : IStage
 	// shapes that show through everything in front of them
 	private readonly StageShapes front_shapes;
 	private readonly StageModels models;
+	private readonly StageLights lights;
 	private readonly List<StagePlane> planes = new();
 	private readonly HashSet<EntityView> changed = new();
 	private int used_planes;
@@ -33,6 +34,7 @@ public sealed class LuaStage : IStage
 		shapes = new StageShapes( scene.SceneWorld );
 		front_shapes = new StageShapes( scene.SceneWorld ) { RenderLayer = SceneRenderLayer.OverlayWithoutDepth };
 		models = new StageModels( root, images );
+		lights = new StageLights( root, images );
 	}
 
 	// forgets the last frame
@@ -41,6 +43,7 @@ public sealed class LuaStage : IStage
 		shapes.Reset();
 		front_shapes.Reset();
 		models.Reset();
+		lights.Reset();
 		used_planes = 0;
 	}
 
@@ -48,6 +51,7 @@ public sealed class LuaStage : IStage
 	public void Finish()
 	{
 		models.Finish();
+		lights.Finish();
 		ViewWeapon?.FinishLua();
 
 		foreach ( var view in changed.Where( view => view.IsValid() ) )
@@ -116,6 +120,11 @@ public sealed class LuaStage : IStage
 
 		view.ShowByLua( true, model.Colour, images.FindSurface( model.Material ) );
 		changed.Add( view );
+	}
+
+	public void AddLight( in StageLight light )
+	{
+		lights.Add( light );
 	}
 
 	public void HideModel( LuaEntity entity )

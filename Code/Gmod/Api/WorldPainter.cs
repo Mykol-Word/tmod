@@ -4,7 +4,7 @@ using Vector = System.Numerics.Vector3;
 // runs what lua draws in the world, in gmod's order
 public sealed class WorldPainter
 {
-	private const int HIDDEN = 32;
+	public const int HIDDEN = 32;
 	private const int OPAQUE_GROUP = 7;
 	private const int TRANSLUCENT_GROUP = 8;
 	private const int BOTH_GROUPS = 9;
@@ -47,11 +47,14 @@ public sealed class WorldPainter
 		DrawWeapons( stage );
 		lua.Effects.Draw();
 		lua.Particles.Draw();
+		lua.EngineEntities.Draw( stage );
+		lua.Beams.Draw();
 		lua.RunHook( "PostDrawTranslucentRenderables", false, false, false );
 		lua.RunHook( "PreDrawEffects" );
 		lua.RunHook( "PreDrawHalos" );
 		lua.RunHook( "PostDrawEffects" );
 		DrawViewModel( stage );
+		lua.Lights.Draw( stage );
 	}
 
 	private void DrawEntities( bool is_translucent )
