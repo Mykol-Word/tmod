@@ -323,6 +323,10 @@ public static class PanelApi
 
 		AddSet( api, "SizeToContents", ( panel, _ ) =>
 		{
+			// others stay as they are unless their scripts know better
+			if ( !panel.IsText && panel.Editor is null )
+				return;
+
 			var (width, height) = PanelText.GetSize( lua, panel );
 			tree.SetSize( panel, width + panel.InsetX, height + panel.InsetY );
 		} );
