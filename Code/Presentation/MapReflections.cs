@@ -25,7 +25,7 @@ public sealed class MapReflections : Component
 			return;
 
 		var view = target.AddComponent<MapReflections>();
-		view.AddProbe( rooms[0].Place, new BBox( lighting.Low, lighting.High ), BEHIND );
+		view.AddProbe( rooms[0].Place, new BBox( lighting.Grids[0].Low, lighting.Grids[0].High ), BEHIND );
 
 		for ( var i = 0; i < rooms.Count; i++ )
 		{

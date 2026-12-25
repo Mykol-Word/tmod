@@ -1,0 +1,16 @@
+// makes materials that look like those of the source engine
+public static class SourceSurface
+{
+	private const string SHADER = "shaders/source_surface.shader";
+
+	// the engine lights only what asks for it by the light of the place it is at
+	private const string LIT_BY_PLACE = "NeedsLightProbe";
+
+	// returns a new material without any textures
+	public static Material Create( string name )
+	{
+		var material = Material.Create( name, SHADER );
+		material.Attributes.Set( LIT_BY_PLACE, true );
+		return material;
+	}
+}

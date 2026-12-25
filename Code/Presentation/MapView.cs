@@ -70,6 +70,13 @@ public sealed class MapView
 		return map;
 	}
 
+	// makes lamps flicker and switch by the patterns of their styles
+	public void FollowPatterns( Func<int, string> find_pattern )
+	{
+		if ( light is not null )
+			light.FindPattern = find_pattern;
+	}
+
 	// returns every flat side of the map or of one of its moving parts, by its number
 	public List<BspFace> GetFaces( int model )
 	{

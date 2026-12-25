@@ -109,7 +109,7 @@ Done when: sandbox, then trouble in terrorist town, then darkrp are playable on 
 
 - [x] Pbr materials from vmt with sensible roughness and normals
 - [x] Live sun and shadows over the map's own bounced light
-- [ ] Lamps that switch on and off live
+- [x] Lamps that flicker, and switch on and off live
 - [ ] Particles from pcf. Common ones are shown with s&box's own
 - [x] Main menu, escape menu and server browser, with every server steam lists, favourites and those played before
 - [ ] Bridge installer. Its code is typed in once on the menu's bridge page

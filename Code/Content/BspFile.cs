@@ -137,22 +137,13 @@ public sealed class BspFile
 
 		Lights = BspLight.ReadAll( ReadLump( is_hdr ? LIGHTS_HDR : LIGHTS ) );
 		var sun_style = Lights.FirstOrDefault( light => light.Kind == BspLightKind.Sun )?.Style ?? 0;
-		Lightmap = new BspLightmap( faces, ReadLump( is_hdr ? LIGHT_HDR : LIGHT ), IsBumped, FindDarkStyles(), sun_style );
+		Lightmap = new BspLightmap( faces, ReadLump( is_hdr ? LIGHT_HDR : LIGHT ), IsBumped, sun_style );
 
 		if ( Entities.FirstOrDefault( entity => entity.ClassName == "sky_camera" ) is { } sky )
 		{
 			sky_area = FindArea( sky.Origin );
 			Sky = new BspSky( sky.Origin, sky.GetNumbers( "scale" ).FirstOrDefault( DEFAULT_SKY_SCALE ) );
 		}
-	}
-
-	// returns the styles of lamps that are off until something turns them on
-	private HashSet<int> FindDarkStyles()
-	{
-		return Entities.Where( entity => entity.ClassName is "light" or "light_spot" && (int)entity.GetNumbers( "spawnflags" ).FirstOrDefault() % 2 == 1 )
-			.Select( entity => (int)entity.GetNumbers( "style" ).FirstOrDefault() )
-			.Where( style => style > 0 )
-			.ToHashSet();
 	}
 
 	private bool IsBumped( int face )

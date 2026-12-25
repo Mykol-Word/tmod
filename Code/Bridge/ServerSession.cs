@@ -200,6 +200,7 @@ public static class ServerSession
 		var world = new GameObject( target, true, "entities" ).AddComponent<WorldView>();
 		world.Client = client;
 		world.Map = map;
+		map.FollowPatterns( world.Client.GetLightPattern );
 		world.Content = content;
 
 		var player = new GameObject( target, true, "player" ).AddComponent<PlayerControl>();

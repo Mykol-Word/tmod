@@ -7,48 +7,83 @@ using Vector = System.Numerics.Vector3;
 public sealed class MapLight : Component
 {
 	private const int PARTS = 1024;
-	private const int CHANNELS = 4;
-	private const int PIXEL = CHANNELS * 2;
 
 	private LightmapTextures surfaces;
-	private Texture space;
-	private BBox bounds;
+	private readonly List<(BBox Bounds, Texture Texture)> spaces = new();
+
+	// what lamps that flicker or get switched shine on, and the texture it is in
+	private readonly List<(LightPart Part, Texture Texture)> parts = new();
+	private float[] shown_brightness = new float[LightPattern.STYLES];
+	private long letter;
+	private System.Threading.Tasks.Task changing = System.Threading.Tasks.Task.CompletedTask;
+
+	// returns the pattern lamps of a style follow, which are off while there is none
+	public Func<int, string> FindPattern { get; set; }
 
 	// adds a map's light and reflections to an object, whose model renderers in the same scene then show it
 	public static async Task<MapLight> Add( GameObject target, BspFile file, BspCollision collision, string key, Action<float> on_progress )
 	{
 		var lighting = await GameTask.RunInThreadAsync( () => new MapLighting( file, collision ) );
-		var (light, cubes) = LightStore.Read( key, file.Lightmap.Light.Length * PIXEL, lighting.Cubes.Count * PIXEL ) ?? await WorkOut( file, lighting, key, on_progress );
-		var counts = lighting.Counts;
+		var stored = await GameTask.RunInThreadAsync( () => LightStore.Read( key ) );
+
+		if ( stored is null || !Fits( stored, file.Lightmap, lighting ) )
+		{
+			stored = await WorkOut( file, lighting, on_progress );
+			LightStore.Write( key, stored );
+		}
 
 		var shown = target.AddComponent<MapLight>( false );
-		shown.bounds = new BBox( lighting.Low, lighting.High );
-		shown.space = Texture.CreateVolume( counts.X, counts.Y, counts.Z * MapLighting.SIDES, ImageFormat.RGBA16161616F ).WithName( "map space light" ).WithData( cubes ).Finish();
+		var surfaces = Texture.Create( file.Lightmap.Width, file.Lightmap.Height, ImageFormat.RGBA16161616F ).WithName( "map surface light" ).WithData( stored[0] ).Finish();
 		shown.surfaces = new LightmapTextures(
 			MakePixel( 255, 255, 255, 255 ),
 			MakePixel( 0, 0, 0, 0 ),
-			Texture.Create( file.Lightmap.Width, file.Lightmap.Height, ImageFormat.RGBA16161616F ).WithName( "map surface light" ).WithData( light ).Finish(),
+			surfaces,
 			// light from straight ahead, all of it even
 			MakePixel( 128, 128, 255, 255 ) );
+		await shown.AddParts( file.Lightmap.Parts, surfaces, stored[0] );
+
+		for ( var i = 0; i < lighting.Grids.Count; i++ )
+		{
+			var grid = lighting.Grids[i];
+			var (cubes, lamps) = (stored[1 + i * 2], stored[2 + i * 2]);
+			var space = Texture.CreateVolume( grid.Counts.X, grid.Counts.Y, grid.Counts.Z * ProbeGrid.SIDES, ImageFormat.RGBA16161616F ).WithName( "map space light" ).WithData( cubes ).Finish();
+			shown.spaces.Add( (new BBox( grid.Low, grid.High ), space) );
+			await shown.AddParts( await GameTask.RunInThreadAsync( () => LightPart.ReadAll( lamps ) ), space, cubes );
+		}
+
 		shown.Enabled = true;
 		MapReflections.Add( target, file.Reflections.Where( place => !file.IsInSky( place ) ), lighting );
 		return shown;
 	}
 
-	// returns the light on a map's surfaces and in its space, and keeps it for the next time
-	private static async Task<(byte[] Surfaces, byte[] Space)> WorkOut( BspFile file, MapLighting lighting, string key, Action<float> on_progress )
+	// returns true if stored light has the sizes that a map's light has
+	private static bool Fits( List<byte[]> stored, BspLightmap sheet, MapLighting lighting )
 	{
-		var step = lighting.ProbeCount / PARTS + 1;
-		await InParts( part => lighting.LightProbes( Math.Min( part * step, lighting.ProbeCount ), Math.Min( step, Math.Max( 0, lighting.ProbeCount - part * step ) ) ), share => on_progress( share / 2 ) );
-		await GameTask.RunInThreadAsync( lighting.FillClosedProbes );
+		return stored.Count == 1 + lighting.Grids.Count * 2
+			&& stored[0].Length == sheet.Light.Length * LightPixels.SIZE
+			&& lighting.Grids.Select( ( grid, i ) => stored[1 + i * 2].Length == grid.Count * ProbeGrid.SIDES * LightPixels.SIZE ).All( fits => fits );
+	}
+
+	// returns the light on a map's surfaces, and then for each grid what always reaches its probes and what changing lamps add
+	private static async Task<List<byte[]>> WorkOut( BspFile file, MapLighting lighting, Action<float> on_progress )
+	{
+		await InParts( part => LightProbes( lighting, part ), share => on_progress( share / 2 ) );
+		await GameTask.RunInThreadAsync( () => lighting.Grids.ToList().ForEach( grid => grid.FillClosedProbes() ) );
 
 		var faces = await GameTask.RunInThreadAsync( () => file.GetLitFaces().ToList() );
 		await InParts( part => RemoveSun( lighting, faces, part ), share => on_progress( 0.5f + share / 2 ) );
 
-		var light = await GameTask.RunInThreadAsync( () => Pack( file.Lightmap.Light ) );
-		var cubes = await GameTask.RunInThreadAsync( () => Pack( GetSlices( lighting ) ) );
-		LightStore.Write( key, light, cubes );
-		return (light, cubes);
+		return await GameTask.RunInThreadAsync( () => lighting.Grids
+			.SelectMany( grid => new[] { LightPixels.Pack( grid.GetSlices() ), LightPart.Write( grid.FindParts() ) } )
+			.Prepend( LightPixels.Pack( file.Lightmap.Light ) )
+			.ToList() );
+	}
+
+	// remembers the parts of a texture that lamps which change add to
+	private async Task AddParts( IReadOnlyList<LightPart> added, Texture texture, byte[] pixels )
+	{
+		await GameTask.RunInThreadAsync( () => added.ToList().ForEach( part => part.ReadSteady( pixels, texture.Width, texture.Height ) ) );
+		parts.AddRange( added.Select( part => (part, texture) ) );
 	}
 
 	// shows the same light on surfaces in another scene
@@ -64,18 +99,57 @@ public sealed class MapLight : Component
 		Scene.LightingMode = SceneLightingMode.Lightmap;
 		Scene.Lightmap.Textures = surfaces;
 
-		if ( space is null )
-			return;
-
-		var volume = AddComponent<LightProbeVolume>();
-		volume.Bounds = bounds;
-		volume.Texture = space;
+		for ( var i = 0; i < spaces.Count; i++ )
+		{
+			var volume = AddComponent<LightProbeVolume>();
+			volume.Bounds = spaces[i].Bounds;
+			volume.Texture = spaces[i].Texture;
+			volume.Priority = i;
+		}
 	}
 
 	protected override void OnDisabled()
 	{
 		Scene.LightingMode = SceneLightingMode.IBL;
-		GetComponent<LightProbeVolume>()?.Destroy();
+
+		foreach ( var volume in GetComponents<LightProbeVolume>().ToList() )
+		{
+			volume.Destroy();
+		}
+	}
+
+	protected override void OnUpdate()
+	{
+		if ( FindPattern is null || !changing.IsCompleted || parts.Count == 0 || letter == LightPattern.GetLetter( Time.Now ) )
+			return;
+
+		letter = LightPattern.GetLetter( Time.Now );
+		var brightness = Enumerable.Range( 0, LightPattern.STYLES ).Select( style => LightPattern.GetBrightness( FindPattern( style ), letter ) ).ToArray();
+
+		if ( !brightness.SequenceEqual( shown_brightness ) )
+			changing = Change( brightness );
+	}
+
+	// shows lamps as bright as given, by their styles
+	private async Task Change( float[] brightness )
+	{
+		var before = shown_brightness;
+		shown_brightness = brightness;
+		var mixed = await GameTask.RunInThreadAsync( () => parts
+			.Where( lit => lit.Part.Layers.Keys.Any( style => before[style] != brightness[style] ) )
+			.Select( lit => (lit.Part, lit.Texture, Pixels: lit.Part.Mix( brightness )) )
+			.ToList() );
+
+		if ( !IsValid )
+			return;
+
+		foreach ( var (part, texture, pixels) in mixed )
+		{
+			if ( texture == surfaces.Irradiance )
+				texture.Update( pixels, part.Place.X, part.Place.Y, part.Size.X, part.Size.Y );
+			else
+				texture.Update3D( pixels, part.Place.X, part.Place.Y, part.Place.Z, part.Size.X, part.Size.Y, part.Size.Z );
+		}
 	}
 
 	// does all parts of some work on many threads at once, telling how much of it is done
@@ -90,39 +164,22 @@ public sealed class MapLight : Component
 		} ) ) );
 	}
 
+	private static void LightProbes( MapLighting lighting, int part )
+	{
+		foreach ( var grid in lighting.Grids )
+		{
+			var step = grid.Count / PARTS + 1;
+			var first = Math.Min( part * step, grid.Count );
+			lighting.LightProbes( grid, first, Math.Min( step, grid.Count - first ) );
+		}
+	}
+
 	private static void RemoveSun( MapLighting lighting, List<(BspLightmap.Piece Piece, Vector Normal, Vector[] Points)> faces, int part )
 	{
 		for ( var i = part; i < faces.Count; i += PARTS )
 		{
 			lighting.RemoveSun( faces[i].Piece, faces[i].Normal, faces[i].Points );
 		}
-	}
-
-	// returns the light of all probes towards one side after another
-	private static IReadOnlyList<Vector> GetSlices( MapLighting lighting )
-	{
-		return Enumerable.Range( 0, lighting.Cubes.Count ).Select( i => lighting.Cubes[i % lighting.ProbeCount * MapLighting.SIDES + i / lighting.ProbeCount] ).ToArray();
-	}
-
-	// returns light as pixels
-	private static byte[] Pack( IReadOnlyList<Vector> light )
-	{
-		var pixels = new byte[light.Count * PIXEL];
-
-		for ( var i = 0; i < light.Count; i++ )
-		{
-			WriteHalf( pixels, i * CHANNELS, light[i].X );
-			WriteHalf( pixels, i * CHANNELS + 1, light[i].Y );
-			WriteHalf( pixels, i * CHANNELS + 2, light[i].Z );
-			WriteHalf( pixels, i * CHANNELS + 3, 1 );
-		}
-
-		return pixels;
-	}
-
-	private static void WriteHalf( byte[] pixels, int index, float value )
-	{
-		BitConverter.TryWriteBytes( pixels.AsSpan( index * 2 ), (Half)value );
 	}
 
 	private static Texture MakePixel( byte r, byte g, byte b, byte a )

@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 using Vector = System.Numerics.Vector3;
 
@@ -32,6 +33,7 @@ public sealed class GameClient
 	private const string MODEL_TABLE = "modelprecache";
 	private const string EFFECT_TABLE = "EffectDispatch";
 	private const string DECAL_TABLE = "decalprecache";
+	private const string LIGHT_TABLE = "lightstyles";
 	private const string PARTICLE_TABLE = "ParticleEffectNames";
 	private const string SOUND_TABLE = "soundprecache";
 	private const string NAME_TABLE = "networkstring";
@@ -354,6 +356,12 @@ public sealed class GameClient
 	public string GetParticleName( int number )
 	{
 		return GetEntry( PARTICLE_TABLE, number );
+	}
+
+	// returns how bright lamps of a style are over time, or nothing if they stay as they are
+	public string GetLightPattern( int style )
+	{
+		return FindTable( LIGHT_TABLE ).Entries.ElementAtOrDefault( style )?.Data is { } data ? Encoding.ASCII.GetString( data ).TrimEnd( '\0' ) : "";
 	}
 
 	// returns the name of a table's entry, or nothing if there is no such entry

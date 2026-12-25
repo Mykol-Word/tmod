@@ -97,4 +97,28 @@ public class MapTests
 			Assert.AreEqual( 0.5f, vertex.Position.Z, 0.001f );
 		}
 	}
+
+	[TestMethod]
+	public void LampsFollowTheLettersOfTheirPattern()
+	{
+		Assert.AreEqual( 1, LightPattern.GetBrightness( "", 5 ) );
+		Assert.AreEqual( 0, LightPattern.GetBrightness( "ma", LightPattern.GetLetter( 0.35 ) ) );
+		Assert.AreEqual( 1, LightPattern.GetBrightness( "ma", LightPattern.GetLetter( 0.45 ) ) );
+	}
+
+	[TestMethod]
+	public void ChangingLampsAreAddedToSteadyLight()
+	{
+		var part = new LightPart( (1, 1, 0), (2, 1, 1) );
+		part.GetLayer( 4 )[1] = new Vector( 0.5f, 0, 0 );
+		var read = LightPart.ReadAll( LightPart.Write( [part] ) ).Single();
+		var sheet = LightPixels.Pack( Enumerable.Range( 0, 6 ).Select( i => new Vector( i ) ).ToArray() );
+		read.ReadSteady( sheet, 3, 2 );
+
+		var brightness = new float[LightPattern.STYLES];
+		brightness[4] = 2;
+		var mixed = read.Mix( brightness );
+		Assert.AreEqual( new Vector( 4 ), LightPixels.Read( mixed, 0 ) );
+		Assert.AreEqual( new Vector( 6, 5, 5 ), LightPixels.Read( mixed, 1 ) );
+	}
 }

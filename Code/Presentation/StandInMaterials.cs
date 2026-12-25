@@ -3,7 +3,6 @@ using System;
 // picks shipped surfaces to show in place of materials whose files are not here
 public static class StandInMaterials
 {
-	private const string SHADER = "shaders/source_surface.shader";
 	private const string PLAIN = "materials/default/white.vmat";
 	private const string GLASS = "materials/sbox/glass/glass_a.vmat";
 	private const string WATER = "materials/water/water_clear.vmat";
@@ -174,7 +173,7 @@ public static class StandInMaterials
 		if ( materials.TryGetValue( key, out var material ) )
 			return material;
 
-		materials[key] = material = Material.Create( $"picture {source.Name}", SHADER );
+		materials[key] = material = SourceSurface.Create( $"picture {source.Name}" );
 		material.Set( "g_tColor", picture );
 		material.Set( "g_tNormal", Texture.Load( FLAT ) );
 		material.Set( "g_flRoughnessDull", source.Is( "$envmap" ) ? SHINY : DULL );
@@ -278,7 +277,7 @@ public static class StandInMaterials
 		var colour = FindTexture( look, "Color" );
 		var tint = average is { } target ? Divide( target, GetAverage( colour ) ) : Vector3.One;
 
-		materials[key] = material = Material.Create( $"stand-in {materials.Count}", SHADER );
+		materials[key] = material = SourceSurface.Create( $"stand-in {materials.Count}" );
 		material.Set( "g_tColor", colour );
 		material.Set( "g_tNormal", look.IsCutOut ? Texture.Load( FLAT ) : FindTexture( look, "Normal" ) );
 		material.Set( "g_flNormalPacking", (float)look.Packing );

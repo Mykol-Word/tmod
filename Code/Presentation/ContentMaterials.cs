@@ -3,7 +3,6 @@ using System;
 // turns source engine materials into s&box ones, keeping each for as long as the game runs
 public sealed class ContentMaterials
 {
-	private const string SHADER = "shaders/source_surface.shader";
 	private const string FLAT = "materials/default/default_normal.tga";
 	private const float GAMMA = 2.2f;
 	private const float USUAL_DETAIL_SCALE = 4;
@@ -56,7 +55,7 @@ public sealed class ContentMaterials
 		if ( VmtFile.Load( name, files ) is not { } source || FindTexture( source.GetTexture( "$basetexture" ) ) is not { } color )
 			return null;
 
-		var material = Material.Create( $"gmod/{name}", SHADER );
+		var material = SourceSurface.Create( $"gmod/{name}" );
 		material.Set( "g_tColor", color );
 		material.Set( "g_tNormal", FindTexture( source.GetTexture( "$bumpmap" ) ?? source.GetTexture( "$normalmap" ) ) ?? Texture.Load( FLAT ) );
 		material.Set( "g_vTint", ReadTint( source ) );
