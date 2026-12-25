@@ -360,7 +360,7 @@ sawhorse models/sbox/park/timber_park_bench/timber_park_bench.vmdl
 satellitedish sphere
 roof_dish sphere
 antenna cylinder
-hedge bush
+hedge hedge
 bush bush
 shrub bush
 fern bush
@@ -372,11 +372,14 @@ _leaves bush
 potted_plant bush
 plant bush
 tree_stump cylinder
+tree_trunk bare
+_trunk bare
+_branches bush
 fallentree cylinder
 driftwood cylinder
 tree_slice cylinder
-tree_dead cylinder
-tree_dry cylinder
+tree_dead bare
+tree_dry bare
 pine pine
 tree tree
 palm tree

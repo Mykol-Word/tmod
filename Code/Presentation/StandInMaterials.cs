@@ -13,6 +13,8 @@ public static class StandInMaterials
 	private const float GLOSSY = 0.12f;
 	private const float SHINY_METALNESS = 0.35f;
 	private const string PICTURES = "textures/walls/";
+	private const string PLANTS = "textures/plants/";
+	private const float LEAF_EDGE = 0.35f;
 	private const string FACADE = "_template";
 	private const int PICTURE_SIZE = 512;
 	private const int DOOR_WIDTH = 256;
@@ -30,8 +32,8 @@ public static class StandInMaterials
 		Rough
 	}
 
-	// a surface's textures, either of a shipped material or by the start of their own names, how it shines, and how much of a gmod texture one of our pictures covers in pixels
-	private sealed record Look( string Source, string Layer = "", float Roughness = DULL, float Metalness = 0, NormalPacking Packing = NormalPacking.Rough, int Width = 0, int Height = 0 )
+	// a surface's textures, either of a shipped material or by the start of their own names, how it shines, how much of a gmod texture one of our pictures covers in pixels, and whether its alpha cuts holes
+	private sealed record Look( string Source, string Layer = "", float Roughness = DULL, float Metalness = 0, NormalPacking Packing = NormalPacking.Rough, int Width = 0, int Height = 0, bool IsCutOut = false )
 	{
 		public bool IsPicture => Width > 0;
 	}
@@ -55,6 +57,10 @@ public static class StandInMaterials
 	private static readonly Look GRASS = new( "textures/ground/grass", Packing: NormalPacking.Flat );
 	private static readonly Look DIRT = new( "textures/ground/dirt" );
 	private static readonly Look ROCK = new( "textures/ground/rock", Packing: NormalPacking.Flat );
+
+	private static readonly Look BARK = MakePlant( "bark" );
+	private static readonly Look LEAVES = MakePlant( "leaves", true );
+	private static readonly Look NEEDLES = MakePlant( "needles", true );
 
 	private static readonly Look PAVEMENT = MakePicture( "pavement" );
 	private static readonly Look CARPET = MakePicture( "carpet" );
@@ -89,6 +95,16 @@ public static class StandInMaterials
 	// the first word found in a material's name decides, so the more telling ones come first
 	private static readonly (string Word, Look Look)[] SURFACES =
 	[
+		("trunk", BARK),
+		("bark", BARK),
+		("needle", NEEDLES),
+		("pine_branch", NEEDLES),
+		("leaves", LEAVES),
+		("branch", LEAVES),
+		("hedge", LEAVES),
+		("bush", LEAVES),
+		("shrub", LEAVES),
+		("foliage", LEAVES),
 		("doorframe", STEEL),
 		("wooddoor", WOODEN_DOOR),
 		("door", METAL_DOOR),
@@ -245,6 +261,11 @@ public static class StandInMaterials
 		return new Look( PICTURES + name, "", DULL, Packing: NormalPacking.Plain, Width: width, Height: PICTURE_SIZE );
 	}
 
+	private static Look MakePlant( string name, bool is_cut_out = false )
+	{
+		return new Look( PLANTS + name, "", DULL, Packing: NormalPacking.Plain, Width: PICTURE_SIZE, Height: PICTURE_SIZE, IsCutOut: is_cut_out );
+	}
+
 	// returns a material with the textures of one look, or two that blend, brought to an average colour
 	private static Material Get( Look look, Look second, Vector3? average, Vector2? tiles = null )
 	{
@@ -259,14 +280,21 @@ public static class StandInMaterials
 
 		materials[key] = material = Material.Create( $"stand-in {materials.Count}", SHADER );
 		material.Set( "g_tColor", colour );
-		material.Set( "g_tNormal", FindTexture( look, "Normal" ) );
+		material.Set( "g_tNormal", look.IsCutOut ? Texture.Load( FLAT ) : FindTexture( look, "Normal" ) );
 		material.Set( "g_flNormalPacking", (float)look.Packing );
 		material.Set( "g_vTint", tint );
 		material.Set( "g_flRoughnessDull", look.Roughness );
-		material.Set( "g_flRoughnessShiny", look.IsPicture ? GLOSSY : look.Roughness );
-		material.Set( "g_flShineSource", look.IsPicture ? COLOUR_ALPHA : 0 );
+		material.Set( "g_flRoughnessShiny", look.IsPicture && !look.IsCutOut ? GLOSSY : look.Roughness );
+		material.Set( "g_flShineSource", look.IsPicture && !look.IsCutOut ? COLOUR_ALPHA : 0 );
 		material.Set( "g_flMetalness", look.Metalness );
 		material.Set( "g_vTiles", tiles ?? Vector2.One );
+
+		if ( look.IsCutOut )
+		{
+			material.SetFeature( "F_USE_ALPHA_TEST", 1 );
+			material.SetFeature( "F_RENDER_BACKFACES", 1 );
+			material.Set( "g_flAlphaTestReference", LEAF_EDGE );
+		}
 
 		if ( second is null )
 			return material;

@@ -17,8 +17,8 @@ public sealed class StaticPropView : Component
 		{
 			MakeSolid( stand_in );
 
-			if ( Prop.IsSolid )
-				Map.PropShapes.Add( ConvexShape.FromModelBox( size.Mins, size.Maxs, Prop.Position, WorldRotation ) );
+			if ( Prop.IsSolid && StandInProps.GetSolid( Prop.Model, size ) is { } solid )
+				Map.PropShapes.Add( ConvexShape.FromModelBox( solid.Mins, solid.Maxs, Prop.Position, WorldRotation ) );
 		}
 	}
 

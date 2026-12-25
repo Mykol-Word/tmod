@@ -12,10 +12,8 @@ public static class StandInShapes
 	private const float TUBE_HOLE = 0.88f;
 	private const float FRAME_WIDTH = 0.06f;
 	private const float SMOOTH = 0.7f;
-	private const string BARK = "materials/sbox/floor/wooden_flooring_a.vmat";
 	private const string TYRE = "materials/sbox/trimsheets/rubber/rubber_trim_01.vmat";
 
-	private static readonly Color LEAF_COLOUR = new( 0.2f, 0.3f, 0.12f );
 	private static readonly Color CAR_COLOUR = new( 0.35f, 0.4f, 0.42f );
 
 	// outlines from -1 to 1, as distance from the middle and height, turned around to make round shapes
@@ -34,7 +32,7 @@ public static class StandInShapes
 		var key = (shape, box, material);
 
 		if ( !models.TryGetValue( key, out var model ) )
-			models[key] = model = Build( shape, box, material );
+			models[key] = model = StandInPlants.Build( shape, box ) ?? Build( shape, box, material );
 
 		return model;
 	}
@@ -59,18 +57,6 @@ public static class StandInShapes
 				break;
 			case "rock":
 				parts.Add( (material, Turn( ROCK, box, 9 )) );
-				break;
-			case "bush":
-				parts.Add( (StandInMaterials.Plain( LEAF_COLOUR ), Turn( ROUND, box, 9 )) );
-				break;
-			case "tree":
-				parts.Add( (Material.Load( BARK ), Turn( CYLINDER, Part( box, 0.45f, 0.45f, 0, 0.55f, 0.55f, 0.5f ) )) );
-				parts.Add( (StandInMaterials.Plain( LEAF_COLOUR ), Turn( ROUND, Part( box, 0, 0, 0.3f, 1, 1, 1 ), 9 )) );
-				break;
-			case "pine":
-				parts.Add( (Material.Load( BARK ), Turn( CYLINDER, Part( box, 0.45f, 0.45f, 0, 0.55f, 0.55f, 0.3f ) )) );
-				parts.Add( (StandInMaterials.Plain( LEAF_COLOUR ), Turn( CONE, Part( box, 0, 0, 0.15f, 1, 1, 0.7f ), 9 )) );
-				parts.Add( (StandInMaterials.Plain( LEAF_COLOUR ), Turn( CONE, Part( box, 0.15f, 0.15f, 0.5f, 0.85f, 0.85f, 1 ), 9 )) );
 				break;
 			case "wedge":
 				parts.Add( (material, MakeWedge( box )) );
@@ -261,7 +247,7 @@ public static class StandInShapes
 	}
 
 	// returns a mesh with textures laid over it at their real size, and soft edges where faces nearly line up
-	private static Mesh MakeMesh( Material material, List<Vector3> corners )
+	public static Mesh MakeMesh( Material material, List<Vector3> corners )
 	{
 		var normals = Enumerable.Range( 0, corners.Count / 3 ).Select( i => Vector3.Cross( corners[i * 3 + 1] - corners[i * 3], corners[i * 3 + 2] - corners[i * 3] ).Normal ).ToList();
 		var around = Enumerable.Range( 0, corners.Count ).ToLookup( i => corners[i].SnapToGrid( 0.01f ), i => normals[i / 3] );

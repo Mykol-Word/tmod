@@ -45,6 +45,13 @@ public static class StandInProps
 		return sizes.Value.TryGetValue( path.ToLowerInvariant(), out var size ) ? size : null;
 	}
 
+	// returns the part of a model's size that stops things, or null if nothing does
+	public static BBox? GetSolid( string path, BBox size )
+	{
+		var look = Find( path ).Look;
+		return StandInPlants.IsPlant( look ) ? StandInPlants.GetTrunk( look, size ) : size;
+	}
+
 	// returns the pieces one of gmod's own models breaks into, which are named after it and measured where they are in it
 	public static List<string> GetPieces( string path )
 	{
