@@ -84,7 +84,8 @@ public static class StandInProps
 			size = GetSize( path ) ?? size;
 
 		var target = new GameObject( parent, true, "body" );
-		var renderer = target.AddComponent<ModelRenderer>();
+		var creature = StandInBodies.Find( path );
+		var renderer = creature is null ? target.AddComponent<ModelRenderer>() : target.AddComponent<SkinnedModelRenderer>();
 
 		// a piece is a plain block of what the whole is made of
 		if ( IsPiece( path ) && match.Look.EndsWith( ".vmdl" ) )
@@ -95,7 +96,7 @@ public static class StandInProps
 
 		if ( !match.Look.EndsWith( ".vmdl" ) )
 		{
-			renderer.Model = StandInBodies.Find( path ) ?? StandInShapes.Get( match.Look, size, StandInMaterials.For( path ) );
+			renderer.Model = creature?.Model ?? StandInShapes.Get( match.Look, size, StandInMaterials.For( path ) );
 			return renderer;
 		}
 

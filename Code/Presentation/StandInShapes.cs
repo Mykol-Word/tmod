@@ -246,15 +246,20 @@ public static class StandInShapes
 			corners.AddRange( [a, c, d] );
 	}
 
-	// returns a mesh with textures laid over it at their real size, and soft edges where faces nearly line up
-	public static Mesh MakeMesh( Material material, List<Vector3> corners )
+	// returns a mesh with textures laid over it at their real size, and soft edges where faces nearly line up, held by the bones given for its corners if any
+	public static Mesh MakeMesh( Material material, List<Vector3> corners, List<int> bones = null )
 	{
 		var normals = Enumerable.Range( 0, corners.Count / 3 ).Select( i => Vector3.Cross( corners[i * 3 + 1] - corners[i * 3], corners[i * 3 + 2] - corners[i * 3] ).Normal ).ToList();
 		var around = Enumerable.Range( 0, corners.Count ).ToLookup( i => corners[i].SnapToGrid( 0.01f ), i => normals[i / 3] );
 		var vertices = corners.Select( ( corner, i ) => MakeVertex( corner, normals[i / 3], around[corner.SnapToGrid( 0.01f )] ) ).ToList();
 
 		var mesh = new Mesh( material );
-		mesh.CreateVertexBuffer( vertices.Count, vertices );
+
+		if ( bones is null )
+			mesh.CreateVertexBuffer( vertices.Count, vertices );
+		else
+			mesh.CreateVertexBuffer( vertices.Count, vertices.Zip( bones, ( vertex, bone ) => new SkinVertex( vertex, bone ) ).ToList() );
+
 		mesh.CreateIndexBuffer( vertices.Count, Enumerable.Range( 0, vertices.Count ).ToList() );
 		mesh.Bounds = BBox.FromPoints( corners );
 		return mesh;

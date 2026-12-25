@@ -128,7 +128,7 @@ A server never sends gmod's or half-life 2's own files, since it expects every p
 - `props.txt`: words in a path, and the shipped model, simple shape or plant to show. The first match decides
 - `sizes.txt`: the bounding boxes of gmod's own models, as a map does not say how large its static props are. Networked entities bring their own size
 - `people.txt`, `faces.txt`: words in a character's path, and the clothes, body and face to show
-- `bodies.txt`: the hit boxes of creatures and machines, which are built from them
+- `bodies.txt`: the hit boxes and joints of creatures and machines, which are built from them. `CreatureMotion` steps their legs at the speed they go
 - `skeletons.txt`: the bones, attachments and solid parts scripts and ragdolls ask for
 - `entities.txt`, `seats.txt`: the models of things to spawn, and where drivers sit
 - `sounds.txt`: words in a sound's path, and the shipped sound to play

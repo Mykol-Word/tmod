@@ -69,7 +69,7 @@ Done when: spectating a server shows its map, props and players moving.
 - [x] Shots, tracers, impacts and attack, reload and jump gestures of every player
 - [x] Player models from addons, moved with s&box's animations, and outfits for gmod's own characters
 - [x] Creature npcs, breaking props and bubbles
-- [ ] Creatures' own movement: they slide without walking
+- [x] Creatures' own movement: legs that step as fast as they go, and wings
 - [x] Sounds the server starts, the player's own steps and shots. Files servers provide are played, gmod's own are substituted by the ones listed in `Assets/stand_ins/sounds.txt`, and unknown ones are logged
 - [ ] Soundscapes, spoken sentences, voice chat
 

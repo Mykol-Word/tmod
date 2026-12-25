@@ -35,4 +35,14 @@ public struct SkinVertex
 		var third = (byte)(source.Weights.Z * byte.MaxValue);
 		weights = new Color32( (byte)(byte.MaxValue - second - third), second, third, 0 );
 	}
+
+	public SkinVertex( SimpleVertex source, int bone )
+	{
+		position = source.position;
+		normal = source.normal;
+		tangent = new Vector4( source.tangent, 1 );
+		texcoord = source.texcoord;
+		bones = new Color32( (byte)bone, 0, 0, 0 );
+		weights = new Color32( byte.MaxValue, 0, 0, 0 );
+	}
 }

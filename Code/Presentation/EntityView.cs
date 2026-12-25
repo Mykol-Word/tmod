@@ -27,6 +27,9 @@ public sealed class EntityView : Component
 	private ContentModel real;
 	private BonePose pose;
 
+	// moves the shipped creature shown for this, or null
+	private CreatureMotion creature;
+
 	// how the entity lies if it is a body, and what gmod calls the bones of one that a person stands in for
 	private readonly RagdollView ragdoll = new();
 	private StandInSkeleton skeleton;
@@ -347,7 +350,7 @@ public sealed class EntityView : Component
 	// returns true if only the server or lua can change how this looks from now on
 	private bool CanRest()
 	{
-		var moves = IsPlayer || IsRagdoll || Character is not null || Corpse is not null || IsAttached;
+		var moves = IsPlayer || IsRagdoll || creature?.IsMoving == true || Character is not null || Corpse is not null || IsAttached;
 		return !moves && !Lua.IsChanged && !WasDrawnByLua && pose?.IsPosed != true && real is not { Coloured.Count: > 0 };
 	}
 
@@ -387,6 +390,7 @@ public sealed class EntityView : Component
 			UpdateReal();
 
 		UpdatePose( time );
+		creature?.Update( WorldRotation.Inverse * Velocity, Time.Delta );
 		Character?.Refresh( this );
 	}
 
@@ -431,6 +435,7 @@ public sealed class EntityView : Component
 		renderer = null;
 		Character = null;
 		pose = null;
+		creature = null;
 		skeleton = null;
 
 		if ( GetBrushModel() is { } index )
@@ -536,6 +541,9 @@ public sealed class EntityView : Component
 
 		renderer = StandInProps.Show( GameObject, path, bounds );
 		body = renderer?.GameObject;
+
+		if ( renderer is SkinnedModelRenderer skinned && StandInBodies.Find( path ) is { } known && skinned.Model == known.Model )
+			creature = new CreatureMotion( known, skinned );
 	}
 
 	// shows one of s&box's people lying as one of gmod's does
