@@ -5,15 +5,21 @@ using System.Threading.Tasks;
 public sealed class MapView
 {
 	private const float GAMMA = 2.2f;
-	private const float SUN_SCALE = 1f / 200f;
+
+	// maps store light with 1 as what shows a white surface as white
+	private const float SUN_SCALE = 1f / 255f;
 	private const float LAMP_SCALE = 1f / 100f;
 	private const float LAMP_RADIUS_SCALE = 30f;
 
 	private readonly BspFile file;
 	private readonly ServerContent content;
 	private readonly Dictionary<int, Model> brush_models = new();
+	private MapLight light;
 
 	public GameObject Root { get; }
+
+	// the name of the sky the map asks for, empty if it does not
+	public string SkyName => file.Entities.FirstOrDefault( entity => entity.ClassName == "worldspawn" )?.Get( "skyname" ) ?? "";
 	public BspCollision Collision { get; }
 
 	// the solid parts of the props that belong to the map
@@ -31,16 +37,21 @@ public sealed class MapView
 	public static async Task<MapView> Load( byte[] contents, ServerContent content )
 	{
 		var file = await GameTask.RunInThreadAsync( () => new BspFile( contents ) );
-		var surfaces = await GameTask.RunInThreadAsync( () => file.GetSurfaces( 0 ) );
 		var sky = await GameTask.RunInThreadAsync( () => file.GetSurfaces( 0, true ) );
 		content.Files.AddFirst( await GameTask.RunInThreadAsync( file.OpenPak ) );
 
-		var map = new MapView( file, await GameTask.RunInThreadAsync( file.MakeCollision ), content, new GameObject( true, "map" ) );
+		var collision = await GameTask.RunInThreadAsync( file.MakeCollision );
+		var pools = collision.FindPools().ToList();
+		var surfaces = await GameTask.RunInThreadAsync( () => file.GetSurfaces( 0, false, pools.Count == 0 ) );
+		var map = new MapView( file, collision, content, new GameObject( true, "map" ) );
 		var world = map.BuildModel( surfaces, 0 );
-		map.Root.AddComponent<ModelRenderer>().Model = world;
+		map.light = file.Lightmap.HasLight ? await MapLight.Add( map.Root, file, map.Collision ) : null;
+		map.Root.AddComponent<MapRenderer>().Model = world;
 		map.Root.AddComponent<ModelCollider>().Model = world;
 
+		map.AddOverlays( map.Root, false );
 		map.AddContents( map.Root, false );
+		MapWater.Add( map.Root, pools, file.FindWaterMaterial() is { } water ? VmtFile.Load( water, content.Files ) : null );
 
 		if ( file.Sky is not null )
 			SkyRoom.Show( map.Root, file.Sky, room => map.FillSky( room, sky ) );
@@ -51,8 +62,30 @@ public sealed class MapView
 	// adds the miniature room drawn as a distant skybox to its own scene
 	private void FillSky( GameObject room, List<BspSurface> surfaces )
 	{
-		room.AddComponent<ModelRenderer>().Model = BuildModel( surfaces, 0 );
+		light?.AddTo( room );
+		room.AddComponent<MapRenderer>().Model = BuildModel( surfaces, 0 );
+		AddOverlays( room, true );
 		AddContents( room, true );
+	}
+
+	// adds the pictures laid over the map's surfaces, leaving out those whose files are not here
+	private void AddOverlays( GameObject target, bool in_sky )
+	{
+		var found = file.GetOverlays( in_sky ).Where( overlay => content.Materials.Find( overlay.Material.Name ) is not null ).ToList();
+
+		if ( found.Count == 0 )
+			return;
+
+		var builder = Model.Builder.WithName( "map overlays" );
+
+		foreach ( var overlay in found )
+		{
+			builder.AddMesh( MakeMesh( overlay ) );
+		}
+
+		var shown = target.AddComponent<MapRenderer>();
+		shown.Model = builder.Create();
+		shown.RenderType = ModelRenderer.ShadowRenderType.Off;
 	}
 
 	// adds the lights and props that are in the skybox room or outside it
@@ -60,10 +93,10 @@ public sealed class MapView
 	{
 		foreach ( var entity in file.Entities )
 		{
-			// both are lit by the same sun
+			// both are lit by the same sun, and the map's own light already holds that of its lamps
 			if ( entity.ClassName == "light_environment" )
 				AddSun( target, entity );
-			else if ( entity.ClassName is "light" or "light_spot" && file.IsInSky( entity.Origin ) == in_sky )
+			else if ( light is null && entity.ClassName is "light" or "light_spot" && file.IsInSky( entity.Origin ) == in_sky )
 				AddLamp( target, entity );
 		}
 
@@ -125,8 +158,7 @@ public sealed class MapView
 	// returns the map's own material, or a stand-in with its average colour
 	private Material MakeMaterial( BspMaterial source )
 	{
-		var colour = new Color( Gamma( source.Colour.X ), Gamma( source.Colour.Y ), Gamma( source.Colour.Z ) );
-		return content.Materials.Find( source.Name ) ?? StandInMaterials.For( source.Name, colour );
+		return content.Materials.Find( source.Name ) ?? StandInMaterials.For( source.Name, source.Colour );
 	}
 
 	// adds the sun and the sky's ambient light
@@ -181,12 +213,6 @@ public sealed class MapView
 
 		var strength = numbers[3] * scale;
 		return new Color( Linear( numbers[0] ) * strength, Linear( numbers[1] ) * strength, Linear( numbers[2] ) * strength );
-	}
-
-	// returns a linear colour channel as it is stored in textures
-	private static float Gamma( float channel )
-	{
-		return MathF.Pow( channel.Clamp( 0, 1 ), 1 / GAMMA );
 	}
 
 	// returns a colour channel from 0 to 255 as linear light

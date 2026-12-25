@@ -7,7 +7,11 @@ public sealed record BspMaterial( string Name, Vector Colour, int Width, int Hei
 // what covers a surface, with valve's flags about it like that it is sky
 public readonly record struct BspCover( string Material, int Flags );
 
-public readonly record struct BspVertex( Vector Position, Vector Normal, Vector Tangent, float TangentSide, float U, float V, float Blend );
+// the light coordinates are in squares of the map's light sheet
+public readonly record struct BspVertex( Vector Position, Vector Normal, Vector Tangent, float TangentSide, float U, float V, float Blend, float LightU, float LightV );
+
+// a triangle light bounces off, or comes through if it is sky
+public readonly record struct BspLitTriangle( BspVertex A, BspVertex B, BspVertex C, Vector Colour, bool IsSky );
 
 // the triangles of one map model that share a material
 public sealed class BspSurface

@@ -1,6 +1,8 @@
 using System;
 using System.IO;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Vector = System.Numerics.Vector3;
 
 [TestClass]
 public class MapTests
@@ -30,6 +32,51 @@ public class MapTests
 		foreach ( var path in new[] { "../a", "a/../b", "c:/a", "/a", "a//b", "", "a/..", "a\0b", "a/. /b" } )
 		{
 			Assert.ThrowsException<ArgumentException>( () => ContentPath.Clean( path ), path );
+		}
+	}
+
+	[TestMethod]
+	public void RaysFindTheNearestTriangle()
+	{
+		// many walls one behind the other, so the tree has to split them
+		var corners = Enumerable.Range( 1, 200 ).SelectMany( i => new[] { new Vector( i * 10, -5, -5 ), new Vector( i * 10, 5, -5 ), new Vector( i * 10, 0, 5 ) } ).ToArray();
+		var tree = new RayTree( corners );
+
+		Assert.AreEqual( 10, tree.Trace( Vector.Zero, Vector.UnitX, 5000 ).Value.Distance, 0.001f );
+		Assert.AreEqual( 199, tree.Trace( new Vector( 3000, 0, 0 ), -Vector.UnitX, 5000 ).Value.Triangle );
+		Assert.IsNull( tree.Trace( Vector.Zero, Vector.UnitX, 9 ) );
+		Assert.IsNull( tree.Trace( new Vector( 0, 20, 0 ), Vector.UnitX, 5000 ) );
+	}
+
+	[TestMethod]
+	public void OverlaysAreCutToWhatTheyCover()
+	{
+		var wall = new BspSurface();
+		var places = new[] { (0, 0), (0, 10), (10, 10), (10, 0) };
+		wall.Vertices.AddRange( places.Select( place => new BspVertex( new Vector( place.Item1, place.Item2, 0 ), Vector.UnitZ, Vector.UnitX, 1, 0, 0, 0, place.Item1, place.Item2 ) ) );
+		wall.Indices.AddRange( [0, 1, 2, 0, 2, 3] );
+
+		// half of the picture hangs over the wall's edge
+		var corners = new[] { new Vector( 5, 0, 0 ), new Vector( 5, 10, 0 ), new Vector( 15, 10, 0 ), new Vector( 15, 0, 0 ) };
+		var shape = new OverlayShape( corners, [(0, 1), (0, 0), (1, 0), (1, 1)], Vector.UnitZ, 0.5f );
+		var result = new BspSurface();
+		shape.Cover( wall, result );
+
+		var area = Enumerable.Range( 0, result.Indices.Count / 3 ).Sum( i =>
+		{
+			var (a, b, c) = (result.Vertices[result.Indices[i * 3]], result.Vertices[result.Indices[i * 3 + 1]], result.Vertices[result.Indices[i * 3 + 2]]);
+			return Vector.Cross( b.Position - a.Position, c.Position - a.Position ).Z / 2;
+		} );
+
+		// the wall's triangles turn the same way as before
+		Assert.AreEqual( -50, area, 0.01f );
+
+		foreach ( var vertex in result.Vertices )
+		{
+			Assert.AreEqual( (vertex.Position.X - 5) / 10, vertex.U, 0.001f );
+			Assert.AreEqual( 1 - vertex.Position.Y / 10, vertex.V, 0.001f );
+			Assert.AreEqual( vertex.Position.X, vertex.LightU, 0.001f );
+			Assert.AreEqual( 0.5f, vertex.Position.Z, 0.001f );
 		}
 	}
 }

@@ -13,6 +13,9 @@ public sealed class BspCollision
 	private const int WATER = 0x20 | 0x10;
 	private const int AREA_PORTAL = 0x8000;
 
+	// brushes with a slanted side have no end where nothing faces straight along an axis
+	private const float LARGEST = 100000;
+
 	// solid, window, grate, moving parts, clips and npcs
 	public const int SOLID = 0x1;
 	private const int BLOCKS_PLAYERS = 0x1 | 0x2 | 0x8 | 0x4000 | 0x10000 | 0x2000000;
@@ -48,6 +51,12 @@ public sealed class BspCollision
 		this.brushes = ReadBrushes( new ByteView( brushes ), new ByteView( sides ) );
 		seen = new int[this.brushes.Length];
 		this.terrain = terrain.Select( MakeTerrain ).ToList();
+	}
+
+	// returns the box shaped bodies of water that are part of the world
+	public IEnumerable<ConvexShape> FindPools()
+	{
+		return brushes.Where( ( brush, i ) => brush is not null && (contents[i] & WATER) != 0 && (brush.High - brush.Low).Length() < LARGEST && IsWater( (brush.Low + brush.High) / 2 ) );
 	}
 
 	// shortens the path of a box, given by its middle and half its size, if anything of the world with these contents is in the way

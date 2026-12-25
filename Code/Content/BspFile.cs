@@ -17,7 +17,9 @@ public sealed class BspFile
 	private const int NODES = 5;
 	private const int TEXTURE_INFO = 6;
 	private const int FACES = 7;
+	private const int LIGHT = 8;
 	private const int LEAVES = 10;
+	private const int LIGHTS = 15;
 	private const int EDGES = 12;
 	private const int LEAF_BRUSHES = 17;
 	private const int BRUSHES = 18;
@@ -28,8 +30,12 @@ public sealed class BspFile
 	private const int DISPLACEMENT_VERTICES = 33;
 	private const int GAME_LUMPS = 35;
 	private const int PAK_FILE = 40;
+	private const int REFLECTIONS = 42;
 	private const int TEXTURE_NAMES = 43;
 	private const int TEXTURE_NAME_OFFSETS = 44;
+	private const int OVERLAYS = 45;
+	private const int LIGHT_HDR = 53;
+	private const int LIGHTS_HDR = 54;
 	private const int FACES_HDR = 58;
 
 	private const int PLANE_SIZE = 20;
@@ -45,6 +51,10 @@ public sealed class BspFile
 	private const float DEFAULT_SKY_SCALE = 16;
 	private const int MODEL_SIZE = 48;
 	private const int GAME_LUMP_SIZE = 16;
+	private const int REFLECTION_SIZE = 16;
+	private const int OVERLAY_SIZE = 352;
+	private const int OVERLAY_FACES = 64;
+	private const float OVERLAY_GAP = 0.1f;
 	private const int STATIC_PROPS = 0x73707270;
 	private const float MOST_BLEND = 255f;
 	private const int DISPLACEMENT_SIZE = 176;
@@ -53,7 +63,13 @@ public sealed class BspFile
 	private const int MAX_POWER = 4;
 
 	// sky, triggers, nodraw, hint and skip surfaces, which are never drawn
+	private const int SKY_FLAGS = 0x2 | 0x4;
 	private const int INVISIBLE_FLAGS = 0x2 | 0x4 | 0x40 | 0x80 | 0x100 | 0x200;
+
+	// water and see through surfaces, which let light past
+	private const int WATER_FLAG = 0x8;
+	private const int CLEAR_FLAGS = WATER_FLAG | 0x10;
+	private const int BUMPED_FLAG = 0x800;
 
 	private readonly byte[] file;
 	private readonly byte[] planes;
@@ -74,6 +90,13 @@ public sealed class BspFile
 	public IReadOnlyList<BspEntity> Entities { get; }
 	public IReadOnlyList<BspStaticProp> StaticProps { get; }
 	public int ModelCount => models.Length / MODEL_SIZE;
+
+	// the light the map was given when it was made, and what gave it
+	public BspLightmap Lightmap { get; }
+	public IReadOnlyList<BspLight> Lights { get; }
+
+	// where the map was made to have pictures taken for shiny surfaces
+	public IReadOnlyList<Vector> Reflections { get; }
 
 	// where the miniature room drawn as a distant skybox is seen from, or null if there is none
 	public BspSky Sky { get; }
@@ -101,17 +124,156 @@ public sealed class BspFile
 		materials = ReadMaterials();
 		Entities = BspEntity.ParseAll( Encoding.UTF8.GetString( ReadLump( ENTITIES ) ) );
 
+		var places = new ByteView( ReadLump( REFLECTIONS ) );
+		Reflections = Enumerable.Range( 0, places.Length / REFLECTION_SIZE ).Select( i => i * REFLECTION_SIZE ).Select( i => new Vector( places.Int( i ), places.Int( i + 4 ), places.Int( i + 8 ) ) ).ToList();
 		StaticProps = BspStaticProp.ReadAll( ReadGameLump( STATIC_PROPS ) );
 
-		// maps lit only for hdr keep their faces elsewhere
-		if ( faces.Length == 0 )
-			faces = ReadLump( FACES_HDR );
+		// maps lit only for hdr keep their faces and light elsewhere
+		var is_hdr = faces.Length == 0 || ReadLump( LIGHT ).Length == 0 && ReadLump( LIGHT_HDR ).Length > 0;
+
+		if ( is_hdr && ReadLump( FACES_HDR ) is { Length: > 0 } hdr_faces )
+			faces = hdr_faces;
+
+		Lights = BspLight.ReadAll( ReadLump( is_hdr ? LIGHTS_HDR : LIGHTS ) );
+		var sun_style = Lights.FirstOrDefault( light => light.Kind == BspLightKind.Sun )?.Style ?? 0;
+		Lightmap = new BspLightmap( faces, ReadLump( is_hdr ? LIGHT_HDR : LIGHT ), IsBumped, FindDarkStyles(), sun_style );
 
 		if ( Entities.FirstOrDefault( entity => entity.ClassName == "sky_camera" ) is { } sky )
 		{
 			sky_area = FindArea( sky.Origin );
 			Sky = new BspSky( sky.Origin, sky.GetNumbers( "scale" ).FirstOrDefault( DEFAULT_SKY_SCALE ) );
 		}
+	}
+
+	// returns the styles of lamps that are off until something turns them on
+	private HashSet<int> FindDarkStyles()
+	{
+		return Entities.Where( entity => entity.ClassName is "light" or "light_spot" && (int)entity.GetNumbers( "spawnflags" ).FirstOrDefault() % 2 == 1 )
+			.Select( entity => (int)entity.GetNumbers( "style" ).FirstOrDefault() )
+			.Where( style => style > 0 )
+			.ToHashSet();
+	}
+
+	private bool IsBumped( int face )
+	{
+		return (GetFlags( face * FACE_SIZE ) & BUMPED_FLAG) != 0;
+	}
+
+	// returns valve's flags about what covers a face
+	private int GetFlags( int face )
+	{
+		var info = BitConverter.ToInt16( faces, face + 10 ) * TEXTURE_INFO_SIZE;
+		return info < 0 ? INVISIBLE_FLAGS & ~SKY_FLAGS : BitConverter.ToInt32( texture_info, info + 64 );
+	}
+
+	// returns the triangles of the world that light bounces off or comes through, and of its parts what moves is left out
+	public List<BspLitTriangle> GetLitTriangles()
+	{
+		var triangles = new List<BspLitTriangle>();
+		var first = BitConverter.ToInt32( models, 40 );
+		var count = BitConverter.ToInt32( models, 44 );
+
+		for ( var i = first; i < first + count; i++ )
+		{
+			var flags = GetFlags( i * FACE_SIZE );
+			var is_sky = (flags & SKY_FLAGS) != 0;
+
+			if ( !is_sky && (flags & (INVISIBLE_FLAGS | CLEAR_FLAGS)) != 0 )
+				continue;
+
+			var colour = materials[BitConverter.ToInt32( texture_info, BitConverter.ToInt16( faces, i * FACE_SIZE + 10 ) * TEXTURE_INFO_SIZE + 68 )].Colour;
+			var surface = new BspSurface();
+			AddTriangles( i * FACE_SIZE, surface );
+
+			for ( var j = 0; j < surface.Indices.Count; j += 3 )
+			{
+				triangles.Add( new BspLitTriangle( surface.Vertices[surface.Indices[j]], surface.Vertices[surface.Indices[j + 1]], surface.Vertices[surface.Indices[j + 2]], colour, is_sky ) );
+			}
+		}
+
+		return triangles;
+	}
+
+	// returns every lit face with the points its light was measured at, row by row
+	public IEnumerable<(BspLightmap.Piece Piece, Vector Normal, Vector[] Points)> GetLitFaces()
+	{
+		for ( var i = 0; i < faces.Length / FACE_SIZE; i++ )
+		{
+			if ( Lightmap[i] is { Width: > 0 } piece && (GetFlags( i * FACE_SIZE ) & INVISIBLE_FLAGS) == 0 )
+				yield return (piece, ReadVector( planes, BitConverter.ToUInt16( faces, i * FACE_SIZE ) * PLANE_SIZE ), GetLitPoints( i * FACE_SIZE, piece ));
+		}
+	}
+
+	private Vector[] GetLitPoints( int face, BspLightmap.Piece piece )
+	{
+		var points = new Vector[piece.Width * piece.Height];
+		var corners = ReadCorners( face );
+		var displacement = BitConverter.ToInt16( faces, face + 12 );
+
+		if ( displacement >= 0 )
+		{
+			var (_, raised, _, size) = ReadGrid( displacement * DISPLACEMENT_SIZE, corners );
+
+			for ( var i = 0; i < points.Length; i++ )
+			{
+				var across = i % piece.Width * (size - 1f) / Math.Max( 1, piece.Width - 1 );
+				var along = i / piece.Width * (size - 1f) / Math.Max( 1, piece.Height - 1 );
+				var (column, row) = (Math.Min( (int)across, size - 2 ), Math.Min( (int)along, size - 2 ));
+				var near = Vector.Lerp( raised[row * size + column], raised[row * size + column + 1], across - column );
+				var far = Vector.Lerp( raised[(row + 1) * size + column], raised[(row + 1) * size + column + 1], across - column );
+				points[i] = Vector.Lerp( near, far, along - row );
+			}
+
+			return points;
+		}
+
+		// the point is where the planes of its column, its row and the face meet
+		var plane = BitConverter.ToUInt16( faces, face ) * PLANE_SIZE;
+		var normal = ReadVector( planes, plane );
+		var info = BitConverter.ToInt16( faces, face + 10 ) * TEXTURE_INFO_SIZE;
+		var (right, down) = (ReadVector( texture_info, info + 32 ), ReadVector( texture_info, info + 48 ));
+		var scale = Vector.Dot( Vector.Cross( right, down ), normal );
+
+		if ( scale == 0 )
+			return points;
+
+		for ( var i = 0; i < points.Length; i++ )
+		{
+			var column = i % piece.Width + BitConverter.ToInt32( faces, face + 28 ) - BitConverter.ToSingle( texture_info, info + 44 );
+			var row = i / piece.Width + BitConverter.ToInt32( faces, face + 32 ) - BitConverter.ToSingle( texture_info, info + 60 );
+			var point = (Vector.Cross( down, normal ) * column + Vector.Cross( normal, right ) * row + Vector.Cross( right, down ) * BitConverter.ToSingle( planes, plane + 12 )) / scale;
+			points[i] = MoveInside( point, corners, normal );
+		}
+
+		return points;
+	}
+
+	// returns a point moved inside the outline of its face, since light is measured in whole squares that stick out
+	private static Vector MoveInside( Vector point, Vector[] corners, Vector normal )
+	{
+		for ( var i = 0; i < corners.Length; i++ )
+		{
+			var edge = corners[(i + 1) % corners.Length] - corners[i];
+
+			if ( edge.LengthSquared() < 0.0001f )
+				continue;
+
+			var outward = Vector.Normalize( Vector.Cross( normal, edge ) );
+			var past = Vector.Dot( point - corners[i], outward ) + 1;
+
+			if ( past > 0 )
+				point -= outward * past;
+		}
+
+		return point;
+	}
+
+	// returns the material of the map's water, or null if it has none
+	public string FindWaterMaterial()
+	{
+		return Enumerable.Range( 0, faces.Length / FACE_SIZE ).Where( face => (GetFlags( face * FACE_SIZE ) & WATER_FLAG) != 0 )
+			.Select( face => materials[BitConverter.ToInt32( texture_info, BitConverter.ToInt16( faces, face * FACE_SIZE + 10 ) * TEXTURE_INFO_SIZE + 68 )].Name )
+			.FirstOrDefault();
 	}
 
 	// returns the files packed into the map
@@ -160,8 +322,8 @@ public sealed class BspFile
 		return sky_area != NO_AREA && FindArea( point ) == sky_area;
 	}
 
-	// returns the visible surfaces of a model that are in the skybox room or outside it, where model 0 is the world and the rest belong to entities
-	public List<BspSurface> GetSurfaces( int model, bool in_sky = false )
+	// returns the visible surfaces of a model that are in the skybox room or outside it, where model 0 is the world and the rest belong to entities, with or without those of water
+	public List<BspSurface> GetSurfaces( int model, bool in_sky = false, bool has_water = true )
 	{
 		var surfaces = new Dictionary<BspMaterial, BspSurface>();
 		var first = BitConverter.ToInt32( models, model * MODEL_SIZE + 40 );
@@ -169,10 +331,54 @@ public sealed class BspFile
 
 		for ( var i = first; i < first + count; i++ )
 		{
-			AddFace( i * FACE_SIZE, surfaces, in_sky );
+			if ( has_water || (GetFlags( i * FACE_SIZE ) & WATER_FLAG) == 0 )
+				AddFace( i * FACE_SIZE, surfaces, in_sky );
 		}
 
 		return surfaces.Values.ToList();
+	}
+
+	// returns the pictures laid over surfaces that are in the skybox room or outside it, each cut to the faces it covers
+	public List<BspSurface> GetOverlays( bool in_sky )
+	{
+		var data = ReadLump( OVERLAYS );
+		var overlays = new List<BspSurface>();
+
+		for ( var i = 0; i + OVERLAY_SIZE <= data.Length; i += OVERLAY_SIZE )
+		{
+			var origin = ReadVector( data, i + 328 );
+
+			if ( IsInSky( origin + ReadVector( data, i + 340 ) ) == in_sky )
+				overlays.Add( ReadOverlay( data, i, origin ) );
+		}
+
+		return overlays;
+	}
+
+	private BspSurface ReadOverlay( byte[] data, int overlay, Vector origin )
+	{
+		var info = BitConverter.ToInt16( data, overlay + 4 ) * TEXTURE_INFO_SIZE;
+		var count = BitConverter.ToUInt16( data, overlay + 6 );
+		var normal = ReadVector( data, overlay + 340 );
+		var places = Enumerable.Range( 0, 4 ).Select( i => ReadVector( data, overlay + 280 + i * VECTOR_SIZE ) ).ToArray();
+
+		// the third number of each corner holds part of the direction the corners are measured along
+		var across = new Vector( places[0].Z, places[1].Z, places[2].Z );
+		var up = Vector.Cross( normal, across ) * (places[3].Z == 1 ? -1 : 1);
+		var (left, right) = (BitConverter.ToSingle( data, overlay + 264 ), BitConverter.ToSingle( data, overlay + 268 ));
+		var (top, bottom) = (BitConverter.ToSingle( data, overlay + 272 ), BitConverter.ToSingle( data, overlay + 276 ));
+		var corners = places.Select( place => origin + across * place.X + up * place.Y ).ToArray();
+		var shape = new OverlayShape( corners, [(left, top), (left, bottom), (right, bottom), (right, top)], normal, OVERLAY_GAP * (1 + (count >> 14)) );
+		var surface = new BspSurface { Material = materials[BitConverter.ToInt32( texture_info, info + 68 )] };
+
+		for ( var i = 0; i < Math.Min( count & 0x3fff, OVERLAY_FACES ); i++ )
+		{
+			var covered = new BspSurface();
+			AddTriangles( BitConverter.ToInt32( data, overlay + 8 + i * 4 ) * FACE_SIZE, covered );
+			shape.Cover( covered, surface );
+		}
+
+		return surface;
 	}
 
 	// adds one face to the surface of its material, unless it is on the other side of the skybox
@@ -195,11 +401,19 @@ public sealed class BspFile
 		if ( !surfaces.TryGetValue( material, out var surface ) )
 			surfaces[material] = surface = new BspSurface { Material = material };
 
+		AddTriangles( face, surface );
+	}
+
+	// adds the triangles of a face, or of the terrain that replaces it
+	private void AddTriangles( int face, BspSurface surface )
+	{
+		var corners = ReadCorners( face );
+		var normal = ReadVector( planes, BitConverter.ToUInt16( faces, face ) * PLANE_SIZE );
 		var displacement = BitConverter.ToInt16( faces, face + 12 );
 
 		if ( displacement >= 0 )
 		{
-			AddDisplacement( displacement * DISPLACEMENT_SIZE, info, corners, normal, surface );
+			AddDisplacement( face, displacement * DISPLACEMENT_SIZE, corners, normal, surface );
 			return;
 		}
 
@@ -207,7 +421,7 @@ public sealed class BspFile
 
 		foreach ( var corner in corners )
 		{
-			surface.Vertices.Add( MakeVertex( corner, corner, normal, info, material, 0 ) );
+			surface.Vertices.Add( MakeVertex( corner, corner, normal, face, 0 ) );
 		}
 
 		// source winds faces clockwise, s&box the other way
@@ -239,14 +453,21 @@ public sealed class BspFile
 	}
 
 	// adds the terrain grid that replaces a four sided face
-	private void AddDisplacement( int displacement, int info, Vector[] corners, Vector face_normal, BspSurface surface )
+	private void AddDisplacement( int face, int displacement, Vector[] corners, Vector face_normal, BspSurface surface )
 	{
 		var (flat, raised, blends, size) = ReadGrid( displacement, corners );
 		var start = surface.Vertices.Count;
+		var piece = Lightmap[face / FACE_SIZE];
 
 		for ( var i = 0; i < flat.Length; i++ )
 		{
-			surface.Vertices.Add( MakeVertex( raised[i], flat[i], GridNormal( raised, size, i, face_normal ), info, surface.Material, blends[i] ) );
+			var vertex = MakeVertex( raised[i], flat[i], GridNormal( raised, size, i, face_normal ), face, blends[i] );
+
+			// the light of terrain is spread evenly over it, however it is textured
+			if ( piece.Width > 0 )
+				vertex = vertex with { LightU = piece.X + 0.5f + i % size * (piece.Width - 1) / (size - 1f), LightV = piece.Y + 0.5f + i / size * (piece.Height - 1) / (size - 1f) };
+
+			surface.Vertices.Add( vertex );
 		}
 
 		surface.Indices.AddRange( GetTriangles( size ).Select( corner => start + corner ) );
@@ -317,15 +538,29 @@ public sealed class BspFile
 	}
 
 	// returns a vertex textured from where it was before any displacement
-	private BspVertex MakeVertex( Vector position, Vector flat, Vector normal, int info, BspMaterial material, float blend )
+	private BspVertex MakeVertex( Vector position, Vector flat, Vector normal, int face, float blend )
 	{
+		var info = BitConverter.ToInt16( faces, face + 10 ) * TEXTURE_INFO_SIZE;
+		var material = materials[BitConverter.ToInt32( texture_info, info + 68 )];
 		var across = ReadVector( texture_info, info );
 		var down = ReadVector( texture_info, info + 16 );
-		var u = Vector.Dot( flat, across ) + BitConverter.ToSingle( texture_info, info + 12 );
-		var v = Vector.Dot( flat, down ) + BitConverter.ToSingle( texture_info, info + 28 );
 		var tangent = across.LengthSquared() > 0 ? Vector.Normalize( across ) : Vector.UnitX;
 		var side = Vector.Dot( Vector.Cross( normal, tangent ), down ) < 0 ? 1 : -1;
-		return new BspVertex( position, normal, tangent, side, u / material.Width, v / material.Height, blend );
+		var (light_u, light_v) = (0.5f, 0.5f);
+
+		if ( Lightmap[face / FACE_SIZE] is { Width: > 0 } piece )
+		{
+			light_u = piece.X + 0.5f + Math.Clamp( Project( flat, info + 32 ) - BitConverter.ToInt32( faces, face + 28 ), 0, piece.Width - 1 );
+			light_v = piece.Y + 0.5f + Math.Clamp( Project( flat, info + 48 ) - BitConverter.ToInt32( faces, face + 32 ), 0, piece.Height - 1 );
+		}
+
+		return new BspVertex( position, normal, tangent, side, Project( flat, info ) / material.Width, Project( flat, info + 16 ) / material.Height, blend, light_u, light_v );
+	}
+
+	// returns how far along one of a texture's directions a point is
+	private float Project( Vector point, int direction )
+	{
+		return Vector.Dot( point, ReadVector( texture_info, direction ) ) + BitConverter.ToSingle( texture_info, direction + 12 );
 	}
 
 	// returns the outline of a face

@@ -358,7 +358,7 @@ public sealed class EntityView : Component
 		skeleton = null;
 
 		if ( GetBrushModel() is { } index )
-			ShowModel( World.Map.GetBrushModel( index ), global::Transform.Zero );
+			ShowModel<MapRenderer>( World.Map.GetBrushModel( index ), global::Transform.Zero );
 		else if ( real is not null )
 			ShowReal();
 		else if ( model.EndsWith( ".mdl", StringComparison.OrdinalIgnoreCase ) )
@@ -453,7 +453,7 @@ public sealed class EntityView : Component
 
 		if ( Entity.Class.FindSlot( "m_hOwner" ) >= 0 && StandIn.ForWeapon( World.Client.GetClassName( Entity ), path ) is { } weapon )
 		{
-			ShowModel( weapon.WorldModel, global::Transform.Zero );
+			ShowModel<ModelRenderer>( weapon.WorldModel, global::Transform.Zero );
 			return;
 		}
 
@@ -474,14 +474,14 @@ public sealed class EntityView : Component
 	}
 
 	// shows a model at a place relative to the entity
-	private void ShowModel( Model model, Transform local )
+	private void ShowModel<T>( Model model, Transform local ) where T : ModelRenderer, new()
 	{
 		if ( model is null )
 			return;
 
 		body = new GameObject( GameObject, true, "body" );
 		body.LocalTransform = local;
-		renderer = body.AddComponent<ModelRenderer>();
+		renderer = body.AddComponent<T>();
 		renderer.Model = model;
 	}
 
