@@ -8,7 +8,7 @@ Checked 2026-12-24 by reading the source. "Usable" means the license allows its 
 | [sbox-mounts](https://github.com/Facepunch/sbox-mounts) `SourceEngine/` | facepunch's own gma, vpk, bsp, mdl, phy, vtf, vmt and pcf loaders for s&box, listed as fully working for gmod | none stated | Best fit for the content layer. Ask facepunch for permission first |
 | [leysourceengineclient](https://github.com/Leystryku/leysourceengineclient) | small c++ client that joins gmod servers. Handles gmod's lua messages only as stubs | MIT, credit requested; `src/valve` is valve's code | Port the netchannel from here, with credit, leaving out `src/valve` |
 | [sandbox mode](https://github.com/Facepunch/sbox-public) `game/addons/sandbox` | s&box's own gmod-like game: hud, weapon models, animations and effects, prop lists | MIT; its Envato sounds and `SandboxID` font are not | How the game looks and feels, see below |
-| [garrysmod](https://github.com/Facepunch/garrysmod) | gmod's own lua: base gamemodes, derma, libraries (597 files) | none stated | Test corpus. Shipping it needs permission |
+| [garrysmod](https://github.com/Facepunch/garrysmod) | gmod's own lua: base gamemodes, derma, libraries (597 files) | none stated | Test corpus. Not shipped: every server sends it |
 | [Lua-CSharp](https://github.com/nuskey8/Lua-CSharp) | fast lua 5.2 in c# | MIT | Does not fit: uses `unsafe`, which platform games cannot, and is not 5.1 (no `setfenv`) |
 | [MoonSharp](https://github.com/moonsharp-devs/moonsharp) | lua 5.2 in c# | BSD-3 | Does not fit: relies on `System.Reflection`, and is not 5.1 |
 | Breen (`Game.Scripting`) | s&box's own c# scripting, callable from published games | part of s&box | Too slow to translate lua into, see below |
@@ -27,7 +27,14 @@ A gmod server decides what every weapon, tool and prop does, so sandbox mode's o
 - `Assets/ui`, `Assets/shaders`: weapon icons and hud effects
 - `Assets/spawnlists/props.json`: which props the spawn menu lists, written by `Tools/spawnlists.py`
 
+The ground textures in `Assets/textures/ground` come from the `benchmark` addon of the same repository, also MIT. Its trees are not in the repository, only in s&box's own files, so they are not used.
+
 Left out for their licenses: the Envato sounds and the `SandboxID` font. Inconsolata is used instead, under the SIL Open Font License (`Assets/fonts/OFL.txt`).
+
+## Icons
+
+- Silk icons by Mark James, which gmod's scripts name as `icon16`: CC BY 2.5, credit required
+- Material Symbols by Google, used by `Tools/material_images.py` and the interface: Apache 2.0
 
 ## Lua: our own
 

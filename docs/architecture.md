@@ -62,7 +62,9 @@ A server lists files its players need in the `downloadables` table. Workshop add
 
 Files from the web and the server are kept apart per server in `gmod/downloads`.
 
-On a map change the connection stays and everything about the map starts over.
+Addons a script asks for while playing (`steamworks.DownloadUGC`) come the same way.
+
+On a map change the connection stays and everything about the map starts over. A server that wants to send the player to another one can only ask: the player has to press a button first.
 
 ## Layers in the game
 
@@ -72,30 +74,67 @@ Each layer only knows the ones below it. The lower five are plain c# with no sce
 - **Content** `Code/Content`: one virtual file system in gmod's search order (map pakfile, server downloads, workshop gmas, legacy addons, base), then decoders for bsp, mdl/vvd/vtx, phy, vtf, vmt, pcf and sounds.
 - **Movement** `Code/Movement`: source player movement and the convex shapes it collides with.
 - **Lua** `Code/Lua`: gmod's dialect of lua 5.1 (luajit). `LuaParser` makes syntax, `LuaCompiler` register instructions, and `LuaThread` runs them on a stack of its own, so coroutines and `pcall` need no threads and deep recursion cannot exhaust c#'s stack. Loops and calls count against a limit so server lua cannot freeze the game, and `pcall` cannot catch running out of it.
-- **Gmod api** `Code/Gmod`: the libraries, classes, hooks and enums addons call, each tagged with its wiki address so coverage can be measured.
-- **Presentation** `Code/Presentation`: turns entities, materials, panels and sounds into s&box ones.
+- **Gmod api** `Code/Gmod`: the libraries, classes, hooks and enums addons call, each added under its wiki address with `api.Add`. `Vgui` holds gmod's panels, their layout and text, without drawing them. What it needs from the game goes through interfaces such as `IGameWorld`, `IGameScreen` and `IStage`, so it runs in unit tests too.
+- **Presentation** `Code/Presentation`: turns entities, materials, panels and sounds into s&box ones. Its `Lua` folder does the same for what scripts draw.
 
-## Where s&box replaces gmod
+## Movement
 
-The server simulates the game, so visuals can be better without breaking anything:
+Player movement is predicted, so it must reproduce source movement exactly instead of using s&box's controller. `PlayerPrediction` runs each command at once, and with every snapshot goes back to where the server says the player is and runs the unconfirmed commands again. It collides with the map's own brushes and terrain, and with props' collision shapes or boxes, not with what s&box shows.
 
-- lightmaps in the bsp are ignored in favour of s&box lighting built from the map's light entities
-- vmt materials are translated to s&box pbr materials rather than emulating source shaders
-- prop physics runs on the server; s&box physics is for client side ragdolls, gibs and effects
+Its `Error` is how far the server disagreed. On `gm_construct` that is 0.000 units on open ground. Stairs, swimming and lifts stay under about 0.05, with single steps up to 0.3, also with 120 ms of delay and 3 % loss. A larger one is a bug.
 
-Player movement is the exception. It is predicted, so it must reproduce source movement exactly instead of using s&box's controller. `PlayerPrediction` runs each command at once, and with every snapshot goes back to where the server says the player is and runs the unconfirmed commands again. It collides with the map's own brushes and terrain, and with props' collision shapes or boxes, not with what s&box shows.
+## Running gmod's lua
 
-Its `Error` is how far the server disagreed. On `gm_construct` that is 0.000 units for everything but touching props, so a larger one is a bug.
+Servers send every client side script, gmod's own included, so nothing of it has to be shipped. `ClientLua` runs them in gmod's order. `docs/api-coverage.md` says which engine functions do not work; each logs its name once when used.
+
+- `Assets/lua` holds what scripts expect the engine to know: constants, convars, ammo, fonts, stock weapons and phrases. `members.txt` lists every engine function of a client, so that those not written yet fail with a log instead of an error
+- `images.txt` there gives gmod's materials that no server sends a picture of our own, drawn by `Tools/material_images.py`
+- Drawing is recorded into a `PaintList` and replayed when the engine draws, on the screen, on panels, on planes in the world and into render targets. Stencils are kept as pictures of where each number is
+- Panels are gmod's own derma running on `Vgui`. Sandbox mode's interface shows the spawn menu, scoreboard and hud where a gamemode does not replace gmod's, filled from the server's own lists
+- Render views of scripts are cameras of their own (`WorldViews` for the real world, `Studios` for models on panels)
+
+Everything a script writes stays in one folder of the game's storage, and it reaches the web only through the platform's `Http`.
+
+## Showing the world
+
+The server simulates the game, so visuals can be better without breaking anything. Prop physics runs on the server; s&box physics is for client side ragdolls, debris and effects.
+
+- **Light**: `BspLightmap` reads the light the map was given when it was made, and `MapLighting` takes the sun out of it, so the sun and its shadows are live while bounced and lamp light stay as the author made them. The same light, worked out for the open space, fills a probe volume for props and players. `LightStore` keeps the result in `gmod/light`, as it takes a while
+- **Reflections** are taken at the places the map was made to have them. Lakes are s&box water, and `EyeAdaptation` follows the map's own brightness settings
+- **Materials**: `source_surface.shader` shows vmt materials as s&box surfaces, with roughness from what source used for highlights
+- **Sky**: a map's own six pictures or gmod's painted sky, in `source_sky.shader`. The miniature skybox room is drawn at its real scale
+- **Sky openings**: maps have rooms behind their sky that source never draws, thanks to its visibility data. `SkyOpenings` draws the sky's sides instead: they hide what is behind them, then become as far away as the sky itself
+- **Overlays and decals** are cut to the faces they cover, each keeping the light of what is under it
+- **Entities** are shown slightly in the past to move smoothly. Models from a server keep their own bones; `BorrowedMotion` moves players' ones with s&box's animations, as gmod's are in files servers do not send
 
 ## Base content
 
 A server never sends gmod's or half-life 2's own files, since it expects every player to have them. Those files are not ours to ship. Paths that no download provides resolve to stand-ins made from s&box assets, matched by size and purpose, and a textured box when nothing resembles them.
 
-`Assets/stand_ins` says what is shown for which path:
+`Assets/stand_ins` says what is shown for which path. These are names and measurements, not content:
 
 - `exact.txt`: gmod's construction models that sandbox mode has its own copy of. The meshes match, turned by 270 degrees
-- `props.txt`: words in a path, and the shipped model or simple shape to show. The first match decides
+- `props.txt`: words in a path, and the shipped model, simple shape or plant to show. The first match decides
 - `sizes.txt`: the bounding boxes of gmod's own models, as a map does not say how large its static props are. Networked entities bring their own size
-- `people.txt`: words in a character's path, and the clothes or creature to show
+- `people.txt`, `faces.txt`: words in a character's path, and the clothes, body and face to show
+- `bodies.txt`: the hit boxes of creatures and machines, which are built from them
+- `skeletons.txt`: the bones, attachments and solid parts scripts and ragdolls ask for
+- `entities.txt`, `seats.txt`: the models of things to spawn, and where drivers sit
+- `sounds.txt`: words in a sound's path, and the shipped sound to play
 
-A file the server does provide always wins over a stand-in. Player models come without their animations, which are in files servers do not send, so `BorrowedMotion` poses them after a hidden s&box person. Characters no download provides are s&box people dressed by `people.txt`.
+Map materials that are missing get a surface picked by the words in their name (`StandInMaterials`), in the average colour the map gives for them. Fronts of houses, doors, windows and pavements are drawn by `Tools/surface_images.py`, leaves and bark by `Tools/plant_images.py`.
+
+A file the server does provide always wins over a stand-in.
+
+## What the platform does not allow
+
+- Web pages may be opened by address, but games cannot make their own html or run scripts in pages. Such panels show the page's text only
+- Binary modules, source's own compiled shaders and recording videos do not work
+- Saves and dupe files are not supported
+
+## Working on it
+
+- Shaders are not compiled while the game runs. After changing one, compile it in the editor so that its `.shader_c` is up to date, and restart the editor if its parameters changed
+- Hot reload keeps the values of static fields, so changes to static tables and to files in `Assets/lua` and `Assets/stand_ins` need an editor restart. Restart play after every code change
+- Recompiling while playing can cause lua errors and a warning that the scene is still referenced; neither happens in a normal session
+- The engine gives a freed material's name to the next one it loads, so copies of materials are kept for good

@@ -24,7 +24,7 @@ Done when: `gmod_probe <ip:port>` in the s&box console prints a live server's in
 
 Done when: the client stays in a local server's player list for ten minutes and chat works both ways.
 
-Owning gmod: a server with steam authentication refuses a join without a gmod ticket at once (`#GameUI_ServerRejectSteam`), and steam should only issue those tickets to accounts that own it. Without one, only servers running with `sv_lan 1` let a player in. Installing gmod is not needed either way.
+Owning gmod: a server with steam authentication refuses a join without a gmod ticket at once (`#GameUI_ServerRejectSteam`), and steam should only issue those tickets to accounts that own it. The game then joins without one where the server allows it, which means servers running with `sv_lan 1`. Installing gmod is not needed either way.
 
 Two values in `GameClient` belong to one gmod build and must be updated when gmod is: `GAME_VERSION`, and `SEND_TABLE_HASH`, which `Tools/class_tables.py` reads from a running 64 bit dedicated server. A server refuses clients whose values differ from its own.
 
@@ -46,10 +46,14 @@ Testing against a server on the same machine:
 - [x] Bsp geometry, displacements, collision, entities to s&box lights
 - [x] Bsp static props and packed textures
 - [x] Water surfaces, and the 3d skybox at its real scale
-- [ ] Fog of the map, the skybox and under water, and the map's own sky
+- [x] The map's own sky, light, reflections, overlays and decals
+- [x] Rooms behind the sky stay hidden
+- [x] Fog as scripts set it, and under water
+- [ ] Fog of the skybox room
 - [x] Mdl, vvd, vtx, phy, vtf, vmt, with skins, body groups and animations. Checked against every model and texture a dedicated server comes with
 - [x] Stand-ins for props, vehicles, map textures, characters and weapons, from s&box and its sandbox mode
-- [ ] Stand-ins for effects and creatures
+- [x] Stand-ins for effects, creatures, plants and house fronts
+- [ ] Optional: read an installed gmod through the engine's mounts
 
 Done when: spectating a server shows its map, props and players moving.
 
@@ -58,12 +62,14 @@ Done when: spectating a server shows its map, props and players moving.
 - [x] User commands: movement, weapons, physgun, tools, vehicles, noclip, death and respawn
 - [x] Hud, chat, scoreboard, kill feed, pickups, notices, spawn menu, weapon menu and context menu, until gmod's own can run
 - [x] On-screen text, screen fades and shakes, and the network variables lua gives entities
-- [ ] Using weapons through the context menu's cursor, driving props, persistent props
-- [x] Source player movement with prediction and error correction: walking, sprinting, jumping, ducking, stairs, swimming and noclip. Not ladders, vehicles, slippery floors or what a gamemode's lua changes, such as sandbox's jump boost
+- [ ] Driving props, persistent props
+- [x] Source player movement with prediction and error correction: walking, sprinting, jumping, ducking, stairs, swimming, lifts and noclip
+- [ ] Prediction on ladders, and of what the `SetupMove`, `Move` and `FinishMove` hooks change
 - [x] Entity interpolation, animated players and human npcs
 - [x] Shots, tracers, impacts and attack, reload and jump gestures of every player
 - [x] Player models from addons, moved with s&box's animations, and outfits for gmod's own characters
-- [ ] Creature npcs, other gestures, other world events
+- [x] Creature npcs, breaking props and bubbles
+- [ ] Creatures' own movement: they slide without walking
 - [x] Sounds the server starts, the player's own steps and shots. Files servers provide are played, gmod's own are substituted by the ones listed in `Assets/stand_ins/sounds.txt`, and unknown ones are logged
 - [ ] Soundscapes, spoken sentences, voice chat
 
@@ -76,29 +82,33 @@ Can start any time, only its last step needs milestone 1.
 - [x] Parser with `continue`, `goto` and gmod's operators, compiling all 635 lua files of a dedicated server
 - [x] Compiler and vm for lua 5.1: metatables, coroutines, varargs, `setfenv`, pcall, instruction budget. Its output is compared with what a real server printed, see `UnitTests/lua`
 - [x] Standard library, `bit`, `jit` stubs
-- [ ] `include`, `AddCSLuaFile`, `require`, file realms, autorefresh
-- [x] Receive the server's client lua
+- [x] `include`, `AddCSLuaFile`, `require`, file realms
+- [ ] Reloading scripts a server changes while playing
+- [x] Receive the server's client lua, gmod's own included
 
 Done when: gmod's own `includes/` loads without errors and its `hook`, `net` and `table` libraries pass tests.
 
 ## 5. Gmod api
 
-Order comes from `docs/api-coverage.md`. Tag every binding with its wiki address, `[LuaApi( "surface.DrawRect" )]`, and rerun the report.
+`docs/api-coverage.md` lists what is left. Add functions under their wiki address, `api.Add( "surface.DrawRect", ... )`, then run `gmod_missing` on a server and rerun the report with the file it writes.
 
-- [ ] Globals, `hook`, `timer`, `net`, `util`, `file`, `sql`, `http`
-- [ ] Entity, Player, Weapon, PhysObj, Vector, Angle, VMatrix
-- [ ] `surface`, `draw`, `render`, `cam`, `mesh`, materials, render targets
-- [ ] `vgui` base panels on s&box ui, then derma on top
-- [ ] Scripted entities, weapons and effects; usermessages, network vars, datatables
-- [ ] Html panels, `sound.PlayURL`
+- [x] Globals, `hook`, `timer`, `net`, `util`, `file`, `sql`, `http`
+- [x] Entity, Player, Weapon, PhysObj, Vector, Angle, VMatrix
+- [x] `surface`, `draw`, `render`, `cam`, `mesh`, materials, render targets
+- [x] `vgui` base panels on s&box ui, then derma on top
+- [x] Scripted entities, weapons and effects; usermessages, network vars, datatables
+- [x] `sound.PlayURL`, and web pages as far as the platform allows them
+- [ ] Saves, dupe files, videos and sentences. They log their names
+- [ ] Trying it on public servers and with trouble in terrorist town. So far sandbox and darkrp were checked, on a local server
 
 Done when: sandbox, then trouble in terrorist town, then darkrp are playable on public servers.
 
 ## 6. Better than gmod
 
-- [ ] Pbr materials from vmt with sensible roughness and normals
-- [ ] Real time map lighting, tuned per light entity type
-- [ ] Particles from pcf
+- [x] Pbr materials from vmt with sensible roughness and normals
+- [x] Live sun and shadows over the map's own bounced light
+- [ ] Lamps that switch on and off live
+- [ ] Particles from pcf. Common ones are shown with s&box's own
 - [ ] Server browser, bridge installer and in game pairing
 
 ## How each part of gmod gets supported
@@ -108,7 +118,7 @@ Done when: sandbox, then trouble in terrorist town, then darkrp are playable on 
 | Server simulation, npcs, prop physics, constraints | stays on the server, only its networked state is shown |
 | Addon lua | runs in our runtime; server files are never sent to clients, so only client and shared code matters |
 | Gmod's own lua, about 2,000 api members | runs unmodified once the runtime works |
-| Engine api, about 3,100 members | written here, most used first |
+| Engine api, about 2,200 members on a client | written here, see `docs/api-coverage.md` |
 | Hooks, about 600 | fired from the matching engine event |
 | Renderer, lighting, client physics | s&box |
 | Player movement | reimplemented exactly, it is predicted |
@@ -118,7 +128,6 @@ Done when: sandbox, then trouble in terrorist town, then darkrp are playable on 
 
 ## Open questions
 
-- **Ownership.** Public servers ask for a steam ticket for gmod. Test what happens without one, and with `sv_lan 1`. Players without gmod can only join servers that accept them.
-- **Gmod's own lua.** Servers do not send it, since every client normally has it. Ship it with facepunch's permission, or rewrite it.
+- **Ownership.** Public servers ask for a steam ticket for gmod, so players without gmod can only join servers that accept them.
 - **sbox-mounts.** Ask facepunch whether its source engine loaders may be used here.
 - **Platform rules.** Ask facepunch whether a published game may depend on a separate download.
