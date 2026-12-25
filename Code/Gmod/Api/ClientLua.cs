@@ -160,6 +160,7 @@ public sealed class ClientLua
 		ScreenApi.Add( this );
 		PanelApi.Add( this );
 		UserMessageApi.Add( this );
+		GameEventApi.Add( this );
 		WebApi.Add( this );
 		Net = new NetApi( this );
 		Sql = new SqlApi( this );
@@ -227,6 +228,7 @@ public sealed class ClientLua
 	{
 		Include( "includes/init.lua" );
 		Include( "derma/init.lua" );
+		Include( "includes/modules/notification.lua" );
 		ReplaceLibraries();
 		LoadGamemode( BASE_GAMEMODE );
 

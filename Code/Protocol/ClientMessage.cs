@@ -10,6 +10,7 @@ public enum ClientMessage
 	ClientInfo = 8,
 	Move = 9,
 	BaselineAck = 11,
+	ListenEvents = 12,
 	ConVarValue = 13,
 	Gmod = 18
 }

@@ -10,6 +10,7 @@ public class NoticePanel : Panel
 	const float SlideDuration = 0.3f;
 
 	readonly Panel _fill;
+	readonly Label _text;
 
 	bool _leaving;
 	RealTimeSince _sinceLeaving;
@@ -39,7 +40,7 @@ public class NoticePanel : Panel
 			iconLabel.Style.FontColor = iconColor;
 		}
 
-		body.AddChild( new Label() { Tokenize = false, Text = text, Classes = "text", IsRich = text?.Contains( '<' ) == true } );
+		_text = body.AddChild( new Label() { Tokenize = false, Text = text, Classes = "text", IsRich = text?.Contains( '<' ) == true } );
 
 		var bar = Add.Panel( "bar" );
 		_fill = bar.Add.Panel( "fill" );
@@ -51,6 +52,16 @@ public class NoticePanel : Panel
 		else
 			TimeUntilDie = seconds;
 
+	}
+
+	/// <summary>
+	/// Change what a manual notice says and how much of its bar is filled, which sweeps if that isn't known
+	/// </summary>
+	public void SetProgress( string text, float? fraction )
+	{
+		_text.Text = text;
+		SetClass( "manual", fraction is null );
+		_fill.Style.Width = fraction is { } known ? Length.Fraction( known.Clamp( 0, 1 ) ) : null;
 	}
 
 	/// <summary>

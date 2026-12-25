@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 
@@ -47,5 +48,46 @@ public class ProtocolTests
 		byte[] packet = { 255, 255, 255, 255, (byte)'A', 1, 2, 3, 4 };
 		Assert.AreEqual( 0x04030201, Challenge.ParseQuery( packet ) );
 		Assert.IsNull( Challenge.Parse( packet ) );
+	}
+
+	[TestMethod]
+	public void EventsArriveAsDescribed()
+	{
+		var list = new BitWriter();
+		list.WriteBits( 7, 9 );
+		list.WriteString( "player_hurt" );
+		list.WriteBits( 4, 3 );
+		list.WriteString( "health" );
+		list.WriteBits( 1, 3 );
+		list.WriteString( "weapon" );
+		list.WriteBits( 6, 3 );
+		list.WriteString( "silent" );
+		list.WriteBits( 0, 3 );
+
+		var events = new GameEvents();
+		var told = 0;
+		IReadOnlyDictionary<string, object> values = null;
+		events.OnChanged += () => told++;
+		events.OnEvent += ( _, found ) => values = found;
+		events.ReadList( new BitReader( list.ToArray() ), 1 );
+
+		Assert.IsFalse( events.Listen( "player_flew" ) );
+		Assert.IsTrue( events.Listen( "player_hurt" ) );
+		Assert.AreEqual( 2, told );
+
+		var mask = new BitWriter();
+		events.WriteWanted( mask );
+		Assert.AreEqual( GameEvents.MAX_EVENTS, mask.Position );
+		Assert.AreEqual( 1 << 7, mask.ToArray()[0] );
+
+		var message = new BitWriter();
+		message.WriteBits( 7, 9 );
+		message.WriteUShort( unchecked( (ushort)-5 ) );
+		message.WriteString( "crowbar" );
+		message.WriteBit( true );
+		events.Read( new BitReader( message.ToArray() ) );
+		Assert.AreEqual( -5.0, values["health"] );
+		Assert.AreEqual( "crowbar", values["weapon"] );
+		Assert.AreEqual( true, values["silent"] );
 	}
 }

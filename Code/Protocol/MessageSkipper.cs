@@ -8,7 +8,6 @@ public static class MessageSkipper
 	private const int MODEL_BITS = 14;
 	private const int DECAL_BITS = 9;
 	private const int SOUND_BITS = 14;
-	private const int EVENT_BITS = 9;
 	private const int LENGTH_BITS = 11;
 	private const int ANGLE_BITS = 16;
 	private const int COORD_INTEGER_BITS = 14;
@@ -51,15 +50,8 @@ public static class MessageSkipper
 				reader.Skip( EDICT_BITS + CLASS_BITS );
 				reader.Skip( (int)reader.ReadBits( LENGTH_BITS ) );
 				break;
-			case ServerMessage.GameEvent:
-				reader.Skip( (int)reader.ReadBits( LENGTH_BITS ) );
-				break;
 			case ServerMessage.Prefetch:
 				reader.Skip( SOUND_BITS );
-				break;
-			case ServerMessage.GameEventList:
-				reader.Skip( EVENT_BITS );
-				reader.Skip( (int)reader.ReadBits( 20 ) );
 				break;
 			case ServerMessage.KeyValues:
 				reader.ReadBytes( reader.ReadInt() );

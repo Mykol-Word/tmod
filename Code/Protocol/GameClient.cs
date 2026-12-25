@@ -11,6 +11,9 @@ public sealed class GameClient
 	private const int TABLE_BITS = 5;
 	private const int GMOD_LENGTH_BITS = 20;
 	private const int USER_LENGTH_BITS = 11;
+	private const int EVENT_COUNT_BITS = 9;
+	private const int EVENT_LENGTH_BITS = 11;
+	private const int EVENT_LIST_LENGTH_BITS = 20;
 	private const int CUSTOM_FILES = 4;
 	private const int ANGLE_BITS = 16;
 	private const int DAMAGE_TYPE_BITS = 32;
@@ -85,6 +88,7 @@ public sealed class GameClient
 	public EntityList Entities { get; } = new();
 	public CommandSender Commands { get; } = new();
 	public NetworkVars NetworkVars { get; } = new();
+	public GameEvents Events { get; } = new();
 
 	// seconds of game time in one server tick
 	public float TickInterval { get; private set; }
@@ -152,6 +156,7 @@ public sealed class GameClient
 		this.game_version = game_version;
 		handshake = Challenge.Request( client_challenge );
 		Entities.OnBaseline += AcknowledgeBaseline;
+		Events.OnChanged += SendWantedEvents;
 	}
 
 	// sends whatever is due, called many times a second with a clock in seconds
@@ -459,6 +464,13 @@ public sealed class GameClient
 				var user_message = (UserMessage)reader.ReadByte();
 				ReadUserMessage( user_message, new BitReader( reader.ReadPacked( (int)reader.ReadBits( USER_LENGTH_BITS ) ) ) );
 				break;
+			case ServerMessage.GameEventList:
+				var count = (int)reader.ReadBits( EVENT_COUNT_BITS );
+				Events.ReadList( new BitReader( reader.ReadPacked( (int)reader.ReadBits( EVENT_LIST_LENGTH_BITS ) ) ), count );
+				break;
+			case ServerMessage.GameEvent:
+				ReadEvent( new BitReader( reader.ReadPacked( (int)reader.ReadBits( EVENT_LENGTH_BITS ) ) ) );
+				break;
 			case ServerMessage.PacketEntities:
 				ReadEntities( reader );
 				break;
@@ -652,6 +664,7 @@ public sealed class GameClient
 		Commands.Reset();
 		sent_commands.Clear();
 		ProcessedCommand = 0;
+		Events.Clear();
 		SetState( SignonState.Connected );
 		OnMapLeft?.Invoke();
 	}
@@ -789,6 +802,27 @@ public sealed class GameClient
 		writer.WriteBits( is_known ? 0u : CONVAR_NOT_FOUND, 4 );
 		writer.WriteString( name );
 		writer.WriteString( value ?? "" );
+		channel.SendReliable( writer );
+	}
+
+	// passes on an event, ignoring it if it is malformed
+	private void ReadEvent( BitReader reader )
+	{
+		try
+		{
+			Events.Read( reader );
+		}
+		catch ( InvalidDataException error )
+		{
+			LogOnce( $"game event is malformed: {error.Message}" );
+		}
+	}
+
+	// tells the server which events to send
+	private void SendWantedEvents()
+	{
+		var writer = Begin( ClientMessage.ListenEvents );
+		Events.WriteWanted( writer );
 		channel.SendReliable( writer );
 	}
 
