@@ -411,6 +411,7 @@ public sealed class EntityView : Component
 	{
 		var is_recent = WasDrawnByLua;
 		target.Tint = is_recent && lua_tint is { } tint ? tint : ScreenEffects.Unpack( EntityApi.GetColour( Lua ) );
+		target.RenderType = Lua.HasShadow ? ModelRenderer.ShadowRenderType.On : ModelRenderer.ShadowRenderType.Off;
 		target.MaterialOverride = is_recent ? lua_material : World.Images.FindSurface( Lua );
 	}
 }

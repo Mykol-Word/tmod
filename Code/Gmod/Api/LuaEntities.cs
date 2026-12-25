@@ -107,7 +107,19 @@ public sealed class LuaEntities
 		// weapons think with the player's commands, and effects say by it whether they are done
 		foreach ( var entity in All.Where( entity => !entity.Table["Think"].IsNil && entity.Kind != "Weapon" && entity.ClassName != EffectApi.CLASS ).ToList() )
 		{
-			CallScript( entity, "Think" );
+			if ( entity.NextThink > lua.Time )
+				continue;
+
+			// a later time to think at only counts if the script says so
+			if ( !CallScript( entity, "Think" ).IsTrue )
+				entity.NextThink = 0;
+		}
+
+		var gravity = new Vector( 0, 0, -lua.Client.GetSetting( "sv_gravity", 600 ) );
+
+		foreach ( var entity in client_only.Where( entity => entity.Physics is not null ).ToList() )
+		{
+			entity.Physics.Update( (float)lua.FrameTime, gravity );
 		}
 	}
 

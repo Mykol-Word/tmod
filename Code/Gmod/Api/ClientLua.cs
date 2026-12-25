@@ -144,6 +144,8 @@ public sealed class ClientLua
 		Sounds = new SoundApi( this );
 		SequenceApi.Add( this );
 		BoneApi.Add( this );
+		EntityStateApi.Add( this );
+		PhysicsApi.Add( this );
 		BulletApi.Add( this );
 		DecalApi.Add( this );
 		Effects = new EffectApi( this );

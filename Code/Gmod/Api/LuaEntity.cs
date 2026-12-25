@@ -49,6 +49,17 @@ public sealed class LuaEntity : LuaUserdata
 	// what lua wants called when something happens to it, by what happens and then the number of the function
 	public Dictionary<string, SortedList<int, LuaValue>> Callbacks { get; } = new();
 
+	// its solid body, or null as for everything of the server's
+	public LuaPhysics Physics { get; set; }
+
+	// how large lua says it is, or null to go by what it is
+	public (Vector Mins, Vector Maxs)? Bounds { get; set; }
+	public (Vector Mins, Vector Maxs)? RenderBounds { get; set; }
+	public bool HasShadow { get; set; } = true;
+
+	// when its script wants to think again
+	public double NextThink { get; set; }
+
 	// how often lua started an animation of it over
 	public int Restarts { get; set; }
 

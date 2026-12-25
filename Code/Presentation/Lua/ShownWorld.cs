@@ -227,6 +227,8 @@ public sealed class ShownWorld : IGameWorld
 // what lua can know of a model that is shown
 public sealed class ShownModel : IModelInfo
 {
+	private const float PART_MASS = 6;
+
 	public Vector Mins { get; }
 	public Vector Maxs { get; }
 	public int SkinCount { get; } = 1;
@@ -254,7 +256,7 @@ public sealed class ShownModel : IModelInfo
 		{
 			Bones = skeleton.Bones;
 			Attachments = skeleton.Attachments;
-			Details = new MdlDetails { Solids = skeleton.Solids.Select( bone => new MdlSolid( bone, 1, "flesh" ) ).ToList() };
+			Details = new MdlDetails { Solids = skeleton.Solids.Select( bone => new MdlSolid( bone, PART_MASS, "flesh" ) ).ToList() };
 		}
 
 		Mins = size.Mins;

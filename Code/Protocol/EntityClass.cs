@@ -1,8 +1,12 @@
+using System;
+
 // a kind of networked entity, with its properties in the order the server numbers them
 public sealed class EntityClass
 {
 	private readonly Dictionary<string, int> slots = new();
 	private readonly int[] property_slots;
+
+	public IReadOnlyCollection<string> Names => slots.Keys;
 
 	public int Id { get; }
 	public string Name { get; }
@@ -30,6 +34,12 @@ public sealed class EntityClass
 	public int GetSlot( int property )
 	{
 		return property_slots[property];
+	}
+
+	// returns what a named property is like, or null if the class has no such property
+	public EntityProperty FindProperty( string name )
+	{
+		return slots.TryGetValue( name, out var slot ) ? Properties[Array.IndexOf( property_slots, slot )] : null;
 	}
 
 	// returns where a named property's value is kept, or -1 if the class has no such property

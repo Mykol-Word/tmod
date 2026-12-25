@@ -228,7 +228,8 @@ public static class EntityApi
 		{
 			api.Add( $"Entity:{name}", call =>
 			{
-				var (mins, maxs) = GetBounds( lua, call.Entity( 1 ) );
+				var entity = call.Entity( 1 );
+				var (mins, maxs) = name == "GetRenderBounds" && entity.RenderBounds is { } seen ? seen : GetBounds( lua, entity );
 				return call.Return( Point( mins ), Point( maxs ) );
 			} );
 		}
@@ -437,6 +438,9 @@ public static class EntityApi
 	// returns the corners of an entity's box in its own space
 	public static (Vector Mins, Vector Maxs) GetBounds( ClientLua lua, LuaEntity entity )
 	{
+		if ( entity.Bounds is { } set )
+			return set;
+
 		if ( entity.Source is { } source && entity.Model is null )
 			return (source.GetVector( "m_vecMins" ), source.GetVector( "m_vecMaxs" ));
 

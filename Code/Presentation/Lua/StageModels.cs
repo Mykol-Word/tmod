@@ -79,6 +79,7 @@ public sealed class StageModels
 			return;
 
 		renderer.Tint = new Color32( model.Colour.Red, model.Colour.Green, model.Colour.Blue, model.Colour.Alpha );
+		renderer.RenderType = model.Entity.HasShadow ? ModelRenderer.ShadowRenderType.On : ModelRenderer.ShadowRenderType.Off;
 		renderer.MaterialOverride = images.FindSurface( model.Material );
 
 		if ( found.Real is not null )

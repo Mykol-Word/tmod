@@ -148,7 +148,7 @@ public sealed class WorldPainter
 		if ( entity.IsHidden || entity.Source is { IsVisible: false } || ((long)EntityApi.GetNumber( entity, "m_fEffects" ) & HIDDEN) != 0 )
 			return false;
 
-		var (mins, maxs) = EntityApi.GetBounds( lua, entity );
+		var (mins, maxs) = entity.RenderBounds ?? EntityApi.GetBounds( lua, entity );
 		var (position, _, _) = lua.World.Eyes;
 		var forward = SourceMath.GetAxes( lua.World.Eyes.Angles ).Forward;
 		var reach = MathF.Max( mins.Length(), maxs.Length() ) + MIN_REACH;
