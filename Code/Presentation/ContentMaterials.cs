@@ -105,14 +105,14 @@ public sealed class ContentMaterials
 		{
 			material.SetFeature( "F_USE_ADDITIVE_BLEND", 1 );
 		}
-		else if ( source.Is( "$translucent" ) || source.GetNumber( "$alpha", 1 ) < 1 )
-		{
-			material.SetFeature( "F_USE_TRANSLUCENT", 1 );
-		}
 		else if ( source.Is( "$alphatest" ) )
 		{
 			material.SetFeature( "F_USE_ALPHA_TEST", 1 );
 			material.Set( "g_flAlphaTestReference", source.GetNumber( "$alphatestreference", 0.5f ) );
+		}
+		else if ( source.Is( "$translucent" ) || source.GetNumber( "$alpha", 1 ) < 1 )
+		{
+			material.SetFeature( "F_USE_TRANSLUCENT", 1 );
 		}
 	}
 
