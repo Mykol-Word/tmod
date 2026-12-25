@@ -1,0 +1,110 @@
+# pictures laid over walls and floors by maps whose files are not here, the first line whose word is in the name decides
+# word, how wide it is on a wall that says nothing about it, whether it takes the average colour the map gives, then the pictures to choose from
+parkinge 128 own parking_east
+parkingw 128 own parking_west
+parkingn 128 own parking_north
+parkings 128 own parking_south
+handyparking 64 own parking_reserved
+parkinglines 64 map parking_lines
+decalstreet005 64 map arrow
+decalstreet008b 128 map crossing_along
+decalstreet 128 map crossing_across
+crosswalk 128 map crossing_across
+arrow 64 own arrow
+garagegroundmarking01f 64 own stripes
+garagegroundmarking 128 own smudge
+bunker_decal07 64 own stripes
+bunker_decal05 128 own target
+bunker_decal08 128 map stain1
+bunker_decal02 64 own drain_outlet
+lambdaspray 51 own graffiti_square5 graffiti_square6
+graffiti 64 own graffiti_wide1 graffiti_wide2 graffiti_wide3 graffiti_wide4 graffiti_wide5 graffiti_wide6 graffiti_wide7 graffiti_wide8 graffiti_wide9 graffiti_stencils graffiti_square1 graffiti_square2 graffiti_square3 graffiti_square4 graffiti_square5 graffiti_square6 graffiti_square7 graffiti_square8 graffiti_square9
+spray 64 own graffiti_square1 graffiti_square2 graffiti_square3 graffiti_square4
+it_poster 64 own notices
+decal_posters 128 own posters1 posters2 posters3
+poster 64 own poster_wide poster_square poster_tall1 poster_tall2
+italy_painting 128 own poster_square
+dict1 64 own poster_square
+rationpapers 64 own papers
+newspaper 64 own papers
+bills01 32 own notices
+bills 64 own bills
+signdanger 32 own sign_danger1 sign_danger2 sign_danger3
+signcaution 32 own sign_caution
+train_security 10 own sign_notice
+assault_tres 32 own sign_trespass
+assault_parking 32 own sign_parking
+assault_building_decal03 128 own lettering_pale
+assault_building_decal04 128 own lettering_boxed
+assault_building 128 own lettering_dark lettering_pale
+assault_crate 128 own lettering_pale
+signpainted 64 own lettering_boxed
+signroute 8 own sign_way
+signprotection 16 own sign_ears
+sign_silo 64 own star
+offsign 32 own sign_stairs
+decal_prison 32 own sign_block
+metalmanhole 38 own manhole
+metalgrate001 32 own grate_square
+metalgrate005 32 own lid
+metalgrate014 32 own lid
+metalgrate016 32 own grate_round
+metalgrate019 16 own manhole
+metalgrate022 64 own grate_round
+metalgrate 16 own grate_mesh
+metalhatch003 32 own hatch
+metalhatch 16 own manhole
+metalvent 64 own fan
+metalspeaker 20 own speaker
+concretedrain001 32 own drain
+concretedrain 64 own drain_outlet
+tilehatch 64 own frame
+ep2_vent 32 own vent
+offwllvent 64 own vent_panel
+prodplate 64 own lid
+roundwindow 32 own window_round
+tiremark 128 own tyres
+skidmark 128 own tyres
+dirttrack01b 256 map track_end
+dirttrack 256 map track
+sandtrack 256 map track_sand
+road_dirt_01b 256 map road_dirt_end
+road_dirt 256 map road_dirt
+gravelpath01b 256 map gravel_end
+gravelpath 256 map gravel
+dirtartifacts 128 map dirt
+trashdecal04 128 own litter_loose
+trashdecal05 32 own litter_strip
+trash 128 own litter1 litter2
+debris 128 own litter_loose
+snow 128 own snow
+cliff 256 map rock
+bloodstain_201 64 own puddle
+bloodstain_003 128 own blood_smear
+blood 64 own blood1 blood2
+decomp_puddle 64 own stain_blot
+puddle 128 own puddle
+beersplash 64 own splash
+burn 128 own burn
+scorch 128 own burn
+decalstain003 64 map stain_blot
+decalstain005 64 map stain_blot
+decalstain006 64 map stain_blot
+decalstain013 32 own stain_narrow
+decalstain014 32 own stain_narrow
+decalstain015 128 own stain_narrow
+pipestain 128 own stain1
+stain 128 map stain1 stain2
+prodconcrete 128 map hole_concrete hole_concrete_wide
+plaster020 128 own hole_brick
+plaster015 64 own hole_brick
+plaster012 64 own hole_brick_wide
+decalplaster 64 own hole_brick hole_brick_wide
+plaster 64 map hole_concrete hole_concrete_wide
+ivy03 256 map ivy_climbing
+ivy 128 map ivy_hanging1 ivy_hanging2
+decalrug001 128 own rug_green
+decalrug002 128 own rug_green
+redcarpet 128 own rug_red
+rug 128 own rug_red rug_blue rug_green
+darkedge 32 own edge

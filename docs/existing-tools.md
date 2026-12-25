@@ -34,7 +34,8 @@ Left out for their licenses: the Envato sounds and the `SandboxID` font. Inconso
 ## Icons
 
 - Silk icons by Mark James, which gmod's scripts name as `icon16`: CC BY 2.5, credit required
-- Material Symbols by Google, used by `Tools/material_images.py` and the interface: Apache 2.0
+- Material Symbols by Google, used by `Tools/material_images.py`, `Tools/overlay_images.py` and the interface: Apache 2.0
+- Roboto and Poppins, which the words in our pictures are drawn with: Apache 2.0 and the Open Font License
 
 ## Lua: our own
 

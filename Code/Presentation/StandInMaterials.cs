@@ -14,6 +14,7 @@ public static class StandInMaterials
 	private const string PICTURES = "textures/walls/";
 	private const string PLANTS = "textures/plants/";
 	private const float LEAF_EDGE = 0.35f;
+	private static readonly string[] OPENINGS = ["door", "window"];
 	private const string FACADE = "_template";
 	private const int PICTURE_SIZE = 512;
 	private const int DOOR_WIDTH = 256;
@@ -234,6 +235,25 @@ public static class StandInMaterials
 		return Get( look, null, average, GetTiles( look, source ) );
 	}
 
+	// returns a surface for a picture a map lays over others, or null if nothing suits it
+	public static Material ForOverlay( BspMaterial source )
+	{
+		if ( StandInOverlays.Find( source.Name, (float)source.Width / Math.Max( 1, source.Height ) ) is not { } overlay )
+			return OPENINGS.Any( word => source.Name.Contains( word, StringComparison.OrdinalIgnoreCase ) ) ? For( source, false ) : null;
+
+		var key = ($"overlay {source.Name}", (Color32?)null);
+
+		if ( materials.TryGetValue( key, out var material ) )
+			return material;
+
+		materials[key] = material = SourceSurface.Create( $"overlay {source.Name}" );
+		material.Set( "g_tColor", overlay.Picture );
+		material.Set( "g_tNormal", Texture.Load( FLAT ) );
+		material.Set( "g_vTint", overlay.IsTinted ? Divide( source.Colour, GetAverage( overlay.Picture, true ) ) : Vector3.One );
+		material.SetFeature( "F_USE_TRANSLUCENT", 1 );
+		return material;
+	}
+
 	// returns the front of a house or a window for a material that shows one, or null for any other
 	private static Look FindOpening( BspMaterial source )
 	{
@@ -315,16 +335,16 @@ public static class StandInMaterials
 			: Texture.Load( $"{look.Source}_{kind.ToLowerInvariant()}.{(look.IsPicture ? "png" : "vtex")}" );
 	}
 
-	// returns the average colour of a texture in linear light
-	private static Vector3 GetAverage( Texture texture )
+	// returns the average colour of a texture in linear light, of only what is not see through if asked
+	private static Vector3 GetAverage( Texture texture, bool is_overlay = false )
 	{
 		if ( averages.TryGetValue( texture, out var average ) )
 			return average;
 
 		var mip = (int)MathF.Log2( MathF.Max( 1, MathF.Min( texture.Width, texture.Height ) / (float)SMALL ) );
 		var pixels = texture.GetPixels( Math.Min( mip, texture.Mips - 1 ) );
-		var sum = pixels.Aggregate( Vector3.Zero, ( sum, pixel ) => sum + ContentMaterials.ToLinear( new Vector3( pixel.r, pixel.g, pixel.b ) / 255f ) );
-		return averages[texture] = sum / pixels.Length;
+		var sum = pixels.Aggregate( Vector3.Zero, ( sum, pixel ) => sum + ContentMaterials.ToLinear( new Vector3( pixel.r, pixel.g, pixel.b ) / 255f ) * (is_overlay ? pixel.a / 255f : 1) );
+		return averages[texture] = sum / (is_overlay ? MathF.Max( 1, pixels.Sum( pixel => pixel.a / 255f ) ) : pixels.Length);
 	}
 
 	private static Vector3 Divide( Vector3 colour, Vector3 by )

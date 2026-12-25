@@ -116,10 +116,16 @@ public sealed class MapView
 		AddContents( room, true );
 	}
 
-	// adds the pictures laid over the map's surfaces, leaving out those whose files are not here
+	// adds the pictures laid over the map's surfaces, leaving out those that nothing here is like
 	private void AddOverlays( GameObject target, bool in_sky )
 	{
-		var found = file.GetOverlays( in_sky ).Where( overlay => content.Materials.Find( overlay.Material.Name ) is not null ).ToList();
+		var overlays = file.GetOverlays( in_sky )
+			.Select( overlay => (Surface: overlay, Material: content.Materials.Find( overlay.Material.Name ) ?? StandInMaterials.ForOverlay( overlay.Material )) )
+			.ToLookup( overlay => overlay.Material is not null );
+		var found = overlays[true].ToList();
+
+		if ( overlays[false].Any() )
+			Log.Info( $"nothing here is like the map's {string.Join( ", ", overlays[false].Select( overlay => overlay.Surface.Material.Name ).Distinct() )}" );
 
 		if ( found.Count == 0 )
 			return;
@@ -128,7 +134,7 @@ public sealed class MapView
 
 		foreach ( var overlay in found )
 		{
-			builder.AddMesh( MakeMesh( overlay ) );
+			builder.AddMesh( MakeMesh( overlay.Surface, overlay.Material ) );
 		}
 
 		var shown = target.AddComponent<MapRenderer>();
@@ -194,7 +200,7 @@ public sealed class MapView
 		foreach ( var surface in surfaces )
 		{
 			var kind = (byte)Array.IndexOf( GroundKind.All, GroundKind.For( surface.Material.Name, content.Files ) );
-			builder.AddMesh( MakeMesh( surface ) );
+			builder.AddMesh( MakeMesh( surface, MakeMaterial( surface ) ) );
 			builder.AddCollisionMesh( surface.Vertices.Select( vertex => (Vector3)vertex.Position ).ToList(), surface.Indices, Enumerable.Repeat( kind, surface.Indices.Count / 3 ).ToList() );
 		}
 
@@ -202,10 +208,10 @@ public sealed class MapView
 	}
 
 	// returns a mesh for one material's worth of triangles
-	private Mesh MakeMesh( BspSurface surface )
+	private static Mesh MakeMesh( BspSurface surface, Material material )
 	{
 		var vertices = surface.Vertices.Select( vertex => new MapVertex( vertex ) ).ToList();
-		var mesh = new Mesh( MakeMaterial( surface ) );
+		var mesh = new Mesh( material );
 		mesh.CreateVertexBuffer( vertices.Count, vertices );
 		mesh.CreateIndexBuffer( surface.Indices.Count, surface.Indices );
 		mesh.Bounds = BBox.FromPoints( vertices.Select( vertex => vertex.position ) );

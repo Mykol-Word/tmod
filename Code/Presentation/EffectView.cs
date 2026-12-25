@@ -331,13 +331,13 @@ public sealed class EffectView : Component
 		return alien_blood[path] = new DecalDefinition { ColorTexture = yellow, NormalTexture = stain.NormalTexture, RoughMetalOcclusionTexture = stain.RoughMetalOcclusionTexture, Width = stain.Width, Height = stain.Height };
 	}
 
-	// returns the server's picture for a decal, or null if it is not here
+	// returns the server's picture for a decal, or one of ours that is like it, or null if there is neither
 	private DecalDefinition FindPicture( in DecalRequest request )
 	{
 		var material = World.Lua.Materials.Find( request.Name );
 
 		if ( material.IsMissing || World.Images.Find( material.Texture ) is not { } texture )
-			return null;
+			return StandInOverlays.Find( request.Name ) is { } overlay ? new DecalDefinition { ColorTexture = overlay.Picture, Width = overlay.Width, Height = overlay.Height } : null;
 
 		return new DecalDefinition
 		{
