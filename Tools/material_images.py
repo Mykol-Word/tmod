@@ -740,4 +740,5 @@ def main():
 			image.save(path, optimize=True)
 
 
-main()
+if __name__ == "__main__":
+	main()

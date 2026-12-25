@@ -164,7 +164,7 @@ public sealed class MapView
 	// returns the map's own material, or a stand-in with its average colour
 	private Material MakeMaterial( BspMaterial source )
 	{
-		return content.Materials.Find( source.Name ) ?? StandInMaterials.For( source.Name, source.Colour );
+		return content.Materials.Find( source.Name ) ?? StandInMaterials.For( source );
 	}
 
 	// adds the sun and the sky's ambient light

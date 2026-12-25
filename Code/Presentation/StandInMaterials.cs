@@ -10,9 +10,17 @@ public static class StandInMaterials
 	private const string FLAT = "materials/default/default_normal.tga";
 	private const float DULL = 0.85f;
 	private const float SHINY = 0.3f;
+	private const float GLOSSY = 0.12f;
 	private const float SHINY_METALNESS = 0.35f;
+	private const string PICTURES = "textures/walls/";
+	private const string FACADE = "_template";
+	private const int PICTURE_SIZE = 512;
+	private const int DOOR_WIDTH = 256;
 	private const int SMALL = 32;
 	private const float BRIGHTEST = 4;
+
+	// what the shader calls a shine mask in the colour's alpha
+	private const float COLOUR_ALPHA = 2;
 
 	// how shipped normal maps are packed, as the shader numbers it
 	private enum NormalPacking
@@ -22,8 +30,11 @@ public static class StandInMaterials
 		Rough
 	}
 
-	// a surface's textures, either of a shipped material or by the start of their own names, and how it shines
-	private sealed record Look( string Source, string Layer = "", float Roughness = DULL, float Metalness = 0, NormalPacking Packing = NormalPacking.Rough );
+	// a surface's textures, either of a shipped material or by the start of their own names, how it shines, and how much of a gmod texture one of our pictures covers in pixels
+	private sealed record Look( string Source, string Layer = "", float Roughness = DULL, float Metalness = 0, NormalPacking Packing = NormalPacking.Rough, int Width = 0, int Height = 0 )
+	{
+		public bool IsPicture => Width > 0;
+	}
 
 	private static readonly Look CONCRETE = new( "materials/sbox/ceiling/ceiling_plaster_01.vmat" );
 	private static readonly Look SMOOTH_CONCRETE = new( "materials/sbox/floor/concrete_glossy_used_blend.vmat", "B" );
@@ -44,6 +55,15 @@ public static class StandInMaterials
 	private static readonly Look GRASS = new( "textures/ground/grass", Packing: NormalPacking.Flat );
 	private static readonly Look DIRT = new( "textures/ground/dirt" );
 	private static readonly Look ROCK = new( "textures/ground/rock", Packing: NormalPacking.Flat );
+
+	private static readonly Look PAVEMENT = MakePicture( "pavement" );
+	private static readonly Look CARPET = MakePicture( "carpet" );
+	private static readonly Look WINDOW = MakePicture( "window" );
+	private static readonly Look METAL_DOOR = MakePicture( "door_metal", DOOR_WIDTH );
+	private static readonly Look WOODEN_DOOR = MakePicture( "door_wood", DOOR_WIDTH );
+
+	// fronts of houses, of which each picture is one storey
+	private static readonly Look[] FACADES = [MakePicture( "facade_plaster" ), MakePicture( "facade_brick" ), MakePicture( "facade_panel" )];
 
 	// see through surfaces keep the shipped material as it is
 	private static readonly (string Word, string Material)[] CLEAR =
@@ -69,6 +89,13 @@ public static class StandInMaterials
 	// the first word found in a material's name decides, so the more telling ones come first
 	private static readonly (string Word, Look Look)[] SURFACES =
 	[
+		("doorframe", STEEL),
+		("wooddoor", WOODEN_DOOR),
+		("door", METAL_DOOR),
+		("carpet", CARPET),
+		("pavement", PAVEMENT),
+		("sidewalk", PAVEMENT),
+		("curb", PAVEMENT),
 		("brick", BRICK),
 		("ceilingtile", CEILING_TILES),
 		("plasticceiling", CEILING_TILES),
@@ -85,7 +112,6 @@ public static class StandInMaterials
 		("block", BLOCKS),
 		("concretefloor", SMOOTH_CONCRETE),
 		("concrete", CONCRETE),
-		("building", CONCRETE),
 		("stone", ROUGH_CONCRETE),
 		.. GROUND,
 		("asphalt", ROCK),
@@ -107,7 +133,8 @@ public static class StandInMaterials
 		("train", STEEL),
 		("pipe", STEEL),
 		("fence", STEEL),
-		("rail", STEEL)
+		("rail", STEEL),
+		("building", CONCRETE)
 	];
 
 	// copies are kept for good, since the engine gives the name of a freed copy to the next material it loads
@@ -167,8 +194,13 @@ public static class StandInMaterials
 	}
 
 	// returns a surface that suits a map's material, with the average colour the map gives for it in linear light
-	public static Material For( string name, Vector3 average )
+	public static Material For( BspMaterial source )
 	{
+		var (name, average) = (source.Name, (Vector3)source.Colour);
+
+		if ( FindOpening( source ) is { } opening )
+			return Get( opening, null, average, GetTiles( opening, source ) );
+
 		if ( FindClear( name ) is { } clear )
 			return Material.Load( clear );
 
@@ -180,13 +212,43 @@ public static class StandInMaterials
 			.Distinct()
 			.ToList();
 
-		return grounds.Count > 1 ? Get( grounds[0], grounds[1], average ) : Get( Find( SURFACES, name ) ?? CONCRETE, null, average );
+		if ( grounds.Count > 1 )
+			return Get( grounds[0], grounds[1], average );
+
+		var look = Find( SURFACES, name ) ?? CONCRETE;
+		return Get( look, null, average, GetTiles( look, source ) );
+	}
+
+	// returns the front of a house or a window for a material that shows one, or null for any other
+	private static Look FindOpening( BspMaterial source )
+	{
+		if ( source.Name.Contains( "window", StringComparison.OrdinalIgnoreCase ) && !source.Name.Contains( "glass", StringComparison.OrdinalIgnoreCase ) )
+			return WINDOW;
+
+		var number = source.Name.LastIndexOf( FACADE, StringComparison.OrdinalIgnoreCase ) + FACADE.Length;
+
+		// lower ones are only the ledges between storeys
+		if ( number < FACADE.Length || !char.IsDigit( source.Name.ElementAtOrDefault( number ) ) || source.Height < PICTURE_SIZE )
+			return null;
+
+		return FACADES[source.Name.Skip( number ).TakeWhile( char.IsDigit ).Sum( digit => digit - '0' ) % FACADES.Length];
+	}
+
+	// returns how often a picture repeats on a material to be as large as it should
+	private static Vector2 GetTiles( Look look, BspMaterial source )
+	{
+		return look.IsPicture ? new Vector2( MathF.Max( 1, source.Width / look.Width ), MathF.Max( 1, source.Height / look.Height ) ) : Vector2.One;
+	}
+
+	private static Look MakePicture( string name, int width = PICTURE_SIZE )
+	{
+		return new Look( PICTURES + name, "", DULL, Packing: NormalPacking.Plain, Width: width, Height: PICTURE_SIZE );
 	}
 
 	// returns a material with the textures of one look, or two that blend, brought to an average colour
-	private static Material Get( Look look, Look second, Vector3? average )
+	private static Material Get( Look look, Look second, Vector3? average, Vector2? tiles = null )
 	{
-		var name = $"{look.Source}{look.Layer} {second?.Source}{second?.Layer}";
+		var name = $"{look.Source}{look.Layer} {second?.Source}{second?.Layer} {tiles}";
 		var key = (name, average is { } wanted ? (Color32?)new Color( wanted.x, wanted.y, wanted.z ) : null);
 
 		if ( materials.TryGetValue( key, out var material ) )
@@ -201,8 +263,10 @@ public static class StandInMaterials
 		material.Set( "g_flNormalPacking", (float)look.Packing );
 		material.Set( "g_vTint", tint );
 		material.Set( "g_flRoughnessDull", look.Roughness );
-		material.Set( "g_flRoughnessShiny", look.Roughness );
+		material.Set( "g_flRoughnessShiny", look.IsPicture ? GLOSSY : look.Roughness );
+		material.Set( "g_flShineSource", look.IsPicture ? COLOUR_ALPHA : 0 );
 		material.Set( "g_flMetalness", look.Metalness );
+		material.Set( "g_vTiles", tiles ?? Vector2.One );
 
 		if ( second is null )
 			return material;
@@ -221,7 +285,7 @@ public static class StandInMaterials
 	{
 		return look.Source.EndsWith( ".vmat" )
 			? Material.Load( look.Source ).GetTexture( $"g_t{kind}{look.Layer}" )
-			: Texture.Load( $"{look.Source}_{kind.ToLowerInvariant()}.vtex" );
+			: Texture.Load( $"{look.Source}_{kind.ToLowerInvariant()}.{(look.IsPicture ? "png" : "vtex")}" );
 	}
 
 	// returns the average colour of a texture in linear light

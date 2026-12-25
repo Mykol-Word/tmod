@@ -55,6 +55,9 @@ public struct SourceSurface : ISurface
 	[Group( "Shine" )] float ShineSource = 0;
 	[Group( "Shine" )] float Metalness = 0;
 
+	// how often the first layer repeats for each repeat of the surface's own texture
+	[Group( "Look" )] float2 Tiles = 1;
+
 	[Group( "Look" )] float HasBlendMask = 0;
 	[Group( "Look" )] float2 DetailScale = 4;
 	[Group( "Look" )] float DetailStrength = 1;
@@ -90,8 +93,8 @@ public struct SourceSurface : ISurface
 
 	public void Evaluate( SurfaceInput<Varyings> i, inout SurfaceOutput o )
 	{
-		float4 color = i.Sample( Color, i.Uv, g_SourceSampler );
-		float4 normal = i.Sample( Normal, i.Uv, g_SourceSampler );
+		float4 color = i.Sample( Color, i.Uv * Tiles, g_SourceSampler );
+		float4 normal = i.Sample( Normal, i.Uv * Tiles, g_SourceSampler );
 
 		float3 bump = UnpackNormal( normal.rgb, NormalPacking );
 		float roughness = normal.b;
