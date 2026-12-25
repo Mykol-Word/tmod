@@ -47,7 +47,7 @@ public sealed class LuaEntities
 			Source = entity,
 			Index = entity.Index,
 			IsValid = true,
-			ClassName = entity.Class.FindSlot( PLAYER_PROPERTY ) >= 0 ? "player" : lua.Client.GetClassName( entity ),
+			ClassName = entity.Class.FindSlot( PLAYER_PROPERTY ) >= 0 ? "player" : GetClassName( entity ),
 			Meta = lua.Api.GetClass( GetMetaName( entity ) )
 		};
 		known[entity] = found;
@@ -169,6 +169,13 @@ public sealed class LuaEntities
 		lua.RunHook( "EntityRemoved", entity, LuaValue.False );
 		CallScript( entity, "OnRemove", LuaValue.False );
 		entity.IsValid = false;
+	}
+
+	// returns the class lua knows an entity by, where those only the server has a name for go by what they are here
+	private string GetClassName( Entity entity )
+	{
+		var name = lua.Client.GetClassName( entity );
+		return name == entity.Class.Name ? $"class C_{name[1..]}" : name;
 	}
 
 	private static string GetMetaName( Entity entity )

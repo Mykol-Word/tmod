@@ -55,7 +55,7 @@ public sealed class ViewWeapon : Component
 	// moves the weapon to where the camera is now and animates what it is doing
 	public void Refresh( Vector3 velocity )
 	{
-		var entity = Player.IsAlive && !Player.IsSeated && !IsHidden && !Player.World.ShowsPlayer ? Player.Weapon : null;
+		var entity = Player.IsAlive && !Player.IsWatching && !Player.IsSeated && !IsHidden && !Player.World.ShowsPlayer ? Player.Weapon : null;
 		var name = entity is null ? "" : Player.Client.GetClassName( entity );
 		var path = entity is null ? "" : Lua.GetModel( SequenceApi.GetViewModel( Lua ) );
 		var found = IsScripted( name ) && path.Length > 0 ? Player.World.Content.Models.Find( path ) : null;

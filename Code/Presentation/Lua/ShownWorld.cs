@@ -110,7 +110,7 @@ public sealed class ShownWorld : IGameWorld
 	public (Vector Position, Vector Angles)? GetBone( LuaEntity entity, string bone )
 	{
 		if ( entity.Source is null )
-			return Describe( Models?.GetBone( entity, bone ) );
+			return Describe( World.Corpses.Find( entity )?.GetBone( bone ) ?? Models?.GetBone( entity, bone ) );
 
 		if ( entity == SequenceApi.GetViewModel( World.Lua ) )
 			return Describe( player.ViewWeapon.Real?.GetBone( bone ) );
@@ -121,7 +121,7 @@ public sealed class ShownWorld : IGameWorld
 	public (Vector Position, Vector Angles)? GetAttachment( LuaEntity entity, string attachment )
 	{
 		if ( entity.Source is null )
-			return Describe( Models?.GetAttachment( entity, attachment ) );
+			return Describe( World.Corpses.Find( entity )?.GetAttachment( attachment ) ?? Models?.GetAttachment( entity, attachment ) );
 
 		if ( entity == SequenceApi.GetViewModel( World.Lua ) )
 			return Describe( player.ViewWeapon.Real?.GetAttachment( attachment ) );
@@ -138,6 +138,11 @@ public sealed class ShownWorld : IGameWorld
 	private static (Vector Position, Vector Angles)? Describe( Transform? place )
 	{
 		return place is { } found ? (found.Position, ToVector( found.Rotation )) : null;
+	}
+
+	public LuaEntity LeaveBody( LuaEntity entity )
+	{
+		return entity.Source is not null && World.FindIndex( entity.Index ) is { } view ? World.Corpses.Add( view )?.Lua : null;
 	}
 
 	public TraceHit Trace( in TraceQuery query )

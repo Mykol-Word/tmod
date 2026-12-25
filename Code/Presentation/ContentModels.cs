@@ -129,6 +129,9 @@ public sealed class ContentModels
 		if ( is_moving )
 			AddSkeleton( builder, file, animations );
 
+		if ( is_moving && collision is { Solids.Count: > 1 } )
+			ModelBodies.Add( builder, file, collision, details );
+
 		var hulls = collision is { Solids.Count: 1 } ? collision.Solids[0].Hulls : new List<PhyHull>();
 
 		foreach ( var hull in hulls )

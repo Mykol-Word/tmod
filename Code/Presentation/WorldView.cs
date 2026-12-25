@@ -5,6 +5,7 @@ public sealed class WorldView : Component
 {
 	private const int DELAY_TICKS = 3;
 	private const float MAX_DRIFT = 0.25f;
+	private const float USUAL_GRAVITY = 600f;
 	private const float CATCH_UP_SPEED = 3f;
 
 	private readonly Dictionary<int, EntityView> entities = new();
@@ -20,11 +21,17 @@ public sealed class WorldView : Component
 	public ClientLua Lua { get; set; }
 	public LuaImages Images { get; set; }
 
+	// the bodies of what died
+	public Corpses Corpses { get; private set; }
+
 	// true while the player's own body is shown
 	public bool ShowsPlayer { get; set; }
 
 	// the server's time as far as it is known here
 	public double Now => clock;
+
+	// who the player watches the world through, or null
+	public EntityView Watched { get; private set; }
 
 	public IEnumerable<EntityView> All => entities.Values;
 
@@ -33,6 +40,8 @@ public sealed class WorldView : Component
 
 	protected override void OnStart()
 	{
+		Corpses = new Corpses( this );
+		Scene.Camera.RenderExcludeTags.Add( EntityView.UNSEEN );
 		Client.Entities.OnRemoved += Remove;
 	}
 
@@ -45,6 +54,9 @@ public sealed class WorldView : Component
 	protected override void OnUpdate()
 	{
 		UpdateClock();
+		Corpses.Update();
+		Watched = SpectatorCamera.FindEyes( this );
+		Scene.PhysicsWorld.Gravity = Vector3.Down * Client.GetSetting( "sv_gravity", USUAL_GRAVITY );
 
 		foreach ( var view in entities.Values )
 		{

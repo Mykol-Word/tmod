@@ -59,6 +59,7 @@ public sealed class PlayerControl : Component
 	public GameClient Client => World.Client;
 	public PlayerPrediction Prediction => prediction;
 	public bool IsSeated => Entity.GetIndex( Client.Player.GetInt( "m_hVehicle" ) ) > 0;
+	public bool IsWatching => Client.Player.GetInt( "m_iObserverMode" ) != 0;
 	public bool IsAlive => Client.Player is { } player && player.GetInt( "m_lifeState" ) == 0;
 
 	// true while the physgun is reaching for or holding something
@@ -111,7 +112,7 @@ public sealed class PlayerControl : Component
 		var facing = seat?.GetTransform( time ).Rotation ?? Rotation.Identity;
 
 		var eyes = prediction.IsActive ? prediction.GetEyes() : origin + offset;
-		var rotation = facing * look.ToRotation();
+		(eyes, var rotation) = SpectatorCamera.Get( World, eyes, facing * look.ToRotation() );
 		Effects.Update();
 		eyes += rotation * Effects.Offset;
 		rotation *= Rotation.FromRoll( Effects.Roll );

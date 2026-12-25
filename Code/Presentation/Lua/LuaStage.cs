@@ -113,6 +113,10 @@ public sealed class LuaStage : IStage
 			return;
 		}
 
+		// a body shows itself
+		if ( World?.Corpses.Find( model.Entity ) is not null )
+			return;
+
 		var view = World?.FindIndex( model.Entity.Index );
 
 		// what is held shows in the hand, unless lua put it somewhere itself
@@ -133,7 +137,7 @@ public sealed class LuaStage : IStage
 
 	public void OutlineModel( LuaEntity entity, Paint colour, float width, bool ignores_depth )
 	{
-		var target = World?.FindIndex( entity.Index )?.GameObject ?? models.FindHolder( entity );
+		var target = World?.FindIndex( entity.Index )?.GameObject ?? World?.Corpses.Find( entity )?.GameObject ?? models.FindHolder( entity );
 
 		if ( target.IsValid() )
 			outlines.Add( target, new Color32( colour.Red, colour.Green, colour.Blue, colour.Alpha ), width, ignores_depth );

@@ -4,6 +4,8 @@ using Vector = System.Numerics.Vector3;
 // gmod's libraries about the server and what is in its world
 public static class GameApi
 {
+	private const string RAGDOLL = "class C_ClientRagdoll";
+
 	public static void Add( ClientLua lua )
 	{
 		var api = lua.Api;
@@ -93,7 +95,25 @@ public static class GameApi
 		api.Add( "ents.CreateClientProp", call => call.Return( entities.Create( "class C_PhysPropClientside", call.String( 1, "models/error.mdl" ) ) ) );
 		api.Add( "Global.ClientsideModel", call => call.Return( entities.Create( "class C_BaseFlex", call.String( 1 ) ) ) );
 		api.Add( "Global.ClientsideScene", call => call.Return( entities.Create( "class C_SceneEntity", call.String( 1 ) ) ) );
-		api.Add( "Global.ClientsideRagdoll", call => call.Return( entities.Create( "class C_ClientRagdoll", call.String( 1 ) ) ) );
+		api.Add( "Entity:BecomeRagdollOnClient", call =>
+		{
+			var body = lua.World.LeaveBody( call.Entity( 1 ) );
+
+			if ( body is not null )
+				call.Entity( 1 ).IsHidden = true;
+
+			return call.Return( body ?? entities.Null );
+		} );
+		api.Add( "game.RemoveRagdolls", call =>
+		{
+			foreach ( var body in entities.All.Where( entity => entity.Source is null && entity.ClassName == RAGDOLL ).ToList() )
+			{
+				entities.Remove( body );
+			}
+
+			return call.Return();
+		} );
+		api.Add( "Global.ClientsideRagdoll", call => call.Return( entities.Create( RAGDOLL, call.String( 1 ) ) ) );
 
 		api.Add( "physenv.GetGravity", call => call.Return( VectorApi.Make( api, new Vector( 0, 0, -client.GetSetting( "sv_gravity", 600 ) ) ) ) );
 		api.Add( "physenv.GetAirDensity", call => call.Return( 2 ) );

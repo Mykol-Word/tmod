@@ -61,6 +61,9 @@ public interface IGameWorld
 	Vector GetVelocity( Entity entity );
 	(Vector Position, Vector Angles)? GetBone( LuaEntity entity, string bone );
 	(Vector Position, Vector Angles)? GetAttachment( LuaEntity entity, string attachment );
+
+	// leaves a falling body where an entity stands, returning null if it cannot have one
+	LuaEntity LeaveBody( LuaEntity entity );
 	TraceHit Trace( in TraceQuery query );
 
 	// returns what is in the way of light and movement at a point, as gmod's contents flags
@@ -134,6 +137,11 @@ public sealed class BareWorld : IGameWorld
 	}
 
 	public (Vector Position, Vector Angles)? GetAttachment( LuaEntity entity, string attachment )
+	{
+		return null;
+	}
+
+	public LuaEntity LeaveBody( LuaEntity entity )
 	{
 		return null;
 	}

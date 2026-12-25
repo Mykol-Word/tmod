@@ -5,9 +5,14 @@ public sealed class EntityView : Component
 {
 	private const int EFFECT_BONE_MERGE = 1;
 	private const int EFFECT_NO_DRAW = 32;
+	private const int BECOMES_RAGDOLL = 23;
+	private const string FALLS = "m_vecRagdollOrigin";
 	private const float CHARACTER_HEIGHT = 56f;
 	private const int MAX_PARENTS = 8;
 	private const int NOT_SOLID_FLAG = 4;
+
+	// what is there without the player's own eyes seeing it
+	public const string UNSEEN = "unseen";
 
 	// collision groups players do not pass through: anything ordinary, vehicles, players and npcs
 	private static readonly int[] BLOCKING_GROUPS = { 0, 4, 5, 6, 7, 8, 9, 17, 18, 19, 20 };
@@ -34,6 +39,7 @@ public sealed class EntityView : Component
 	private Color? lua_tint;
 	private Material lua_material;
 	private StageCut? lua_cut;
+	private bool has_fallen;
 
 	public Entity Entity { get; set; }
 	public WorldView World { get; set; }
@@ -53,6 +59,15 @@ public sealed class EntityView : Component
 	// the person shown for this entity, or null if it is not one
 	public CharacterView Character { get; private set; }
 
+	// what shows the entity if it has bones, or null
+	public SkinnedModelRenderer Figure => renderer as SkinnedModelRenderer ?? Character?.Renderer;
+
+	// the body of a dead player, which this then is, or null
+	public Corpse Corpse { get; private set; }
+
+	public string ModelName => shown_model;
+	public BBox Bounds => GetBounds();
+
 	// the model the server gave for this entity, or null if something shipped is shown
 	public ContentModel Real => real;
 
@@ -71,6 +86,9 @@ public sealed class EntityView : Component
 	// true if this moves and looks like a person
 	public bool IsPlayer => Entity.Class.FindSlot( "m_angEyeAngles[0]" ) >= 0;
 
+	// true for the body the player looks out of, and for those of the dead, which lie elsewhere
+	private bool IsUnseen => IsLocal && !World.ShowsPlayer || World.Watched == this || IsPlayer && Entity.GetInt( "m_lifeState" ) != 0;
+
 	// what lua holds and changed of the entity
 	private LuaEntity Lua => World.Lua.Entities.Find( Entity );
 
@@ -88,6 +106,7 @@ public sealed class EntityView : Component
 			return;
 		}
 
+		Fall();
 		var angles = Entity.GetVector( "m_angRotation" );
 		var rotation = IsPlayer ? Rotation.FromYaw( Entity.GetFloat( "m_angEyeAngles[1]" ) ) : Rotation.From( angles.X, angles.Y, angles.Z );
 		motion.Add( time, Entity.GetVector( "m_vecOrigin" ), rotation );
@@ -96,9 +115,49 @@ public sealed class EntityView : Component
 			ragdoll.AddSnapshot( time, Entity );
 	}
 
+	// becomes a body once the server says so
+	private void Fall()
+	{
+		var falls = Entity.Class.FindSlot( FALLS ) >= 0 || Entity.GetInt( "m_nRenderFX" ) == BECOMES_RAGDOLL;
+
+		if ( !falls )
+			has_fallen = false;
+
+		if ( !falls || has_fallen )
+			return;
+
+		has_fallen = true;
+
+		if ( Entity.Class.FindSlot( FALLS ) < 0 )
+		{
+			World.Corpses.Add( this );
+			return;
+		}
+
+		if ( World.Find( Entity.GetInt( "m_hPlayer" ) ) is not { } dead )
+			return;
+
+		Corpse = Corpse.Create( World, dead, Entity.GetVector( "m_vecRagdollVelocity" ), Entity.GetVector( "m_vecForce" ), Entity.GetInt( "m_nForceBone" ) );
+
+		if ( Corpse is null )
+			return;
+
+		Corpse.Lua = Lua;
+		World.Corpses.Tell( dead.Lua, Corpse );
+	}
+
+	protected override void OnDestroy()
+	{
+		if ( Corpse.IsValid() )
+			Corpse.DestroyGameObject();
+	}
+
 	// returns where the entity is in the world at a point in server time
 	public Transform GetTransform( double time, int depth = 0 )
 	{
+		if ( Corpse is not null )
+			return Corpse.WorldTransform;
+
 		var local = motion.Get( time );
 		var parent = World.Find( Entity.GetInt( "moveparent" ) );
 
@@ -144,12 +203,18 @@ public sealed class EntityView : Component
 	// returns where one of the model's bones is in the world, or null if it has none by that name
 	public Transform? GetBone( string name )
 	{
+		if ( Corpse is not null )
+			return Corpse.GetBone( name );
+
 		return Character is not null ? Character.GetBone( name ) : pose?.GetPlace( name, skeleton );
 	}
 
 	// returns where one of the model's attachments is in the world, or null if it has none by that name
 	public Transform? GetAttachment( string name )
 	{
+		if ( Corpse is not null )
+			return Corpse.GetAttachment( name );
+
 		if ( Character is not null )
 			return Character.GetAttachment( name );
 
@@ -216,6 +281,9 @@ public sealed class EntityView : Component
 		if ( !is_shown )
 			return;
 
+		if ( body.IsValid() )
+			body.Tags.Set( UNSEEN, IsUnseen );
+
 		WorldTransform = GetTransform( time );
 
 		if ( Lua.Position is { } position )
@@ -237,16 +305,19 @@ public sealed class EntityView : Component
 	// returns whether there is anything to see of this entity right now
 	private bool IsShown()
 	{
-		if ( IsLocal && !World.ShowsPlayer || IsViewModel || !Entity.IsVisible )
+		if ( IsViewModel || !Entity.IsVisible || has_fallen )
 			return false;
 
 		if ( Lua.IsHidden )
 			return false;
 
-		if ( ((int)EntityApi.GetNumber( Lua, "m_fEffects" ) & (EFFECT_NO_DRAW | EFFECT_BONE_MERGE)) != 0 )
-			return false;
+		return !IsHiddenByEffects( Lua );
+	}
 
-		return !IsPlayer || Entity.GetInt( "m_lifeState" ) == 0;
+	// returns true if an entity's flags say not to draw it, or only as part of another
+	public static bool IsHiddenByEffects( LuaEntity entity )
+	{
+		return ((int)EntityApi.GetNumber( entity, "m_fEffects" ) & (EFFECT_NO_DRAW | EFFECT_BONE_MERGE)) != 0;
 	}
 
 	// rebuilds the body if the entity has changed shape

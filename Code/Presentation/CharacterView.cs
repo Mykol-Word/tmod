@@ -26,6 +26,9 @@ public sealed class CharacterView
 	private HeldWeapon weapon;
 	private string hold_type = "none";
 
+	// what shows the person themselves
+	public SkinnedModelRenderer Renderer => renderer;
+
 	// the shipped weapon in the character's hand, or null
 	public BaseWeaponModel Weapon => weapon?.StandIn;
 

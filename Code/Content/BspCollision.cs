@@ -14,7 +14,7 @@ public sealed class BspCollision
 	private const int AREA_PORTAL = 0x8000;
 
 	// solid, window, grate, moving parts, clips and npcs
-	private const int SOLID = 0x1;
+	public const int SOLID = 0x1;
 	private const int BLOCKS_PLAYERS = 0x1 | 0x2 | 0x8 | 0x4000 | 0x10000 | 0x2000000;
 
 	// a piece of terrain, whose triangles are only looked at near it

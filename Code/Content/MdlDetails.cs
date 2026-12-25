@@ -10,6 +10,9 @@ public readonly record struct MdlHitBox( int Bone, int Group, Vector Mins, Vecto
 // a solid part of a model that moves by itself, which is a bone's
 public readonly record struct MdlSolid( int Bone, float Mass, string Surface );
 
+// how two solid parts hang together, with how far the second turns around each axis in degrees
+public readonly record struct MdlJoint( int Parent, int Child, Vector Least, Vector Most );
+
 // what can be asked about a model beyond how it looks
 public sealed record MdlDetails
 {
@@ -28,6 +31,10 @@ public sealed record MdlDetails
 	public IReadOnlyList<MdlRange> Flexes { get; init; } = [];
 	public IReadOnlyList<IReadOnlyList<MdlHitBox>> HitBoxSets { get; init; } = [];
 	public IReadOnlyList<MdlSolid> Solids { get; init; } = [];
+	public IReadOnlyList<MdlJoint> Joints { get; init; } = [];
+
+	// the solid parts that bump into each other, or null if all do that do not hang together
+	public IReadOnlySet<(int, int)> Bumping { get; init; }
 	public IReadOnlyList<string> Materials { get; init; } = [];
 
 	// gathers what a model's files say, with a function that knows which materials exist
@@ -41,19 +48,57 @@ public sealed record MdlDetails
 			Flexes = file.Flexes,
 			HitBoxSets = file.HitBoxSets,
 			Solids = ReadSolids( file, collision ),
+			Joints = FindBlocks( collision, "ragdollconstraint" ).Select( ReadJoint ).ToList(),
+			Bumping = FindBlocks( collision, "collisionrules" ).Select( ReadBumping ).FirstOrDefault(),
 			Materials = file.Textures.Select( texture => file.TextureFolders.Select( folder => $"{folder}/{texture}".TrimStart( '/' ) ).FirstOrDefault( has_material ) ).Where( path => path is not null ).ToList()
 		};
+	}
+
+	private static IEnumerable<KeyValues> FindBlocks( PhyFile collision, string name )
+	{
+		return collision?.Settings.Children.Where( entry => entry.Name.Equals( name, StringComparison.OrdinalIgnoreCase ) ) ?? [];
+	}
+
+	private static float ReadNumber( KeyValues block, string name, float fallback = 0 )
+	{
+		return float.TryParse( block.Get( name ), System.Globalization.CultureInfo.InvariantCulture, out var number ) && float.IsFinite( number ) ? number : fallback;
+	}
+
+	private static MdlJoint ReadJoint( KeyValues block )
+	{
+		return new MdlJoint( (int)ReadNumber( block, "parent", -1 ), (int)ReadNumber( block, "child", -1 ), ReadLimits( block, "min" ), ReadLimits( block, "max" ) );
+	}
+
+	private static Vector ReadLimits( KeyValues block, string end )
+	{
+		return new Vector( ReadNumber( block, $"x{end}" ), ReadNumber( block, $"y{end}" ), ReadNumber( block, $"z{end}" ) );
+	}
+
+	// returns the pairs of parts that bump into each other, the smaller number first
+	private static IReadOnlySet<(int, int)> ReadBumping( KeyValues block )
+	{
+		var pairs = new HashSet<(int, int)>();
+
+		foreach ( var entry in block.Children.Where( entry => entry.Name.Equals( "collisionpair", StringComparison.OrdinalIgnoreCase ) ) )
+		{
+			var parts = (entry.Value ?? "").Split( ',' );
+
+			if ( parts.Length == 2 && int.TryParse( parts[0], out var first ) && int.TryParse( parts[1], out var second ) )
+				pairs.Add( (Math.Min( first, second ), Math.Max( first, second )) );
+		}
+
+		return pairs;
 	}
 
 	private static List<MdlSolid> ReadSolids( MdlFile file, PhyFile collision )
 	{
 		var solids = new List<MdlSolid>();
 
-		foreach ( var solid in collision?.Settings.Children.Where( entry => entry.Name.Equals( "solid", StringComparison.OrdinalIgnoreCase ) ) ?? [] )
+		foreach ( var solid in FindBlocks( collision, "solid" ) )
 		{
 			// a model without moving parts names its only one after itself
 			var bone = Math.Max( file.Bones.ToList().FindIndex( bone => bone.Name.Equals( solid.Get( "name" ), StringComparison.OrdinalIgnoreCase ) ), 0 );
-			var mass = float.TryParse( solid.Get( "mass" ), System.Globalization.CultureInfo.InvariantCulture, out var number ) ? number : STANDARD_MASS;
+			var mass = ReadNumber( solid, "mass", STANDARD_MASS );
 			solids.Add( new MdlSolid( bone, mass, solid.Get( "surfaceprop" ) ) );
 		}
 
