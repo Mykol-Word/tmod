@@ -46,6 +46,7 @@ public sealed class GameClient
 	private readonly HashSet<string> logged = new();
 	private readonly List<StringTable> tables = new();
 	private readonly Queue<int> downloads = new();
+	private int download_count;
 	private readonly List<int> new_weapons = new();
 	private readonly Queue<(int Sequence, int Command)> sent_commands = new();
 	private readonly int client_challenge = Random.Shared.Next();
@@ -84,6 +85,13 @@ public sealed class GameClient
 	public string Map { get; private set; }
 	public string Gamemode { get; private set; }
 	public string ServerName { get; private set; }
+
+	// the web page the server wants shown while joining, or nothing
+	public string LoadingPage { get; private set; } = "";
+
+	// how much of what the server offers is here, from 0 to 1
+	public float DownloadShare => download_count == 0 ? 1 : 1 - (float)downloads.Count / download_count;
+
 	public int MaxPlayers { get; private set; }
 	// what the suit the player wears still takes
 	public int Armour { get; private set; }
@@ -117,6 +125,9 @@ public sealed class GameClient
 	public Func<string, Task<bool>> FetchFile { get; init; } = _ => Task.FromResult( false );
 
 	public event Action<string> OnLog;
+
+	// raised with what joining is busy with, in words for the player
+	public event Action<string> OnStep;
 
 	// raised when the server leaves the map, before anything of the next one arrives
 	public event Action OnMapLeft;
@@ -556,6 +567,8 @@ public sealed class GameClient
 		{
 			downloads.Enqueue( i );
 		}
+
+		download_count = downloads.Count;
 	}
 
 	// requests the next queued file, or carries on joining once there are none
@@ -585,7 +598,7 @@ public sealed class GameClient
 
 		downloading = name;
 		transfer++;
-		OnLog?.Invoke( $"downloading {downloading}" );
+		OnStep?.Invoke( $"downloading {downloading}" );
 
 		var writer = Begin( ClientMessage.File );
 		writer.WriteBits( transfer, 32 );
@@ -684,7 +697,7 @@ public sealed class GameClient
 		if ( State <= SignonState.Connected )
 			return;
 
-		OnLog?.Invoke( "the server is changing the map" );
+		OnStep?.Invoke( "the server is changing the map" );
 		downloads.Clear();
 		downloading = null;
 		Commands.Reset();
@@ -716,14 +729,14 @@ public sealed class GameClient
 		Map = reader.ReadString();
 		reader.ReadString();
 		ServerName = reader.ReadString();
-		reader.ReadString();
+		LoadingPage = reader.ReadString();
 		Gamemode = reader.ReadString();
 
 		// undocumented, 0xffff from a local server
 		reader.ReadUShort();
 		tables.Clear();
 		Entities.Clear();
-		OnLog?.Invoke( $"loading {Gamemode} on {Map}" );
+		OnStep?.Invoke( $"loading {Gamemode} on {Map}" );
 	}
 
 	// adds a string table with its first entries
@@ -1061,7 +1074,7 @@ public sealed class GameClient
 	private void WriteLuaRequest( BitWriter writer )
 	{
 		var count = FindTable( LUA_TABLE ).Entries.Count;
-		OnLog?.Invoke( $"requesting {count - 1} lua files" );
+		OnStep?.Invoke( $"getting {count - 1} lua files" );
 		writer.WriteBits( (uint)ClientMessage.Gmod, MESSAGE_BITS );
 		writer.WriteBits( (uint)(8 + count * 16), GMOD_LENGTH_BITS );
 		writer.WriteByte( (byte)GmodMessage.LuaFile );

@@ -1,23 +1,20 @@
 @inherits PanelComponent
 
 <root>
-	@if ( ServerSession.Player is null )
+	@if ( ServerSession.Player is null && ServerSession.IsBusy )
+	{
+		<LoadingScreen></LoadingScreen>
+	}
+	else if ( ServerSession.Player is null )
 	{
 		<div class="menu">
 			<label class="title">Terry's Mod</label>
-			@if ( !ServerSession.IsBusy )
-			{
-				<TextEntry class="field" Placeholder="server address" Value:bind=@Address onsubmit=@Connect />
-				<TextEntry class="field" Placeholder="password, if it has one" Value:bind=@password onsubmit=@Connect />
-				<TextEntry class="field" Placeholder=@(PairingCode.IsSaved ? "bridge code, already saved" : "code from the bridge window") Value:bind=@pairing onsubmit=@Connect />
-				<div class="button" onclick=@Connect>connect</div>
-			}
-			else
-			{
-				<div class="button" onclick=@ServerSession.Disconnect>cancel</div>
-			}
-			<label class="status">@ServerSession.Status</label>
-			<label class="hint">the bridge has to be running</label>
+			<TextEntry class="field" Placeholder="Server address" Value:bind=@Address onsubmit=@Connect />
+			<TextEntry class="field" Placeholder="Password, if it has one" Value:bind=@password onsubmit=@Connect />
+			<TextEntry class="field" Placeholder=@(PairingCode.IsSaved ? "Bridge code, already saved" : "Code from the bridge window") Value:bind=@pairing onsubmit=@Connect />
+			<div class="button" onclick=@Connect>Connect</div>
+			<Label class="status" Tokenize=@false Text=@ServerSession.Status />
+			<label class="hint">The bridge has to be running</label>
 		</div>
 	}
 </root>

@@ -6,7 +6,7 @@
 <root>
     <div class="board">
         <div class="heading">
-            <Label class="hostname" Tokenize=@false Text=@ServerSession.Client?.ServerName />
+            <Label class="hostname" Tokenize=@false Text=@LuaText.FromBytes( ServerSession.Client?.ServerName ?? "" ) />
             <Label class="map" Tokenize=@false Text=@Game.Language.GetPhrase( "ui.scoreboard.playing_on", new() { { "map", ServerSession.Client?.Map ?? "" } } ) />
 
         </div>

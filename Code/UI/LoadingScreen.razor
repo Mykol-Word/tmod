@@ -1,0 +1,50 @@
+@using System
+@using Sandbox.UI
+@inherits Panel
+
+<root>
+	@if ( Page is not null )
+	{
+		<WebPanel class="page" Url=@Page></WebPanel>
+	}
+	<div class="info">
+		<div class="names">
+			@if ( !string.IsNullOrEmpty( Name ) )
+			{
+				<Label class="server" Tokenize=@false Text=@Name />
+			}
+			<Label class="game" Tokenize=@false Text=@Game />
+		</div>
+		<div class="track">
+			<div class="done" style="width: @(Percent)%"></div>
+		</div>
+		<div class="row">
+			<Label class="step" Tokenize=@false Text=@ServerSession.Status />
+			<div class="leave" onclick=@ServerSession.Disconnect>Cancel</div>
+		</div>
+	</div>
+</root>
+
+@code
+{
+	private GameClient Client => ServerSession.Client;
+	private string Name => Client?.ServerName is { Length: > 0 } name ? LuaText.FromBytes( name ) : ConnectMenu.Address;
+	private string Game => Client?.Map is { Length: > 0 } map ? $"{Client.Gamemode} on {map}" : "Joining";
+	private int Percent => (int)(ServerSession.Progress * 100);
+
+	// the server's own page, which knows the player and the map by what gmod puts in its address
+	private string Page
+	{
+		get
+		{
+			var address = Client?.LoadingPage?.Replace( "%s", $"{Sandbox.Game.SteamId}" ).Replace( "%m", Client.Map );
+			var is_web = Uri.TryCreate( address, UriKind.Absolute, out var page ) && page.Scheme is ("http" or "https");
+			return is_web ? page.AbsoluteUri : null;
+		}
+	}
+
+	protected override int BuildHash()
+	{
+		return HashCode.Combine( Name, Game, Page, Percent, ServerSession.Status );
+	}
+}
