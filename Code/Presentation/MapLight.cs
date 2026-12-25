@@ -11,8 +11,8 @@ public sealed class MapLight : Component
 	private LightmapTextures surfaces;
 	private readonly List<(BBox Bounds, Texture Texture)> spaces = new();
 
-	// what lamps that flicker or get switched shine on, and the texture it is in
-	private readonly List<(LightPart Part, Texture Texture)> parts = new();
+	// what lamps that flicker or get switched shine on, and the texture it is in with all of its pixels
+	private readonly List<(LightPart Part, Texture Texture, byte[] Pixels)> parts = new();
 	private float[] shown_brightness = new float[LightPattern.STYLES];
 	private long letter;
 	private System.Threading.Tasks.Task changing = System.Threading.Tasks.Task.CompletedTask;
@@ -83,7 +83,7 @@ public sealed class MapLight : Component
 	private async Task AddParts( IReadOnlyList<LightPart> added, Texture texture, byte[] pixels )
 	{
 		await GameTask.RunInThreadAsync( () => added.ToList().ForEach( part => part.ReadSteady( pixels, texture.Width, texture.Height ) ) );
-		parts.AddRange( added.Select( part => (part, texture) ) );
+		parts.AddRange( added.Select( part => (part, texture, pixels) ) );
 	}
 
 	// shows the same light on surfaces in another scene
@@ -137,19 +137,30 @@ public sealed class MapLight : Component
 		shown_brightness = brightness;
 		var mixed = await GameTask.RunInThreadAsync( () => parts
 			.Where( lit => lit.Part.Layers.Keys.Any( style => before[style] != brightness[style] ) )
-			.Select( lit => (lit.Part, lit.Texture, Pixels: lit.Part.Mix( brightness )) )
+			.Select( lit => (lit.Part, lit.Texture, lit.Pixels, Mixed: Mix( lit.Part, lit.Texture, lit.Pixels, brightness )) )
 			.ToList() );
 
 		if ( !IsValid )
 			return;
 
-		foreach ( var (part, texture, pixels) in mixed )
+		foreach ( var (part, texture, _, pixels) in mixed.Where( change => change.Texture == surfaces.Irradiance ) )
 		{
-			if ( texture == surfaces.Irradiance )
-				texture.Update( pixels, part.Place.X, part.Place.Y, part.Size.X, part.Size.Y );
-			else
-				texture.Update3D( pixels, part.Place.X, part.Place.Y, part.Place.Z, part.Size.X, part.Size.Y, part.Size.Z );
+			texture.Update( pixels, part.Place.X, part.Place.Y, part.Size.X, part.Size.Y );
 		}
+
+		// the engine throws a volume away and makes it anew without any light if only a part of it is updated
+		foreach ( var (_, texture, pixels, _) in mixed.Where( change => change.Texture != surfaces.Irradiance ).DistinctBy( change => change.Texture ) )
+		{
+			texture.Update3D( pixels, 0, 0, 0, texture.Width, texture.Height, texture.Depth );
+		}
+	}
+
+	// returns the light of a part and puts it among the pixels of its texture
+	private static byte[] Mix( LightPart part, Texture texture, byte[] pixels, float[] brightness )
+	{
+		var mixed = part.Mix( brightness );
+		part.Put( mixed, pixels, texture.Width, texture.Height );
+		return mixed;
 	}
 
 	// does all parts of some work on many threads at once, telling how much of it is done

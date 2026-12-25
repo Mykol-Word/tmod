@@ -68,6 +68,18 @@ public sealed class LightPart
 		return LightPixels.Pack( light );
 	}
 
+	// puts the pixels of the box where it is in the whole texture, whose rows and slices have the given sizes
+	public void Put( byte[] mixed, byte[] pixels, int width, int height )
+	{
+		var row = Size.X * LightPixels.SIZE;
+
+		for ( var i = 0; i < Size.Y * Size.Z; i++ )
+		{
+			var (y, z) = (Place.Y + i % Size.Y, Place.Z + i / Size.Y);
+			mixed.AsSpan( i * row, row ).CopyTo( pixels.AsSpan( ((z * height + y) * width + Place.X) * LightPixels.SIZE, row ) );
+		}
+	}
+
 	// writes parts without their steady light
 	public static byte[] Write( IReadOnlyCollection<LightPart> parts )
 	{
