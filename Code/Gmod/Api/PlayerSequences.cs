@@ -15,7 +15,7 @@ public sealed class PlayerSequences
 		shared = text.Split( '\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries )
 			.Where( line => !line.StartsWith( '#' ) )
 			.Select( line => line.Split( ' ' ) )
-			.Select( words => new SequenceInfo( words[0], words[1], 1, 1, true ) )
+			.Select( words => new SequenceInfo( words[0], words[1], 1, 1, true, [] ) )
 			.Index()
 			.ToDictionary( entry => FIRST + entry.Index, entry => entry.Item );
 	}

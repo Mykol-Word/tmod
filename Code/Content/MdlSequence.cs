@@ -39,6 +39,9 @@ public sealed class MdlSequence
 	public float FrameRate { get; }
 	public int FrameCount { get; }
 
+	// what happens at points in it
+	public IReadOnlyList<MdlEvent> Events { get; }
+
 	private ByteView File => model.File;
 
 	private MdlSequence( MdlFile model, byte[] outside, int index )
@@ -51,6 +54,7 @@ public sealed class MdlSequence
 		Activity = File.Text( at + File.Int( at + 8 ) );
 		Weight = File.Int( at + 20 );
 		IsLooping = (File.Int( at + 12 ) & LOOPING) != 0;
+		Events = MdlEvent.ReadAll( File, at );
 		IsDelta = (File.Int( at + 12 ) & DELTA) != 0;
 
 		// a sequence can mix a grid of animations, and the middle one is the plainest

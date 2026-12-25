@@ -10,6 +10,9 @@ public sealed class RealViewModel
 	private const float MAX_FOV = 170;
 
 	private readonly GameObject holder;
+
+	// what is flattened to look like it is seen with another field of view
+	private readonly GameObject body;
 	private readonly SkinnedModelRenderer renderer;
 	private readonly BorrowedArms arms;
 	private readonly BonePose pose;
@@ -20,6 +23,7 @@ public sealed class RealViewModel
 	private int restarts;
 	private int unanswered;
 	private RealTimeSince since_restart;
+	private readonly AnimationEvents events = new();
 
 	private ClientLua Lua => images.Lua;
 
@@ -32,11 +36,12 @@ public sealed class RealViewModel
 		this.images = images;
 		this.weapon = weapon;
 		holder = new GameObject( parent, true, "real view model" );
-		renderer = holder.AddComponent<SkinnedModelRenderer>();
+		body = new GameObject( holder, true, "body" );
+		renderer = body.AddComponent<SkinnedModelRenderer>();
 		renderer.Model = model.Model;
 		renderer.UseAnimGraph = false;
 		renderer.RenderType = ModelRenderer.ShadowRenderType.Off;
-		pose = new BonePose( renderer );
+		pose = new BonePose( renderer ) { Unstretched = holder };
 		arms = BorrowedArms.Create( renderer, pose );
 	}
 
@@ -66,7 +71,7 @@ public sealed class RealViewModel
 		var depth = MathF.Tan( wanted.DegreeToRadian() / 2 ) / MathF.Tan( field_of_view.DegreeToRadian() / 2 );
 		var side = weapon.Table["ViewModelFlip"].IsTrue ? -1 : 1;
 		var local = eyes.ToLocal( new Transform( position, Rotation.From( angles.X, angles.Y, angles.Z ) ) );
-		holder.WorldTransform = eyes.WithScale( new Vector3( depth, side, 1 ) ).ToWorld( local );
+		body.WorldTransform = eyes.WithScale( new Vector3( depth, side, 1 ) ).ToWorld( local );
 		pose.Update( Lua, view );
 		arms?.Update();
 	}
@@ -129,13 +134,20 @@ public sealed class RealViewModel
 			return;
 		}
 
-		if ( !starts || !Model.Sequences.TryGetValue( wanted, out var found ) )
+		if ( !Model.Sequences.TryGetValue( wanted, out var found ) )
 			return;
+
+		if ( !starts )
+		{
+			events.Follow( Lua, view, weapon, wanted, found, renderer.Sequence.TimeNormalized );
+			return;
+		}
 
 		sequence = wanted;
 		renderer.Sequence.Name = found.Name;
 		renderer.Sequence.Looping = found.IsLooping;
 		renderer.Sequence.TimeNormalized = 0;
+		events.Follow( Lua, view, weapon, wanted, found, 0, true );
 	}
 
 	private float GetNumber( string key, float standard )

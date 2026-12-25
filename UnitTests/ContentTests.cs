@@ -140,4 +140,31 @@ public class ContentTests
 
 		return stream.ToArray();
 	}
+
+	[TestMethod]
+	public void AnimationsTellWhatHappensInThemOnThisSide()
+	{
+		// a sequence with three events after it, of which the second is the server's
+		var data = new byte[212 + 3 * 80 + 32];
+		BitConverter.GetBytes( 3 ).CopyTo( data, 24 );
+		BitConverter.GetBytes( 212 ).CopyTo( data, 28 );
+
+		void Add( int index, float cycle, int number, int type, string options, int name )
+		{
+			var at = 212 + index * 80;
+			BitConverter.GetBytes( cycle ).CopyTo( data, at );
+			BitConverter.GetBytes( number ).CopyTo( data, at + 4 );
+			BitConverter.GetBytes( type ).CopyTo( data, at + 8 );
+			Encoding.UTF8.GetBytes( options ).CopyTo( data, at + 12 );
+			BitConverter.GetBytes( name - at ).CopyTo( data, at + 76 );
+		}
+
+		var names = 212 + 3 * 80;
+		Encoding.UTF8.GetBytes( "AE_MUZZLEFLASH" ).CopyTo( data, names );
+		Add( 0, 0, 0, 1024, "SMG1 MUZZLE", names );
+		Add( 1, 0.2f, 3001, 0, "", names );
+		Add( 2, 0.5f, 5004, 0, "Weapon_X.ClipOut", names );
+
+		CollectionAssert.AreEqual( new[] { new MdlEvent( 0, 21, "AE_MUZZLEFLASH", "SMG1 MUZZLE" ), new MdlEvent( 0.5f, 5004, "", "Weapon_X.ClipOut" ) }, MdlEvent.ReadAll( new ByteView( data ), 0 ) );
+	}
 }

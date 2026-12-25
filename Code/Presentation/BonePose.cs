@@ -14,6 +14,9 @@ public sealed class BonePose
 	// for models that stand in for others, which bone each of the other's is and what turns it into that, or null
 	public IReadOnlyList<(int Index, Rotation Turn)?> Map { get; init; }
 
+	// what the unseen model is on, for shown ones that are stretched to one side, whose bones the engine cannot tell the places of
+	public GameObject Unstretched { get; init; }
+
 	// where each bone is in the model
 	public Transform[] Places { get; }
 
@@ -34,7 +37,7 @@ public sealed class BonePose
 	// takes in where the animation has the bones, returning false while nothing is on screen yet
 	public bool Read()
 	{
-		if ( is_posed && !animated.IsValid() )
+		if ( (is_posed || Unstretched is not null) && !animated.IsValid() )
 			AddAnimated();
 
 		var source = animated.IsValid() ? animated : shown;
@@ -213,7 +216,7 @@ public sealed class BonePose
 
 	private void AddAnimated()
 	{
-		animated = shown.AddComponent<SkinnedModelRenderer>();
+		animated = (Unstretched ?? shown.GameObject).AddComponent<SkinnedModelRenderer>();
 		animated.Model = shown.Model;
 		animated.UseAnimGraph = shown.UseAnimGraph;
 

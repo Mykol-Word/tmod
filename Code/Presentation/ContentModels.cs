@@ -156,7 +156,7 @@ public sealed class ContentModels
 
 	private static SequenceInfo Describe( MdlSequence sequence )
 	{
-		return new SequenceInfo( sequence.Name, sequence.Activity, sequence.Weight, (sequence.FrameCount - 1) / sequence.FrameRate, sequence.IsLooping );
+		return new SequenceInfo( sequence.Name, sequence.Activity, sequence.Weight, (sequence.FrameCount - 1) / sequence.FrameRate, sequence.IsLooping, sequence.Events );
 	}
 
 	private Mesh MakeMesh( MdlFile file, MdlMesh source )
@@ -218,6 +218,6 @@ public sealed class ContentModels
 			}
 		}
 
-		return StandInMaterials.For( texture >= 0 && texture < file.Textures.Count ? file.Textures[texture] : "" );
+		return StandInMaterials.For( texture >= 0 && texture < file.Textures.Count ? $"{file.TextureFolders.FirstOrDefault()}/{file.Textures[texture]}" : "" );
 	}
 }

@@ -14,6 +14,8 @@ public static class StandInMaterials
 	private const string PICTURES = "textures/walls/";
 	private const string PLANTS = "textures/plants/";
 	private const float LEAF_EDGE = 0.35f;
+	private const string WEAPONS = "models/weapons/";
+	private static readonly Vector3 GUN_METAL = new( 0.035f, 0.036f, 0.04f );
 	private static readonly string[] OPENINGS = ["door", "window"];
 	private const string FACADE = "_template";
 	private const int PICTURE_SIZE = 512;
@@ -163,7 +165,7 @@ public static class StandInMaterials
 		if ( FindClear( name ) is { } clear )
 			return Material.Load( clear );
 
-		return Get( Find( SURFACES, name ) ?? STEEL, null, null );
+		return name.Contains( WEAPONS, StringComparison.OrdinalIgnoreCase ) ? Get( STEEL, null, GUN_METAL ) : Get( Find( SURFACES, name ) ?? STEEL, null, null );
 	}
 
 	// returns a surface with one of our own pictures on it, with the look its material asks for

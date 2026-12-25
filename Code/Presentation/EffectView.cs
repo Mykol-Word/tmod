@@ -16,6 +16,7 @@ public sealed class EffectView : Component
 	private const int MAX_DECALS = 256;
 	private const float BRASS_SPEED = 150;
 	private const float PROBE = 8;
+	private const float SAME_SHOT = 0.04f;
 	private const float DECAL_DEPTH = 8;
 
 	// how much a surface faces up or down to count as a floor or ceiling
@@ -58,6 +59,7 @@ public sealed class EffectView : Component
 	};
 
 	private readonly HashSet<string> logged = new();
+	private (LuaEntity Entity, TimeSince Since) last_flash;
 	private readonly Dictionary<string, DecalDefinition> alien_blood = new();
 	private readonly Queue<GameObject> effects = new();
 	private readonly Queue<GameObject> decals = new();
@@ -232,6 +234,11 @@ public sealed class EffectView : Component
 		if ( view.Player.ViewWeapon.Model.IsValid() && request.Entity?.Source is { } source && source == view.Player.Weapon )
 			return;
 
+		// scripts and the animation of the same shot may both ask for one
+		if ( request.Entity == view.last_flash.Entity && view.last_flash.Since < SAME_SHOT )
+			return;
+
+		view.last_flash = (request.Entity, 0);
 		view.Add( MUZZLE, view.FindMuzzle( request.Entity ) ?? new Transform( request.Origin, Rotation.From( request.Angles.X, request.Angles.Y, request.Angles.Z ) ), 1 );
 	}
 

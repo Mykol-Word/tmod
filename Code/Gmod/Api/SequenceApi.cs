@@ -1,7 +1,7 @@
 using System;
 
 // one animation of a model as lua asks about it
-public sealed record SequenceInfo( string Name, string Activity, int Weight, float Seconds, bool IsLooping );
+public sealed record SequenceInfo( string Name, string Activity, int Weight, float Seconds, bool IsLooping, IReadOnlyList<MdlEvent> Events );
 
 // gmod's functions about the animations of models
 public static class SequenceApi

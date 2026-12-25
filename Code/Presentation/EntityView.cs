@@ -34,6 +34,7 @@ public sealed class EntityView : Component
 	private readonly RagdollView ragdoll = new();
 	private StandInSkeleton skeleton;
 	private int shown_sequence;
+	private readonly AnimationEvents events = new();
 	private float shown_cycle;
 	private BBox shown_bounds;
 	private Transform shaped_at;
@@ -516,7 +517,10 @@ public sealed class EntityView : Component
 
 		// what is hidden has nothing to play animations on
 		if ( Character is null && renderer is SkinnedModelRenderer { SceneModel: not null } skinned && real.Sequences.TryGetValue( Entity.GetInt( "m_nSequence" ), out var sequence ) )
+		{
 			Animate( skinned.Sequence, sequence.Name );
+			events.Follow( World.Lua, Lua, Lua, shown_sequence, sequence, skinned.Sequence.TimeNormalized );
+		}
 	}
 
 	// plays the entity's animation from where the server last said it was
