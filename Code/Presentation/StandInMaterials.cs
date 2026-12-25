@@ -3,39 +3,96 @@ using System;
 // picks shipped surfaces to show in place of materials whose files are not here
 public static class StandInMaterials
 {
+	private const string SHADER = "shaders/source_surface.shader";
 	private const string PLAIN = "materials/default/white.vmat";
-	private const string STEEL = "materials/construction/steel/steel.vmat";
+	private const string GLASS = "materials/sbox/glass/glass_a.vmat";
+	private const string WATER = "materials/water/water_clear.vmat";
+	private const float DULL = 0.85f;
+	private const int SMALL = 32;
+	private const float BRIGHTEST = 4;
+
+	// how shipped normal maps are packed, as the shader numbers it
+	private enum NormalPacking
+	{
+		Plain,
+		Flat,
+		Rough
+	}
+
+	// a surface's textures, either of a shipped material or by the start of their own names, and how it shines
+	private sealed record Look( string Source, string Layer = "", float Roughness = DULL, float Metalness = 0, NormalPacking Packing = NormalPacking.Rough );
+
+	private static readonly Look CONCRETE = new( "materials/sbox/ceiling/ceiling_plaster_01.vmat" );
+	private static readonly Look SMOOTH_CONCRETE = new( "materials/sbox/floor/concrete_glossy_used_blend.vmat", "B" );
+	private static readonly Look ROUGH_CONCRETE = new( "materials/sbox/wall/concrete_rough_a.vmat" );
+	private static readonly Look BLOCKS = new( "materials/sbox/wall/block_c.vmat" );
+	private static readonly Look BRICK = new( "materials/sbox/wall/wall_brick_b_blend_dirt.vmat", "B" );
+	private static readonly Look PLASTER = new( "materials/sbox/wall/concrete_painted_a.vmat" );
+	private static readonly Look CEILING_TILES = new( "materials/sbox/ceiling/ceiling_tiles_a.vmat" );
+	private static readonly Look FLOOR_TILES = new( "materials/sbox/floor/tile_c.vmat" );
+	private static readonly Look TILES = new( "materials/sbox/floor/tile_a.vmat" );
+	private static readonly Look FLOORBOARDS = new( "materials/sbox/floor/wooden_flooring_c.vmat" );
+	private static readonly Look PLANKS = new( "materials/sbox/floor/wooden_flooring_b2.vmat" );
+	private static readonly Look ROOFING = new( "materials/sbox/roof/roof_bitumen_panels.vmat", "A" );
+	private static readonly Look CORRUGATED = new( "materials/sbox/metal/corrugated_wall_b_rust_blend.vmat", "A", Metalness: 0.5f );
+	private static readonly Look GRATED = new( "materials/sbox/floor/floor_steel_diamond_plate_blend_a.vmat", "A", Metalness: 0.5f );
+	private static readonly Look STEEL = new( "materials/construction/steel/steel.vmat", "", 0.5f, 0.5f, Packing: NormalPacking.Plain );
+	private static readonly Look PLASTIC = new( "materials/construction/tiles/generic_tiles.vmat" );
+	private static readonly Look GRASS = new( "textures/ground/grass", Packing: NormalPacking.Flat );
+	private static readonly Look DIRT = new( "textures/ground/dirt" );
+	private static readonly Look ROCK = new( "textures/ground/rock", Packing: NormalPacking.Flat );
+
+	// see through surfaces keep the shipped material as it is
+	private static readonly (string Word, string Material)[] CLEAR =
+	{
+		("glass", GLASS),
+		("window", GLASS),
+		("water", WATER)
+	};
+
+	private static readonly (string Word, Look Look)[] GROUND =
+	{
+		("grass", GRASS),
+		("dirt", DIRT),
+		("mud", DIRT),
+		("sand", DIRT),
+		("gravel", DIRT),
+		("soil", DIRT),
+		("forest", DIRT),
+		("rock", ROCK),
+		("cliff", ROCK)
+	};
 
 	// the first word found in a material's name decides, so the more telling ones come first
-	private static readonly (string Word, string Material)[] SURFACES =
-	{
-		("glass", "materials/sbox/glass/glass_a.vmat"),
-		("window", "materials/sbox/glass/glass_a.vmat"),
-		("water", "materials/water/water_clear.vmat"),
-		("brick", "materials/sbox/wall/wall_brick_b_trim_noalpha.vmat"),
-		("ceiling", "materials/sbox/ceiling/ceiling_tiles_a.vmat"),
-		("tilefloor", "materials/sbox/floor/tile_b.vmat"),
-		("tile", "materials/sbox/wall/tile_a.vmat"),
-		("woodfloor", "materials/sbox/floor/wooden_flooring_b.vmat"),
-		("crate", "materials/sbox/floor/wooden_flooring_a.vmat"),
-		("wood", "materials/sbox/floor/wooden_flooring_a.vmat"),
-		("plywood", "materials/sbox/floor/wooden_flooring_a.vmat"),
-		("roof", "materials/sbox/roof/roof_bitumen_panels.vmat"),
-		("plaster", "materials/sbox/wall/plaster_c.vmat"),
-		("wallpaper", "materials/sbox/wall/wallpaper_a.vmat"),
-		("cinder", "materials/sbox/wall/block_b.vmat"),
-		("block", "materials/sbox/wall/block_a.vmat"),
-		("concretefloor", "materials/sbox/wall/concrete_painted_b.vmat"),
-		("concretewall", "materials/sbox/wall/concrete_painted_a.vmat"),
-		("concrete", "materials/sbox/wall/concrete_rough_a.vmat"),
-		("stone", "materials/sbox/wall/concrete_rough_a.vmat"),
-		("rock", "materials/sbox/wall/concrete_rough_a.vmat"),
-		("cliff", "materials/sbox/wall/concrete_rough_a.vmat"),
-		("building", "materials/sbox/wall/wall_brick_b_trim_noalpha.vmat"),
-		("project_", "materials/sbox/wall/wall_brick_b_trim_noalpha.vmat"),
-		("row_", "materials/sbox/wall/wall_brick_b_trim_noalpha.vmat"),
-		("hunter/", "materials/construction/tiles/generic_tiles.vmat"),
-		("plastic", "materials/construction/tiles/generic_tiles.vmat"),
+	private static readonly (string Word, Look Look)[] SURFACES =
+	[
+		("brick", BRICK),
+		("ceilingtile", CEILING_TILES),
+		("plasticceiling", CEILING_TILES),
+		("tilefloor", FLOOR_TILES),
+		("tile", TILES),
+		("woodfloor", FLOORBOARDS),
+		("wood", PLANKS),
+		("crate", PLANKS),
+		("roof", ROOFING),
+		("plaster", PLASTER),
+		("wallpaper", PLASTER),
+		("stucco", PLASTER),
+		("cinder", BLOCKS),
+		("block", BLOCKS),
+		("concretefloor", SMOOTH_CONCRETE),
+		("concrete", CONCRETE),
+		("building", CONCRETE),
+		("stone", ROUGH_CONCRETE),
+		.. GROUND,
+		("asphalt", ROCK),
+		("road", ROCK),
+		("hunter/", PLASTIC),
+		("plastic", PLASTIC),
+		("corrugated", CORRUGATED),
+		("metalroof", CORRUGATED),
+		("grate", GRATED),
+		("metalfloor", GRATED),
 		("metal", STEEL),
 		("steel", STEEL),
 		("combine", STEEL),
@@ -48,52 +105,122 @@ public static class StandInMaterials
 		("pipe", STEEL),
 		("fence", STEEL),
 		("rail", STEEL)
-	};
+	];
 
-	// tinted copies are kept for good, since the engine gives the name of a freed copy to the next material it loads
-	private static readonly Dictionary<(string, Color32), Material> materials = new();
+	// copies are kept for good, since the engine gives the name of a freed copy to the next material it loads
+	private static readonly Dictionary<(string, Color32?), Material> materials = new();
+	private static readonly Dictionary<Texture, Vector3> averages = new();
 
-	// returns a surface that suits a material's name
+	// returns a surface that suits a material's name, in its own colour
 	public static Material For( string name )
 	{
-		return Material.Load( FindSurface( name ) ?? PLAIN );
+		if ( FindClear( name ) is { } clear )
+			return Material.Load( clear );
+
+		return Find( SURFACES, name ) is { } look ? Get( look, null, null ) : Material.Load( PLAIN );
 	}
 
 	// returns a surface of one colour
 	public static Material Plain( Color colour )
 	{
-		return Tint( PLAIN, colour );
-	}
-
-	// returns a surface that suits a material's name, tinted towards the average colour the map gives for it
-	public static Material For( string name, Color average )
-	{
-		var surface = FindSurface( name ) ?? PLAIN;
-		return Tint( surface, surface == PLAIN ? average : Brighten( average ) );
-	}
-
-	private static Material Tint( string surface, Color tint )
-	{
-		var key = (surface, (Color32)tint);
+		var key = (PLAIN, (Color32?)colour);
 
 		if ( !materials.TryGetValue( key, out var material ) )
 		{
-			materials[key] = material = Material.Load( surface ).CreateCopy();
-			material.Set( "g_vColorTint", tint );
+			materials[key] = material = Material.Load( PLAIN ).CreateCopy();
+			material.Set( "g_vColorTint", colour );
 		}
 
 		return material;
 	}
 
-	private static string FindSurface( string name )
+	// returns a surface that suits a map's material, with the average colour the map gives for it in linear light
+	public static Material For( string name, Vector3 average )
 	{
-		return SURFACES.FirstOrDefault( surface => name.Contains( surface.Word, StringComparison.OrdinalIgnoreCase ) ).Material;
+		if ( FindClear( name ) is { } clear )
+			return Material.Load( clear );
+
+		// ground that is named after two kinds turns from one to the other
+		var grounds = GROUND.Select( ground => (Place: name.IndexOf( ground.Word, StringComparison.OrdinalIgnoreCase ), ground.Look) )
+			.Where( ground => ground.Place >= 0 )
+			.OrderBy( ground => ground.Place )
+			.Select( ground => ground.Look )
+			.Distinct()
+			.ToList();
+
+		return grounds.Count > 1 ? Get( grounds[0], grounds[1], average ) : Get( Find( SURFACES, name ) ?? CONCRETE, null, average );
 	}
 
-	// keeps a colour's hue but not how dark it is, which the surface's own texture already shows
-	private static Color Brighten( Color color )
+	// returns a material with the textures of one look, or two that blend, brought to an average colour
+	private static Material Get( Look look, Look second, Vector3? average )
 	{
-		var most = MathF.Max( color.r, MathF.Max( color.g, color.b ) );
-		return most <= 0 ? Color.White : new Color( color.r / most, color.g / most, color.b / most );
+		var name = $"{look.Source}{look.Layer} {second?.Source}{second?.Layer}";
+		var key = (name, average is { } wanted ? (Color32?)new Color( wanted.x, wanted.y, wanted.z ) : null);
+
+		if ( materials.TryGetValue( key, out var material ) )
+			return material;
+
+		var colour = FindTexture( look, "Color" );
+		var tint = average is { } target ? Divide( target, GetAverage( colour ) ) : Vector3.One;
+
+		materials[key] = material = Material.Create( $"stand-in {materials.Count}", SHADER );
+		material.Set( "g_tColor", colour );
+		material.Set( "g_tNormal", FindTexture( look, "Normal" ) );
+		material.Set( "g_flNormalPacking", (float)look.Packing );
+		material.Set( "g_vTint", tint );
+		material.Set( "g_flRoughnessDull", look.Roughness );
+		material.Set( "g_flRoughnessShiny", look.Roughness );
+		material.Set( "g_flMetalness", look.Metalness );
+
+		if ( second is null )
+			return material;
+
+		// the map only tells the first layer's colour, so the other keeps its own
+		material.Set( "g_tColorB", FindTexture( second, "Color" ) );
+		material.Set( "g_tNormalB", FindTexture( second, "Normal" ) );
+		material.Set( "g_flNormalPackingB", (float)second.Packing );
+		material.Set( "g_tBlendMask", Texture.White );
+		material.Set( "g_vTintB", Divide( Vector3.One, tint ) );
+		material.SetFeature( "F_USE_BLEND_LAYER", 1 );
+		return material;
+	}
+
+	private static Texture FindTexture( Look look, string kind )
+	{
+		return look.Source.EndsWith( ".vmat" )
+			? Material.Load( look.Source ).GetTexture( $"g_t{kind}{look.Layer}" )
+			: Texture.Load( $"{look.Source}_{kind.ToLowerInvariant()}.vtex" );
+	}
+
+	// returns the average colour of a texture in linear light
+	private static Vector3 GetAverage( Texture texture )
+	{
+		if ( averages.TryGetValue( texture, out var average ) )
+			return average;
+
+		var mip = (int)MathF.Log2( MathF.Max( 1, MathF.Min( texture.Width, texture.Height ) / (float)SMALL ) );
+		var pixels = texture.GetPixels( Math.Min( mip, texture.Mips - 1 ) );
+		var sum = pixels.Aggregate( Vector3.Zero, ( sum, pixel ) => sum + ContentMaterials.ToLinear( new Vector3( pixel.r, pixel.g, pixel.b ) / 255f ) );
+		return averages[texture] = sum / pixels.Length;
+	}
+
+	private static Vector3 Divide( Vector3 colour, Vector3 by )
+	{
+		return new Vector3( Divide( colour.x, by.x ), Divide( colour.y, by.y ), Divide( colour.z, by.z ) );
+	}
+
+	private static float Divide( float value, float by )
+	{
+		return by <= 0 ? 1 : MathF.Min( value / by, BRIGHTEST );
+	}
+
+	private static string FindClear( string name )
+	{
+		return CLEAR.FirstOrDefault( surface => name.Contains( surface.Word, StringComparison.OrdinalIgnoreCase ) ).Material;
+	}
+
+	private static Look Find( (string Word, Look Look)[] looks, string name )
+	{
+		return looks.FirstOrDefault( surface => name.Contains( surface.Word, StringComparison.OrdinalIgnoreCase ) ).Look;
 	}
 }

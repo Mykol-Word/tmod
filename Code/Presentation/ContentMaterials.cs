@@ -4,7 +4,9 @@ using System;
 public sealed class ContentMaterials
 {
 	private const string SHADER = "shaders/source_surface.shader";
+	private const string FLAT = "materials/default/default_normal.tga";
 	private const float GAMMA = 2.2f;
+	private const float USUAL_DETAIL_SCALE = 4;
 	private const float DULL = 0.85f;
 	private const float SHINIEST = 0.15f;
 	private const float REFLECTIVE = 0.3f;
@@ -56,7 +58,7 @@ public sealed class ContentMaterials
 
 		var material = Material.Create( $"gmod/{name}", SHADER );
 		material.Set( "g_tColor", color );
-		material.Set( "g_tNormal", FindTexture( source.GetTexture( "$bumpmap" ) ?? source.GetTexture( "$normalmap" ) ) ?? Texture.Load( "materials/default/default_normal.tga" ) );
+		material.Set( "g_tNormal", FindTexture( source.GetTexture( "$bumpmap" ) ?? source.GetTexture( "$normalmap" ) ) ?? Texture.Load( FLAT ) );
 		material.Set( "g_vTint", ReadTint( source ) );
 		material.Set( "g_flTintFromAlpha", source.Is( "$blendtintbybasealpha" ) ? 1f : 0f );
 
@@ -71,8 +73,22 @@ public sealed class ContentMaterials
 
 		if ( source.Shader == "worldvertextransition" && FindTexture( source.GetTexture( "$basetexture2" ) ) is { } second )
 		{
+			var mask = FindTexture( source.GetTexture( "$blendmodulatetexture" ) );
 			material.Set( "g_tColorB", second );
+			material.Set( "g_tNormalB", FindTexture( source.GetTexture( "$bumpmap2" ) ) ?? Texture.Load( FLAT ) );
+			material.Set( "g_tBlendMask", mask ?? Texture.White );
+			material.Set( "g_flHasBlendMask", mask is null ? 0f : 1f );
 			material.SetFeature( "F_USE_BLEND_LAYER", 1 );
+		}
+
+		// other ways to mix the pattern in are for unlit and glowing surfaces
+		if ( source.GetNumber( "$detailblendmode", 0 ) == 0 && FindTexture( source.GetTexture( "$detail" ) ) is { } detail )
+		{
+			var scale = source.GetNumbers( "$detailscale" );
+			material.Set( "g_tDetail", detail );
+			material.Set( "g_vDetailScale", scale.Length == 0 ? new Vector2( USUAL_DETAIL_SCALE ) : new Vector2( scale[0], scale[^1] ) );
+			material.Set( "g_flDetailStrength", source.GetNumber( "$detailblendfactor", 1 ) );
+			material.SetFeature( "F_USE_DETAIL", 1 );
 		}
 
 		return material;
