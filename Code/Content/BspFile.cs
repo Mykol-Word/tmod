@@ -338,6 +338,22 @@ public sealed class BspFile
 		return surfaces.Values.ToList();
 	}
 
+	// returns the sides of the world through which the sky is seen, without those of the miniature one
+	public BspSurface GetSkySides()
+	{
+		var sides = new BspSurface();
+		var first = BitConverter.ToInt32( models, 40 );
+		var count = BitConverter.ToInt32( models, 44 );
+
+		for ( var face = first * FACE_SIZE; face < (first + count) * FACE_SIZE; face += FACE_SIZE )
+		{
+			if ( (GetFlags( face ) & SKY_FLAGS) != 0 && !IsInSky( GetMiddle( face ) ) )
+				AddTriangles( face, sides );
+		}
+
+		return sides;
+	}
+
 	// returns every flat side of a model, where model 0 is the world and the rest belong to entities
 	public List<BspFace> GetFaces( int model )
 	{
@@ -407,11 +423,7 @@ public sealed class BspFile
 		if ( info < 0 || (BitConverter.ToInt32( texture_info, info + 64 ) & INVISIBLE_FLAGS) != 0 )
 			return;
 
-		var corners = ReadCorners( face );
-		var normal = ReadVector( planes, BitConverter.ToUInt16( faces, face ) * PLANE_SIZE );
-		var middle = corners.Aggregate( Vector.Zero, ( sum, corner ) => sum + corner ) / Math.Max( 1, corners.Length );
-
-		if ( IsInSky( middle + normal ) != in_sky )
+		if ( IsInSky( GetMiddle( face ) ) != in_sky )
 			return;
 
 		var material = materials[BitConverter.ToInt32( texture_info, info + 68 )];
@@ -420,6 +432,14 @@ public sealed class BspFile
 			surfaces[material] = surface = new BspSurface { Material = material };
 
 		AddTriangles( face, surface );
+	}
+
+	// returns a place just in front of the middle of a face
+	private Vector GetMiddle( int face )
+	{
+		var corners = ReadCorners( face );
+		var normal = ReadVector( planes, BitConverter.ToUInt16( faces, face ) * PLANE_SIZE );
+		return corners.Aggregate( Vector.Zero, ( sum, corner ) => sum + corner ) / Math.Max( 1, corners.Length ) + normal;
 	}
 
 	// adds the triangles of a face, or of the terrain that replaces it

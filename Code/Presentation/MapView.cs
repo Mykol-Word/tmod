@@ -18,6 +18,9 @@ public sealed class MapView
 
 	public GameObject Root { get; }
 
+	// the sides of the map its sky is seen through, or null if it has none
+	public Model SkySides { get; private set; }
+
 	// the name of the sky the map asks for, empty if it does not
 	public string SkyName => file.Entities.FirstOrDefault( entity => entity.ClassName == "worldspawn" )?.Get( "skyname" ) ?? "";
 	public BspCollision Collision { get; }
@@ -53,6 +56,8 @@ public sealed class MapView
 		map.AddContents( map.Root, false );
 		MapWater.Add( map.Root, pools, file.FindWaterMaterial() is { } water ? VmtFile.Load( water, content.Files ) : null );
 
+		map.SkySides = MakeSkySides( file.GetSkySides() );
+
 		if ( file.Sky is not null )
 			SkyRoom.Show( map.Root, file.Sky, room => map.FillSky( room, sky ) );
 
@@ -63,6 +68,20 @@ public sealed class MapView
 	public List<BspFace> GetFaces( int model )
 	{
 		return file.GetFaces( model );
+	}
+
+	// returns a model of the sides the sky is seen through, or null if there are none
+	private static Model MakeSkySides( BspSurface sides )
+	{
+		if ( sides.Indices.Count == 0 )
+			return null;
+
+		var mesh = new Mesh( Material.FromShader( SkyOpenings.SHADER ) );
+		var vertices = sides.Vertices.Select( vertex => new MapVertex( vertex ) ).ToList();
+		mesh.CreateVertexBuffer( vertices.Count, vertices );
+		mesh.CreateIndexBuffer( sides.Indices.Count, sides.Indices );
+		mesh.Bounds = BBox.FromPoints( vertices.Select( vertex => vertex.position ) );
+		return Model.Builder.WithName( "map sky" ).AddMesh( mesh ).Create();
 	}
 
 	// adds the miniature room drawn as a distant skybox to its own scene

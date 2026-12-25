@@ -52,6 +52,7 @@ public sealed class SkyView : Component
 
 	private readonly Dictionary<string, Vector3> shown = new();
 	private SkyBox2D sky;
+	private SkyOpenings openings;
 	private Material usual;
 	private Material material;
 	private string name;
@@ -65,10 +66,18 @@ public sealed class SkyView : Component
 	{
 		sky = World.Map.Root.Scene.Get<SkyBox2D>();
 		usual = sky.SkyMaterial;
+
+		if ( World.Map.SkySides is null )
+			return;
+
+		openings = Scene.Camera.AddComponent<SkyOpenings>();
+		openings.Sides = World.Map.SkySides;
 	}
 
 	protected override void OnDestroy()
 	{
+		openings?.Destroy();
+
 		if ( sky.IsValid() )
 			sky.SkyMaterial = usual;
 	}

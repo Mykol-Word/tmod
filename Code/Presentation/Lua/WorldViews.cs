@@ -87,6 +87,10 @@ public sealed class WorldViews
 		camera.ZNear = main.ZNear;
 		camera.ZFar = main.ZFar;
 		camera.RenderExcludeTags.SetFrom( main.RenderExcludeTags );
+
+		if ( main.GetComponent<SkyOpenings>() is { } openings )
+			camera.AddComponent<SkyOpenings>().Sides = openings.Sides;
+
 		return new View { Camera = camera };
 	}
 }
