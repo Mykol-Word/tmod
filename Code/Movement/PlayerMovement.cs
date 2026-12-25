@@ -69,7 +69,7 @@ public sealed class PlayerMovement
 
 		var jumps = command.Buttons.HasFlag( PlayerButtons.Jump ) && !from.Buttons.HasFlag( PlayerButtons.Jump );
 
-		if ( state.Type == MoveType.Noclip )
+		if ( state.Type is MoveType.Noclip or MoveType.Observer )
 		{
 			state.DuckTime = MathF.Max( 0, state.DuckTime - seconds * 1000 );
 			FindGround();

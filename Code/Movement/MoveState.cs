@@ -6,6 +6,7 @@ public enum MoveType
 	None = 0,
 	Walk = 2,
 	Noclip = 8,
+	Observer = 10,
 	Ladder = 9
 }
 

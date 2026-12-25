@@ -11,6 +11,7 @@ public sealed class PlayerPrediction
 	private const float STAIR_SPEED = 160;
 	private const int DUCKING_FLAG = 2;
 	private const int ON_GROUND_FLAG = 1;
+	private const int ROAMING = 6;
 	private const int CLIMBING_FLAG = 8;
 	private const int FROZEN_FLAG = 64;
 
@@ -152,12 +153,18 @@ public sealed class PlayerPrediction
 		var player = Client.Player;
 
 		return player is not null
-			&& player.GetInt( "m_lifeState" ) == 0
+			&& (player.GetInt( "m_lifeState" ) == 0 || IsRoaming( player ))
 			&& Entity.GetIndex( player.GetInt( "m_hVehicle" ) ) <= 0
-			&& (MoveType)player.GetInt( "movetype" ) is MoveType.Walk or MoveType.Noclip
+			&& (MoveType)player.GetInt( "movetype" ) is var type && (type is MoveType.Walk or MoveType.Noclip || type == MoveType.Observer && IsRoaming( player ))
 			&& (player.GetInt( "m_fFlags" ) & FROZEN_FLAG) == 0
 			&& player.GetInt( "moveparent" ) is var parent && Client.Entities.FindHandle( parent ) is null
 			&& player.GetFloat( "m_flLaggedMovementValue" ) == 1;
+	}
+
+	// returns true while someone who watches flies around by themselves, which is noclip in all but name
+	private bool IsRoaming( Entity player )
+	{
+		return player.GetInt( "m_iObserverMode" ) == ROAMING && Client.GetSetting( "sv_specnoclip", 1 ) != 0;
 	}
 
 	// returns what the server says of the player, filled in with what was foreseen where it says nothing
