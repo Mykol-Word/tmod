@@ -1,0 +1,11 @@
+# the sentences gmod has by itself, in the order servers number them
+# how many there are in a row, what their names start with
+127 V_
+137 COMBINE_
+191 V_
+64 METROPOLICE_
+4 V_
+87 METROPOLICE_
+12 V_
+149 METROPOLICE_
+93 HEV_

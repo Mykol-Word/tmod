@@ -70,6 +70,9 @@ public sealed class ClientLua
 	public LuaEntity Globals { get; } = new();
 	public LuaEntities Entities { get; }
 
+	// how loud each player who speaks right now is, from 0 to 1
+	public Dictionary<int, float> Voices { get; } = new();
+
 	// true while lua puts bones where it wants them
 	public bool IsPosing { get; set; }
 

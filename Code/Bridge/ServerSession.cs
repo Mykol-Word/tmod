@@ -232,6 +232,10 @@ public static class ServerSession
 		effects.Player = player;
 		effects.Sounds = sounds;
 
+		var voices = new GameObject( target, true, "voices" ).AddComponent<VoiceView>();
+		voices.Player = player;
+		voices.Bridge = current;
+
 		var actions = new GameObject( target, true, "actions" ).AddComponent<ActionView>();
 		actions.Player = player;
 		view.Actions = actions;

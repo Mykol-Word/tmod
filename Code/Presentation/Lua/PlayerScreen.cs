@@ -33,6 +33,7 @@ public sealed class PlayerScreen : IGameScreen
 		["+menu"] = "Menu",
 		["+menu_context"] = "ContextMenu",
 		["+showscores"] = "Score",
+		["+voicerecord"] = "Voice",
 		["impulse 100"] = "Flashlight",
 		["noclip"] = "Noclip",
 		["undo"] = "Undo",

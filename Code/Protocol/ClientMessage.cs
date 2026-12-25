@@ -9,6 +9,7 @@ public enum ClientMessage
 	SignonState = 6,
 	ClientInfo = 8,
 	Move = 9,
+	VoiceData = 10,
 	BaselineAck = 11,
 	ListenEvents = 12,
 	ConVarValue = 13,

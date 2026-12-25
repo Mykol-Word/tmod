@@ -18,6 +18,12 @@ public sealed class BridgeConnection : IDisposable
 
 	public event Action<byte[]> OnDatagram;
 
+	// raised with what the player says, ready to send to a server
+	public event Action<byte[]> OnRecorded;
+
+	// raised with the samples of what someone said and the number it was given
+	public event Action<byte, byte[]> OnDecoded;
+
 	// false once the bridge is gone, which nothing comes back from
 	public bool IsConnected => socket.IsConnected;
 
@@ -76,6 +82,24 @@ public sealed class BridgeConnection : IDisposable
 
 		if ( answer.Length > 1 )
 			throw new InvalidOperationException( Encoding.UTF8.GetString( answer.AsSpan( 1 ) ) );
+	}
+
+	// turns the player's microphone on or off
+	public void Record( bool is_on )
+	{
+		SendVoice( [(byte)(is_on ? VoiceFrame.Record : VoiceFrame.Stop)] );
+	}
+
+	// asks for the samples of what someone said, which are raised later with the number given
+	public void Decode( byte number, byte[] data, int rate )
+	{
+		SendVoice( [(byte)VoiceFrame.Decode, .. BitConverter.GetBytes( (ushort)rate ), number, .. data] );
+	}
+
+	private void SendVoice( byte[] payload )
+	{
+		if ( socket.IsConnected )
+			_ = SendFrame( BridgeFrame.Voice, payload );
 	}
 
 	// sends one raw datagram to the open server, which is lost if the bridge is gone
@@ -172,6 +196,10 @@ public sealed class BridgeConnection : IDisposable
 			on_progress?.Invoke( BitConverter.ToUInt64( payload ) / MathF.Max( 1, BitConverter.ToUInt64( payload, sizeof( ulong ) ) ) );
 		else if ( frame == BridgeFrame.Servers && payload[0] == 1 )
 			on_servers?.Invoke( payload[1..] );
+		else if ( frame == BridgeFrame.Voice && payload[0] == (byte)VoiceFrame.Record )
+			OnRecorded?.Invoke( payload[1..] );
+		else if ( frame == BridgeFrame.Voice )
+			OnDecoded?.Invoke( payload[1], payload[2..] );
 		else if ( replies.TryGetValue( frame, out var reply ) )
 			reply.TrySetResult( payload );
 	}

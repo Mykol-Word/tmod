@@ -61,7 +61,8 @@ public sealed class SoundApi
 			Pitch = (float)call.Number( 4, SoundScript.NORMAL_PITCH ),
 			Volume = (float)call.Number( 5, 1 )
 		} ) );
-		Do( "Global.EmitSound", EmitAt );
+		Do( "Global.EmitSound", call => EmitAt( call, call.String( 1 ) ) );
+		Do( "Global.EmitSentence", call => EmitAt( call, $"sentence/{call.String( 1 )}" ) );
 		Do( "Entity:EmitStepSound", call => Play( new SoundRequest( $"Default.Step{(call[2].IsTrue ? "Left" : "Right")}" ) { Source = call.Entity( 1 ), Volume = (float)call.Number( 3, 1 ) } ) );
 		Do( "Entity:EmitSound", call => Play( new SoundRequest( call.String( 2 ) )
 		{
@@ -252,12 +253,12 @@ public sealed class SoundApi
 		} );
 	}
 
-	private void EmitAt( LuaCall call )
+	private void EmitAt( LuaCall call, string name )
 	{
 		var index = call.Integer( 3, 0 );
 		var source = index > 0 ? lua.Entities.FindIndex( index ) : index == LOCAL_PLAYER ? lua.LocalPlayer : null;
 
-		Play( new SoundRequest( call.String( 1 ) )
+		Play( new SoundRequest( name )
 		{
 			Position = index == INTERFACE ? null : call.Vector( 2 ),
 			Source = source is { IsValid: true } ? source : null,

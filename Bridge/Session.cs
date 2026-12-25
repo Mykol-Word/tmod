@@ -10,6 +10,8 @@ public sealed class Session : IDisposable
 {
 	private const int MAX_FRAME = 64 * 1024;
 	private const int STOP_MS = 1000;
+	private const int VOICE_MS = 40;
+	private const int VOICE_RATE_SIZE = sizeof( ushort );
 
 	// servers on this machine ignore datagrams from 127.0.0.1
 	private static readonly IPAddress LOCAL_SOURCE = IPAddress.Parse( "127.0.0.5" );
@@ -23,6 +25,8 @@ public sealed class Session : IDisposable
 	private Transfer transfer;
 	private Task fetching = Task.CompletedTask;
 	private Task listing = Task.CompletedTask;
+	private Task recording = Task.CompletedTask;
+	private bool is_voice_missing;
 	private bool paired;
 
 	// true to act as if no steam account here had gmod
@@ -86,6 +90,10 @@ public sealed class Session : IDisposable
 					listing = ListServers( Encoding.UTF8.GetString( payload.Span ) );
 					break;
 
+				case BridgeFrame.Voice when payload.Length > 0:
+					await HandleVoice( payload.ToArray() );
+					break;
+
 				case BridgeFrame.Chunk when transfer is not null && payload.Length == sizeof( long ):
 					await Send( BridgeFrame.Chunk, transfer.Read( BitConverter.ToInt64( payload.Span ) ) );
 					break;
@@ -111,7 +119,7 @@ public sealed class Session : IDisposable
 		lifetime.Cancel();
 
 		// a list still being read needs steam until it has stopped
-		Task.WaitAny( [listing], STOP_MS );
+		Task.WaitAny( [Task.WhenAll( listing, recording )], STOP_MS );
 		server?.Dispose();
 		transfer?.Dispose();
 		steam?.Dispose();
@@ -215,6 +223,60 @@ public sealed class Session : IDisposable
 		}
 
 		await Send( BridgeFrame.Servers, (byte[])[0, .. Encoding.UTF8.GetBytes( reason )] );
+	}
+
+	// turns the microphone on or off, or turns what someone said into sound; the byte after the type says whose it is
+	private async Task HandleVoice( byte[] payload )
+	{
+		if ( is_voice_missing )
+			return;
+
+		try
+		{
+			var steam = GetSteam();
+
+			switch ( (VoiceFrame)payload[0] )
+			{
+				case VoiceFrame.Stop:
+					steam.RecordVoice( false );
+					break;
+				case VoiceFrame.Record:
+					steam.RecordVoice( true );
+
+					if ( recording.IsCompleted )
+						recording = RelayVoice( steam );
+
+					break;
+				case VoiceFrame.Decode when payload.Length > 1 + VOICE_RATE_SIZE + 1:
+					var rate = BitConverter.ToUInt16( payload, 1 );
+					await Send( BridgeFrame.Voice, (byte[])[(byte)VoiceFrame.Decode, payload[3], .. steam.DecodeVoice( payload[4..], rate )] );
+					break;
+			}
+		}
+		catch ( InvalidOperationException error )
+		{
+			is_voice_missing = true;
+			Console.WriteLine( $"no voice chat: {error.Message}" );
+		}
+	}
+
+	// passes on what the player says until the microphone is off
+	private async Task RelayVoice( SteamUser steam )
+	{
+		try
+		{
+			while ( steam.ReadVoice() is { } data )
+			{
+				if ( data.Length > 0 )
+					await Send( BridgeFrame.Voice, (byte[])[(byte)VoiceFrame.Record, .. data] );
+
+				await Task.Delay( VOICE_MS, lifetime.Token );
+			}
+		}
+		catch ( Exception error ) when ( error is OperationCanceledException or WebSocketException )
+		{
+			steam.RecordVoice( false );
+		}
 	}
 
 	// tells the game how much of a file is here

@@ -10,6 +10,10 @@ public sealed class SteamUser : IDisposable
 	private const string GMOD_APP = "4000";
 	private const int MAX_TICKET = 1024;
 	private const int MAX_PATH = 1024;
+	private const int MAX_VOICE = 16 * 1024;
+	private const int MAX_SAMPLES = 60 * 1024;
+	private const int VOICE_OK = 0;
+	private const int VOICE_OFF = 2;
 
 	// steam is signed in to once for everything that needs it at the same time
 	private static readonly object sign_in = new();
@@ -89,6 +93,30 @@ public sealed class SteamUser : IDisposable
 		return (Encoding.UTF8.GetString( path ).TrimEnd( '\0' ), version);
 	}
 
+	// turns the player's microphone on or off for this
+	public void RecordVoice( bool is_on )
+	{
+		if ( is_on )
+			SteamAPI_ISteamUser_StartVoiceRecording( user );
+		else
+			SteamAPI_ISteamUser_StopVoiceRecording( user );
+	}
+
+	// returns what was said since the last time as servers pass it on, which is empty if that was nothing, or null once the microphone is off
+	public byte[] ReadVoice()
+	{
+		var data = new byte[MAX_VOICE];
+		var result = SteamAPI_ISteamUser_GetVoice( user, true, data, MAX_VOICE, out var length, false, IntPtr.Zero, 0, IntPtr.Zero, 0 );
+		return result == VOICE_OFF ? null : result == VOICE_OK ? data[..(int)length] : [];
+	}
+
+	// returns the 16 bit samples of what someone said, or nothing if it is malformed
+	public byte[] DecodeVoice( byte[] data, uint rate )
+	{
+		var samples = new byte[MAX_SAMPLES];
+		return SteamAPI_ISteamUser_DecompressVoice( user, data, (uint)data.Length, samples, MAX_SAMPLES, out var length, rate ) == VOICE_OK ? samples[..(int)length] : [];
+	}
+
 	// cancels the ticket, and signs out if nothing else needs steam
 	public void Dispose()
 	{
@@ -128,6 +156,18 @@ public sealed class SteamUser : IDisposable
 
 	[DllImport( LIBRARY )]
 	private static extern void SteamAPI_ISteamUser_CancelAuthTicket( IntPtr user, uint ticket_handle );
+
+	[DllImport( LIBRARY )]
+	private static extern void SteamAPI_ISteamUser_StartVoiceRecording( IntPtr user );
+
+	[DllImport( LIBRARY )]
+	private static extern void SteamAPI_ISteamUser_StopVoiceRecording( IntPtr user );
+
+	[DllImport( LIBRARY )]
+	private static extern int SteamAPI_ISteamUser_GetVoice( IntPtr user, [MarshalAs( UnmanagedType.I1 )] bool wants_data, byte[] data, uint max_length, out uint length, [MarshalAs( UnmanagedType.I1 )] bool unused, IntPtr unused_samples, uint unused_max, IntPtr unused_length, uint unused_rate );
+
+	[DllImport( LIBRARY )]
+	private static extern int SteamAPI_ISteamUser_DecompressVoice( IntPtr user, byte[] data, uint length, byte[] samples, uint max_samples, out uint samples_length, uint rate );
 
 	[DllImport( LIBRARY )]
 	private static extern void SteamAPI_RunCallbacks();

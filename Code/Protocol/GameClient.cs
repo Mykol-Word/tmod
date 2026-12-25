@@ -25,6 +25,8 @@ public sealed class GameClient
 	private const double TIMEOUT_SECONDS = 30;
 	private const string LUA_TABLE = "client_lua_files";
 	private const string PLAYER_TABLE = "userinfo";
+	private const string VOICE_CODEC = "steam";
+	private const int VOICE_BAN_WORDS = 4;
 	private const string DOWNLOAD_TABLE = "downloadables";
 	private const string BASELINE_TABLE = "instancebaseline";
 	private const string MODEL_TABLE = "modelprecache";
@@ -152,6 +154,9 @@ public sealed class GameClient
 	// raised with where damage to the player came from
 	public event Action<Vector> OnDamage;
 
+	// raised with what players say
+	public event Action<VoicePacket> OnVoice;
+
 	public event Action<Pickup> OnPickup;
 	public event Action<ViewShake> OnShake;
 	public event Action<ScreenFade> OnFade;
@@ -231,6 +236,18 @@ public sealed class GameClient
 		var writer = Begin( ClientMessage.StringCommand );
 		writer.WriteString( command );
 		channel.SendReliable( writer );
+	}
+
+	// says something the way steam packs it
+	public void SendVoice( byte[] data )
+	{
+		if ( State != SignonState.Full || data.Length * 8 > ushort.MaxValue )
+			return;
+
+		var writer = Begin( ClientMessage.VoiceData );
+		writer.WriteUShort( (ushort)(data.Length * 8) );
+		writer.WriteBytes( data );
+		channel.Transmit( writer );
 	}
 
 	// sends a lua net message, returning false if the server's lua does not know its name
@@ -500,6 +517,12 @@ public sealed class GameClient
 			case ServerMessage.Sounds:
 				foreach ( var cue in SoundCue.Read( reader ) )
 					OnSound?.Invoke( cue );
+				break;
+			case ServerMessage.VoiceInit:
+				ReadVoiceInit( reader );
+				break;
+			case ServerMessage.VoiceData:
+				OnVoice?.Invoke( VoicePacket.Read( reader ) );
 				break;
 			case ServerMessage.FixAngle:
 				ReadViewAngles( reader );
@@ -928,6 +951,11 @@ public sealed class GameClient
 			case UserMessage.Lua:
 				OnLuaUserMessage?.Invoke( reader );
 				break;
+			// servers pass no voices on to a player before they say that they want them, and who is muted is up to lua here
+			case UserMessage.RequestState:
+				SendCommand( "VModEnable 1" );
+				SendCommand( $"vban {string.Join( ' ', new int[VOICE_BAN_WORDS] )}" );
+				break;
 			case UserMessage.NetworkVar:
 				NetworkVars.Read( reader );
 				break;
@@ -935,13 +963,25 @@ public sealed class GameClient
 			case UserMessage.Train:
 			case UserMessage.ResetHud:
 			case UserMessage.Rumble:
-			case UserMessage.RequestState:
+			case UserMessage.VoiceMask:
 			case UserMessage.AmmoDenied:
 				break;
 			default:
 				LogOnce( $"user message not supported: {message}" );
 				break;
 		}
+	}
+
+	// takes in how the server wants voices packed
+	private void ReadVoiceInit( BitReader reader )
+	{
+		var codec = reader.ReadString();
+
+		if ( reader.ReadByte() == byte.MaxValue )
+			reader.ReadUShort();
+
+		if ( codec != "" && !codec.Equals( VOICE_CODEC, StringComparison.OrdinalIgnoreCase ) )
+			LogOnce( $"voices packed as {codec} are not supported" );
 	}
 
 	// takes in a line of chat

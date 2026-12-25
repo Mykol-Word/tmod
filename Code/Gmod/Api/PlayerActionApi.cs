@@ -10,6 +10,12 @@ public static class PlayerActionApi
 	private const string FLASHLIGHT = "flashlight_colour";
 	private const string MUTED = "is_muted";
 
+	// returns true if the player does not want to hear another
+	public static bool IsMuted( LuaEntity player )
+	{
+		return EntityApi.GetNumber( player, MUTED ) != 0;
+	}
+
 	public static void Add( ClientLua lua )
 	{
 		var api = lua.Api;
@@ -42,15 +48,12 @@ public static class PlayerActionApi
 			Do( name, ( _, _ ) => { } );
 		}
 
-		// nobody is heard
-		foreach ( var name in new[] { "IsSpeaking", "IsVoiceAudible", "IsPlayingTaunt" } )
-		{
-			api.AddGet( $"Player:{name}", _ => LuaValue.False );
-		}
-
-		api.Add( "util.IsPlayerSpeaking", call => call.Return( LuaValue.False ) );
-		api.AddGet( "Player:VoiceVolume", _ => 0 );
-		api.AddGet( "Player:IsMuted", player => EntityApi.GetNumber( player, MUTED ) != 0 );
+		api.AddGet( "Player:IsSpeaking", player => lua.Voices.ContainsKey( player.Index ) );
+		api.AddGet( "Player:IsVoiceAudible", player => player != lua.LocalPlayer && !IsMuted( player ) );
+		api.AddGet( "Player:IsPlayingTaunt", _ => LuaValue.False );
+		api.Add( "util.IsPlayerSpeaking", call => call.Return( lua.Voices.ContainsKey( call.Integer( 1 ) ) ) );
+		api.AddGet( "Player:VoiceVolume", player => lua.Voices.GetValueOrDefault( player.Index ) );
+		api.AddGet( "Player:IsMuted", player => IsMuted( player ) );
 		api.AddGet( "Player:GetFlashlightColor", player => player.Variables.TryGetValue( FLASHLIGHT, out var colour ) ? colour : GlobalApi.MakeColour( lua, (255, 255, 255, 255) ) );
 		api.AddGet( "Player:IsWorldClicking", player => player == lua.LocalPlayer && lua.Client.Commands.Input.Pointing is not null );
 		api.AddGet( "Player:GetUseEntity", player => FindUsed( lua, player ) );

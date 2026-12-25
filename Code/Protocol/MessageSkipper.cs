@@ -24,15 +24,6 @@ public static class MessageSkipper
 			case ServerMessage.SetPause:
 				reader.ReadBit();
 				break;
-			case ServerMessage.VoiceInit:
-				reader.ReadString();
-				if ( reader.ReadByte() == byte.MaxValue )
-					reader.ReadUShort();
-				break;
-			case ServerMessage.VoiceData:
-				reader.ReadUShort();
-				reader.Skip( reader.ReadUShort() );
-				break;
 			case ServerMessage.SetView:
 				reader.Skip( EDICT_BITS );
 				break;

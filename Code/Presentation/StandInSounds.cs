@@ -28,7 +28,7 @@ public static class StandInSounds
 		if ( Find( path ) is not { } match || match.Sound == SILENT )
 			return null;
 
-		var handle = Sound.Play( match.Sound );
+		var handle = match.Sound.StartsWith( StandInSpeech.PREFIX ) ? Sound.PlayFile( StandInSpeech.Find( match.Sound[StandInSpeech.PREFIX.Length..], path ) ) : Sound.Play( match.Sound );
 
 		if ( handle.IsValid() )
 			handle.Volume *= match.Volume;

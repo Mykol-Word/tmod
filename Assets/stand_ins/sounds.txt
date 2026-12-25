@@ -1,5 +1,18 @@
 # the first line whose word is in a gmod sound's path decides what is played for it
-# word, then a shipped sound, or none for what is better left out, then how loud it is if not as loud as it is
+# word, then a shipped sound, a voice from StandInSpeech, or none for what is better left out, then how loud it is if not as loud as it is
+sentence/v_ speech/vortigaunt
+sentence/combine_ speech/soldier
+sentence/metropolice_ speech/police
+sentence/hev_ speech/suit
+vo/npc/female speech/female
+vo/npc/alyx speech/female
+vo/eli_lab/al_ speech/female
+vo/npc/vortigaunt speech/vortigaunt
+npc/metropolice/vo speech/police
+npc/combine_soldier/vo speech/soldier
+npc/overwatch speech/police
+hl1/fvox speech/suit
+vo/ speech/male
 ambient/fire sounds/effects/fire/fire_burn_loop01.sound
 _loop none
 scrape none

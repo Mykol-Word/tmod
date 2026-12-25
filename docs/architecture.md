@@ -52,6 +52,7 @@ Binary websocket messages, one byte of type then the payload. Defined once in `C
 | Chunk | both | offset (8 bytes); up to 1 mb of the fetched file from there |
 | Close | to bridge | empty; the bridge passes on what came before it, then hangs up |
 | Servers | both | `internet`, `lan`, `friends`, `favorites` or `history`; any number of times a 1 with servers as steam's `gameserveritem_t` describes them (372 bytes each), then a 0 and why there are no more, which is empty if that was all |
+| Voice | both | a byte for what it is about (`VoiceFrame`). To the bridge: turn the microphone off or on, or decode with the sample rate (2 bytes), who speaks (1 byte) and their packet. To the game: a packet of the player's own, or who speaks and their voice as 16 bit samples |
 
 ## Finding servers
 
@@ -132,6 +133,7 @@ A server never sends gmod's or half-life 2's own files, since it expects every p
 - `skeletons.txt`: the bones, attachments and solid parts scripts and ragdolls ask for
 - `entities.txt`, `seats.txt`: the models of things to spawn, and where drivers sit
 - `sounds.txt`: words in a sound's path, and the shipped sound to play
+- `sentences.txt`: which of the voices `StandInSpeech` makes speaks each run of gmod's numbered sentences. They follow the rhythm of speech but have no words
 - `soundscapes.txt`: gmod's soundscapes in the order servers number them, and which of the sounds `StandInAmbience` makes is heard in each
 
 Map materials that are missing get a surface picked by the words in their name (`StandInMaterials`), in the average colour the map gives for them. Fronts of houses, doors, windows and pavements are drawn by `Tools/surface_images.py`, leaves and bark by `Tools/plant_images.py`.

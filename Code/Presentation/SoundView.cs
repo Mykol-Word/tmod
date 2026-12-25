@@ -137,10 +137,7 @@ public sealed class SoundView : Component
 	private void Take( SoundCue cue )
 	{
 		if ( cue.IsSentence )
-		{
-			LogOnce( "spoken sentences are not supported" );
-			return;
-		}
+			cue = cue with { Path = StandInSpeech.FindSentence( cue.Number ) ?? $"sentence {cue.Number}" };
 
 		if ( (cue.Flags & (SoundFlags.Stop | SoundFlags.StopLooping)) != 0 )
 			Stop( cue );
