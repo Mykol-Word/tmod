@@ -54,6 +54,8 @@ public sealed class LuaVisibility : LuaUserdata
 // the lights that scripts, lamps and flashlights throw into the world
 public sealed class LightApi
 {
+	private const int VISIBILITY_ID = 31;
+	private const int LIGHT_ID = 32;
 	private const int PROJECTOR_ID = 41;
 	private const int MAX_LIGHTS = 32;
 	private const int MAX_SMALL_LIGHTS = 64;
@@ -78,6 +80,8 @@ public sealed class LightApi
 		this.lua = lua;
 		var api = lua.Api;
 		api.Add( "Global.DynamicLight", call => call.Return( Make( call.Integer( 1 ), call[2].IsTrue ) ) );
+		api.AddClass( "pixelvis_handle_t", VISIBILITY_ID );
+		api.AddClass( "dlight_t", LIGHT_ID );
 		api.Add( "util.GetPixelVisibleHandle", call => call.Return( new LuaVisibility { Meta = api.GetClass( "pixelvis_handle_t" ) } ) );
 		api.Add( "util.PixelVisible", call => call.Return( Look( call.Object<LuaVisibility>( 3, "pixelvis_handle_t" ), call.Vector( 1 ), (float)call.Number( 2 ) ) ) );
 		AddProjectors( api );

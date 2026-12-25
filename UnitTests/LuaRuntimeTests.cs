@@ -13,8 +13,15 @@ public class LuaRuntimeTests
 		var output = new StringBuilder();
 		var runtime = new LuaRuntime { Limit = limit, OnPrint = line => output.Append( line ).Append( '\n' ) };
 		runtime.Globals["CompileString"] = runtime.MakeFunction( "CompileString", Compile );
+		runtime.Globals["type"] = runtime.MakeFunction( "type", GetTypeName );
 		runtime.Call( runtime.Load( Encoding.Latin1.GetBytes( source ), file ) );
 		return output.ToString().TrimEnd( '\n' );
+	}
+
+	// names types like gmod's own lua does, which wraps the engine's function
+	private static int GetTypeName( LuaCall call )
+	{
+		return call.Return( call.Any( 1 ).Type == LuaType.Userdata ? "UserData" : call.Any( 1 ).TypeName );
 	}
 
 	private static int Compile( LuaCall call )

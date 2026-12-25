@@ -26,7 +26,7 @@ public static class LuaBaseLibrary
 			("setmetatable", SetMeta),
 			("tonumber", ToNumber),
 			("tostring", call => call.Return( call.Runtime.ToText( call.Any( 1 ) ) )),
-			("type", call => call.Return( call.Any( 1 ).Reference is LuaUserdata userdata ? userdata.Kind : call[1].TypeName )),
+			("type", call => call.Return( call.Any( 1 ).TypeName )),
 			("unpack", Unpack) );
 
 		globals["next"] = runtime.NextPair;

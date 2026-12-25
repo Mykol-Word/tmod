@@ -5,6 +5,7 @@ using Vector = System.Numerics.Vector3;
 public static class GameApi
 {
 	private const string RAGDOLL = "class C_ClientRagdoll";
+	private const string CLIENT_KIND = "CSEnt";
 
 	public static void Add( ClientLua lua )
 	{
@@ -93,8 +94,8 @@ public static class GameApi
 
 		api.Add( "ents.CreateClientside", call => call.Return( entities.Create( call.String( 1 ) ) ) );
 		api.Add( "ents.CreateClientProp", call => call.Return( entities.Create( "class C_PhysPropClientside", call.String( 1, "models/error.mdl" ) ) ) );
-		api.Add( "Global.ClientsideModel", call => call.Return( entities.Create( "class C_BaseFlex", call.String( 1 ) ) ) );
-		api.Add( "Global.ClientsideScene", call => call.Return( entities.Create( "class C_SceneEntity", call.String( 1 ) ) ) );
+		api.Add( "Global.ClientsideModel", call => call.Return( entities.Create( "class C_BaseFlex", call.String( 1 ), CLIENT_KIND ) ) );
+		api.Add( "Global.ClientsideScene", call => call.Return( entities.Create( "class C_SceneEntity", call.String( 1 ), CLIENT_KIND ) ) );
 		api.Add( "Entity:BecomeRagdollOnClient", call =>
 		{
 			var body = lua.World.LeaveBody( call.Entity( 1 ) );
@@ -113,7 +114,7 @@ public static class GameApi
 
 			return call.Return();
 		} );
-		api.Add( "Global.ClientsideRagdoll", call => call.Return( entities.Create( RAGDOLL, call.String( 1 ) ) ) );
+		api.Add( "Global.ClientsideRagdoll", call => call.Return( entities.Create( RAGDOLL, call.String( 1 ), CLIENT_KIND ) ) );
 
 		api.Add( "physenv.GetGravity", call => call.Return( VectorApi.Make( api, new Vector( 0, 0, -client.GetSetting( "sv_gravity", 600 ) ) ) ) );
 		api.Add( "physenv.GetAirDensity", call => call.Return( 2 ) );

@@ -66,9 +66,9 @@ public sealed class LuaEntities
 	}
 
 	// makes an entity only this client has
-	public LuaEntity Create( string class_name, string model = null )
+	public LuaEntity Create( string class_name, string model = null, string kind = "Entity" )
 	{
-		var entity = new LuaEntity { Index = LuaEntity.CLIENT_ONLY, ClassName = class_name, Model = model, IsValid = true, Position = Vector.Zero, Angles = Vector.Zero, Meta = lua.Api.GetClass( "Entity" ) };
+		var entity = new LuaEntity { Index = LuaEntity.CLIENT_ONLY, ClassName = class_name, Model = model, IsValid = true, Position = Vector.Zero, Angles = Vector.Zero, Meta = lua.Api.GetClass( kind ) };
 		client_only.Add( entity );
 		ForgetLists( entity );
 		return entity;

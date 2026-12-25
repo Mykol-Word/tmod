@@ -32,6 +32,10 @@ public class GmodApiTests
 		var lua = new ClientLua( new GameClient( _ => { }, null, "" ), new MemoryFolder(), new MemoryFolder() );
 		lua.OnPrint += line => output.Append( line ).Append( '\n' );
 		lua.OnWarning += line => output.Append( line ).Append( '\n' );
+		lua.RunText( """
+			local engine_type = type
+			function type( value ) return engine_type( value ) == "userdata" and getmetatable( value ).MetaName or engine_type( value ) end
+			""", "type.lua" );
 		return lua;
 	}
 

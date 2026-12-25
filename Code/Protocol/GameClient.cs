@@ -843,6 +843,14 @@ public sealed class GameClient
 			case UserMessage.NetworkVar:
 				NetworkVars.Read( reader );
 				break;
+			// nothing in gmod shows these, or what they tell comes another way
+			case UserMessage.Train:
+			case UserMessage.ResetHud:
+			case UserMessage.Rumble:
+			case UserMessage.Battery:
+			case UserMessage.RequestState:
+			case UserMessage.AmmoDenied:
+				break;
 			default:
 				LogOnce( $"user message not supported: {message}" );
 				break;
