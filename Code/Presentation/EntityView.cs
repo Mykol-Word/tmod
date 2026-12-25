@@ -44,7 +44,28 @@ public sealed class EntityView : Component
 	private StageCut? lua_cut;
 	private bool has_fallen;
 
-	public Entity Entity { get; set; }
+	// how many frames something at rest is left alone for before it is looked at again
+	private const int REST_FRAMES = 32;
+
+	private Entity entity;
+	private LuaEntity lua;
+	private int shown_version = -1;
+	private int added_version = -1;
+	private int told_version = -1;
+	private bool can_rest;
+
+	public Entity Entity
+	{
+		get => entity;
+		set
+		{
+			entity = value;
+			IsViewModel = entity.Class.FindSlot( "m_nViewModelIndex" ) >= 0;
+			IsPlayer = entity.Class.FindSlot( "m_angEyeAngles[0]" ) >= 0;
+			IsRagdoll = RagdollView.Fits( entity );
+		}
+	}
+
 	public WorldView World { get; set; }
 
 	// what shows the entity's model, if that is one thing
@@ -87,10 +108,22 @@ public sealed class EntityView : Component
 	public bool BlocksPlayers => !IsLocal && IsSolid && BLOCKING_GROUPS.Contains( Entity.GetInt( "m_CollisionGroup" ) );
 
 	// true for the arms and weapon only their owner sees
-	private bool IsViewModel => Entity.Class.FindSlot( "m_nViewModelIndex" ) >= 0;
+	private bool IsViewModel { get; set; }
+
+	// true if it moves along with another entity
+	private bool IsAttached => Entity.GetIndex( Entity.GetInt( "moveparent" ) ) > 0;
+
+	// true if the server moves its parts one by one
+	private bool IsRagdoll { get; set; }
+
+	// true since nothing about it could look different in the last frame than in the one before
+	public bool IsAtRest { get; private set; }
+
+	// where it is while it is at rest, once someone asked, with its pitch, yaw and roll
+	public (System.Numerics.Vector3 Position, System.Numerics.Vector3 Angles)? RestPlace { get; set; }
 
 	// true if this moves and looks like a person
-	public bool IsPlayer => Entity.Class.FindSlot( "m_angEyeAngles[0]" ) >= 0;
+	public bool IsPlayer { get; private set; }
 
 	// the vehicle a player sits in, or null
 	public EntityView Seat => IsPlayer ? World.Find( Entity.GetInt( "m_hVehicle" ) ) : null;
@@ -99,7 +132,7 @@ public sealed class EntityView : Component
 	private bool IsUnseen => IsLocal && !World.ShowsPlayer || World.Watched == this || IsPlayer && Entity.GetInt( "m_lifeState" ) != 0;
 
 	// what lua holds and changed of the entity
-	private LuaEntity Lua => World.Lua.Entities.Find( Entity );
+	private LuaEntity Lua => lua ??= World.Lua.Entities.Find( Entity );
 
 	// lua draws after this is refreshed, so what it did last frame still stands
 	private bool WasDrawnByLua => World.Lua.FrameNumber - lua_frame <= 1;
@@ -112,15 +145,23 @@ public sealed class EntityView : Component
 		if ( !Entity.IsVisible )
 		{
 			motion.Clear();
+			added_version = -1;
 			return;
 		}
 
+		if ( added_version == Entity.Version && motion.IsStill && !IsRagdoll )
+		{
+			motion.Extend( time );
+			return;
+		}
+
+		added_version = Entity.Version;
 		Fall();
 		var angles = Entity.GetVector( "m_angRotation" );
 		var rotation = IsPlayer ? Rotation.FromYaw( Entity.GetFloat( "m_angEyeAngles[1]" ) ) : Rotation.From( angles.X, angles.Y, angles.Z );
 		motion.Add( time, Entity.GetVector( "m_vecOrigin" ), rotation );
 
-		if ( RagdollView.Fits( Entity ) )
+		if ( IsRagdoll )
 			ragdoll.AddSnapshot( time, Entity );
 	}
 
@@ -200,12 +241,23 @@ public sealed class EntityView : Component
 		}
 	}
 
-	// returns the corners of a box in the world the entity fits in, however it is turned
-	public (Vector3 Low, Vector3 High) GetReach()
+	// keeps a grid up to date with where the entity can be hit, in a box it fits in however it is turned
+	public void TellReach( BoxGrid<EntityView> solids )
 	{
+		if ( told_version == Entity.Version && motion.IsStill && !IsAttached )
+			return;
+
+		told_version = Entity.Version;
+
+		if ( !IsSolid )
+		{
+			solids.Remove( this );
+			return;
+		}
+
 		var bounds = GetBounds();
 		var middle = GetTransform( double.MaxValue ).PointToWorld( bounds.Center );
-		return (middle - bounds.Size.Length, middle + bounds.Size.Length);
+		solids.Move( this, middle - bounds.Size.Length, middle + bounds.Size.Length );
 	}
 
 	// returns where one of the model's bones is in the world, or null if it has none by that name
@@ -280,6 +332,27 @@ public sealed class EntityView : Component
 
 	// moves and redraws the entity for a point in server time
 	public void Refresh( double time )
+	{
+		IsAtRest = can_rest && shown_version == Entity.Version && !Lua.IsChanged && !WasDrawnByLua && (!Entity.IsVisible || motion.IsAtRest( time ));
+
+		if ( IsAtRest && (World.Lua.FrameNumber + Entity.Index) % REST_FRAMES != 0 )
+			return;
+
+		shown_version = Entity.Version;
+		RestPlace = null;
+		Show( time );
+		can_rest = CanRest();
+	}
+
+	// returns true if only the server or lua can change how this looks from now on
+	private bool CanRest()
+	{
+		var moves = IsPlayer || IsRagdoll || Character is not null || Corpse is not null || IsAttached;
+		return !moves && !Lua.IsChanged && !WasDrawnByLua && pose?.IsPosed != true && real is not { Coloured.Count: > 0 };
+	}
+
+	// moves and redraws the entity, whether it changed or not
+	private void Show( double time )
 	{
 		var is_shown = IsShown();
 
@@ -401,7 +474,7 @@ public sealed class EntityView : Component
 		if ( pose is null )
 			return;
 
-		if ( !RagdollView.Fits( Entity ) || World.Lua.FindModel( Lua ) is not { Details.Solids.Count: > 1 } model )
+		if ( !IsRagdoll || World.Lua.FindModel( Lua ) is not { Details.Solids.Count: > 1 } model )
 		{
 			pose.Update( World.Lua, Lua );
 			return;
@@ -418,7 +491,8 @@ public sealed class EntityView : Component
 		body.LocalTransform = global::Transform.Zero.WithScale( scale > 0 ? scale : 1 ).ToWorld( StageModels.GetRenderPlace( Lua ) );
 		real.SetLook( renderer, World.Images, Lua );
 
-		if ( Character is null && renderer is SkinnedModelRenderer skinned && real.Sequences.TryGetValue( Entity.GetInt( "m_nSequence" ), out var sequence ) )
+		// what is hidden has nothing to play animations on
+		if ( Character is null && renderer is SkinnedModelRenderer { SceneModel: not null } skinned && real.Sequences.TryGetValue( Entity.GetInt( "m_nSequence" ), out var sequence ) )
 			Animate( skinned.Sequence, sequence.Name );
 	}
 
@@ -448,7 +522,7 @@ public sealed class EntityView : Component
 			return;
 		}
 
-		if ( RagdollView.Fits( Entity ) && StandInSkeleton.Find( path ) is { } found )
+		if ( IsRagdoll && StandInSkeleton.Find( path ) is { } found )
 		{
 			ShowBody( path, found );
 			return;

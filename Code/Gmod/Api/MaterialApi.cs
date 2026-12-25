@@ -20,6 +20,9 @@ public sealed class MaterialApi
 
 	private readonly ClientLua lua;
 	private readonly Dictionary<string, LuaMaterial> materials = new( StringComparer.OrdinalIgnoreCase );
+
+	// the names materials are kept by, for each way they were asked for
+	private readonly Dictionary<string, string> names = new();
 	private readonly Dictionary<string, LuaTexture> textures = new( StringComparer.OrdinalIgnoreCase );
 	private readonly Dictionary<string, (string Image, string[] Settings)> stock = new();
 	private readonly LuaTexture missing;
@@ -64,7 +67,8 @@ public sealed class MaterialApi
 	// returns a material by gmod's path, which is gmod's error material if there is none
 	public LuaMaterial Find( string path )
 	{
-		var name = Clean( path );
+		if ( !names.TryGetValue( path, out var name ) )
+			names[path] = name = Clean( path );
 
 		if ( materials.TryGetValue( name, out var known ) )
 			return known;

@@ -9,14 +9,20 @@ public sealed class BoxGrid<T>
 	// a box over more cells than this is compared with everything instead
 	private const float MOST_CELLS = 64;
 
+	// what no longer counts is only cleared away once there is more of it than this besides half of everything
+	private const int MOST_GONE = 64;
+
 	private sealed record Entry( T Item, Vector Low, Vector High )
 	{
 		public int Search { get; set; }
+		public bool IsGone { get; set; }
 	}
 
 	private readonly Dictionary<(int, int), List<Entry>> cells = new();
 	private readonly List<Entry> all = new();
 	private readonly List<Entry> wide = new();
+	private readonly Dictionary<T, Entry> movers = new();
+	private int gone;
 	private int search;
 
 	public void Clear()
@@ -24,12 +30,54 @@ public sealed class BoxGrid<T>
 		cells.Clear();
 		all.Clear();
 		wide.Clear();
+		movers.Clear();
+		gone = 0;
 	}
 
-	// adds something that fits in a box
+	// adds something that fits in a box and stays there
 	public void Add( T item, Vector low, Vector high )
 	{
-		var entry = new Entry( item, low, high );
+		Put( new Entry( item, low, high ) );
+	}
+
+	// adds something that fits in a box, or moves it there if it was added like this before
+	public void Move( T item, Vector low, Vector high )
+	{
+		if ( movers.TryGetValue( item, out var old ) && old.Low == low && old.High == high )
+			return;
+
+		Remove( item );
+		Put( movers[item] = new Entry( item, low, high ) );
+	}
+
+	// takes away something that can move
+	public void Remove( T item )
+	{
+		if ( !movers.Remove( item, out var entry ) )
+			return;
+
+		entry.IsGone = true;
+
+		if ( ++gone > MOST_GONE + all.Count / 2 )
+			Tidy();
+	}
+
+	// clears away what was moved or removed
+	private void Tidy()
+	{
+		gone = 0;
+		all.RemoveAll( entry => entry.IsGone );
+		wide.RemoveAll( entry => entry.IsGone );
+
+		foreach ( var entries in cells.Values )
+		{
+			entries.RemoveAll( entry => entry.IsGone );
+		}
+	}
+
+	private void Put( Entry entry )
+	{
+		var (_, low, high) = entry;
 		all.Add( entry );
 
 		if ( IsWide( low, high ) )
@@ -75,7 +123,7 @@ public sealed class BoxGrid<T>
 	{
 		foreach ( var entry in entries )
 		{
-			if ( entry.Search == search || !Touches( entry, low, high ) )
+			if ( entry.IsGone || entry.Search == search || !Touches( entry, low, high ) )
 				continue;
 
 			entry.Search = search;

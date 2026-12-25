@@ -44,6 +44,7 @@ public sealed class StageApi
 	private float blend = 1;
 	private bool ignores_depth;
 	private int drawn_corners;
+	private (Vector Angles, (Vector Forward, Vector Left, Vector Up) Ways) axes = (default, SourceMath.GetAxes( default ));
 
 	// what is drawn in right now, or null while nothing in the world may be
 	public IStage Stage { get; private set; }
@@ -363,6 +364,34 @@ public sealed class StageApi
 		} );
 	}
 
+	// returns which way the camera looks, and what is left and up of that
+	private (Vector Forward, Vector Left, Vector Up) GetAxes()
+	{
+		if ( axes.Angles != Camera.Angles )
+			axes = (Camera.Angles, SourceMath.GetAxes( Camera.Angles ));
+
+		return axes.Ways;
+	}
+
+	// returns false if a ball is behind the camera or beside what it sees
+	public bool IsInView( Vector middle, float radius )
+	{
+		if ( Camera.FlatHeight > 0 )
+			return true;
+
+		var (forward, left, up) = GetAxes();
+		var way = middle - Camera.Position;
+		var depth = Vector.Dot( way, forward );
+
+		if ( depth < -radius )
+			return false;
+
+		// how far the camera sees to the side of something, with the slant of the view's edge
+		var across = MathF.Tan( SourceMath.ToRadians( Camera.FieldOfView ) / 2 );
+		var side = MathF.Max( depth, 0 ) * across + radius * MathF.Sqrt( 1 + across * across );
+		return MathF.Abs( Vector.Dot( way, left ) ) <= side && MathF.Abs( Vector.Dot( way, up ) ) <= side;
+	}
+
 	// returns false if stencils keep what is drawn now from being seen, of which only that is known in the world
 	private bool IsSeen()
 	{
@@ -428,7 +457,11 @@ public sealed class StageApi
 	// draws an image that faces the player
 	public void DrawSprite( LuaMaterial look, Vector position, float width, float height, Paint colour )
 	{
-		var (_, left, up) = SourceMath.GetAxes( Camera.Angles );
+		var (_, left, up) = GetAxes();
+
+		if ( colour.Alpha == 0 || !IsInView( position, (width + height) / 2 ) )
+			return;
+
 		var old = material;
 		material = look;
 		AddQuad( position, -left * width / 2, -up * height / 2, colour );

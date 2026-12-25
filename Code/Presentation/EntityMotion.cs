@@ -10,11 +10,17 @@ public sealed class EntityMotion
 
 	private readonly List<Sample> samples = new();
 
+	// where the entity was before the past was forgotten
+	private Transform last_place = Transform.Zero;
+
 	public Vector3 Velocity { get; private set; }
 
 	// forgets the past, so that the next place is jumped to
 	public void Clear()
 	{
+		if ( samples.Count > 0 )
+			last_place = new Transform( samples[^1].Position, samples[^1].Rotation );
+
 		samples.Clear();
 	}
 
@@ -28,6 +34,12 @@ public sealed class EntityMotion
 
 			if ( elapsed <= 0 )
 				return;
+
+			if ( IsStill && last.Position == position && last.Rotation == rotation )
+			{
+				Extend( time );
+				return;
+			}
 
 			Velocity = (position - last.Position) / elapsed;
 
@@ -44,16 +56,37 @@ public sealed class EntityMotion
 		samples.Add( new Sample( time, position, rotation ) );
 	}
 
+	// true while the entity was in the same place the last two times
+	public bool IsStill => samples.Count > 1 && samples[^1].Position == samples[^2].Position && samples[^1].Rotation == samples[^2].Rotation;
+
+	// notes that an entity that is still has not moved up to a point in server time
+	public void Extend( double time )
+	{
+		if ( time > samples[^1].Time )
+			samples[^1] = samples[^1] with { Time = time };
+	}
+
+	// returns true if the entity is where it was before a point in server time and has been since
+	public bool IsAtRest( double time )
+	{
+		return IsStill && samples[^2].Time <= time;
+	}
+
 	// returns where the entity was at a point in server time, or its closest known place
 	public Transform Get( double time )
 	{
 		if ( samples.Count == 0 )
-			return Transform.Zero;
+			return last_place;
 
-		var next = samples.FindIndex( sample => sample.Time >= time );
-
-		if ( next < 0 )
+		if ( samples[^1].Time < time || IsAtRest( time ) )
 			return new Transform( samples[^1].Position, samples[^1].Rotation );
+
+		var next = 0;
+
+		while ( samples[next].Time < time )
+		{
+			next++;
+		}
 
 		if ( next == 0 )
 			return new Transform( samples[0].Position, samples[0].Rotation );

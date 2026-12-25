@@ -128,6 +128,32 @@ public sealed class ConvexShape
 		return Low.X <= high.X && High.X >= low.X && Low.Y <= high.Y && High.Y >= low.Y && Low.Z <= high.Z && High.Z >= low.Z;
 	}
 
+	// returns true if the path of a box, given by its middle and half its size, comes near another box
+	public static bool Crosses( Vector start, Vector end, Vector half, Vector low, Vector high )
+	{
+		var way = end - start;
+		var (enter, leave) = (0f, 1f);
+		low -= half + Vector.One;
+		high += half + Vector.One;
+
+		for ( var axis = 0; axis < 3; axis++ )
+		{
+			if ( way[axis] == 0 )
+			{
+				if ( start[axis] < low[axis] || start[axis] > high[axis] )
+					return false;
+
+				continue;
+			}
+
+			var (near, far) = ((low[axis] - start[axis]) / way[axis], (high[axis] - start[axis]) / way[axis]);
+			enter = MathF.Max( enter, MathF.Min( near, far ) );
+			leave = MathF.Min( leave, MathF.Max( near, far ) );
+		}
+
+		return enter <= leave;
+	}
+
 	// shortens the path of a box, given by its middle and half its size, if the shape is in the way
 	public void Clip( ref MoveTrace trace, Vector start, Vector end, Vector half )
 	{

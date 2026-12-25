@@ -66,6 +66,15 @@ public sealed class LuaEntity : LuaUserdata
 	// when its script wants to think again
 	public double NextThink { get; set; }
 
+	private string kind;
+
+	// the box around it, and what the server said and where it was when that was found
+	public (int Version, Vector Position, Vector Angles, Vector Mins, Vector Maxs)? KnownBox { get; set; }
+
+	// true if lua changed anything about how or where it is seen
+	public bool IsChanged => IsHidden || IsCut || !HasShadow || numbers.Count > 0 || Position is not null || Angles is not null || Model is not null || Material is not null || Parent is not null || Colour is not null || RenderMatrix is not null
+		|| SubMaterials.Count > 0 || BodyGroups.Count > 0 || BoneShifts.Count > 0 || BoneJiggles.Count > 0 || BonePlaces.Count > 0 || Callbacks.Count > 0;
+
 	// how often lua started an animation of it over
 	public int Restarts { get; set; }
 
@@ -113,5 +122,5 @@ public sealed class LuaEntity : LuaUserdata
 			changes[property] = new Change( Source.Get( property ), command );
 	}
 
-	public override string Kind => Meta?["MetaName"].String?.Text ?? "Entity";
+	public override string Kind => kind ??= Meta?["MetaName"].String?.Text ?? "Entity";
 }

@@ -16,6 +16,8 @@ public sealed class WorldPainter
 	private readonly ClientLua lua;
 	private readonly List<LuaEntity> painters = new();
 	private IStage stage;
+	private Vector eyes;
+	private Vector forward;
 
 	public WorldPainter( ClientLua lua )
 	{
@@ -30,10 +32,12 @@ public sealed class WorldPainter
 	{
 		painters.Clear();
 		this.stage = stage;
+		eyes = lua.World.Eyes.Position;
+		forward = SourceMath.GetAxes( lua.World.Eyes.Angles ).Forward;
 
 		foreach ( var entity in lua.Entities.All.ToList() )
 		{
-			if ( entity.ClassName != EffectApi.CLASS && IsDrawn( entity ) )
+			if ( entity.ClassName != EffectApi.CLASS && IsPainted( entity ) && IsDrawn( entity ) )
 				painters.Add( entity );
 		}
 
@@ -162,6 +166,12 @@ public sealed class WorldPainter
 		lua.RunHook( "PostDrawViewModel", view, player, weapon, STUDIO_RENDER );
 	}
 
+	// returns true if scripts have a say in how an entity is drawn, which the game does for the rest
+	private static bool IsPainted( LuaEntity entity )
+	{
+		return entity.Source is null || entity.Kind is "Player" or "Weapon" || DrawsItself( entity );
+	}
+
 	private static bool DrawsItself( LuaEntity entity )
 	{
 		return entity.Kind is "Entity" or "NPC" or "CSEnt" && !entity.Table["Draw"].IsNil || !entity.Table["RenderOverride"].IsNil;
@@ -174,9 +184,7 @@ public sealed class WorldPainter
 			return false;
 
 		var (mins, maxs) = entity.RenderBounds ?? EntityApi.GetBounds( lua, entity );
-		var (position, _, _) = lua.World.Eyes;
-		var forward = SourceMath.GetAxes( lua.World.Eyes.Angles ).Forward;
 		var reach = MathF.Max( mins.Length(), maxs.Length() ) + MIN_REACH;
-		return Vector.Dot( lua.GetPlace( entity ).Position - position, forward ) > -reach;
+		return Vector.Dot( lua.GetPlace( entity ).Position - eyes, forward ) > -reach;
 	}
 }

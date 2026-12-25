@@ -16,6 +16,9 @@ public sealed class EntityList
 	private static readonly Lazy<ClassLayout> LAYOUT = new( () => ClassLayout.Parse( ClassTables.TEXT ) );
 
 	private readonly Entity[] entities = new Entity[MAX_ENTITIES];
+
+	// the same without gaps, made anew once it is asked for after one appeared or went
+	private Entity[] present;
 	private readonly Dictionary<int, BitArray> frames = new();
 	private readonly Dictionary<int, Entity>[] baselines = { new(), new() };
 	private readonly Dictionary<int, Entity> class_baselines = new();
@@ -23,7 +26,8 @@ public sealed class EntityList
 	// the last snapshot taken in, or -1 if the next must be complete
 	public int Tick { get; private set; } = NO_TICK;
 
-	public IEnumerable<Entity> All => entities.Where( entity => entity is not null );
+	// every entity there is right now, in a list that stays as it is while they come and go
+	public IReadOnlyList<Entity> All => present ??= entities.Where( entity => entity is not null ).ToArray();
 
 	// raised with the snapshot tick and the set of baselines to use from now on
 	public event Action<int, int> OnBaseline;
@@ -115,7 +119,7 @@ public sealed class EntityList
 
 		foreach ( var entity in All )
 		{
-			entity.IsVisible = seen[entity.Index];
+			entity.SetVisible( seen[entity.Index] );
 		}
 
 		foreach ( var old in frames.Keys.Where( old => old < from || old < tick - MAX_FRAMES ).ToList() )
@@ -180,7 +184,9 @@ public sealed class EntityList
 
 		var is_new = entities[index] is null;
 		var entity = entities[index] ??= new Entity( index, serial, type );
+		present = is_new ? null : present;
 		entity.Values = start.Values.ToArray();
+		entity.Touch();
 		ReadProperties( reader, entity );
 
 		if ( new_baseline is not null )
@@ -219,6 +225,7 @@ public sealed class EntityList
 	public static void ReadProperties( BitReader reader, Entity entity )
 	{
 		var index = -1;
+		entity.Touch();
 
 		while ( reader.ReadBit() )
 		{
@@ -251,6 +258,7 @@ public sealed class EntityList
 			return;
 
 		entities[index] = null;
+		present = null;
 		OnRemoved?.Invoke( entity );
 	}
 }

@@ -477,12 +477,21 @@ public static class EntityApi
 	// returns the corners of the upright box around an entity as it is turned
 	public static (Vector Mins, Vector Maxs) GetWorldBox( ClientLua lua, LuaEntity entity )
 	{
-		var (mins, maxs) = GetBounds( lua, entity );
 		var (position, angles) = lua.GetPlace( entity );
+		var can_keep = entity.Source is not null && entity.Bounds is null && entity.Model is null;
+
+		if ( can_keep && entity.KnownBox is { } known && known.Version == entity.Source.Version && known.Position == position && known.Angles == angles )
+			return (known.Mins, known.Maxs);
+
+		var (mins, maxs) = GetBounds( lua, entity );
 		var (forward, left, up) = SourceMath.GetAxes( angles );
 		var middle = position + SourceMath.Rotate( (mins + maxs) / 2, angles );
 		var half = (maxs - mins) / 2;
 		var reach = Vector.Abs( forward ) * half.X + Vector.Abs( left ) * half.Y + Vector.Abs( up ) * half.Z;
+
+		if ( can_keep )
+			entity.KnownBox = (entity.Source.Version, position, angles, middle - reach, middle + reach);
+
 		return (middle - reach, middle + reach);
 	}
 

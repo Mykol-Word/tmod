@@ -59,7 +59,6 @@ public sealed class WorldView : Component
 
 	protected override void OnUpdate()
 	{
-		are_solids_known = false;
 		UpdateClock();
 		Corpses.Update();
 		Debris.Update();
@@ -95,12 +94,10 @@ public sealed class WorldView : Component
 		if ( !are_solids_known )
 		{
 			are_solids_known = true;
-			solids.Clear();
 
-			foreach ( var view in entities.Values.Where( view => view.IsSolid ) )
+			foreach ( var view in entities.Values )
 			{
-				var reach = view.GetReach();
-				solids.Add( view, reach.Low, reach.High );
+				view.TellReach( solids );
 			}
 		}
 
@@ -118,6 +115,7 @@ public sealed class WorldView : Component
 			return;
 
 		last_tick = Client.Entities.Tick;
+		are_solids_known = false;
 
 		foreach ( var entity in Client.Entities.All )
 		{
@@ -157,10 +155,11 @@ public sealed class WorldView : Component
 	// removes the view of an entity that is gone
 	private void Remove( Entity entity )
 	{
-		are_solids_known = false;
-
 		if ( entities.Remove( entity.Index, out var view ) )
+		{
+			solids.Remove( view );
 			view.DestroyGameObject();
+		}
 
 		Client.NetworkVars.Remove( entity.GetHandle() );
 

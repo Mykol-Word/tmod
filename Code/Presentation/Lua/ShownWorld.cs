@@ -94,6 +94,9 @@ public sealed class ShownWorld : IGameWorld
 		if ( World.FindIndex( entity.Index ) is not { } view )
 			return (entity.GetVector( "m_vecOrigin" ), entity.GetVector( "m_angRotation" ));
 
+		if ( view.IsAtRest )
+			return view.RestPlace ??= Describe( view.GetTransform( World.ShownTime ) ).Value;
+
 		var place = view.GetTransform( World.ShownTime );
 
 		if ( view.IsLocal && player.Prediction.IsActive )
@@ -154,11 +157,14 @@ public sealed class ShownWorld : IGameWorld
 		var half = (query.Maxs - query.Mins) / 2;
 		var middle = (query.Maxs + query.Mins) / 2;
 		var (start, end) = (query.Start + middle, query.End + middle);
-		var low = Vector.Min( start, end ) - half - Vector.One;
-		var high = Vector.Max( start, end ) + half + Vector.One;
 
 		if ( !query.IgnoresWorld )
 			World.Map.Collision.Clip( ref trace, start, end, half, (int)query.Mask );
+
+		// what is behind the wall that was hit no longer matters
+		var reach = Vector.Lerp( start, end, trace.Fraction );
+		var low = Vector.Min( start, reach ) - half - Vector.One;
+		var high = Vector.Max( start, reach ) + half + Vector.One;
 
 		if ( !query.IgnoresWorld && (query.Mask & STATIC_PROP) != 0 )
 		{

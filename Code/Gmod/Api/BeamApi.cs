@@ -32,6 +32,9 @@ public sealed class BeamApi
 	private const int ENDS = 2;
 	private const int HOSE = 3;
 	private const int GLOW = 3;
+
+	// more than half as wide as any image is
+	private const float LARGEST_SPRITE = 1024;
 	private const float MIN_SECONDS = 0.1f;
 	private const float GLOW_DISTANCE = 200;
 	private const float TEXTURE_LENGTH = 128;
@@ -151,17 +154,15 @@ public sealed class BeamApi
 	public void DrawSprite( LuaEntity entity )
 	{
 		var source = entity.Source;
-		var material = FindMaterial( source );
-
-		if ( material.Texture is not { } texture )
-			return;
-
 		var position = lua.GetEntityPlace( source.GetInt( "m_hAttachedToEntity" ), source.GetInt( "m_nAttachment" ) )?.Position ?? lua.GetPlace( entity ).Position;
 		var size = source.GetFloat( "m_flSpriteScale" ) is > 0 and var scale ? scale : 1;
 
 		// one that glows looks as large from everywhere
 		if ( source.GetInt( "m_nRenderMode" ) == GLOW )
 			size *= Vector.Distance( position, lua.Stage.Camera.Position ) / GLOW_DISTANCE;
+
+		if ( !lua.Stage.IsInView( position, size * LARGEST_SPRITE ) || FindMaterial( source ) is not { Texture: { } texture } material )
+			return;
 
 		var colour = Paint.Unpack( EntityApi.GetColour( entity ) ) with { Alpha = (byte)Math.Clamp( source.GetInt( "m_nBrightness" ), 0, FULL ) };
 		lua.Stage.DrawSprite( material, position, texture.Width * size, texture.Height * size, colour );

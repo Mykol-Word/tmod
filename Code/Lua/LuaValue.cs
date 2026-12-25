@@ -82,7 +82,7 @@ public struct LuaValue : IEquatable<LuaValue>
 
 	public static implicit operator LuaValue( double value ) => new( value );
 	public static implicit operator LuaValue( bool value ) => value ? True : False;
-	public static implicit operator LuaValue( string value ) => value is null ? Nil : new( new LuaString( value ) );
+	public static implicit operator LuaValue( string value ) => value is null ? Nil : new( LuaString.For( value ) );
 	public static implicit operator LuaValue( LuaString value ) => new( value );
 	public static implicit operator LuaValue( LuaTable value ) => new( value );
 	public static implicit operator LuaValue( LuaFunction value ) => new( value );

@@ -23,9 +23,16 @@ public sealed class BspCollision
 	// a piece of terrain, whose triangles are only looked at near it
 	private sealed record Terrain( List<ConvexShape> Triangles, Vector Low, Vector High );
 
+	// a part of a path that has yet to be followed below a node, as fractions of the whole
+	private readonly record struct Stretch( int Node, float From, float To );
+
+	// where the space below it is divided, and what is in front of that and behind
+	private readonly record struct Node( Vector Normal, float Distance, int Front, int Back );
+
 	private readonly ByteView planes;
-	private readonly ByteView nodes;
+	private readonly Node[] nodes;
 	private readonly ByteView leaves;
+	private readonly Stack<Stretch> waiting = new();
 	private readonly ByteView leaf_brushes;
 	private readonly ByteView models;
 	private readonly int leaf_size;
@@ -41,7 +48,7 @@ public sealed class BspCollision
 	public BspCollision( byte[] planes, byte[] nodes, byte[] leaves, int leaf_size, byte[] leaf_brushes, byte[] brushes, byte[] sides, byte[] models, IEnumerable<(Vector[] Corners, int Surface)> terrain, IReadOnlyList<BspCover> covers )
 	{
 		this.planes = new ByteView( planes );
-		this.nodes = new ByteView( nodes );
+		this.nodes = ReadNodes( new ByteView( nodes ) );
 		this.leaves = new ByteView( leaves );
 		this.leaf_brushes = new ByteView( leaf_brushes );
 		this.models = new ByteView( models );
@@ -72,12 +79,12 @@ public sealed class BspCollision
 
 		foreach ( var piece in terrain )
 		{
-			if ( !IsNear( piece, low, high ) )
+			if ( !IsNear( piece, low, high ) || !ConvexShape.Crosses( start, end, half, piece.Low, piece.High ) )
 				continue;
 
 			foreach ( var triangle in piece.Triangles )
 			{
-				if ( triangle.Overlaps( low, high ) )
+				if ( triangle.Overlaps( low, high ) && ConvexShape.Crosses( start, end, half, triangle.Low, triangle.High ) )
 					triangle.Clip( ref trace, start, end, half );
 			}
 		}
@@ -89,29 +96,64 @@ public sealed class BspCollision
 		search++;
 		var low = Vector.Min( start, end ) - half - Vector.One;
 		var high = Vector.Max( start, end ) + half + Vector.One;
-		var waiting = new Stack<int>();
-		waiting.Push( models.Int( model * MODEL_SIZE + 36 ) );
+		waiting.Clear();
+		waiting.Push( new Stretch( models.Int( model * MODEL_SIZE + 36 ), 0, 1 ) );
 
-		for ( var visited = 0; waiting.TryPop( out var node ); visited++ )
+		for ( var visited = 0; waiting.TryPop( out var stretch ); visited++ )
 		{
-			if ( visited > nodes.Length )
+			if ( visited > nodes.Length * 2 + 1 || stretch.Node >= nodes.Length )
 				throw new InvalidDataException( "malformed map tree" );
 
-			if ( node < 0 )
-			{
-				ClipLeaf( ref trace, start, end, half, low, high, -1 - node, mask );
+			// nearer parts come first, so nothing after a hit can stop the box sooner
+			if ( trace.Fraction < stretch.From )
 				continue;
-			}
 
-			var (normal, distance) = ReadPlane( nodes.Int( node * NODE_SIZE ) );
-			var middle = Vector.Dot( (low + high) / 2, normal ) - distance;
-			var reach = Vector.Dot( (high - low) / 2, Vector.Abs( normal ) );
+			if ( stretch.Node < 0 )
+				ClipLeaf( ref trace, start, end, half, low, high, -1 - stretch.Node, mask );
+			else
+				Divide( stretch, start, end, half );
+		}
+	}
 
-			if ( middle > -reach )
-				waiting.Push( nodes.Int( node * NODE_SIZE + 4 ) );
+	// has the parts of a path on each side of a node followed next, the one it starts on first
+	private void Divide( Stretch stretch, Vector start, Vector end, Vector half )
+	{
+		var node = nodes[stretch.Node];
+		var reach = Vector.Dot( half + Vector.One, Vector.Abs( node.Normal ) );
+		var from = Vector.Dot( start, node.Normal ) - node.Distance;
+		var way = Vector.Dot( end - start, node.Normal );
+		var (at_from, at_to) = (from + way * stretch.From, from + way * stretch.To);
+		var front = new Stretch( node.Front, stretch.From, stretch.To );
+		var back = new Stretch( node.Back, stretch.From, stretch.To );
 
-			if ( middle < reach )
-				waiting.Push( nodes.Int( node * NODE_SIZE + 8 ) );
+		if ( at_from < -reach )
+			front = front with { From = (-reach - from) / way };
+		else if ( at_to < -reach )
+			front = front with { To = (-reach - from) / way };
+
+		if ( at_from > reach )
+			back = back with { From = (reach - from) / way };
+		else if ( at_to > reach )
+			back = back with { To = (reach - from) / way };
+
+		var is_in_front = at_from >= -reach || at_to >= -reach;
+		var is_behind = at_from <= reach || at_to <= reach;
+
+		if ( at_from >= 0 )
+		{
+			if ( is_behind )
+				waiting.Push( back );
+
+			if ( is_in_front )
+				waiting.Push( front );
+		}
+		else
+		{
+			if ( is_in_front )
+				waiting.Push( front );
+
+			if ( is_behind )
+				waiting.Push( back );
 		}
 	}
 
@@ -127,10 +169,9 @@ public sealed class BspCollision
 		var node = 0;
 
 		// a well formed tree is never deeper than its node count
-		for ( var i = 0; i <= nodes.Length / NODE_SIZE && node >= 0; i++ )
+		for ( var i = 0; i <= nodes.Length && node >= 0; i++ )
 		{
-			var (normal, distance) = ReadPlane( nodes.Int( node * NODE_SIZE ) );
-			node = nodes.Int( node * NODE_SIZE + (Vector.Dot( point, normal ) < distance ? 8 : 4) );
+			node = Vector.Dot( point, nodes[node].Normal ) < nodes[node].Distance ? nodes[node].Back : nodes[node].Front;
 		}
 
 		return node < 0 ? leaves.Int( (-1 - node) * leaf_size ) : 0;
@@ -150,9 +191,18 @@ public sealed class BspCollision
 
 			seen[index] = search;
 
-			if ( (contents[index] & mask) != 0 && brushes[index] is { } brush && brush.Overlaps( low, high ) )
+			if ( (contents[index] & mask) != 0 && brushes[index] is { } brush && brush.Overlaps( low, high ) && ConvexShape.Crosses( start, end, half, brush.Low, brush.High ) )
 				brush.Clip( ref trace, start, end, half );
 		}
+	}
+
+	private Node[] ReadNodes( ByteView nodes )
+	{
+		return Enumerable.Range( 0, nodes.Length / NODE_SIZE ).Select( i =>
+		{
+			var (normal, distance) = ReadPlane( nodes.Int( i * NODE_SIZE ) );
+			return new Node( normal, distance, nodes.Int( i * NODE_SIZE + 4 ), nodes.Int( i * NODE_SIZE + 8 ) );
+		} ).ToArray();
 	}
 
 	private static int[] ReadContents( ByteView brushes )

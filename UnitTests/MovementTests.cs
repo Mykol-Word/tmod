@@ -10,6 +10,32 @@ public class MovementTests
 	private static readonly MoveSettings settings = new();
 
 	[TestMethod]
+	public void BoxGridFollowsWhatMoves()
+	{
+		var grid = new BoxGrid<string>();
+
+		for ( var i = 0; i < 500; i++ )
+		{
+			grid.Move( "crate", new Vector( i * 100 ), new Vector( i * 100 + 10 ) );
+		}
+
+		Assert.AreEqual( 0, grid.Find( Vector.Zero, new Vector( 10 ) ).Count );
+		CollectionAssert.AreEqual( new[] { "crate" }, grid.Find( new Vector( 49900 ), new Vector( 49910 ) ) );
+		grid.Remove( "crate" );
+		Assert.AreEqual( 0, grid.Find( new Vector( 49900 ), new Vector( 49910 ) ).Count );
+	}
+
+	[TestMethod]
+	public void PathsOnlyCrossTheBoxesTheyPass()
+	{
+		var (low, high) = (new Vector( 100, -10, -10 ), new Vector( 120, 10, 10 ));
+		Assert.IsTrue( ConvexShape.Crosses( Vector.Zero, new Vector( 200, 0, 0 ), Vector.Zero, low, high ) );
+		Assert.IsFalse( ConvexShape.Crosses( Vector.Zero, new Vector( 50, 0, 0 ), Vector.Zero, low, high ) );
+		Assert.IsFalse( ConvexShape.Crosses( Vector.Zero, new Vector( 200, 200, 0 ), Vector.Zero, low, high ) );
+		Assert.IsTrue( ConvexShape.Crosses( Vector.Zero, new Vector( 200, 200, 0 ), new Vector( 100 ), low, high ) );
+	}
+
+	[TestMethod]
 	public void BoxGridFindsWhatTouchesABoxOnce()
 	{
 		var random = new Random( 1 );

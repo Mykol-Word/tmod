@@ -13,8 +13,11 @@ public sealed class Entity
 	public EntityClass Class { get; }
 	public PropertyValue[] Values { get; set; }
 
+	// goes up whenever the server says something new about this entity
+	public int Version { get; private set; }
+
 	// false while the server is not sending this entity, usually because it is out of sight
-	public bool IsVisible { get; set; } = true;
+	public bool IsVisible { get; private set; } = true;
 
 	public Entity( int index, int serial, EntityClass type )
 	{
@@ -22,6 +25,22 @@ public sealed class Entity
 		Serial = serial;
 		Class = type;
 		Values = new PropertyValue[type.SlotCount];
+	}
+
+	// notes that the server changed some of the values
+	public void Touch()
+	{
+		Version++;
+	}
+
+	// notes whether the server is sending this entity
+	public void SetVisible( bool is_visible )
+	{
+		if ( IsVisible == is_visible )
+			return;
+
+		IsVisible = is_visible;
+		Touch();
 	}
 
 	// returns the handle that points at this entity
