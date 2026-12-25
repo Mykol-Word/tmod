@@ -1,5 +1,5 @@
 // a model made from a server's files, with what entities refer to by number
-public sealed record ContentModel( Model Model, IReadOnlyDictionary<int, SequenceInfo> Sequences, IReadOnlyList<(string Name, int Choices)> BodyGroups, IReadOnlyList<PhyHull> Hulls )
+public sealed record ContentModel( Model Model, IReadOnlyDictionary<int, SequenceInfo> Sequences, IReadOnlyList<(string Name, int Choices)> BodyGroups, IReadOnlyList<PhyHull> Hulls, MdlDetails Details )
 {
 	// follows the skin and parts of an entity, with what lua changed
 	public void SetLook( ModelRenderer renderer, ClientLua lua, LuaEntity entity )

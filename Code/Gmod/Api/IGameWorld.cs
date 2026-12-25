@@ -32,6 +32,7 @@ public interface IModelInfo
 	IReadOnlyList<string> Attachments { get; }
 	IReadOnlyDictionary<int, SequenceInfo> Sequences { get; }
 	IReadOnlyList<(string Name, int Count)> BodyGroups { get; }
+	MdlDetails Details { get; }
 }
 
 // what the game shows and hides from lua behind: the world as it looks right now
@@ -46,8 +47,8 @@ public interface IGameWorld
 
 	(Vector Position, Vector Angles) GetPlace( Entity entity );
 	Vector GetVelocity( Entity entity );
-	(Vector Position, Vector Angles)? GetBone( Entity entity, string bone );
-	(Vector Position, Vector Angles)? GetAttachment( Entity entity, string attachment );
+	(Vector Position, Vector Angles)? GetBone( LuaEntity entity, string bone );
+	(Vector Position, Vector Angles)? GetAttachment( LuaEntity entity, string attachment );
 	TraceHit Trace( in TraceQuery query );
 
 	// returns what is in the way of light and movement at a point, as gmod's contents flags
@@ -97,12 +98,12 @@ public sealed class BareWorld : IGameWorld
 		return new Vector( entity.GetFloat( "m_vecVelocity[0]" ), entity.GetFloat( "m_vecVelocity[1]" ), entity.GetFloat( "m_vecVelocity[2]" ) );
 	}
 
-	public (Vector Position, Vector Angles)? GetBone( Entity entity, string bone )
+	public (Vector Position, Vector Angles)? GetBone( LuaEntity entity, string bone )
 	{
 		return null;
 	}
 
-	public (Vector Position, Vector Angles)? GetAttachment( Entity entity, string attachment )
+	public (Vector Position, Vector Angles)? GetAttachment( LuaEntity entity, string attachment )
 	{
 		return null;
 	}

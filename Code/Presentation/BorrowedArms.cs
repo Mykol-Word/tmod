@@ -41,17 +41,17 @@ public sealed class BorrowedArms
 	private readonly Transform[] pose;
 
 	// where the view model's own bones are
-	private readonly Transform[] held;
+	private readonly BonePose held;
 
-	private BorrowedArms( SkinnedModelRenderer source )
+	private BorrowedArms( SkinnedModelRenderer source, BonePose held )
 	{
 		this.source = source;
+		this.held = held;
 		renderer = new GameObject( source.GameObject, true, "arms" ).AddComponent<SkinnedModelRenderer>( false );
 		renderer.Model = Model.Load( MODEL );
 		renderer.UseAnimGraph = false;
 		renderer.RenderType = ModelRenderer.ShadowRenderType.Off;
 		pose = new Transform[renderer.Model.BoneCount];
-		held = new Transform[source.Model.BoneCount];
 
 		foreach ( var bone in renderer.Model.Bones.AllBones )
 		{
@@ -66,9 +66,9 @@ public sealed class BorrowedArms
 	}
 
 	// starts holding a view model, returning null if it is not made to be held
-	public static BorrowedArms Create( SkinnedModelRenderer source )
+	public static BorrowedArms Create( SkinnedModelRenderer source, BonePose held )
 	{
-		return source.Model.Bones.HasBone( $"{PREFIX}R_Hand" ) || source.Model.Bones.HasBone( $"{PREFIX}L_Hand" ) ? new BorrowedArms( source ) : null;
+		return source.Model.Bones.HasBone( $"{PREFIX}R_Hand" ) || source.Model.Bones.HasBone( $"{PREFIX}L_Hand" ) ? new BorrowedArms( source, held ) : null;
 	}
 
 	// shows or hides the arms
@@ -80,14 +80,8 @@ public sealed class BorrowedArms
 	// poses the arms the way the view model holds them now
 	public void Update()
 	{
-		if ( !renderer.Enabled || renderer.SceneModel is not { } model || !source.SceneModel.IsValid() )
+		if ( !renderer.Enabled || renderer.SceneModel is not { } model || !held.IsPosed && !held.Read() )
 			return;
-
-		foreach ( var bone in source.Model.Bones.AllBones )
-		{
-			var local = source.SceneModel.GetBoneLocalTransform( bone.Index );
-			held[bone.Index] = bone.Parent is null ? local : held[bone.Parent.Index].ToWorld( local );
-		}
 
 		foreach ( var link in links )
 		{
@@ -96,7 +90,7 @@ public sealed class BorrowedArms
 			if ( link.IsAway )
 				place.Position = AWAY;
 			else if ( link.Valve >= 0 )
-				place = new Transform( held[link.Valve].Position, held[link.Valve].Rotation * link.Turn );
+				place = new Transform( held.Places[link.Valve].Position, held.Places[link.Valve].Rotation * link.Turn );
 
 			pose[link.Index] = place;
 			model.SetBoneOverride( link.Index, place );

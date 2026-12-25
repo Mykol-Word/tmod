@@ -1,0 +1,62 @@
+using System;
+using Vector = System.Numerics.Vector3;
+
+// a number between two others that animations are blended by
+public readonly record struct MdlRange( string Name, float Start, float End );
+
+// a box around a bone that shots hit, with the part of the body it is
+public readonly record struct MdlHitBox( int Bone, int Group, Vector Mins, Vector Maxs );
+
+// a solid part of a model that moves by itself, which is a bone's
+public readonly record struct MdlSolid( int Bone, float Mass, string Surface );
+
+// what can be asked about a model beyond how it looks
+public sealed record MdlDetails
+{
+	private const float STANDARD_MASS = 1;
+
+	public static readonly MdlDetails NONE = new();
+
+	// the number of the bone each bone hangs from, or -1
+	public IReadOnlyList<int> Parents { get; init; } = [];
+
+	// how far each bone rests from the one it hangs from
+	public IReadOnlyList<float> Lengths { get; init; } = [];
+	public IReadOnlyList<MdlRange> PoseParameters { get; init; } = [];
+
+	// the parts of a face that can be moved
+	public IReadOnlyList<MdlRange> Flexes { get; init; } = [];
+	public IReadOnlyList<IReadOnlyList<MdlHitBox>> HitBoxSets { get; init; } = [];
+	public IReadOnlyList<MdlSolid> Solids { get; init; } = [];
+	public IReadOnlyList<string> Materials { get; init; } = [];
+
+	// gathers what a model's files say, with a function that knows which materials exist
+	public static MdlDetails Read( MdlFile file, PhyFile collision, Func<string, bool> has_material )
+	{
+		return new MdlDetails
+		{
+			Parents = file.Bones.Select( bone => bone.Parent ).ToList(),
+			Lengths = file.Bones.Select( bone => bone.Parent < 0 ? 0 : bone.Position.Length() ).ToList(),
+			PoseParameters = file.PoseParameters,
+			Flexes = file.Flexes,
+			HitBoxSets = file.HitBoxSets,
+			Solids = ReadSolids( file, collision ),
+			Materials = file.Textures.Select( texture => file.TextureFolders.Select( folder => $"{folder}/{texture}".TrimStart( '/' ) ).FirstOrDefault( has_material ) ).Where( path => path is not null ).ToList()
+		};
+	}
+
+	private static List<MdlSolid> ReadSolids( MdlFile file, PhyFile collision )
+	{
+		var solids = new List<MdlSolid>();
+
+		foreach ( var solid in collision?.Settings.Children.Where( entry => entry.Name.Equals( "solid", StringComparison.OrdinalIgnoreCase ) ) ?? [] )
+		{
+			// a model without moving parts names its only one after itself
+			var bone = Math.Max( file.Bones.ToList().FindIndex( bone => bone.Name.Equals( solid.Get( "name" ), StringComparison.OrdinalIgnoreCase ) ), 0 );
+			var mass = float.TryParse( solid.Get( "mass" ), System.Globalization.CultureInfo.InvariantCulture, out var number ) ? number : STANDARD_MASS;
+			solids.Add( new MdlSolid( bone, mass, solid.Get( "surfaceprop" ) ) );
+		}
+
+		return solids;
+	}
+}

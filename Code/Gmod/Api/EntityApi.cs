@@ -301,31 +301,6 @@ public static class EntityApi
 			return call.Return();
 		} );
 
-		get( "GetBoneCount", entity => lua.FindModel( entity )?.Bones.Count ?? 0 );
-		api.Add( "Entity:GetBoneName", call => call.Return( lua.FindModel( call.Entity( 1 ) )?.Bones.ElementAtOrDefault( call.Integer( 2 ) ) ?? "__INVALIDBONE__" ) );
-		api.Add( "Entity:LookupBone", call => ReturnPlace( call, lua.FindModel( call.Entity( 1 ) )?.Bones, 0 ) );
-		api.Add( "Entity:GetBonePosition", call =>
-		{
-			var entity = call.Entity( 1 );
-			var name = lua.FindModel( entity )?.Bones.ElementAtOrDefault( call.Integer( 2 ) );
-
-			if ( name is null || entity.Source is null || lua.World.GetBone( entity.Source, name ) is not { } bone )
-				return call.Return( VectorApi.Make( api, lua.GetPlace( entity ).Position ), AngleApi.Make( api, lua.GetPlace( entity ).Angles ) );
-
-			return call.Return( VectorApi.Make( api, bone.Position ), AngleApi.Make( api, bone.Angles ) );
-		} );
-		api.Add( "Entity:GetBoneMatrix", call =>
-		{
-			var entity = call.Entity( 1 );
-			var name = lua.FindModel( entity )?.Bones.ElementAtOrDefault( call.Integer( 2 ) );
-
-			if ( name is null || entity.Source is null || lua.World.GetBone( entity.Source, name ) is not { } bone )
-				return call.Return();
-
-			var matrix = new LuaMatrix { Meta = api.GetClass( "VMatrix" ), Translation = bone.Position };
-			matrix.SetAxes( bone.Angles, Vector.One );
-			return call.Return( matrix );
-		} );
 		api.Add( "Entity:LookupAttachment", call =>
 		{
 			var index = lua.FindModel( call.Entity( 1 ) )?.Attachments.ToList().FindIndex( name => name.Equals( call.String( 2 ), StringComparison.OrdinalIgnoreCase ) ) ?? -1;
@@ -347,7 +322,7 @@ public static class EntityApi
 			var entity = call.Entity( 1 );
 			var name = lua.FindModel( entity )?.Attachments.ElementAtOrDefault( call.Integer( 2 ) - 1 );
 
-			if ( name is null || entity.Source is null || lua.World.GetAttachment( entity.Source, name ) is not { } place )
+			if ( name is null || lua.World.GetAttachment( entity, name ) is not { } place )
 				return call.Return();
 
 			return call.Return( new LuaTable { ["Pos"] = VectorApi.Make( api, place.Position ), ["Ang"] = AngleApi.Make( api, place.Angles ), ["Bone"] = 0 } );
@@ -546,17 +521,6 @@ public static class EntityApi
 		}
 
 		return false;
-	}
-
-	private static int ReturnPlace( LuaCall call, IReadOnlyList<string> names, int first )
-	{
-		for ( var i = 0; i < names?.Count; i++ )
-		{
-			if ( names[i].Equals( call.String( 2 ), StringComparison.OrdinalIgnoreCase ) )
-				return call.Return( i + first );
-		}
-
-		return call.Return();
 	}
 
 	// returns which variant of a part is shown, all of which are kept in one number

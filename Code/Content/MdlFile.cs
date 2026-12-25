@@ -35,6 +35,10 @@ public sealed class MdlFile
 	private const int MESH_SIZE = 116;
 	private const int ATTACHMENT_SIZE = 92;
 	private const int INCLUDE_SIZE = 8;
+	private const int POSE_PARAMETER_SIZE = 20;
+	private const int FLEX_SIZE = 20;
+	private const int HIT_BOX_SET_SIZE = 12;
+	private const int HIT_BOX_SIZE = 68;
 	private const int FIXUP_SIZE = 12;
 	private const int VERTEX_SIZE = 48;
 	private const int TANGENT_SIZE = 16;
@@ -61,6 +65,9 @@ public sealed class MdlFile
 	// other models this one borrows animations from
 	public IReadOnlyList<string> Includes { get; }
 	public IReadOnlyList<string> BodyGroups { get; }
+	public IReadOnlyList<MdlRange> PoseParameters { get; }
+	public IReadOnlyList<MdlRange> Flexes { get; }
+	public IReadOnlyList<IReadOnlyList<MdlHitBox>> HitBoxSets { get; }
 	public string SurfaceProperty { get; }
 	public Vector Mins { get; }
 	public Vector Maxs { get; }
@@ -89,6 +96,9 @@ public sealed class MdlFile
 		TextureFolders = ReadList( 212, 4, at => CleanPath( file.Text( file.Int( at ) ) ) );
 		Includes = ReadList( 336, INCLUDE_SIZE, at => file.Text( at + file.Int( at + 4 ) ) );
 		BodyGroups = ReadList( 232, BODY_PART_SIZE, at => file.Text( at + file.Int( at ) ) );
+		PoseParameters = ReadList( 300, POSE_PARAMETER_SIZE, at => new MdlRange( file.Text( at + file.Int( at ) ), file.Float( at + 8 ), file.Float( at + 12 ) ) );
+		Flexes = ReadList( 268, FLEX_SIZE, at => new MdlRange( file.Text( at + file.Int( at + 4 ) ), file.Float( at + 12 ), file.Float( at + 16 ) ) );
+		HitBoxSets = ReadList( 172, HIT_BOX_SET_SIZE, ReadHitBoxes );
 		SurfaceProperty = file.Int( 308 ) == 0 ? "" : file.Text( file.Int( 308 ) );
 		Skins = ReadSkins();
 	}
@@ -242,6 +252,12 @@ public sealed class MdlFile
 			file.Float( row + 12 ), file.Float( row + 28 ), file.Float( row + 44 ), 1 );
 
 		return new MdlAttachment( file.Text( at + file.Int( at ) ), file.Int( at + 8 ), place );
+	}
+
+	private IReadOnlyList<MdlHitBox> ReadHitBoxes( int set )
+	{
+		var start = set + file.Int( set + 8 );
+		return Enumerable.Range( 0, file.Count( set + 4, HIT_BOX_SIZE ) ).Select( i => start + i * HIT_BOX_SIZE ).Select( at => new MdlHitBox( file.Int( at ), file.Int( at + 4 ), file.Vector( at + 8 ), file.Vector( at + 20 ) ) ).ToList();
 	}
 
 	private List<int[]> ReadSkins()

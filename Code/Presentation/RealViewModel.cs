@@ -12,6 +12,7 @@ public sealed class RealViewModel
 	private readonly GameObject holder;
 	private readonly SkinnedModelRenderer renderer;
 	private readonly BorrowedArms arms;
+	private readonly BonePose pose;
 	private readonly LuaEntity weapon;
 	private readonly ClientLua lua;
 	private int sequence = -1;
@@ -33,7 +34,8 @@ public sealed class RealViewModel
 		renderer.Model = model.Model;
 		renderer.UseAnimGraph = false;
 		renderer.RenderType = ModelRenderer.ShadowRenderType.Off;
-		arms = BorrowedArms.Create( renderer );
+		pose = new BonePose( renderer );
+		arms = BorrowedArms.Create( renderer, pose );
 	}
 
 	public void Delete()
@@ -63,6 +65,7 @@ public sealed class RealViewModel
 		var side = weapon.Table["ViewModelFlip"].IsTrue ? -1 : 1;
 		var local = eyes.ToLocal( new Transform( position, Rotation.From( angles.X, angles.Y, angles.Z ) ) );
 		holder.WorldTransform = eyes.WithScale( new Vector3( depth, side, 1 ) ).ToWorld( local );
+		pose.Update( lua, view );
 		arms?.Update();
 	}
 
@@ -78,6 +81,12 @@ public sealed class RealViewModel
 	{
 		renderer.Enabled = is_shown;
 		arms?.Show( has_arms );
+	}
+
+	// returns where one of the model's bones is in the world, or null if it has none by that name
+	public Transform? GetBone( string name )
+	{
+		return pose.GetPlace( name );
 	}
 
 	// returns where one of the model's attachments is in the world, or null if it has none by that name

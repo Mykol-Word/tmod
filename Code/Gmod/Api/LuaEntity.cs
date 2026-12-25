@@ -36,6 +36,19 @@ public sealed class LuaEntity : LuaUserdata
 	public Dictionary<int, int> BodyGroups { get; } = new();
 	public uint? Colour { get; set; }
 
+	// how lua poses its bones on top of its animation, by their numbers
+	public Dictionary<int, BoneShift> BoneShifts { get; } = new();
+	public Dictionary<int, int> BoneJiggles { get; } = new();
+
+	// where lua put bones itself for this frame
+	public Dictionary<int, (Vector Position, Vector Angles, Vector Scale)> BonePlaces { get; } = new();
+
+	// what its model is moved, turned and stretched by when drawn, or null
+	public LuaMatrix RenderMatrix { get; set; }
+
+	// what lua wants called when something happens to it, by what happens and then the number of the function
+	public Dictionary<string, SortedList<int, LuaValue>> Callbacks { get; } = new();
+
 	// how often lua started an animation of it over
 	public int Restarts { get; set; }
 

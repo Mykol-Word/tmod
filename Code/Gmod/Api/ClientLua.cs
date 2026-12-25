@@ -8,6 +8,7 @@ public sealed class ClientLua
 	private const string BASE_GAMEMODE = "base";
 	private const string PHRASE_FOLDER = "resource/localization/en";
 	private const int DUCKING = 2;
+	private const int FOLLOW_BONE = 128;
 	private const int LAST_BUTTON = 113;
 	private const float SOURCE_ASPECT = 4f / 3f;
 
@@ -45,6 +46,9 @@ public sealed class ClientLua
 	// what lua set for the whole server, over what the server says
 	public LuaEntity Globals { get; } = new();
 	public LuaEntities Entities { get; }
+
+	// true while lua puts bones where it wants them
+	public bool IsPosing { get; set; }
 
 	// what the game shows
 	public IGameWorld World { get; set; }
@@ -139,6 +143,7 @@ public sealed class ClientLua
 		Sql = new SqlApi( this );
 		Sounds = new SoundApi( this );
 		SequenceApi.Add( this );
+		BoneApi.Add( this );
 		BulletApi.Add( this );
 		DecalApi.Add( this );
 		Effects = new EffectApi( this );
@@ -368,7 +373,10 @@ public sealed class ClientLua
 	{
 		var attachment = (int)EntityApi.GetNumber( entity, "m_iParentAttachment" );
 
-		if ( attachment > 0 && parent.Source is { } source && FindModel( parent )?.Attachments.ElementAtOrDefault( attachment - 1 ) is { } name && World.GetAttachment( source, name ) is { } place )
+		if ( ((int)EntityApi.GetNumber( entity, "m_fEffects" ) & FOLLOW_BONE) != 0 )
+			return BoneApi.FindPlace( this, parent, attachment ) ?? GetPlace( parent );
+
+		if ( attachment > 0 && FindModel( parent )?.Attachments.ElementAtOrDefault( attachment - 1 ) is { } name && World.GetAttachment( parent, name ) is { } place )
 			return place;
 
 		return GetPlace( parent );

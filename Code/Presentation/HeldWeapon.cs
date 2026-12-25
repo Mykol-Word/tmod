@@ -8,6 +8,7 @@ public sealed class HeldWeapon
 
 	private readonly GameObject body;
 	private readonly ModelRenderer renderer;
+	private readonly BonePose pose;
 	private readonly Vector3 grip;
 
 	// the shipped weapon, or null if this is the server's model
@@ -26,17 +27,21 @@ public sealed class HeldWeapon
 		renderer.Model = model.Model;
 
 		if ( renderer is SkinnedModelRenderer skinned )
+		{
 			skinned.UseAnimGraph = false;
+			pose = new BonePose( skinned );
+		}
 
 		// weapons made for gmod have the bone of the hand they are held by
 		grip = model.Model.Bones.GetBone( HAND )?.LocalTransform.Position ?? Vector3.Zero;
 	}
 
 	// puts it in a hand
-	public void Refresh( Transform hand, bool is_shown )
+	public void Refresh( Transform hand, bool is_shown, ClientLua lua, LuaEntity entity )
 	{
 		body.Enabled = is_shown;
 		body.WorldTransform = StandIn.IsValid() ? hand : hand.WithPosition( hand.Position - hand.Rotation * grip );
+		pose?.Update( lua, entity );
 	}
 
 	// returns where its barrel ends
@@ -46,6 +51,12 @@ public sealed class HeldWeapon
 			return StandIn.GetMuzzleTransform();
 
 		return (renderer as SkinnedModelRenderer)?.GetAttachment( MUZZLE ) ?? new Transform( body.WorldTransform.PointToWorld( renderer.Model.Bounds.Center ), body.WorldRotation );
+	}
+
+	// returns where one of its bones is in the world, or null if it has none by that name
+	public Transform? GetBone( string name )
+	{
+		return pose?.GetPlace( name );
 	}
 
 	public void Delete()

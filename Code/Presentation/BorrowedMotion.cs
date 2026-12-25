@@ -12,16 +12,13 @@ public sealed class BorrowedMotion
 
 	private static readonly Dictionary<string, Match> BONES = CreateBones();
 
-	// gmod's names for the bones every person here has
-	public static readonly IReadOnlyList<string> NAMES = BONES.Keys.Select( name => PREFIX + name ).ToList();
-
 	// one bone of the model, with how to turn the person's rotation of theirs into one for it
 	private sealed record Link( int Index, int Parent, Transform Local, string Source, Rotation Turn );
 
 	private readonly SkinnedModelRenderer source;
 	private readonly SkinnedModelRenderer target;
 	private readonly List<Link> links = new();
-	private readonly Transform[] pose;
+	private readonly BonePose pose;
 	private readonly float scale;
 	private readonly Vector3 source_hips;
 	private readonly Vector3 target_hips;
@@ -33,7 +30,7 @@ public sealed class BorrowedMotion
 	{
 		this.source = source;
 		this.target = target;
-		pose = new Transform[target.Model.BoneCount];
+		pose = new BonePose( target );
 		source_hips = FindRest( source.Model, BONES[ROOT].Bone ).Position;
 		facing = Rotation.FromToRotation( GetLeft( target.Model, $"{PREFIX}L_Thigh", $"{PREFIX}R_Thigh" ), GetLeft( source.Model, BONES["L_Thigh"].Bone, BONES["R_Thigh"].Bone ) );
 		target_hips = facing * FindRest( target.Model, PREFIX + ROOT ).Position;
@@ -59,8 +56,8 @@ public sealed class BorrowedMotion
 		return new BorrowedMotion( source, target );
 	}
 
-	// poses the model the way the person is posed now
-	public void Update()
+	// poses the model the way the person is posed now, with what the server and lua change about that
+	public void Update( ClientLua lua, LuaEntity entity )
 	{
 		// a hidden person still has to be animated
 		source.SceneModel.RenderingEnabled = false;
@@ -68,7 +65,7 @@ public sealed class BorrowedMotion
 
 		foreach ( var link in links )
 		{
-			var follow = link.Parent < 0 ? link.Local : pose[link.Parent].ToWorld( link.Local );
+			var follow = link.Parent < 0 ? link.Local : pose.Places[link.Parent].ToWorld( link.Local );
 
 			if ( link.Source is not null && source.TryGetBoneTransform( link.Source, out var bone ) )
 			{
@@ -79,32 +76,30 @@ public sealed class BorrowedMotion
 					follow.Position = target_hips + (bone.Position - source_hips) * scale;
 			}
 
-			pose[link.Index] = follow;
-			target.SceneModel.SetBoneOverride( link.Index, follow );
+			pose.Places[link.Index] = follow;
 		}
+
+		pose.Finish( lua, entity );
 	}
 
-	// returns where one of gmod's bones is on a shipped person, or null if they have none like it
-	public static Transform? FindBone( SkinnedModelRenderer person, string name )
+	// returns which bone of a shipped person each of a skeleton's is, and what turns it into that
+	public static IReadOnlyList<(int Index, Rotation Turn)?> CreateMap( StandInSkeleton skeleton, Model person )
 	{
-		return FindMatch( name ) is { } match && person.TryGetBoneTransform( match.Bone, out var place ) ? place.WithRotation( place.Rotation * (match.Turn ?? Rotation.Identity) ) : null;
+		return skeleton.Bones.Select( name => FindMatch( name ) is { } match ? (person.Bones.GetBone( match.Bone ).Index, match.Turn ?? Rotation.Identity) : ((int, Rotation)?)null ).ToList();
 	}
 
 	// returns where one of the model's bones is in the world, or null if it has none by that name
 	public Transform? GetBone( string name )
 	{
-		return target.Model.Bones.GetBone( name ) is { } bone ? target.WorldTransform.ToWorld( pose[bone.Index] ) : null;
+		return pose.GetPlace( name );
 	}
 
 	// returns where something in the person's hand goes in the model's
 	public Transform MoveToHand( Transform held )
 	{
-		var hand = target.Model.Bones.GetBone( PREFIX + "R_Hand" );
-
-		if ( hand is null || !source.TryGetBoneTransform( BONES["R_Hand"].Bone, out var bone ) )
+		if ( pose.GetPlace( PREFIX + "R_Hand" ) is not { } place || !source.TryGetBoneTransform( BONES["R_Hand"].Bone, out var bone ) )
 			return held;
 
-		var place = target.WorldTransform.ToWorld( pose[hand.Index] );
 		return new Transform( place.Position + (held.Position - bone.Position) * scale, held.Rotation );
 	}
 

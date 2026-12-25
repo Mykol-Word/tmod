@@ -17,6 +17,11 @@ public sealed class EntityView : Component
 	private ModelRenderer renderer;
 	private string shown_model = "";
 	private ContentModel real;
+	private BonePose pose;
+
+	// how the entity lies if it is a body, and what gmod calls the bones of one that a person stands in for
+	private readonly RagdollView ragdoll = new();
+	private StandInSkeleton skeleton;
 	private int shown_sequence;
 	private float shown_cycle;
 	private BBox shown_bounds;
@@ -85,6 +90,9 @@ public sealed class EntityView : Component
 		var angles = Entity.GetVector( "m_angRotation" );
 		var rotation = IsPlayer ? Rotation.FromYaw( Entity.GetFloat( "m_angEyeAngles[1]" ) ) : Rotation.From( angles.X, angles.Y, angles.Z );
 		motion.Add( time, Entity.GetVector( "m_vecOrigin" ), rotation );
+
+		if ( RagdollView.Fits( Entity ) )
+			ragdoll.AddSnapshot( time, Entity );
 	}
 
 	// returns where the entity is in the world at a point in server time
@@ -135,10 +143,7 @@ public sealed class EntityView : Component
 	// returns where one of the model's bones is in the world, or null if it has none by that name
 	public Transform? GetBone( string name )
 	{
-		if ( Character is not null )
-			return Character.GetBone( name );
-
-		return renderer is SkinnedModelRenderer skinned && skinned.TryGetBoneTransform( name, out var place ) ? place : null;
+		return Character is not null ? Character.GetBone( name ) : pose?.GetPlace( name, skeleton );
 	}
 
 	// returns where one of the model's attachments is in the world, or null if it has none by that name
@@ -223,6 +228,7 @@ public sealed class EntityView : Component
 		if ( real is not null )
 			UpdateReal();
 
+		UpdatePose( time );
 		Character?.Refresh( this );
 	}
 
@@ -263,6 +269,8 @@ public sealed class EntityView : Component
 		body = null;
 		renderer = null;
 		Character = null;
+		pose = null;
+		skeleton = null;
 
 		if ( GetBrushModel() is { } index )
 			ShowModel( World.Map.GetBrushModel( index ), global::Transform.Zero );
@@ -288,6 +296,8 @@ public sealed class EntityView : Component
 
 		if ( IsCharacter )
 			ShowCharacter( skinned );
+		else
+			pose = new BonePose( skinned );
 	}
 
 	// shows a person, who moves the given model if there is one
@@ -297,11 +307,27 @@ public sealed class EntityView : Component
 		Character = new CharacterView( person, World, Entity.Index, shown_model, model );
 	}
 
+	// puts the bones where the server's physics or lua want them
+	private void UpdatePose( double time )
+	{
+		if ( pose is null )
+			return;
+
+		if ( !RagdollView.Fits( Entity ) || World.Lua.FindModel( Lua ) is not { Details.Solids.Count: > 1 } model )
+		{
+			pose.Update( World.Lua, Lua );
+			return;
+		}
+
+		ragdoll.Pose( pose, model.Details.Solids, body.WorldTransform, time );
+		pose.Finish( World.Lua, Lua );
+	}
+
 	// follows the entity's skin, body groups, size and animation
 	private void UpdateReal()
 	{
 		var scale = (float)EntityApi.GetNumber( Lua, "m_flModelScale", false, 1 );
-		body.LocalScale = scale > 0 ? scale : 1;
+		body.LocalTransform = global::Transform.Zero.WithScale( scale > 0 ? scale : 1 ).ToWorld( StageModels.GetRenderPlace( Lua ) );
 		real.SetLook( renderer, World.Lua, Lua );
 
 		if ( Character is null && renderer is SkinnedModelRenderer skinned && real.Sequences.TryGetValue( Entity.GetInt( "m_nSequence" ), out var sequence ) )
@@ -334,6 +360,12 @@ public sealed class EntityView : Component
 			return;
 		}
 
+		if ( RagdollView.Fits( Entity ) && StandInSkeleton.Find( path ) is { } found )
+		{
+			ShowBody( path, found );
+			return;
+		}
+
 		if ( Entity.Class.FindSlot( "m_hOwner" ) >= 0 && StandIn.ForWeapon( World.Client.GetClassName( Entity ), path ) is { } weapon )
 		{
 			ShowModel( weapon.WorldModel, global::Transform.Zero );
@@ -342,6 +374,18 @@ public sealed class EntityView : Component
 
 		renderer = StandInProps.Show( GameObject, path, bounds );
 		body = renderer?.GameObject;
+	}
+
+	// shows one of s&box's people lying as one of gmod's does
+	private void ShowBody( string path, StandInSkeleton found )
+	{
+		skeleton = found;
+		body = new GameObject( GameObject, true, "body" );
+		var person = body.AddComponent<SkinnedModelRenderer>();
+		person.Model = Model.Load( CharacterView.MODEL );
+		person.UseAnimGraph = false;
+		Dresser.GetOrCreate( person ).Apply( Outfits.Create( path, Entity.Index ) );
+		pose = new BonePose( person ) { Map = BorrowedMotion.CreateMap( found, person.Model ) };
 	}
 
 	// shows a model at a place relative to the entity

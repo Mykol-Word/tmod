@@ -18,6 +18,9 @@ public sealed class ShownWorld : IGameWorld
 
 	private WorldView World => player.World;
 
+	// the models lua draws itself
+	public StageModels Models { get; set; }
+
 	public ShownWorld( PlayerControl player, SoundView sounds, EffectView effects )
 	{
 		this.effects = effects;
@@ -55,14 +58,37 @@ public sealed class ShownWorld : IGameWorld
 		return view.IsLocal && player.Prediction.IsActive ? player.Prediction.Velocity : view.Velocity;
 	}
 
-	public (Vector Position, Vector Angles)? GetBone( Entity entity, string bone )
+	public (Vector Position, Vector Angles)? GetBone( LuaEntity entity, string bone )
 	{
-		return World.FindIndex( entity.Index )?.GetBone( bone ) is { } place ? (place.Position, ToVector( place.Rotation )) : null;
+		if ( entity.Source is null )
+			return Describe( Models?.GetBone( entity, bone ) );
+
+		if ( entity == SequenceApi.GetViewModel( World.Lua ) )
+			return Describe( player.ViewWeapon.Real?.GetBone( bone ) );
+
+		return Describe( World.FindIndex( entity.Index )?.GetBone( bone ) ?? FindHolder( entity )?.GetWeaponBone( bone ) );
 	}
 
-	public (Vector Position, Vector Angles)? GetAttachment( Entity entity, string attachment )
+	public (Vector Position, Vector Angles)? GetAttachment( LuaEntity entity, string attachment )
 	{
-		return World.FindIndex( entity.Index )?.GetAttachment( attachment ) is { } place ? (place.Position, ToVector( place.Rotation )) : null;
+		if ( entity.Source is null )
+			return Describe( Models?.GetAttachment( entity, attachment ) );
+
+		if ( entity == SequenceApi.GetViewModel( World.Lua ) )
+			return Describe( player.ViewWeapon.Real?.GetAttachment( attachment ) );
+
+		return Describe( World.FindIndex( entity.Index )?.GetAttachment( attachment ) );
+	}
+
+	// returns the person whose hand a weapon is in, or null
+	private CharacterView FindHolder( LuaEntity weapon )
+	{
+		return weapon.Kind == "Weapon" && World.Find( weapon.Source.GetInt( "m_hOwner" ) ) is { Character: { } character } holder && World.Client.Entities.FindHandle( holder.Entity.GetInt( "m_hActiveWeapon" ) ) == weapon.Source ? character : null;
+	}
+
+	private static (Vector Position, Vector Angles)? Describe( Transform? place )
+	{
+		return place is { } found ? (found.Position, ToVector( found.Rotation )) : null;
 	}
 
 	public TraceHit Trace( in TraceQuery query )
@@ -126,7 +152,7 @@ public sealed class ShownWorld : IGameWorld
 		if ( World.Content.Models.Find( path ) is { } real )
 			return models[path] = new ShownModel( real );
 
-		return StandInProps.GetSize( path ) is { } size ? models[path] = new ShownModel( size, IsPerson( path ) ) : null;
+		return StandInProps.GetSize( path ) is { } size ? models[path] = new ShownModel( size, StandInSkeleton.Find( path ) ) : null;
 	}
 
 	public IGameSound PlaySound( in SoundRequest request )
@@ -174,12 +200,6 @@ public sealed class ShownWorld : IGameWorld
 		World.FindIndex( entity.Index )?.Character?.Play( gesture );
 	}
 
-	// returns true if a model of gmod's own is a person, by where it is kept
-	private static bool IsPerson( string path )
-	{
-		return path.StartsWith( "models/player/", StringComparison.OrdinalIgnoreCase ) || path.StartsWith( "models/humans/", StringComparison.OrdinalIgnoreCase );
-	}
-
 	private static bool IsSolid( EntityView view, uint mask )
 	{
 		var entity = view.Entity;
@@ -214,6 +234,7 @@ public sealed class ShownModel : IModelInfo
 	public IReadOnlyList<string> Attachments { get; } = [];
 	public IReadOnlyDictionary<int, SequenceInfo> Sequences { get; } = new Dictionary<int, SequenceInfo>();
 	public IReadOnlyList<(string Name, int Count)> BodyGroups { get; } = [];
+	public MdlDetails Details { get; } = MdlDetails.NONE;
 
 	// describes a model the server gave
 	public ShownModel( ContentModel model ) : this( model.Model.Bounds )
@@ -223,15 +244,17 @@ public sealed class ShownModel : IModelInfo
 		Attachments = model.Model.Attachments.All.Select( attachment => attachment.Name ).ToList();
 		Sequences = model.Sequences;
 		BodyGroups = model.BodyGroups;
+		Details = model.Details;
 	}
 
 	// describes a model of which only the size is known
-	public ShownModel( BBox size, bool is_person = false )
+	public ShownModel( BBox size, StandInSkeleton skeleton = null )
 	{
-		if ( is_person )
+		if ( skeleton is not null )
 		{
-			Bones = BorrowedMotion.NAMES;
-			Attachments = CharacterView.ATTACHMENTS;
+			Bones = skeleton.Bones;
+			Attachments = skeleton.Attachments;
+			Details = new MdlDetails { Solids = skeleton.Solids.Select( bone => new MdlSolid( bone, 1, "flesh" ) ).ToList() };
 		}
 
 		Mins = size.Mins;

@@ -20,6 +20,9 @@ public sealed class LuaStage : IStage
 	// the server's entities as they are shown here, or null if they are not
 	public WorldView World { get; set; }
 
+	// the models lua draws that are not the server's entities
+	public StageModels Models => models;
+
 	// the weapon in the player's own view
 	public ViewWeapon ViewWeapon { get => models.ViewWeapon; set => models.ViewWeapon = value; }
 

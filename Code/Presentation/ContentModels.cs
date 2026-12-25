@@ -8,7 +8,7 @@ public sealed class ContentModels
 	private const float SAME_PLACE = 0.01f;
 
 	// everything read from a model's files, ready to hand to the engine
-	private sealed record Parts( MdlFile File, List<MdlMesh> Meshes, PhyFile Collision, List<(MdlSequence Sequence, List<Transform[]> Frames)> Animations );
+	private sealed record Parts( MdlFile File, List<MdlMesh> Meshes, PhyFile Collision, List<(MdlSequence Sequence, List<Transform[]> Frames)> Animations, MdlDetails Details );
 
 	private readonly ContentFiles files;
 	private readonly ContentMaterials materials;
@@ -56,7 +56,8 @@ public sealed class ContentModels
 		var strips = files.Read( $"{start}.dx90.vtx" ) ?? files.Read( $"{start}.dx80.vtx" ) ?? files.Read( $"{start}.vtx" );
 		var meshes = vertices is null || strips is null ? new List<MdlMesh>() : file.ReadMeshes( vertices, strips );
 		var collision = files.Read( $"{start}.phy" ) is { } shapes ? new PhyFile( shapes ) : null;
-		return new Parts( file, meshes, collision, ReadAnimations( file, files.Read( $"{start}.ani" ) ) );
+		var details = MdlDetails.Read( file, collision, name => files.Contains( $"materials/{name}.vmt" ) );
+		return new Parts( file, meshes, collision, ReadAnimations( file, files.Read( $"{start}.ani" ) ), details );
 	}
 
 	// returns every animation's poses, or none if the model never leaves the pose it was made in
@@ -91,7 +92,7 @@ public sealed class ContentModels
 
 	private ContentModel Build( string path, Parts parts )
 	{
-		var (file, meshes, collision, animations) = parts;
+		var (file, meshes, collision, animations, details) = parts;
 
 		if ( meshes.Count == 0 )
 			return null;
@@ -126,7 +127,7 @@ public sealed class ContentModels
 
 		var sequences = animations.ToDictionary( animation => animation.Sequence.Index, animation => Describe( animation.Sequence ) );
 		var groups = file.BodyGroups.Select( ( name, i ) => (name, meshes.Where( mesh => mesh.BodyGroup == i ).Select( mesh => mesh.Choice + 1 ).DefaultIfEmpty( 1 ).Max()) ).ToList();
-		return new ContentModel( builder.Create(), sequences, groups, hulls );
+		return new ContentModel( builder.Create(), sequences, groups, hulls, details );
 	}
 
 	private static SequenceInfo Describe( MdlSequence sequence )

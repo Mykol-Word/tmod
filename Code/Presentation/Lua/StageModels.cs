@@ -12,6 +12,7 @@ public sealed class StageModels
 		public GameObject Holder { get; init; }
 		public ModelRenderer Renderer { get; init; }
 		public ContentModel Real { get; init; }
+		public BonePose Pose { get; init; }
 		public bool IsUsed { get; set; }
 		public int Sequence { get; set; } = -1;
 	}
@@ -72,7 +73,7 @@ public sealed class StageModels
 		}
 
 		found.IsUsed = true;
-		found.Holder.WorldTransform = new Transform( model.Position, Rotation.From( model.Angles.X, model.Angles.Y, model.Angles.Z ), model.Scale );
+		found.Holder.WorldTransform = new Transform( model.Position, Rotation.From( model.Angles.X, model.Angles.Y, model.Angles.Z ), model.Scale ).ToWorld( GetRenderPlace( model.Entity ) );
 
 		if ( found.Renderer is not { } renderer )
 			return;
@@ -82,6 +83,12 @@ public sealed class StageModels
 
 		if ( found.Real is not null )
 			Dress( found, model.Entity );
+	}
+
+	// returns what lua moves, turns and stretches an entity's model by
+	public static Transform GetRenderPlace( LuaEntity entity )
+	{
+		return entity.RenderMatrix is not { } matrix ? Transform.Zero : new Transform( matrix.Translation, Rotation.From( matrix.Angles.X, matrix.Angles.Y, matrix.Angles.Z ), (Vector3)matrix.Scale );
 	}
 
 	private Shown Make( string path )
@@ -98,7 +105,7 @@ public sealed class StageModels
 		if ( renderer is SkinnedModelRenderer skinned )
 			skinned.UseAnimGraph = false;
 
-		return new Shown { Path = path, Holder = holder, Renderer = renderer, Real = real };
+		return new Shown { Path = path, Holder = holder, Renderer = renderer, Real = real, Pose = renderer is SkinnedModelRenderer posed ? new BonePose( posed ) : null };
 	}
 
 	// follows the skin, parts and animation lua chose
@@ -110,9 +117,20 @@ public sealed class StageModels
 			return;
 
 		skinned.BoneMergeTarget = ((int)EntityApi.GetNumber( entity, "m_fEffects" ) & BONE_MERGE) != 0 ? FindRenderer( EntityApi.GetParent( lua, entity ) ) : null;
+
+		// a model that has the bones of another moves as that does
+		if ( !skinned.BoneMergeTarget.IsValid() )
+		{
+			Animate( model, skinned, entity );
+			model.Pose.Update( lua, entity );
+		}
+	}
+
+	private static void Animate( Shown model, SkinnedModelRenderer skinned, LuaEntity entity )
+	{
 		var sequence = (int)EntityApi.GetNumber( entity, "m_nSequence" );
 
-		if ( !model.Real.Sequences.TryGetValue( sequence, out var found ) )
+		if ( !skinned.SceneModel.IsValid() || !model.Real.Sequences.TryGetValue( sequence, out var found ) )
 			return;
 
 		if ( sequence != model.Sequence )
@@ -123,6 +141,17 @@ public sealed class StageModels
 		// lua moves animations on by itself
 		skinned.Sequence.PlaybackRate = 0;
 		skinned.Sequence.TimeNormalized = (float)EntityApi.GetNumber( entity, "m_flCycle", false );
+	}
+
+	// returns where a bone of an entity only this client has is, or null if it is not on show
+	public Transform? GetBone( LuaEntity entity, string name )
+	{
+		return shown.GetValueOrDefault( (entity, 0) )?.Pose?.GetPlace( name );
+	}
+
+	public Transform? GetAttachment( LuaEntity entity, string name )
+	{
+		return (shown.GetValueOrDefault( (entity, 0) )?.Renderer as SkinnedModelRenderer)?.GetAttachment( name );
 	}
 
 	// returns what shows an entity's body, or null if nothing with bones does

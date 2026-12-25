@@ -94,11 +94,11 @@ public sealed class LuaView : Component, IHudEvents
 	public void Show( PlayerControl player, SoundView sounds, EffectView effects )
 	{
 		this.player = player;
-		Lua.World = new ShownWorld( player, sounds, effects );
 		images.World = player.World;
 		player.World.Lua = Lua;
 		player.World.Images = images;
 		stage = new LuaStage( new GameObject( GameObject, true, "lua models" ), images ) { World = player.World, ViewWeapon = player.ViewWeapon };
+		Lua.World = new ShownWorld( player, sounds, effects ) { Models = stage.Models };
 	}
 
 	protected override void OnDestroy()
