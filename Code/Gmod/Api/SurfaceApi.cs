@@ -456,7 +456,7 @@ public sealed class SurfaceApi
 	{
 		if ( material is null )
 			DrawTurned( area, degrees );
-		else if ( ScreenFilterApi.Read( material ) is { } filter )
+		else if ( ScreenFilterApi.Read( lua, material ) is { } filter )
 			Canvas.DrawFilter( area, filter );
 		else
 			Canvas.DrawTexture( material, area, u0, v0, u1, v1, degrees, Fade( colour ) );

@@ -84,6 +84,9 @@ public interface ICanvas
 	// changes what is already drawn in a part of the screen
 	void DrawFilter( ScreenRect area, CanvasFilter filter );
 
+	// changes the whole picture of the world, before anything else is drawn on it
+	void DrawPass( ScreenPass pass );
+
 	// shows the real world through a camera
 	void DrawView( StageCamera camera );
 

@@ -263,7 +263,7 @@ public sealed class RenderApi
 		if ( lua.Surface.Canvas is not { } canvas || lua.Stage.Material is not { } material )
 			return;
 
-		if ( ScreenFilterApi.Read( material ) is { } filter )
+		if ( ScreenFilterApi.Read( lua, material ) is { } filter )
 			canvas.DrawFilter( area, filter );
 		else
 			canvas.DrawTexture( material, area, 0, 0, 1, 1, 0, material.Colour );

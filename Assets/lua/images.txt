@@ -82,3 +82,18 @@ gui/html/home icon16/house
 gui/html/stop icon16/cross
 gui/spawnmenu_toggle icon16/application_side_contract
 gui/spawnmenu_toggle_back icon16/application_side_expand
+pp/toytown-top vgui/white passes
+pp/texturize vgui/white passes
+pp/sunbeams vgui/white passes
+pp/sub vgui/white passes
+pp/sobel vgui/white passes
+pp/sharpen vgui/white passes
+pp/motionblur vgui/white passes
+pp/frame_blend vgui/white passes
+pp/fb vgui/white passes
+pp/downsample vgui/white passes
+pp/dof vgui/white passes
+pp/bokehblur vgui/white passes
+pp/blury vgui/white passes
+pp/blurx vgui/white passes
+pp/bloom vgui/white passes

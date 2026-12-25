@@ -13,6 +13,7 @@ public sealed class PaintList : ICanvas
 	private readonly StencilMasks masks = new();
 	private readonly List<(Texture Texture, List<PaintStep> Steps)> targets = new();
 	private readonly Stack<(Texture Texture, List<PaintStep> Steps)> outer = new();
+	private readonly List<ScreenPass> passes = new();
 	private List<PaintStep> screen = new();
 	private List<PaintStep> steps;
 
@@ -24,6 +25,9 @@ public sealed class PaintList : ICanvas
 	private Matrix4x4 transform = Matrix4x4.Identity;
 	private Stencil? stencil;
 	private CanvasBlend? blend;
+
+	// how the picture of the world is to be changed first
+	public IReadOnlyList<ScreenPass> Passes => passes;
 
 	// makes an empty list, with what shows other worlds and this one from elsewhere on it, or null for nothing
 	public PaintList( LuaImages images, Studios studios = null, WorldViews views = null )
@@ -41,6 +45,7 @@ public sealed class PaintList : ICanvas
 		steps = screen;
 		target = null;
 		targets.Clear();
+		passes.Clear();
 		outer.Clear();
 		masks.Reset();
 		(clip, transform, stencil, blend) = (PaintStep.UNLIMITED, Matrix4x4.Identity, null, null);
@@ -141,6 +146,12 @@ public sealed class PaintList : ICanvas
 	{
 		var place = ToRect( area );
 		steps.Add( new PaintStep( PaintShape.Filter ) { Area = transform.IsIdentity ? Limit( place, clip ) : place, Filter = filter } );
+	}
+
+	public void DrawPass( ScreenPass pass )
+	{
+		if ( target is null )
+			passes.Add( pass );
 	}
 
 	public void BeginTarget( LuaTexture target )

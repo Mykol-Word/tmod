@@ -6,6 +6,8 @@ using Vector = System.Numerics.Vector3;
 public sealed class ClientLua
 {
 	private const string BASE_GAMEMODE = "base";
+	private const string GLOBAL = "Global.";
+	private const string SCREEN_EFFECTS = "postprocess";
 	private const string PHRASE_FOLDER = "resource/localization/en";
 	private const int DUCKING = 2;
 	private const int THROUGH_EYES = 4;
@@ -144,6 +146,7 @@ public sealed class ClientLua
 		Stage = new StageApi( this );
 		Render = new RenderApi( this );
 		Fog = new FogApi( this );
+		_ = new ScreenPassApi( this );
 		painter = new WorldPainter( this );
 		Panels = new PanelTree( this );
 		Ammo = new AmmoTypes( this );
@@ -233,15 +236,18 @@ public sealed class ClientLua
 		Include( "includes/init.lua" );
 		Include( "derma/init.lua" );
 		Include( "includes/modules/notification.lua" );
-		ReplaceLibraries();
+		ReplaceLibraries( address => !address.StartsWith( GLOBAL ) );
 		LoadGamemode( BASE_GAMEMODE );
 
-		foreach ( var folder in new[] { "autorun", "autorun/client", "postprocess", "vgui", "matproxy" } )
+		foreach ( var folder in new[] { "autorun", "autorun/client", SCREEN_EFFECTS, "vgui", "matproxy" } )
 		{
 			foreach ( var file in Scripts.GetFiles( folder ).Where( file => file.EndsWith( ".lua" ) ) )
 			{
 				Include( $"{folder}/{file}" );
 			}
+
+			if ( folder == SCREEN_EFFECTS )
+				ReplaceLibraries( address => address.StartsWith( GLOBAL ) );
 		}
 
 		Include( "skins/default.lua" );
@@ -693,9 +699,10 @@ public sealed class ClientLua
 		return Panels.WantsKeyboard ? 0 : down.Order().Take( UserCommand.MAX_KEYS ).Select( ( button, i ) => (ulong)button << i * 8 ).Aggregate( 0ul, ( all, key ) => all | key );
 	}
 
-	private void ReplaceLibraries()
+	// replaces functions that gmod's own scripts made, before addons can change them
+	private void ReplaceLibraries( Func<string, bool> filter )
 	{
-		foreach ( var (address, action) in replacements.Where( pair => pair.Key.Contains( '.' ) ) )
+		foreach ( var (address, action) in replacements.Where( pair => pair.Key.Contains( '.' ) && filter( pair.Key ) ) )
 		{
 			Api.Add( address, call => Do( call, action ) );
 		}

@@ -41,6 +41,7 @@ public sealed class LuaView : Component, IHudEvents
 	private readonly Dictionary<LuaValue, NoticePanel> progress = new();
 	private Studios studios;
 	private WorldViews views;
+	private ScreenPasses passes;
 	private LuaStage stage;
 	private PaintList behind;
 	private PaintList front;
@@ -85,6 +86,10 @@ public sealed class LuaView : Component, IHudEvents
 		views = new WorldViews( GameObject );
 		behind = AddLayer( images, LAYER_BEHIND, false );
 		front = AddLayer( images, LAYER_FRONT, true );
+		passes = Scene.Camera.AddComponent<ScreenPasses>( false );
+		passes.Images = images;
+		passes.List = behind;
+		passes.Enabled = true;
 
 		client.Commands.Change = ChangeCommand;
 		client.OnPickup += TellPickup;
@@ -130,6 +135,9 @@ public sealed class LuaView : Component, IHudEvents
 		images.Pictures.Delete();
 		behind.Delete();
 		front.Delete();
+
+		if ( passes.IsValid() )
+			passes.Destroy();
 	}
 
 	protected override void OnUpdate()
