@@ -335,7 +335,7 @@ public sealed class BspFile
 				AddFace( i * FACE_SIZE, surfaces, in_sky );
 		}
 
-		return surfaces.Values.ToList();
+		return RemoveEmpty( surfaces.Values );
 	}
 
 	// returns the sides of the world through which the sky is seen, without those of the miniature one
@@ -386,7 +386,13 @@ public sealed class BspFile
 				overlays.Add( ReadOverlay( data, i, origin ) );
 		}
 
-		return overlays;
+		return RemoveEmpty( overlays );
+	}
+
+	// returns the surfaces that have something to show
+	private static List<BspSurface> RemoveEmpty( IEnumerable<BspSurface> surfaces )
+	{
+		return surfaces.Where( surface => surface.Indices.Count > 0 ).ToList();
 	}
 
 	private BspSurface ReadOverlay( byte[] data, int overlay, Vector origin )
