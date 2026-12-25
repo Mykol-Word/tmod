@@ -21,6 +21,7 @@ public sealed class ShownWorld : IGameWorld
 	private readonly SoundView sounds;
 	private readonly EffectView effects;
 	private Fog fog;
+	private Fog sky_fog;
 	private readonly Dictionary<string, ShownModel> models = new( StringComparer.OrdinalIgnoreCase );
 
 	private WorldView World => player.World;
@@ -64,13 +65,34 @@ public sealed class ShownWorld : IGameWorld
 
 		this.fog ??= MakeFog( player.Scene.Camera.GameObject );
 		this.fog.Enabled = fog is not null;
+		Set( this.fog, fog );
+	}
+
+	public void SetSkyFog( WorldFog? fog )
+	{
+		if ( player.Scene.Get<Skybox3D>() is not { } room )
+			return;
+
+		if ( !sky_fog.IsValid() )
+		{
+			sky_fog = MakeFog( player.Scene.Camera.GameObject );
+			sky_fog.Enabled = false;
+		}
+
+		// the room has the map's fog unless it is given one, even if that hides nothing
+		room.FogOverride = sky_fog;
+		Set( sky_fog, fog );
+	}
+
+	private static void Set( Fog shown, WorldFog? fog )
+	{
+		shown.MaximumOpacity = fog?.Density ?? 0;
 
 		if ( fog is not { } air )
 			return;
 
-		this.fog.Color = new Color( air.Colour.X, air.Colour.Y, air.Colour.Z );
-		this.fog.MaximumOpacity = air.Density;
-		this.fog.DistanceRange = new Vector2( air.Start, air.End );
+		shown.Color = new Color( air.Colour.X, air.Colour.Y, air.Colour.Z );
+		shown.DistanceRange = new Vector2( air.Start, air.End );
 	}
 
 	// adds fog in one colour that leaves the sky as it is, like gmod's

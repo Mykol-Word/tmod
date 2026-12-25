@@ -74,6 +74,9 @@ public interface IGameWorld
 	// fills the air, or clears it
 	void SetFog( WorldFog? fog );
 
+	// hides what is far away in the miniature room around the map, or nothing
+	void SetSkyFog( WorldFog? fog );
+
 	(Vector Position, Vector Angles) GetPlace( Entity entity );
 	Vector GetVelocity( Entity entity );
 	(Vector Position, Vector Angles)? GetBone( LuaEntity entity, string bone );
@@ -147,6 +150,10 @@ public sealed class BareWorld : IGameWorld
 	}
 
 	public void SetFog( WorldFog? fog )
+	{
+	}
+
+	public void SetSkyFog( WorldFog? fog )
 	{
 	}
 

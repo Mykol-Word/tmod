@@ -46,26 +46,38 @@ public sealed class FogApi
 		api.Add( "render.GetFogColor", call => call.Return( fog.Colour.X * FULL, fog.Colour.Y * FULL, fog.Colour.Z * FULL ) );
 	}
 
-	// shows this frame's fog
+	// shows this frame's fog, and that of the miniature room around the map
 	public void Update()
 	{
-		var sent = ReadSent();
+		var player = lua.Client.Player;
+		lua.World.SetFog( Choose( Read( lua.Entities.FindHandle( player.GetInt( "m_PlayerFog.m_hCtrl" ) ).Source, "m_fog" ), "SetupWorldFog" ) );
+
+		// scripts are told how small the room is and make distances as small, while it is shown at its real size
+		var scale = 1f / Math.Max( 1, player.GetInt( "m_skybox3d.scale" ) );
+		var sent = Read( player, "m_skybox3d.fog" );
+		var chosen = Choose( sent is { } air ? air with { Start = air.Start * scale, End = air.End * scale } : null, "SetupSkyboxFog", scale );
+		lua.World.SetSkyFog( chosen is { } small ? small with { Start = small.Start / scale, End = small.End / scale } : null );
+	}
+
+	// returns what a hook makes of fog, where null is none
+	private WorldFog? Choose( WorldFog? sent, string hook, params LuaValue[] arguments )
+	{
 		fog = sent ?? new WorldFog( Vector.One, 0, 0, 1 );
 		mode = sent is null ? NONE : LINEAR;
 
-		if ( lua.RunHook( "SetupWorldFog" ).IsTrue )
-			lua.World.SetFog( mode == NONE ? null : fog );
-		else
-			lua.World.SetFog( sent );
+		if ( !lua.RunHook( hook, arguments ).IsTrue )
+			return sent;
+
+		return mode == NONE ? null : fog;
 	}
 
-	// returns the fog the server has for the player, or null if there is none
-	private WorldFog? ReadSent()
+	// returns the fog an entity has under a name, or null if there is none
+	private static WorldFog? Read( Entity source, string name )
 	{
-		if ( lua.Entities.FindHandle( lua.Client.Player.GetInt( "m_PlayerFog.m_hCtrl" ) ) is not { Source: { } source } || source.GetInt( "m_fog.enable" ) == 0 )
+		if ( source is null || source.GetInt( $"{name}.enable" ) == 0 )
 			return null;
 
-		var colour = source.GetInt( "m_fog.colorPrimary" );
-		return new WorldFog( new Vector( colour & 0xFF, colour >> 8 & 0xFF, colour >> 16 & 0xFF ) / FULL, source.GetFloat( "m_fog.start" ), source.GetFloat( "m_fog.end" ), Math.Clamp( source.GetFloat( "m_fog.maxdensity" ), 0, 1 ) );
+		var colour = source.GetInt( $"{name}.colorPrimary" );
+		return new WorldFog( new Vector( colour & 0xFF, colour >> 8 & 0xFF, colour >> 16 & 0xFF ) / FULL, source.GetFloat( $"{name}.start" ), source.GetFloat( $"{name}.end" ), Math.Clamp( source.GetFloat( $"{name}.maxdensity" ), 0, 1 ) );
 	}
 }

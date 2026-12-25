@@ -49,7 +49,7 @@ Testing against a server on the same machine:
 - [x] The map's own sky, light, reflections, overlays and decals
 - [x] Rooms behind the sky stay hidden
 - [x] Fog as scripts set it, and under water
-- [ ] Fog of the skybox room
+- [x] Fog of the skybox room, with `SetupSkyboxFog`
 - [x] Mdl, vvd, vtx, phy, vtf, vmt, with skins, body groups and animations. Checked against every model and texture a dedicated server comes with
 - [x] Stand-ins for props, vehicles, map textures, characters and weapons, from s&box and its sandbox mode
 - [x] Stand-ins for effects, creatures, plants and house fronts
