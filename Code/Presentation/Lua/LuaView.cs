@@ -49,6 +49,9 @@ public sealed class LuaView : Component, IHudEvents
 	private RealTimeSince since_save;
 	private bool has_started;
 
+	// what the server told scripts before the world was there, which gmod's only hear of after it is
+	private readonly Queue<Action> early = new();
+
 	public ClientLua Lua { get; private set; }
 
 	// what the settings scripts made look like
@@ -100,7 +103,7 @@ public sealed class LuaView : Component, IHudEvents
 		client.Commands.Change = ChangeCommand;
 		client.OnPickup += TellPickup;
 		client.OnChat += TellChat;
-		client.OnNetMessage += Lua.Net.Receive;
+		client.OnNetMessage += ReadNet;
 		client.OnLuaCommand += RunCommand;
 		client.OnLuaUserMessage += ReadMessage;
 		client.Events.OnEvent += TellEvent;
@@ -130,7 +133,7 @@ public sealed class LuaView : Component, IHudEvents
 		Client.Commands.Change = null;
 		Client.OnPickup -= TellPickup;
 		Client.OnChat -= TellChat;
-		Client.OnNetMessage -= Lua.Net.Receive;
+		Client.OnNetMessage -= ReadNet;
 		Client.OnLuaCommand -= RunCommand;
 		Client.OnLuaUserMessage -= ReadMessage;
 		Client.Events.OnEvent -= TellEvent;
@@ -159,6 +162,11 @@ public sealed class LuaView : Component, IHudEvents
 			has_started = true;
 			Lua.Entities.Update();
 			Lua.RunHook( "InitPostEntity" );
+		}
+
+		while ( early.TryDequeue( out var tell ) )
+		{
+			tell();
 		}
 
 		if ( Input.Pressed( "Score" ) && !Blocks( "Score" ) )
@@ -321,19 +329,33 @@ public sealed class LuaView : Component, IHudEvents
 		return changed;
 	}
 
+	// does something once scripts know the world is there
+	private void OnceStarted( Action action )
+	{
+		if ( has_started )
+			action();
+		else
+			early.Enqueue( action );
+	}
+
+	private void ReadNet( BitReader message )
+	{
+		OnceStarted( () => Lua.Net.Receive( message ) );
+	}
+
 	private void RunCommand( string text )
 	{
-		Lua.RunText( LuaText.ToBytes( text ), "LuaCmd" );
+		OnceStarted( () => Lua.RunText( LuaText.ToBytes( text ), "LuaCmd" ) );
 	}
 
 	private void ReadMessage( BitReader message )
 	{
-		UserMessageApi.Receive( Lua, message );
+		OnceStarted( () => UserMessageApi.Receive( Lua, message ) );
 	}
 
 	private void TellEvent( string name, IReadOnlyDictionary<string, object> values )
 	{
-		GameEventApi.Tell( Lua, name, values );
+		OnceStarted( () => GameEventApi.Tell( Lua, name, values ) );
 	}
 
 	// opens one of the game's own menus, if scripts let it
