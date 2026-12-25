@@ -271,7 +271,7 @@ public static class BoneApi
 		} );
 		api.Add( "Entity:SetFlexWeight", call =>
 		{
-			if ( call.Integer( 2 ) is >= 0 and < NETWORKED_FLEXES and var flex )
+			if ( call.Integer( 2, -1 ) is >= 0 and < NETWORKED_FLEXES and var flex )
 				call.Entity( 1 ).Set( FLEXES[flex], call.Number( 3 ) );
 
 			return call.Return();

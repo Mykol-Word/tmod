@@ -33,6 +33,9 @@ public static class PlayerActionApi
 		["wave"] = "ACT_GMOD_GESTURE_WAVE",
 		["zombie"] = "ACT_GMOD_GESTURE_TAUNT_ZOMBIE"
 	};
+	// what bodies do by themselves
+	private static readonly HashSet<string> NATURAL = ["ACT_GMOD_NOCLIP_LAYER", "ACT_LAND"];
+
 	private const float USE_REACH = 72;
 	private const uint MASK_SOLID = 0x200400B;
 	private const string FLASHLIGHT = "flashlight_colour";
@@ -181,7 +184,7 @@ public static class PlayerActionApi
 			lua.World.PlayGesture( source, PlayerGesture.Reload );
 		else if ( name.Contains( "JUMP" ) )
 			lua.World.PlayGesture( source, PlayerGesture.Jump );
-		else
+		else if ( !NATURAL.Contains( name ) )
 			lua.Api.ReportMissing( $"gesture {name}" );
 	}
 

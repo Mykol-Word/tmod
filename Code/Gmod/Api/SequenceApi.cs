@@ -11,6 +11,7 @@ public static class SequenceApi
 	private const string UNKNOWN = "Unknown";
 	private const string ACTIVITY_PREFIX = "ACT_";
 	private const string VIEW_MODELS = "m_hViewModel";
+	private const string PLAYER_MODELS = "models/player/";
 
 	// how long an animation takes when the model that has it is not here
 	private const float UNKNOWN_SECONDS = 0.5f;
@@ -106,6 +107,19 @@ public static class SequenceApi
 		return true;
 	}
 
+	// returns one of the animations an entity's model has, or null
+	public static SequenceInfo Get( ClientLua lua, LuaEntity entity, int index )
+	{
+		return index < 0 ? null : Find( lua, entity ).GetValueOrDefault( index );
+	}
+
+	// notes which animation an entity plays, without starting it over
+	public static void Set( ClientLua lua, LuaEntity entity, int index )
+	{
+		if ( GetCurrent( lua, entity ) != index )
+			Play( lua, entity, index, false );
+	}
+
 	// returns how long the animation that something plays takes
 	public static float GetSeconds( ClientLua lua, LuaEntity entity )
 	{
@@ -161,7 +175,9 @@ public static class SequenceApi
 
 	private static IReadOnlyDictionary<int, SequenceInfo> Find( ClientLua lua, LuaEntity entity )
 	{
-		return lua.FindModel( GetAnimated( lua, entity ) )?.Sequences ?? new Dictionary<int, SequenceInfo>();
+		var animated = GetAnimated( lua, entity );
+		var own = lua.FindModel( animated )?.Sequences ?? new Dictionary<int, SequenceInfo>();
+		return animated.Kind == "Player" || lua.GetModel( animated )?.StartsWith( PLAYER_MODELS, StringComparison.OrdinalIgnoreCase ) == true ? lua.Sequences.Join( own ) : own;
 	}
 
 	private static int FindName( IReadOnlyDictionary<int, SequenceInfo> sequences, string name )
@@ -193,6 +209,14 @@ public static class SequenceApi
 
 	// returns the name of an activity by its number, or null if there is none
 	public static string FindActivityName( ClientLua lua, int activity )
+	{
+		if ( !lua.ActivityNames.TryGetValue( activity, out var name ) )
+			lua.ActivityNames[activity] = name = ReadActivityName( lua, activity );
+
+		return name;
+	}
+
+	private static string ReadActivityName( ClientLua lua, int activity )
 	{
 		var key = LuaValue.Nil;
 

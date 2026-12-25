@@ -105,6 +105,12 @@ public sealed class ClientLua
 	// how bodies move for gmod's activities, by their names
 	public Dictionary<string, Gesture> Gestures { get; private set; } = new();
 
+	// the names of activities by their numbers, as far as they were looked up
+	public Dictionary<int, string> ActivityNames { get; } = new();
+
+	// the animations all player models have
+	public PlayerSequences Sequences { get; private set; } = new( "" );
+
 	// the gamemodes this server runs on, starting with the one all others are built on
 	public List<string> Gamemodes { get; } = new();
 
@@ -256,6 +262,7 @@ public sealed class ClientLua
 		StockWeapons = WeaponApi.ReadStock( read( "weapons.txt" ) );
 		Decals = DecalApi.ReadStock( read( "decals.txt" ) );
 		Gestures = Gesture.ReadAll( read( "gestures.txt" ) );
+		Sequences = new PlayerSequences( read( "sequences.txt" ) );
 		Surface.AddFonts( read( "fonts.txt" ) );
 		Materials.AddStock( read( "images.txt" ) );
 		AddPhrases( read( "phrases.txt" ), ' ' );
@@ -645,7 +652,7 @@ public sealed class ClientLua
 	}
 
 	// runs a hook like the above, but returns everything it was answered with as a list, or null
-	private LuaTable RunHooks( string name, params ReadOnlySpan<LuaValue> arguments )
+	public LuaTable RunHooks( string name, params ReadOnlySpan<LuaValue> arguments )
 	{
 		if ( hook_list.IsNil )
 			hook_list = Runtime.Call( Runtime.Load( "return function( ... ) return { hook.Run( ... ) } end"u8.ToArray(), "hooks" ) );

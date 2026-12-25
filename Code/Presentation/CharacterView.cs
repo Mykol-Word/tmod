@@ -5,6 +5,10 @@ using Sandbox.Animation;
 public sealed class CharacterView
 {
 	private const string HAND = "hold_R";
+	private const string FLOOR_SEAT = "sitting_ground_04";
+	private const string LOWERED = "passive";
+	private const float PAUSE_DISTANCE = 400f;
+	private const int MAX_PAUSE = 6;
 	// how weapons are held that point where the person looks
 	private static readonly string[] AIMED = ["pistol", "rifle", "shotgun", "rpg", "physgun"];
 
@@ -22,7 +26,13 @@ public sealed class CharacterView
 	private readonly StandInPerson person;
 	private (string Name, ContentModel Model) held = ("", null);
 	private HeldWeapon weapon;
+	private PlayerPose pose;
 	private string hold_type = "none";
+
+	// what gmod calls that, and how the weapon is held if it does not say
+	private string gmod_hold_type;
+	private string usual_hold_type = "none";
+
 
 	// what shows the person themselves
 	public SkinnedModelRenderer Renderer => renderer;
@@ -78,6 +88,14 @@ public sealed class CharacterView
 		var flags = entity.GetInt( "m_fFlags" );
 		var is_player = entity.Class.FindSlot( "m_fFlags" ) >= 0;
 		var velocity = view.WorldRotation.Inverse * view.Velocity;
+		var lua = world.Lua.Entities.Find( entity );
+
+		if ( lua.Kind == "Player" && (world.Lua.FrameNumber + entity.Index) % GetPause( view ) == 0 )
+			pose = PoseApi.Update( world.Lua, lua, view.Velocity );
+
+		var is_ducked = pose?.IsDucked ?? (flags & FLAG_DUCKING) != 0;
+		var moves = is_player ? (MoveType)entity.GetInt( "movetype" ) : MoveType.Walk;
+		var is_sitting = pose?.IsSitting ?? view.Seat is not null;
 
 		foreach ( var prefix in new[] { "move", "wish" } )
 		{
@@ -87,16 +105,18 @@ public sealed class CharacterView
 		}
 
 		Set( "wish_groundspeed", velocity.WithZ( 0 ).Length );
-		Set( "b_grounded", !is_player || (flags & FLAG_ON_GROUND) != 0 );
-		Set( "sit", view.Seat is null ? "not_sitting" : "sitting_01" );
-		Set( "duck", (flags & FLAG_DUCKING) != 0 ? 1f : 0f );
+		Set( "b_grounded", !is_player || (flags & FLAG_ON_GROUND) != 0 && pose?.IsJumping != true );
+		Set( "sit", !is_sitting ? "not_sitting" : pose?.IsOnFloor == true ? FLOOR_SEAT : "sitting_01" );
+		Set( "duck", is_ducked ? 1f : 0f );
+		Set( "b_swim", pose?.IsSwimming == true );
+		Set( "b_noclip", !is_sitting && moves == MoveType.Noclip );
+		Set( "b_climb", !is_sitting && moves == MoveType.Ladder );
+		Set( "voice", world.Lua.Voices.GetValueOrDefault( entity.Index ) );
 		Set( "aim_body_pitch", entity.GetFloat( "m_angEyeAngles[0]" ) );
 		Set( "aim_head_pitch", entity.GetFloat( "m_angEyeAngles[0]" ) );
 
-		gesturing.Update( person?.Pose.Renderers ?? [renderer], entity.GetFloat( "m_angEyeAngles[0]" ), (flags & FLAG_DUCKING) != 0 ? 1 : 0 );
-
-		var lua = world.Lua.Entities.Find( entity );
-		motion?.Update( world.Lua, lua );
+		gesturing.Update( person?.Pose.Renderers ?? [renderer], entity.GetFloat( "m_angEyeAngles[0]" ), is_ducked ? 1 : 0 );
+		motion?.Update( world.Lua, lua, pose?.Sequence );
 		person?.Pose.Update( world.Lua, lua );
 
 		if ( entity.Class.FindSlot( "m_PlayerColor" ) >= 0 )
@@ -107,6 +127,13 @@ public sealed class CharacterView
 
 		if ( beam.IsValid() )
 			ShowBeam( entity, weapon, Rotation.From( entity.GetFloat( "m_angEyeAngles[0]" ), entity.GetFloat( "m_angEyeAngles[1]" ), 0 ) );
+	}
+
+	// returns how many frames go by before scripts are asked for the pose again, which is more for people far away
+	private static int GetPause( EntityView view )
+	{
+		var distance = view.WorldPosition.Distance( view.Scene.Camera.WorldPosition );
+		return Math.Clamp( (int)(distance / PAUSE_DISTANCE) + 1, 1, MAX_PAUSE );
 	}
 
 	// plays something the server says the character does
@@ -193,32 +220,39 @@ public sealed class CharacterView
 			weapon?.Delete();
 			weapon = real is not null ? new HeldWeapon( body, real ) : stand_in is not null ? new HeldWeapon( body, stand_in ) : null;
 			beam = name == PlayerControl.PHYSGUN ? Weapon.AddComponent<Physgun>() : null;
-			hold_type = FindHoldType( entity, stand_in );
+			usual_hold_type = stand_in?.HoldType ?? "none";
+			gmod_hold_type = null;
+		}
+
+		// weapons change this as they are lowered or aimed
+		if ( (entity?.Get( "m_strHoldType" ).Text ?? "") is var wanted && wanted != gmod_hold_type )
+		{
+			gmod_hold_type = wanted;
+			hold_type = entity is null ? "none" : FindHoldType( wanted );
 		}
 
 		Set( "holdtype", hold_type );
+		Set( "b_weapon_lower", gmod_hold_type == LOWERED );
 
 		if ( weapon is not null && renderer.TryGetBoneTransform( HAND, out var hand ) )
 			weapon.Refresh( motion?.MoveToHand( hand ) ?? hand, GetBone( HeldWeapon.HAND ), AIMED.Contains( hold_type ), world.FindIndex( entity.Index )?.IsReplacedByLua != true, world.Images, world.Lua.Entities.Find( entity ) );
 	}
 
 	// returns how a person holds a weapon, from what gmod calls that
-	private string FindHoldType( Entity entity, WeaponStandIn stand_in )
+	private string FindHoldType( string name )
 	{
-		if ( entity is null )
-			return "none";
-
-		return entity.Get( "m_strHoldType" ).Text?.ToLowerInvariant() switch
+		return name.ToLowerInvariant() switch
 		{
 			"pistol" or "revolver" or "duel" => "pistol",
-			"smg" or "ar2" or "crossbow" => "rifle",
+			"smg" or "ar2" or "crossbow" or LOWERED => "rifle",
 			"shotgun" => "shotgun",
 			"rpg" => "rpg",
 			"grenade" or "slam" => "holditem",
 			"melee" or "melee2" or "knife" => "melee_weapons",
 			"physgun" => "physgun",
-			"normal" or "passive" or "fist" or "magic" or "camera" => "none",
-			_ => stand_in?.HoldType ?? "none"
+			"fist" => "melee_punch",
+			"normal" or "magic" or "camera" => "none",
+			_ => usual_hold_type
 		};
 	}
 

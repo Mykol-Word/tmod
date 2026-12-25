@@ -56,11 +56,22 @@ public sealed class BorrowedMotion
 		return new BorrowedMotion( source, target );
 	}
 
-	// poses the model the way the person is posed now, with what the server and lua change about that
-	public void Update( ClientLua lua, LuaEntity entity )
+	// poses the model the way the person is posed now or by an animation of its own, with what the server and lua change about that
+	public void Update( ClientLua lua, LuaEntity entity, string sequence = null )
 	{
 		// a hidden person still has to be animated
 		source.SceneModel.RenderingEnabled = false;
+
+		if ( sequence is not null )
+		{
+			target.Sequence.Name = sequence;
+
+			if ( pose.Read() )
+				pose.Finish( lua, entity );
+
+			return;
+		}
+
 		var place = source.WorldTransform;
 
 		foreach ( var link in links )
