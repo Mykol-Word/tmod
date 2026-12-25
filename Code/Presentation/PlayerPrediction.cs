@@ -12,6 +12,8 @@ public sealed class PlayerPrediction
 	private const int DUCKING_FLAG = 2;
 	private const int ON_GROUND_FLAG = 1;
 	private const int ROAMING = 6;
+	private const int PUSHER = 7;
+	private const float MOST_SUNK = 2;
 	private const int CLIMBING_FLAG = 8;
 	private const int FROZEN_FLAG = 64;
 
@@ -20,6 +22,11 @@ public sealed class PlayerPrediction
 	private readonly List<(UserCommand Command, MoveState Result)> waiting = new();
 	private readonly List<EntityView> solids = new();
 	private MoveSettings settings = new();
+
+	// what the player stands on, and how far it goes in a tick and has gone since the server's last word
+	private EntityView carrier;
+	private Vector carry;
+	private Vector carried;
 	private MoveState last;
 	private MoveState current;
 	private Vector3 error;
@@ -85,11 +92,13 @@ public sealed class PlayerPrediction
 
 		var before = current;
 		last = current = confirmed;
+		carrier = world.Find( Client.Player.GetInt( "m_hGroundEntity" ) ) is { } ground && ground.Entity.GetInt( "movetype" ) == PUSHER ? ground : null;
+		carry = carrier is null ? Vector.Zero : (Vector)carrier.Velocity * Client.TickInterval;
+		carried = carrier is null ? Vector.Zero : -Vector.UnitZ * GetSunk( confirmed.Origin );
 
 		for ( var i = done - old + 1; i < waiting.Count; i++ )
 		{
-			last = current;
-			current = movement.Run( current, waiting[i].Command, settings, Client.TickInterval );
+			Move( waiting[i].Command );
 			waiting[i] = (waiting[i].Command, current);
 		}
 
@@ -136,8 +145,7 @@ public sealed class PlayerPrediction
 		if ( waiting.Count == MAX_WAITING )
 			waiting.RemoveAt( 0 );
 
-		last = current;
-		current = movement.Run( current, command, settings, Client.TickInterval );
+		Move( command );
 		waiting.Add( (command, current) );
 		since_command = 0;
 
@@ -146,6 +154,29 @@ public sealed class PlayerPrediction
 
 		if ( last.IsOnGround && current.IsOnGround && last.IsDucked == current.IsDucked && MathF.Abs( rise ) > MathF.Abs( current.Velocity.X ) + MathF.Abs( current.Velocity.Y ) * Client.TickInterval )
 			stair -= rise;
+	}
+
+	// moves the player for a command, and then with whatever they stand on
+	private void Move( UserCommand command )
+	{
+		last = current;
+		current = movement.Run( current, command, settings, Client.TickInterval );
+
+		if ( current.IsOnGround )
+			current.Origin += carry;
+
+		carried += carry;
+	}
+
+	// returns how deep the server has the player's feet in what carries them, which a sinking lift does
+	private float GetSunk( Vector feet )
+	{
+		var half = new Vector( PlayerMovement.HALF_WIDTH, PlayerMovement.HALF_WIDTH, 1 );
+		var end = feet + Vector.UnitZ;
+		var start = end + Vector.UnitZ * MOST_SUNK;
+		var trace = new MoveTrace( end );
+		carrier.Clip( ref trace, start, end, half, end - half - Vector.One, start + half + Vector.One );
+		return trace.IsStuck ? 0 : (1 - trace.Fraction) * MOST_SUNK;
 	}
 
 	private bool CanPredict()
@@ -238,7 +269,8 @@ public sealed class PlayerPrediction
 
 		foreach ( var view in solids )
 		{
-			view.Clip( ref trace, start, end, half, low, high );
+			var offset = view == carrier ? carried : Vector.Zero;
+			view.Clip( ref trace, start - offset, end - offset, half, low - offset, high - offset );
 		}
 
 		return trace;

@@ -6,7 +6,7 @@ public sealed class PlayerMovement
 {
 	public const float STAND_HEIGHT = 72;
 	public const float DUCK_HEIGHT = 36;
-	private const float HALF_WIDTH = 16;
+	public const float HALF_WIDTH = 16;
 	private const float WALKABLE = 0.7f;
 	private const float GROUND_REACH = 2;
 	private const float LEAVES_GROUND = 140;
