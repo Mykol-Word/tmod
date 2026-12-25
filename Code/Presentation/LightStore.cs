@@ -34,7 +34,7 @@ public static class LightStore
 		return pieces;
 	}
 
-	// stores a map's light
+	// stores a map's light, and removes any that was worked out in an older way
 	public static void Write( string key, IEnumerable<byte[]> pieces )
 	{
 		using var stream = new MemoryStream();
@@ -48,6 +48,11 @@ public static class LightStore
 
 		FileSystem.Data.CreateDirectory( FOLDER );
 		FileSystem.Data.WriteAllBytes( Locate( key ), stream.ToArray() );
+
+		foreach ( var file in FileSystem.Data.FindFile( FOLDER, "*.bin" ).Where( file => !file.EndsWith( $"_{VERSION}.bin" ) ).ToList() )
+		{
+			FileSystem.Data.DeleteFile( $"{FOLDER}/{file}" );
+		}
 	}
 
 	private static string Locate( string key )

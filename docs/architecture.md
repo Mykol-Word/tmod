@@ -80,7 +80,7 @@ On a map change the connection stays and everything about the map starts over. A
 
 ## Layers in the game
 
-Each layer only knows the ones below it. The lower five are plain c# with no scene access, so they can be unit tested without the engine.
+Each layer only knows the ones below it. The lower six are plain c# with no scene access, so they can be unit tested without the engine.
 
 - **Protocol** `Code/Protocol`: bit buffers, connectionless packets, netchannel (sequencing, reliable streams, fragments, lzss and lzma), net messages, string tables, datatables, entity snapshots, user commands. Output is a list of entities with named properties.
 - **Content** `Code/Content`: one virtual file system in gmod's search order (map pakfile, server downloads, workshop gmas, legacy addons, base), then decoders for bsp, mdl/vvd/vtx, phy, vtf, vmt, pcf and sounds.
