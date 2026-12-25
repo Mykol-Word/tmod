@@ -15,9 +15,11 @@ public sealed class ActionView : Component
 	private const string LIGHT = "CTEDynamicLight";
 	private const string PIECE = "CTEPhysicsProp";
 	private const string BREAKING = "CTEBreakModel";
+	private const string SHATTERING = "CTEShatterSurface";
 	private const string BUBBLES = "CTEBubbles";
 	private const string BUBBLE_TRAIL = "CTEBubbleTrail";
 	private const int BREAKS = 1;
+	private const int GLASS = 0;
 	private const int MAX_PIECES = 32;
 	private const float PIECE_SIZE = 12;
 	private const float PIECE_SPIN = 4;
@@ -84,6 +86,8 @@ public sealed class ActionView : Component
 			ShowPiece( action );
 		else if ( name == BREAKING )
 			ShowBreaking( action );
+		else if ( name == SHATTERING )
+			ShowShattering( action );
 		else if ( name is BUBBLES or BUBBLE_TRAIL )
 			ShowBubbles( action, name );
 		else if ( World.Lua.Beams.Show( action ) )
@@ -173,6 +177,21 @@ public sealed class ActionView : Component
 				Seconds = action.GetFloat( "m_fTime" ) + Game.Random.Float()
 			} );
 		}
+	}
+
+	// throws the shards of a window or tiled wall, or of one panel of it
+	private void ShowShattering( Entity action )
+	{
+		var angles = action.GetVector( "m_vecAngles" );
+		var corner = new Transform( action.GetVector( "m_vecOrigin" ), Rotation.From( angles.X, angles.Y, angles.Z ) );
+		var size = new Vector2( action.GetFloat( "m_flWidth" ), action.GetFloat( "m_flHeight" ) );
+		var piece = action.GetFloat( "m_flShardSize" );
+
+		if ( !corner.IsValid || !(piece > 0) || !(size.x is > 0 and < REACH) || !(size.y is > 0 and < REACH) )
+			return;
+
+		var colour = new Color32( (byte)action.GetInt( "m_uchFrontColor[0]" ), (byte)action.GetInt( "m_uchFrontColor[1]" ), (byte)action.GetInt( "m_uchFrontColor[2]" ) );
+		Shards.Show( corner, size, piece, action.GetVector( "m_vecForce" ), action.GetVector( "m_vecForcePos" ), action.GetInt( "m_nSurfaceType" ) == GLASS, colour ).SetParent( World.GameObject );
 	}
 
 	private void ShowBubbles( Entity action, string name )

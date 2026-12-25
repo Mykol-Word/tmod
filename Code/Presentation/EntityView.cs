@@ -47,6 +47,9 @@ public sealed class EntityView : Component
 	private StageCut? lua_cut;
 	private bool has_fallen;
 
+	// how a window broke, or null if this is none or whole
+	private GlassPane pane;
+
 	// how many frames something at rest is left alone for before it is looked at again
 	private const int REST_FRAMES = 32;
 
@@ -424,8 +427,12 @@ public sealed class EntityView : Component
 		if ( IsCharacter && found is not null && !BorrowedMotion.Fits( found.Model ) )
 			found = null;
 
-		if ( model == shown_model && bounds == shown_bounds && found == real )
+		var broken = ReadPane();
+
+		if ( model == shown_model && bounds == shown_bounds && found == real && broken == pane )
 			return;
+
+		pane = broken;
 
 		real = found;
 		shown_model = model;
@@ -439,11 +446,22 @@ public sealed class EntityView : Component
 		skeleton = null;
 
 		if ( GetBrushModel() is { } index )
-			ShowModel<MapRenderer>( World.Map.GetBrushModel( index ), global::Transform.Zero );
+			ShowModel<MapRenderer>( pane is null ? World.Map.GetBrushModel( index ) : World.Map.GetBrokenPane( index, pane ), global::Transform.Zero );
 		else if ( real is not null )
 			ShowReal();
 		else if ( model.EndsWith( ".mdl", StringComparison.OrdinalIgnoreCase ) )
 			ShowStandIn( model, bounds );
+	}
+
+	// returns how the entity broke if it is a window, or null if it did not
+	private GlassPane ReadPane()
+	{
+		if ( Entity.Class.FindSlot( "m_nNumWide" ) < 0 || Entity.GetInt( "m_bIsBroken" ) == 0 )
+			return null;
+
+		var (wide, high) = (Entity.GetInt( "m_nNumWide" ).Clamp( 0, GlassPane.MOST ), Entity.GetInt( "m_nNumHigh" ).Clamp( 0, GlassPane.MOST ));
+		var panels = string.Concat( Enumerable.Range( 0, wide * high ).Select( i => Entity.GetInt( $"m_RawPanelBitVec.{i:000}" ) ) );
+		return new GlassPane( wide, high, Entity.GetFloat( "m_flPanelWidth" ), Entity.GetFloat( "m_flPanelHeight" ), Entity.GetVector( "m_vNormal" ), Entity.GetVector( "m_vCorner" ) - Entity.GetVector( "m_vecOrigin" ), panels );
 	}
 
 	// shows the model the server gave

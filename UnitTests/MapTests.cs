@@ -99,6 +99,24 @@ public class MapTests
 	}
 
 	[TestMethod]
+	public void BrokenWindowsKeepTheirPanelsAndTexture()
+	{
+		var whole = new BspSurface();
+		Vector[] corners = [new( 0, 0, 0 ), new( 0, 20, 0 ), new( 0, 20, 20 ), new( 0, 0, 20 )];
+		whole.Vertices.AddRange( corners.Select( corner => new BspVertex( corner, Vector.UnitX, Vector.UnitY, 1, corner.Y / 20, corner.Z / 20, 0, 0, 0 ) ) );
+		whole.Indices.AddRange( [0, 1, 2, 0, 2, 3] );
+
+		// seen against its normal, the window starts at the bottom left and its upper left panel is gone
+		var pane = new GlassPane( 2, 2, 10, 10, Vector.UnitX, Vector.Zero, "1101" );
+		var left = pane.Cut( whole );
+		Assert.IsFalse( pane.Has( 0, 1 ) );
+		Assert.IsTrue( pane.Has( -1, 1 ) );
+		Assert.IsTrue( left.Vertices.All( vertex => vertex.Position.Y is >= -0.01f and <= 20.01f && vertex.Position.Z is >= -0.01f and <= 20.01f ) );
+		Assert.IsTrue( left.Vertices.All( vertex => MathF.Abs( vertex.U - vertex.Position.Y / 20 ) < 0.001f && MathF.Abs( vertex.V - vertex.Position.Z / 20 ) < 0.001f ) );
+		Assert.AreEqual( 0, new GlassPane( 0, 0, 0, 0, Vector.UnitX, Vector.Zero, "" ).Cut( whole ).Indices.Count );
+	}
+
+	[TestMethod]
 	public void VisibilitySkipsWhatIsOutOfSight()
 	{
 		// 20 parts, of which the first sees the second and the last but one, past a run of zeros
@@ -134,5 +152,9 @@ public class MapTests
 		var mixed = read.Mix( brightness );
 		Assert.AreEqual( new Vector( 4 ), LightPixels.Read( mixed, 0 ) );
 		Assert.AreEqual( new Vector( 6, 5, 5 ), LightPixels.Read( mixed, 1 ) );
+
+		read.Put( mixed, sheet, 3, 2 );
+		Assert.AreEqual( new Vector( 3 ), LightPixels.Read( sheet, 3 ) );
+		Assert.AreEqual( new Vector( 6, 5, 5 ), LightPixels.Read( sheet, 5 ) );
 	}
 }

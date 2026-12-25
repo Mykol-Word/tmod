@@ -172,6 +172,12 @@ public sealed class MapView
 		return model;
 	}
 
+	// returns what is left of a window that is one of the map's moving parts, or null if nothing is
+	public Model GetBrokenPane( int index, GlassPane pane )
+	{
+		return BuildModel( file.GetSurfaces( index ).Select( pane.Cut ).Where( left => left.Indices.Count > 0 ).Take( 1 ).ToList(), index );
+	}
+
 	// returns a model with collision, or null if there is nothing to see
 	private Model BuildModel( List<BspSurface> surfaces, int index )
 	{
