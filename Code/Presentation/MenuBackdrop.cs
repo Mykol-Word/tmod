@@ -26,9 +26,13 @@ public sealed class MenuBackdrop : Component
 	private Physgun physgun;
 	private Rotation start;
 
-	protected override void OnStart()
+	protected override void OnAwake()
 	{
 		physgun = AddComponent<Physgun>();
+	}
+
+	protected override void OnStart()
+	{
 		var grass = StandInMaterials.For( GroundMaterial ).CreateCopy();
 		grass.Set( "g_vTiles", new Vector2( GroundTiles ) );
 		Ground.MaterialOverride = grass;
