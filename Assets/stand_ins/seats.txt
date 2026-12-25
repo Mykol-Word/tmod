@@ -1,0 +1,18 @@
+# where the eyes of whoever sits in one of gmod's vehicles are, and the way they face, measured in units and degrees
+models/airboat.mdl -0.1 -11 62.3 90
+models/buggy.mdl -9.5 -42.4 54.7 90
+models/combine_apc.mdl -0.2 -29 109 90
+models/nova/airboat_seat.mdl 0 0 33.2 90
+models/nova/chair_office01.mdl 0 0 53.2 90
+models/nova/chair_office02.mdl 0 4 48.5 90
+models/nova/chair_plastic01.mdl 0 2 48.5 90
+models/nova/chair_wood01.mdl 0 3 45.5 90
+models/nova/jalopy_seat.mdl 0 5 40.2 90
+models/nova/jeep_seat.mdl 0 2 37.2 90
+models/props_phx/carseat.mdl 0 -20 49.1 -90
+models/props_phx/carseat2.mdl -0.9 -5.3 27.3 90
+models/props_phx/carseat3.mdl -0.9 -5.3 27.3 90
+models/vehicle.mdl -17.7 -31.4 58.1 90
+models/vehicles/prisoner_pod.mdl 29 0 59 0
+models/vehicles/prisoner_pod_inner.mdl -2.1 0 65.8 0
+models/vehicles/vehicle_van.mdl 38.5 -23.5 26.5 0

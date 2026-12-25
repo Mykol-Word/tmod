@@ -7,6 +7,7 @@ public static class StandInProps
 	private const string PROPS = "stand_ins/props.txt";
 	private const string EXACT = "stand_ins/exact.txt";
 	private const string SIZES = "stand_ins/sizes.txt";
+	private const string SEATS = "stand_ins/seats.txt";
 	private const string HIDDEN = "none";
 	private const float EXACT_YAW = 270f;
 
@@ -18,6 +19,14 @@ public static class StandInProps
 	// gmod models that sandbox mode has its own copy of
 	private static readonly Lazy<Dictionary<string, string>> exact = new( () => ReadLines( EXACT ).ToDictionary( part => part[0], part => part[1] ) );
 	private static readonly Lazy<Dictionary<string, BBox>> sizes = new( () => ReadLines( SIZES ).ToDictionary( part => part[0], ReadSize ) );
+
+	private static readonly Lazy<Dictionary<string, Transform>> seats = new( () => ReadLines( SEATS ).ToDictionary( part => part[0], part => new Transform( new Vector3( Number( part[1] ), Number( part[2] ), Number( part[3] ) ), Rotation.FromYaw( Number( part[4] ) ) ) ) );
+
+	// returns where the eyes of whoever sits in one of gmod's vehicles are in it, or null if it is not one
+	public static Transform? GetSeat( string path )
+	{
+		return seats.Value.TryGetValue( path.ToLowerInvariant(), out var seat ) ? seat : null;
+	}
 
 	// returns a shipped model that resembles the one at a gmod path, or null if only a shape does
 	public static string FindModel( string path )

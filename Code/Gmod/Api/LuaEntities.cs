@@ -7,7 +7,7 @@ public sealed class LuaEntities
 	private const string WEAPON_PROPERTY = "m_iPrimaryAmmoType";
 	private const string PLAYER_PROPERTY = "m_angEyeAngles[0]";
 	private const string NPC_PROPERTY = "m_bPerformAvoidance";
-	private const string VEHICLE_PROPERTY = "m_hPlayer";
+	private const string VEHICLE_PROPERTY = "m_vecEyeExitEndpoint";
 
 	private readonly ClientLua lua;
 	private readonly Dictionary<Entity, LuaEntity> known = new();
@@ -191,6 +191,6 @@ public sealed class LuaEntities
 		if ( type.FindSlot( NPC_PROPERTY ) >= 0 )
 			return "NPC";
 
-		return type.FindSlot( VEHICLE_PROPERTY ) >= 0 && type.Name.Contains( "Vehicle" ) ? "Vehicle" : "Entity";
+		return type.FindSlot( VEHICLE_PROPERTY ) >= 0 ? "Vehicle" : "Entity";
 	}
 }

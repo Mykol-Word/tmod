@@ -6,6 +6,9 @@ using Sandbox.Rendering;
 /// </summary>
 public abstract class ScreenWeapon : Component
 {
+	// copies that weapons no longer use, as the engine can give a freed copy's name to the next material it loads, which then has no file
+	private static readonly Dictionary<string, Stack<Material>> _spareMaterials = new();
+
 	private Material _screenMaterialCopy;
 	private Texture _screenTexture;
 	private RenderTarget _screenRenderTarget;
@@ -85,6 +88,12 @@ public abstract class ScreenWeapon : Component
 
 	GameObject _coil;
 
+	protected override void OnDestroy()
+	{
+		if ( _screenMaterialCopy is not null )
+			_spareMaterials[ScreenMaterialPath].Push( _screenMaterialCopy );
+	}
+
 	/// <summary>
 	/// Updates the viewmodel screen render target and redraws it.
 	/// </summary>
@@ -120,7 +129,7 @@ public abstract class ScreenWeapon : Component
 		_screenTexture ??= Texture.CreateRenderTarget().WithSize( ScreenTextureSize.x, ScreenTextureSize.y ).WithFormat( ImageFormat.RGBA16161616F ).WithInitialColor( Color.Black )
 			.Create();
 
-		_screenMaterialCopy ??= Material.Load( ScreenMaterialPath ).CreateCopy();
+		_screenMaterialCopy ??= _spareMaterials.GetOrCreate( ScreenMaterialPath ).TryPop( out var spare ) ? spare : Material.Load( ScreenMaterialPath ).CreateCopy();
 		_screenMaterialCopy.Attributes.Set( "Emissive", _screenTexture );
 
 		var attributes = modelRenderer.SceneObject.Attributes;

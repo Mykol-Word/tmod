@@ -63,6 +63,10 @@ amraam cylinder
 ww2bomb cylinder
 mk-82 cylinder
 propeller models/sbox/office/ceiling_fan/ceilingfan_b.vmdl
+nova/airboat_seat models/sbox/vehicles/car_seat/car_seat.vmdl
+nova/jeep_seat models/sbox/vehicles/car_seat/car_seat.vmdl
+nova/jalopy_seat models/sbox/vehicles/car_seat/car_seat.vmdl
+models/vehicle.mdl vehicles/buggy/buggy_rigged.vmdl 90
 buggy vehicles/buggy/buggy_rigged.vmdl 90
 jeep vehicles/buggy/buggy_rigged.vmdl 90
 airboat vehicles/buggy/buggy_rigged.vmdl 90

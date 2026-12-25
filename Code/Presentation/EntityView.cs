@@ -8,10 +8,12 @@ public sealed class EntityView : Component
 	private const int BECOMES_RAGDOLL = 23;
 	private const string FALLS = "m_vecRagdollOrigin";
 	private const float CHARACTER_HEIGHT = 56f;
+	private const float SEATED_EYES = 48.5f;
 	private const int MAX_PARENTS = 8;
 	private const int NOT_SOLID_FLAG = 4;
 
 	// what is there without the player's own eyes seeing it
+	public const string DRIVER_EYES = "vehicle_driver_eyes";
 	public const string UNSEEN = "unseen";
 
 	// collision groups players do not pass through: anything ordinary, vehicles, players and npcs
@@ -85,6 +87,9 @@ public sealed class EntityView : Component
 
 	// true if this moves and looks like a person
 	public bool IsPlayer => Entity.Class.FindSlot( "m_angEyeAngles[0]" ) >= 0;
+
+	// the vehicle a player sits in, or null
+	public EntityView Seat => IsPlayer ? World.Find( Entity.GetInt( "m_hVehicle" ) ) : null;
 
 	// true for the body the player looks out of, and for those of the dead, which lie elsewhere
 	private bool IsUnseen => IsLocal && !World.ShowsPlayer || World.Watched == this || IsPlayer && Entity.GetInt( "m_lifeState" ) != 0;
@@ -218,6 +223,9 @@ public sealed class EntityView : Component
 		if ( Character is not null )
 			return Character.GetAttachment( name );
 
+		if ( real is null && name == DRIVER_EYES )
+			return StandInProps.GetSeat( ModelName ) is { } seat ? WorldTransform.ToWorld( seat ) : null;
+
 		return renderer is SkinnedModelRenderer skinned ? skinned.GetAttachment( name ) : null;
 	}
 
@@ -285,6 +293,10 @@ public sealed class EntityView : Component
 			body.Tags.Set( UNSEEN, IsUnseen );
 
 		WorldTransform = GetTransform( time );
+
+		// whoever sits has their eyes where the seat wants them and only turns their head
+		if ( Seat?.GetAttachment( DRIVER_EYES ) is { } eyes )
+			WorldTransform = new Transform( eyes.Position - eyes.Rotation.Up * SEATED_EYES, eyes.Rotation );
 
 		if ( Lua.Position is { } position )
 			WorldPosition = position;

@@ -113,11 +113,11 @@ public sealed class PlayerControl : Component
 		var offset = new Vector3( GetOffset( 0 ), GetOffset( 1 ), GetOffset( 2 ) );
 		var origin = view.GetTransform( time ).Position;
 
-		// a driver looks around relative to the seat
+		// a driver looks around relative to the seat, which says where their eyes are
 		var seat = World.Find( Client.Player.GetInt( "m_hVehicle" ) );
-		var facing = seat?.GetTransform( time ).Rotation ?? Rotation.Identity;
+		var facing = seat?.WorldRotation ?? Rotation.Identity;
 
-		var eyes = prediction.IsActive ? prediction.GetEyes() : origin + offset;
+		var eyes = seat?.GetAttachment( EntityView.DRIVER_EYES )?.Position ?? (prediction.IsActive ? prediction.GetEyes() : origin + offset);
 		(eyes, var rotation) = SpectatorCamera.Get( World, eyes, facing * look.ToRotation() );
 		Effects.Update();
 		eyes += rotation * Effects.Offset;

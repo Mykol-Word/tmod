@@ -83,6 +83,7 @@ public sealed class CharacterView
 
 		Set( "wish_groundspeed", velocity.WithZ( 0 ).Length );
 		Set( "b_grounded", !is_player || (flags & FLAG_ON_GROUND) != 0 );
+		Set( "sit", view.Seat is null ? "not_sitting" : "sitting_01" );
 		Set( "duck", (flags & FLAG_DUCKING) != 0 ? 1f : 0f );
 		Set( "aim_body_pitch", entity.GetFloat( "m_angEyeAngles[0]" ) );
 		Set( "aim_head_pitch", entity.GetFloat( "m_angEyeAngles[0]" ) );
