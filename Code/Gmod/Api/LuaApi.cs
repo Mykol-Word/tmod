@@ -6,10 +6,14 @@ public sealed class LuaApi
 	private const string GLOBAL = "Global";
 
 	private readonly HashSet<string> reported = new();
+	private readonly Dictionary<string, LuaValue> missing = new();
 	private readonly Dictionary<string, LuaTable> classes = new();
 	private int last_class_id = 255;
 
 	public LuaRuntime Runtime { get; }
+
+	// the addresses of every function that only reports that it does not work here, which no script has replaced
+	public IEnumerable<string> Missing => missing.Where( function => Get( function.Key ).Equals( function.Value ) ).Select( function => function.Key );
 
 	// raised once for everything lua uses that does not work here
 	public event Action<string> OnMissing;
@@ -115,6 +119,8 @@ public sealed class LuaApi
 				ReportMissing( address );
 				return MakeEmpty( call, type );
 			} );
+
+			missing[address] = Get( address );
 		}
 	}
 
@@ -123,6 +129,12 @@ public sealed class LuaApi
 	{
 		if ( reported.Add( name ) )
 			OnMissing?.Invoke( name );
+	}
+
+	private LuaValue Get( string address )
+	{
+		var (owner, name) = Split( address );
+		return owner[name];
 	}
 
 	// returns the table a function belongs in, and its name there

@@ -5,6 +5,7 @@ using Sandbox.UI;
 // the gmod server being played on, controlled from the menu or the console
 public static class ServerSession
 {
+	private const string MISSING_FILE = "gmod/missing.txt";
 	private const int TICK_MS = 1;
 
 	private static Scene scene;
@@ -276,6 +277,17 @@ public static class ServerSession
 	public static void Say( string text, bool is_team = false )
 	{
 		Run( $"{(is_team ? "say_team" : "say")} {text}" );
+	}
+
+	// writes the addresses of gmod's functions that do not work here to a file, for the report on them
+	[ConCmd( "gmod_missing" )]
+	public static void ListMissing()
+	{
+		if ( Player?.World?.Lua is not { } lua )
+			return;
+
+		FileSystem.Data.WriteAllText( MISSING_FILE, string.Join( '\n', lua.Api.Missing ) );
+		Log.Info( $"wrote {FileSystem.Data.GetFullPath( MISSING_FILE )}" );
 	}
 
 	// leaves the current server, or stops joining it
