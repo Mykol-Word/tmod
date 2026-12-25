@@ -46,6 +46,7 @@ public sealed class Studios
 		studio.Camera.WorldPosition = camera.Position;
 		studio.Camera.WorldRotation = Rotation.From( camera.Angles.X, camera.Angles.Y, camera.Angles.Z );
 		studio.Camera.FieldOfView = Math.Clamp( camera.FieldOfView, 1, 179 );
+		WorldViews.Flatten( studio.Camera, camera );
 		studio.Stage.Reset();
 		return (studio.Stage, studio.Texture);
 	}

@@ -12,6 +12,19 @@ public static class UtilApi
 	private const int NO_SEED = -1;
 	private const int LZMA_HEADER = 13;
 	private const float TOUCHING = 0.001f;
+	private const float SKY_DISTANCE = 60000;
+	private const uint SOLID = 0x1;
+	private const int SKY_FLAGS = 0x2 | 0x4;
+
+	// where to look for the sky
+	private static readonly Vector[] SKY_WAYS = [new( 0, 0, 1 ), new( 1, 0, 1 ), new( -1, 0, 1 ), new( 0, 1, 1 ), new( 0, -1, 1 ), new( 1, 0, 0.2f ), new( -1, 0, 0.2f ), new( 0, 1, 0.2f ), new( 0, -1, 0.2f )];
+
+	// returns true if nothing is between a point and the sky in a direction
+	private static bool SeesSky( ClientLua lua, Vector point, Vector way )
+	{
+		var trace = lua.World.Trace( new TraceQuery( point, point + way * SKY_DISTANCE, Vector.Zero, Vector.Zero, SOLID, false, _ => false ) );
+		return trace.Fraction == 1 || (trace.SurfaceFlags & SKY_FLAGS) != 0;
+	}
 
 	public static void Add( ClientLua lua )
 	{
@@ -32,6 +45,19 @@ public static class UtilApi
 		api.Add( "util.SteamIDTo64", call => call.Return( ToSteamId64( call.String( 1 ) ).ToString() ) );
 		api.Add( "util.SteamIDFrom64", call => call.Return( FormatSteamId( long.TryParse( call.String( 1 ), out var id ) ? id : FIRST_ACCOUNT ) ) );
 		api.Add( "util.SharedRandom", call => call.Return( SharedRandom.Get( NO_SEED, call.String( 1 ), call.Integer( 4, 0 ), (float)call.Number( 2 ), (float)call.Number( 3 ) ) ) );
+		api.Add( "util.GetSunInfo", call =>
+		{
+			if ( lua.World.SunWay is not { } way )
+				return call.Return();
+
+			var eyes = lua.World.Eyes.Position;
+			return call.Return( new LuaTable { ["direction"] = VectorApi.Make( api, -way ), ["obstruction"] = SeesSky( lua, eyes, -way ) ? 1 : 0 } );
+		} );
+		api.Add( "util.IsSkyboxVisibleFromPoint", call =>
+		{
+			var point = call.Vector( 1 );
+			return call.Return( SKY_WAYS.Any( way => SeesSky( lua, point, SourceMath.Normalize( way ) ) ) );
+		} );
 		api.Add( "util.TimerCycle", call =>
 		{
 			var time = lua.RealTime * 1000;

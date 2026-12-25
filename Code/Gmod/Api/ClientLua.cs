@@ -10,6 +10,7 @@ public sealed class ClientLua
 	private const int DUCKING = 2;
 	private const int FOLLOW_BONE = 128;
 	private const int LAST_BUTTON = 113;
+	private const double DOUBLE_PRESS = 0.3;
 	private const float SOURCE_ASPECT = 4f / 3f;
 
 	private readonly WorldPainter painter;
@@ -18,6 +19,10 @@ public sealed class ClientLua
 	private readonly Dictionary<string, Action<LuaCall>> replacements = new();
 	private HashSet<int> down = new();
 	private HashSet<int> last_down = new();
+
+	// the buttons that went down twice in a row in this frame, and when each was last pressed
+	private readonly HashSet<int> twice = new();
+	private readonly Dictionary<int, double> presses = new();
 
 	public LuaRuntime Runtime { get; }
 	public LuaApi Api { get; }
@@ -83,6 +88,9 @@ public sealed class ClientLua
 	// what the player held during the last two commands
 	public PlayerButtons Buttons { get; private set; }
 	public PlayerButtons LastButtons { get; private set; }
+
+	// the command that weapons are acting on right now, or null
+	public UserCommand? Predicted { get; private set; }
 
 	// the entity index of the weapon lua wants the player to switch to, or 0
 	public int SelectedWeapon { get; set; }
@@ -263,6 +271,21 @@ public sealed class ClientLua
 		(last_down, down) = (down, last_down);
 		down.Clear();
 		down.UnionWith( Enumerable.Range( 1, LAST_BUTTON ).Where( Screen.IsButtonDown ) );
+		twice.Clear();
+
+		foreach ( var button in down.Where( WasPressed ) )
+		{
+			if ( presses.TryGetValue( button, out var last ) && RealTime - last < DOUBLE_PRESS )
+				twice.Add( button );
+
+			presses[button] = twice.Contains( button ) ? double.MinValue : RealTime;
+		}
+	}
+
+	// returns true if a key or mouse button just went down for the second time in quick succession
+	public bool WasPressedTwice( int button )
+	{
+		return twice.Contains( button );
 	}
 
 	// returns true if a key or mouse button went down since the last frame
@@ -615,7 +638,9 @@ public sealed class ClientLua
 	{
 		LastButtons = Buttons;
 		Buttons = command.Buttons;
+		Predicted = command;
 		Weapon.Run( command );
+		Predicted = null;
 	}
 
 	private void ReplaceLibraries()

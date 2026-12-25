@@ -95,7 +95,7 @@ public sealed class Corpse : Component
 
 		renderer.Tint = ScreenEffects.Unpack( EntityApi.GetColour( Lua ) );
 		renderer.MaterialOverride = world.Images.FindSurface( Lua );
-		real?.SetLook( renderer, world.Lua, Lua );
+		real?.SetLook( renderer, world.Images, Lua );
 	}
 
 	// returns where one of the bones is in the world by gmod's name for it, or null if it has none like it

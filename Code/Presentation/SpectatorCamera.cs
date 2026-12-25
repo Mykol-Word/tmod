@@ -40,15 +40,13 @@ public static class SpectatorCamera
 	// returns what to look at of something that is watched
 	private static Vector3 GetEyes( WorldView world, EntityView target )
 	{
-		var place = target.GetTransform( world.ShownTime );
-
 		if ( !target.IsPlayer )
-			return place.PointToWorld( target.Bounds.Center );
+			return target.GetTransform( world.ShownTime ).PointToWorld( target.Bounds.Center );
 
 		if ( target.Entity.GetInt( "m_lifeState" ) != 0 && world.Find( target.Entity.GetInt( "m_hRagdoll" ) )?.Corpse is { } corpse )
 			return corpse.WorldPosition + Vector3.Up * DEAD_HEIGHT;
 
-		return place.Position + new Vector3( 0, 0, target.Entity.GetFloat( "m_vecViewOffset[2]" ) );
+		return world.Lua.GetEyes( world.Lua.Entities.Find( target.Entity ) ).Position;
 	}
 
 	// returns a point behind another, in front of any wall between them

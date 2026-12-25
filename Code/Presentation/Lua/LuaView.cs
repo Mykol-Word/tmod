@@ -55,6 +55,8 @@ public sealed class LuaView : Component, IHudEvents
 	// raised with chat that no script shows itself
 	public event Action<ChatLine> OnChat;
 	public event Action<IReadOnlyList<ChatPiece>> OnChatText;
+	public event Action<bool> OnOpenChat;
+	public event Action OnCloseChat;
 	public event Action<DeathNotice> OnDeath;
 	public event Action<Pickup> OnPickup;
 
@@ -64,6 +66,8 @@ public sealed class LuaView : Component, IHudEvents
 		images = new LuaImages { Content = content, Pictures = new ModelPictures( content ) };
 		screen = new PlayerScreen( images );
 		screen.OnChat += pieces => OnChatText?.Invoke( pieces );
+		screen.OnOpenChat += is_team => OnOpenChat?.Invoke( is_team );
+		screen.OnCloseChat += () => OnCloseChat?.Invoke();
 
 		Lua = new ClientLua( client, new DiskFolder( DATA ), new DiskFolder( SETTINGS ) )
 		{

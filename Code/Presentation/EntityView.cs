@@ -401,7 +401,7 @@ public sealed class EntityView : Component
 	{
 		var scale = (float)EntityApi.GetNumber( Lua, "m_flModelScale", false, 1 );
 		body.LocalTransform = global::Transform.Zero.WithScale( scale > 0 ? scale : 1 ).ToWorld( StageModels.GetRenderPlace( Lua ) );
-		real.SetLook( renderer, World.Lua, Lua );
+		real.SetLook( renderer, World.Images, Lua );
 
 		if ( Character is null && renderer is SkinnedModelRenderer skinned && real.Sequences.TryGetValue( Entity.GetInt( "m_nSequence" ), out var sequence ) )
 			Animate( skinned.Sequence, sequence.Name );

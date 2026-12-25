@@ -132,7 +132,7 @@ public sealed class ViewWeapon : Component
 
 		if ( found is not null )
 		{
-			real = new RealViewModel( GameObject, found, Lua, Lua.Entities.Find( entity ) );
+			real = new RealViewModel( GameObject, found, Player.World.Images, Lua.Entities.Find( entity ) );
 			return;
 		}
 

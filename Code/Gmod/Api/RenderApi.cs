@@ -225,6 +225,12 @@ public sealed class RenderApi
 			else
 				api.ReportMissing( "reading the screen's pixels" );
 		} );
+		api.Add( "render.GetSurfaceColor", call =>
+		{
+			// what covers the map is only known by its light, not by its colour
+			var hit = lua.World.Trace( new TraceQuery( call.Vector( 1 ), call.Vector( 2 ), Vector.Zero, Vector.Zero, uint.MaxValue, false, _ => true ) );
+			return call.Return( VectorApi.Make( api, hit.IsHit ? lua.World.GetLight( Vector.Lerp( call.Vector( 1 ), call.Vector( 2 ), hit.Fraction ) + hit.Normal ) : Vector.Zero ) );
+		} );
 		api.Add( "render.ReadPixel", call =>
 		{
 			var colour = lua.Surface.Target is { } target ? lua.Screen.GetPixel( target, call.Integer( 1 ), call.Integer( 2 ) ) : default;
@@ -283,11 +289,7 @@ public sealed class RenderApi
 		{
 			var view = call[1].Table ?? new LuaTable();
 			var whole = lua.Surface.Whole;
-			var flat = view["ortho"].Table;
-			lua.Surface.Canvas?.DrawView( lua.Stage.ReadCamera( view, whole ) with
-			{
-				FlatHeight = flat is null ? 0 : MathF.Abs( (float)(flat["bottom"].Number - flat["top"].Number) )
-			} );
+			lua.Surface.Canvas?.DrawView( lua.Stage.ReadCamera( view, whole ) );
 			return call.Return();
 		} );
 		api.Add( "cam.GetViewMatrix", call =>

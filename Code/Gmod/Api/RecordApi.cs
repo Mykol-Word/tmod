@@ -76,6 +76,8 @@ public static class RecordApi
 
 			return call.Return();
 		} );
+		api.Add( "Global.GetPredictionPlayer", call => call.Return( lua.Predicted is null ? lua.Entities.Null : lua.LocalPlayer ) );
+		api.Add( "Player:GetCurrentCommand", call => call.Return( lua.Predicted is { } command && call.Entity( 1 ) == lua.LocalPlayer ? Describe( lua, command ) : LuaValue.Nil ) );
 		api.Add( "CUserCmd:CommandNumber", call => call.Return( Get( call ).GetNumber( "Number" ) ) );
 		api.Add( "CUserCmd:TickCount", call => call.Return( Get( call ).GetNumber( "Tick" ) ) );
 		api.Add( "CUserCmd:IsForced", call => call.Return( LuaValue.False ) );
@@ -92,8 +94,8 @@ public static class RecordApi
 		return new LuaRecord { Meta = lua.Api.GetClass( type ) };
 	}
 
-	// lets lua change a command before it is sent
-	public static UserCommand Change( ClientLua lua, UserCommand command )
+	// returns a command as lua holds it
+	private static LuaRecord Describe( ClientLua lua, UserCommand command )
 	{
 		var record = Make( lua, "CUserCmd" );
 		record.Values["Number"] = command.Number;
@@ -107,6 +109,13 @@ public static class RecordApi
 		record.Values["MouseX"] = command.MouseX;
 		record.Values["MouseY"] = command.MouseY;
 		record.Values["ViewAngles"] = AngleApi.Make( lua.Api, new Vector( command.Pitch, command.Yaw, 0 ) );
+		return record;
+	}
+
+	// lets lua change a command before it is sent
+	public static UserCommand Change( ClientLua lua, UserCommand command )
+	{
+		var record = Describe( lua, command );
 		lua.RunHook( "StartCommand", lua.LocalPlayer, record );
 		lua.RunHook( "CreateMove", record );
 

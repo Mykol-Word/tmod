@@ -48,9 +48,15 @@ public sealed class WorldViews
 		view.Camera.WorldPosition = camera.Position;
 		view.Camera.WorldRotation = Rotation.From( camera.Angles.X, camera.Angles.Y, camera.Angles.Z );
 		view.Camera.FieldOfView = Math.Clamp( camera.FieldOfView, 1, 179 );
-		view.Camera.Orthographic = camera.FlatHeight > 0;
-		view.Camera.OrthographicHeight = camera.FlatHeight;
+		Flatten( view.Camera, camera );
 		return view.Texture;
+	}
+
+	// has a camera see everything equally large if lua's does
+	public static void Flatten( CameraComponent camera, in StageCamera wanted )
+	{
+		camera.Orthographic = wanted.FlatHeight > 0;
+		camera.OrthographicHeight = wanted.FlatHeight;
 	}
 
 	// takes the pictures of this frame

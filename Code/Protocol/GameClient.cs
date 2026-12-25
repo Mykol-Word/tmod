@@ -28,7 +28,6 @@ public sealed class GameClient
 	private const string PARTICLE_TABLE = "ParticleEffectNames";
 	private const string SOUND_TABLE = "soundprecache";
 	private const string NAME_TABLE = "networkstring";
-	private const string MATERIAL_TABLE = "Materials";
 	private const string VARIABLE_TABLE = "networkvars";
 	private const string CLASS_PROPERTY = "m_RealClassName";
 
@@ -270,7 +269,7 @@ public sealed class GameClient
 	// returns the path of a numbered material, or nothing if there is no such material
 	public string GetMaterialName( int number )
 	{
-		return GetEntry( MATERIAL_TABLE, number );
+		return GetEntry( NAME_TABLE, number );
 	}
 
 	// returns the name of a numbered variable lua networks on entities

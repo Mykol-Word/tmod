@@ -25,9 +25,13 @@ public sealed class EffectApi
 	public const string CLASS = "class CLuaEffect";
 	private const int MAX_EFFECTS = 2048;
 	private const string TRACER = "Tracer";
+	private const string NEAR_MISS_SOUND = "Bullets.DefaultNearmiss";
+	private const float NEAR_MISS = 144;
+	private const double MISS_PAUSE = 0.1;
 
 	private readonly ClientLua lua;
 	private readonly List<LuaEntity> running = new();
+	private double last_miss = double.MinValue;
 
 	public EffectApi( ClientLua lua )
 	{
@@ -36,6 +40,22 @@ public sealed class EffectApi
 		{
 			var name = call.String( 1 );
 			Play( name, Read( name, call.Object<LuaRecord>( 2, "CEffectData" ) ) );
+			return call.Return();
+		} );
+
+		lua.Api.Add( "effects.TracerSound", call =>
+		{
+			var (start, end) = (call.Vector( 1 ), call.Vector( 2 ));
+			var ears = lua.World.Eyes.Position;
+			var way = end - start;
+			var nearest = start + way * Math.Clamp( Vector.Dot( ears - start, way ) / MathF.Max( way.LengthSquared(), 1 ), 0, 1 );
+
+			if ( Vector.Distance( ears, nearest ) < NEAR_MISS && lua.Time - last_miss > MISS_PAUSE )
+			{
+				last_miss = lua.Time;
+				lua.Sounds.Play( new SoundRequest( call.String( 4, NEAR_MISS_SOUND ) ) { Position = nearest } );
+			}
+
 			return call.Return();
 		} );
 

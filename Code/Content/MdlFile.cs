@@ -103,6 +103,21 @@ public sealed class MdlFile
 		Skins = ReadSkins();
 	}
 
+	// returns how many choices a body group has
+	public int CountChoices( int group )
+	{
+		return file.Count( file.Int( 236 ) + group * BODY_PART_SIZE + 4, MODEL_SIZE );
+	}
+
+	// returns the triangles at full detail, or none if the files they are in are not there
+	public List<MdlMesh> ReadMeshes( string path, ContentFiles files )
+	{
+		var start = path[..^".mdl".Length];
+		var vertices = files.Read( $"{start}.vvd" );
+		var strips = files.Read( $"{start}.dx90.vtx" ) ?? files.Read( $"{start}.dx80.vtx" ) ?? files.Read( $"{start}.vtx" );
+		return vertices is null || strips is null ? new() : ReadMeshes( vertices, strips );
+	}
+
 	// returns the triangles at full detail, from the files that come with the model
 	public List<MdlMesh> ReadMeshes( byte[] vertex_file, byte[] strip_file )
 	{

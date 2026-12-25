@@ -21,6 +21,9 @@ public sealed class LuaParticle : LuaUserdata
 	public float EndSize { get; set; }
 	public float StartLength { get; set; }
 	public float EndLength { get; set; }
+
+	// true if it is longer the faster it flies
+	public bool IsStretched { get; set; }
 	public float Roll { get; set; }
 	public float RollSpeed { get; set; }
 	public float AirResistance { get; set; }
@@ -175,6 +178,7 @@ public sealed class ParticleApi
 		AddNumber( "EndSize", particle => particle.EndSize, ( particle, value ) => particle.EndSize = value );
 		AddNumber( "StartLength", particle => particle.StartLength, ( particle, value ) => particle.StartLength = value );
 		AddNumber( "EndLength", particle => particle.EndLength, ( particle, value ) => particle.EndLength = value );
+		Set( "SetVelocityScale", ( call, particle ) => particle.IsStretched = call[2].IsTrue );
 		AddNumber( "Roll", particle => particle.Roll, ( particle, value ) => particle.Roll = value );
 		AddNumber( "RollDelta", particle => particle.RollSpeed, ( particle, value ) => particle.RollSpeed = value );
 		AddNumber( "AirResistance", particle => particle.AirResistance, ( particle, value ) => particle.AirResistance = value );
@@ -283,6 +287,10 @@ public sealed class ParticleApi
 
 		var size = particle.Mix( particle.StartSize, particle.EndSize );
 		var length = particle.Mix( particle.StartLength, particle.EndLength );
+
+		if ( particle.IsStretched )
+			length *= particle.Velocity.Length();
+
 		var colour = particle.Colour with { Alpha = (byte)Math.Clamp( alpha, 0, 255 ) };
 		var middle = particle.Position;
 		Vector across, down;

@@ -63,9 +63,7 @@ public sealed class ContentModels
 	{
 		var start = path[..^".mdl".Length];
 		var file = new MdlFile( files.Read( path ) );
-		var vertices = files.Read( $"{start}.vvd" );
-		var strips = files.Read( $"{start}.dx90.vtx" ) ?? files.Read( $"{start}.dx80.vtx" ) ?? files.Read( $"{start}.vtx" );
-		var meshes = vertices is null || strips is null ? new List<MdlMesh>() : file.ReadMeshes( vertices, strips );
+		var meshes = file.ReadMeshes( path, files );
 		var collision = files.Read( $"{start}.phy" ) is { } shapes ? new PhyFile( shapes ) : null;
 		var details = MdlDetails.Read( file, collision, name => files.Contains( $"materials/{name}.vmt" ) );
 		return new Parts( file, meshes, collision, ReadAnimations( file, files.Read( $"{start}.ani" ) ), details );
@@ -141,7 +139,9 @@ public sealed class ContentModels
 
 		var sequences = animations.ToDictionary( animation => animation.Sequence.Index, animation => Describe( animation.Sequence ) );
 		var groups = file.BodyGroups.Select( ( name, i ) => (name, meshes.Where( mesh => mesh.BodyGroup == i ).Select( mesh => mesh.Choice + 1 ).DefaultIfEmpty( 1 ).Max()) ).ToList();
-		return new ContentModel( builder.Create(), sequences, groups, hulls, details );
+		var model = builder.Create();
+		var textures = model.Materials.Select( material => FindTexture( file, meshes.Find( mesh => FindMaterial( file, file.Skins.FirstOrDefault(), mesh.Material ) == material )?.Material ?? 0 ) ).ToList();
+		return new ContentModel( model, sequences, groups, hulls, details, textures );
 	}
 
 	private static SequenceInfo Describe( MdlSequence sequence )
@@ -186,6 +186,12 @@ public sealed class ContentModels
 				animation.AddFrame( frame );
 			}
 		}
+	}
+
+	// returns the number of the texture a mesh's material has in the first skin
+	private static int FindTexture( MdlFile file, int material )
+	{
+		return file.Skins.FirstOrDefault() is { } skin && material >= 0 && material < skin.Length ? skin[material] : material;
 	}
 
 	// returns the material a mesh uses in a skin, or a plain one

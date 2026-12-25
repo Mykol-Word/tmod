@@ -1,34 +1,34 @@
 using System;
 
-// what something is made of, as heard in steps and seen in bullet holes
-public sealed record GroundKind( string Word, string Step, string SurfaceName )
+// what something is made of, as heard in steps and seen in bullet holes, with the letter gmod knows it by
+public sealed record GroundKind( string Word, string Step, string SurfaceName, char Letter )
 {
 	private const int STEP_SOUNDS = 4;
 
 	// the first word found decides, so the more telling ones come first
 	private static readonly GroundKind[] KINDS =
 	{
-		new( "glass", "glass", "glass" ),
-		new( "window", "glass", "glass" ),
-		new( "grate", "metalgrate", "metal" ),
-		new( "chainlink", "chainlink", "metal" ),
-		new( "grass", "grass", "grass" ),
-		new( "gravel", "gravel", "dirt" ),
-		new( "sand", "sand", "dirt" ),
-		new( "mud", "mud", "dirt" ),
-		new( "snow", "snow", "dirt" ),
-		new( "dirt", "dirt", "dirt" ),
-		new( "nature", "dirt", "dirt" ),
-		new( "carpet", "dirt", "fabric" ),
-		new( "wood", "wood", "wood" ),
-		new( "crate", "wood", "wood" ),
-		new( "metal", "metal", "metal" ),
-		new( "steel", "metal", "metal" ),
-		new( "vent", "duct", "metal" ),
-		new( "tile", "tile", "ceramic" ),
-		new( "plastic", "tile", "plastic" ),
-		new( "flesh", "dirt", "flesh" ),
-		new( "", "concrete", "default" )
+		new( "glass", "glass", "glass", 'Y' ),
+		new( "window", "glass", "glass", 'Y' ),
+		new( "grate", "metalgrate", "metal", 'G' ),
+		new( "chainlink", "chainlink", "metal", 'G' ),
+		new( "grass", "grass", "grass", 'U' ),
+		new( "gravel", "gravel", "dirt", 'D' ),
+		new( "sand", "sand", "dirt", 'N' ),
+		new( "mud", "mud", "dirt", 'D' ),
+		new( "snow", "snow", "dirt", 'J' ),
+		new( "dirt", "dirt", "dirt", 'D' ),
+		new( "nature", "dirt", "dirt", 'D' ),
+		new( "carpet", "dirt", "fabric", 'C' ),
+		new( "wood", "wood", "wood", 'W' ),
+		new( "crate", "wood", "wood", 'W' ),
+		new( "metal", "metal", "metal", 'M' ),
+		new( "steel", "metal", "metal", 'M' ),
+		new( "vent", "duct", "metal", 'V' ),
+		new( "tile", "tile", "ceramic", 'T' ),
+		new( "plastic", "tile", "plastic", 'L' ),
+		new( "flesh", "dirt", "flesh", 'F' ),
+		new( "", "concrete", "default", 'C' )
 	};
 
 	public static GroundKind[] All => KINDS;
@@ -52,7 +52,8 @@ public sealed record GroundKind( string Word, string Step, string SurfaceName )
 		return $"player/footsteps/{Step}{random.Next( STEP_SOUNDS ) + 1}.wav";
 	}
 
-	private static GroundKind Find( string name )
+	// returns what a name sounds like it is made of
+	public static GroundKind Find( string name )
 	{
 		return Array.Find( KINDS, kind => name.Contains( kind.Word, StringComparison.OrdinalIgnoreCase ) );
 	}

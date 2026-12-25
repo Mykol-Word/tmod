@@ -29,6 +29,26 @@ public sealed class ContentSounds
 		return sound;
 	}
 
+	// adds a sound made of samples, unless there already is one by its name
+	public void Add( string name, short[] samples, int rate, int loop_start )
+	{
+		var path = Clean( name );
+
+		if ( sounds.GetValueOrDefault( path ) is not null )
+			return;
+
+		var bytes = new byte[samples.Length * sizeof( short )];
+		Buffer.BlockCopy( samples, 0, bytes, 0, bytes.Length );
+		sounds[path] = Prepare( SoundFile.FromPcm( $"gmod/{Crc32.Compute( bytes ):x8}/{path}.wav", bytes, new SoundFile.PcmOptions { Channels = 1, Rate = (uint)rate, Bits = 16, Loop = loop_start >= 0, LoopStart = loop_start } ) );
+	}
+
+	// returns a sound whose length is known, which the engine only finds out by loading it
+	private static SoundFile Prepare( SoundFile sound )
+	{
+		_ = sound.LoadAsync();
+		return sound;
+	}
+
 	private SoundFile Load( string path )
 	{
 		if ( files.Read( $"sound/{path}" ) is not { } contents )
@@ -40,9 +60,9 @@ public sealed class ContentSounds
 		try
 		{
 			if ( path.EndsWith( ".mp3" ) )
-				return SoundFile.FromMp3( name, contents );
+				return Prepare( SoundFile.FromMp3( name, contents ) );
 
-			return path.EndsWith( ".ogg" ) ? SoundFile.FromOgg( name, contents ) : SoundFile.FromWav( name, contents );
+			return Prepare( path.EndsWith( ".ogg" ) ? SoundFile.FromOgg( name, contents ) : SoundFile.FromWav( name, contents ) );
 		}
 		catch ( Exception error )
 		{

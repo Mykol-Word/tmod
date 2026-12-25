@@ -36,6 +36,9 @@ public static class ServiceApi
 		}
 
 		AddWorkshop( lua );
+
+		// captions are off by default, only the server moves held weapons, and spawn lists are those of the game itself
+		AddIdle( "gui.AddCaption", "Entity:Weapon_SetActivity", "spawnmenu.PopulateFromTextFiles", "spawnmenu.SaveToTextFiles", "jit.attach" );
 		AddPhysics( api );
 
 		// achievements are gmod's own, on the player's account there
@@ -115,11 +118,30 @@ public static class ServiceApi
 			lua.Screen.OpenUrl( WORKSHOP_FRONT );
 			return call.Return();
 		} );
-		api.Add( "steamworks.FileInfo", call =>
+
+		foreach ( var name in new[] { "FileInfo", "VoteInfo" } )
 		{
-			_ = Describe( lua, ReadId( call ), call[2] );
-			return call.Return();
-		} );
+			api.Add( $"steamworks.{name}", call =>
+			{
+				_ = Describe( lua, ReadId( call ), call[2] );
+				return call.Return();
+			} );
+		}
+
+		// scripts wait for an answer even if there is nothing to give
+		foreach ( var (name, answer) in new[] { ("Download", 3), ("DownloadUGC", 2), ("GetList", 7) } )
+		{
+			api.Add( $"steamworks.{name}", call =>
+			{
+				api.ReportMissing( $"steamworks.{name}" );
+				var tell = call[answer];
+
+				if ( !tell.IsNil )
+					lua.RunLater( () => lua.Call( tell, LuaValue.Nil ) );
+
+				return call.Return();
+			} );
+		}
 	}
 
 	private static ulong ReadId( LuaCall call )

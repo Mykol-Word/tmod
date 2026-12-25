@@ -2,15 +2,17 @@
 @inherits PanelComponent
 
 <root class="in-game">
-	<ChatPanel @ref="Chat" ShowInput=@is_open InputPrefix=@(is_open ? "say" : "") MaxMessageLength=@MAX_LENGTH OnSubmit=@Send OnDismiss=@Dismiss />
+	<ChatPanel @ref="Chat" ShowInput=@is_open InputPrefix=@(!is_open ? "" : is_team ? "say to team" : "say") MaxMessageLength=@MAX_LENGTH OnSubmit=@Send OnDismiss=@Dismiss />
 </root>
 
 @code
 {
 	private const int MAX_LENGTH = 126;
+	private const string TEAM = "TeamChat";
 
 	private ChatPanel Chat;
 	private bool is_open;
+	private bool is_team;
 	private string typed = "";
 
 	protected override void OnEnabled()
@@ -18,6 +20,8 @@
 		base.OnEnabled();
 		ServerSession.OnChat += Add;
 		ServerSession.OnChatText += Add;
+		ServerSession.OnOpenChat += Open;
+		ServerSession.OnCloseChat += Close;
 	}
 
 	protected override void OnDisabled()
@@ -25,12 +29,16 @@
 		base.OnDisabled();
 		ServerSession.OnChat -= Add;
 		ServerSession.OnChatText -= Add;
+		ServerSession.OnOpenChat -= Open;
+		ServerSession.OnCloseChat -= Close;
 	}
 
 	protected override void OnUpdate()
 	{
 		if ( !is_open && ServerSession.Player is not null && Input.Pressed( "Chat" ) )
-			Open();
+			Press( "Chat" );
+		else if ( !is_open && ServerSession.Player is not null && Input.Pressed( TEAM ) )
+			Press( TEAM );
 		else if ( is_open && (ServerSession.Player is null || !Chat.HasInputFocus) )
 			Close();
 
@@ -58,12 +66,20 @@
 		Chat.AddPieces( pieces.Select( piece => (piece.Text, piece.Colour is { } colour ? new Color32( colour.Red, colour.Green, colour.Blue ).ToColor() : Color.White) ).ToList() );
 	}
 
-	// starts typing, unless lua has a chat of its own
-	private void Open()
+	// opens the chat with a key, unless lua keeps it from doing so
+	private void Press( string action )
 	{
-		if ( ServerSession.Lua is { } lua && (lua.Blocks( "Chat" ) || lua.Lua.RunHook( "StartChat", false ).IsTrue) )
+		if ( ServerSession.Lua?.Blocks( action ) != true )
+			Open( action == TEAM );
+	}
+
+	// starts typing, unless lua has a chat of its own
+	private void Open( bool is_team )
+	{
+		if ( ServerSession.Lua?.Lua.RunHook( "StartChat", is_team ).IsTrue == true )
 			return;
 
+		this.is_team = is_team;
 		is_open = true;
 		Chat.FocusInput();
 	}
@@ -71,6 +87,9 @@
 	// stops typing
 	private void Close()
 	{
+		if ( !is_open )
+			return;
+
 		is_open = false;
 		typed = "";
 		Chat.BlurInput();
@@ -80,14 +99,14 @@
 	// says what was typed
 	private void Send( string text )
 	{
-		ServerSession.Say( text );
+		ServerSession.Say( text, is_team );
 		Close();
 	}
 
 	// closes the chat, unless the key that opened it is still held and repeating
 	private void Dismiss()
 	{
-		if ( Input.Down( "Chat" ) || Input.Released( "Chat" ) )
+		if ( Input.Down( is_team ? TEAM : "Chat" ) || Input.Released( is_team ? TEAM : "Chat" ) )
 			Chat.FocusInput();
 		else
 			Close();
@@ -95,6 +114,6 @@
 
 	protected override int BuildHash()
 	{
-		return HashCode.Combine( is_open );
+		return HashCode.Combine( is_open, is_team );
 	}
 }

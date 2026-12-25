@@ -115,7 +115,7 @@ public sealed class StageModels
 	// follows the skin, parts and animation lua chose
 	private void Dress( Shown model, LuaEntity entity )
 	{
-		model.Real.SetLook( model.Renderer, lua, entity );
+		model.Real.SetLook( model.Renderer, images, entity );
 
 		if ( model.Renderer is not SkinnedModelRenderer skinned )
 			return;

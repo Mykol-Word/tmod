@@ -6,6 +6,7 @@ public static class ScreenApi
 	private const int LAST_MOUSE = 113;
 	private const int LEFT_SHIFT = 79;
 	private const int LEFT_CONTROL = 83;
+	private const int PUBLIC_CHAT = 1;
 	private const int CHAT_WIDTH = 500;
 	private const int CHAT_HEIGHT = 250;
 
@@ -55,6 +56,8 @@ public static class ScreenApi
 		api.Add( "input.IsControlDown", call => call.Return( lua.Screen.IsButtonDown( LEFT_CONTROL ) || lua.Screen.IsButtonDown( LEFT_CONTROL + 1 ) ) );
 		api.Add( "input.GetKeyName", call => call.Return( GetButton( call.Integer( 1 ) ) ) );
 		api.Add( "input.GetKeyCode", call => call.Return( FindButton( call.String( 1 ) ) ) );
+		api.Add( "input.LookupKeyBinding", call => call.Return( lua.Screen.FindCommand( call.Integer( 1 ) ) ?? LuaValue.Nil ) );
+		api.Add( "input.WasMouseDoublePressed", call => call.Return( lua.WasPressedTwice( call.Integer( 1 ) ) ) );
 		api.Add( "input.LookupBinding", call => call.Return( lua.Screen.FindBinding( call.String( 1 ) ) ) );
 		api.Add( "input.SelectWeapon", call =>
 		{
@@ -161,6 +164,16 @@ public static class ScreenApi
 		api.Add( "chat.AddText", call =>
 		{
 			lua.Screen.AddChat( ReadChat( lua, call ) );
+			return call.Return();
+		} );
+		api.Add( "chat.Open", call =>
+		{
+			lua.Screen.OpenChat( call.Integer( 1, 0 ) != PUBLIC_CHAT );
+			return call.Return();
+		} );
+		api.Add( "chat.Close", call =>
+		{
+			lua.Screen.CloseChat();
 			return call.Return();
 		} );
 		api.Add( "chat.GetChatBoxPos", call => call.Return( lua.Screen.Height / 32, lua.Screen.Height - CHAT_HEIGHT - lua.Screen.Height / 5 ) );

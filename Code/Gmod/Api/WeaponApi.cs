@@ -1,4 +1,5 @@
 using System;
+using Vector = System.Numerics.Vector3;
 
 // what is known of a weapon that gmod itself has
 public sealed record StockWeapon( string HoldType, string PrintName, int Slot, int SlotPosition, int Clip, int SecondClip, int Weight, string ViewModel, string WorldModel );
@@ -114,6 +115,15 @@ public static class WeaponApi
 
 		api.AddGet( "Vehicle:GetDriver", vehicle => EntityApi.GetHandle( lua, vehicle, "m_hPlayer" ) );
 		api.Add( "Vehicle:GetPassenger", call => call.Return( call.Integer( 2 ) == 0 ? EntityApi.GetHandle( lua, call.Entity( 1 ), "m_hPlayer" ) : lua.Entities.Null ) );
+		api.Add( "Vehicle:GetVehicleViewPosition", call =>
+		{
+			var driver = EntityApi.GetHandle( lua, call.Entity( 1 ), "m_hPlayer" );
+
+			if ( !driver.IsValid )
+				return call.Return( VectorApi.Make( api, Vector.Zero ), AngleApi.Make( api, Vector.Zero ), 0 );
+
+			return call.Return( VectorApi.Make( api, lua.GetEyes( driver ).Position ), AngleApi.Make( api, lua.GetPlace( call.Entity( 1 ) ).Angles ), lua.World.Eyes.FieldOfView );
+		} );
 		api.AddGet( "Vehicle:IsValidVehicle", _ => LuaValue.True );
 		api.Add( "Vehicle:GetAmmo", call => call.Return( NONE, NONE, NONE ) );
 	}

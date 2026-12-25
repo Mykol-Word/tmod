@@ -10,6 +10,8 @@ public sealed class SoundApi
 	private const int INTERFACE = -2;
 	private const int FAILED_ID = 2;
 	private const string FAILED_NAME = "BASS_ERROR_FILEOPEN";
+	private const int MAX_SAMPLES = 44100 * 120;
+	private const int NO_LOOP = -1;
 	private const float LOW_PITCH = 95;
 	private const float HIGH_PITCH = 120;
 	private const string SOUND_FOLDER = "sound/";
@@ -18,6 +20,8 @@ public sealed class SoundApi
 	private const int STOPPED = 0;
 	private const int PLAYING = 1;
 	private const int PAUSED = 2;
+
+	private static readonly int[] RATES = [11025, 22050, 44100];
 
 	private readonly ClientLua lua;
 	private readonly Dictionary<string, SoundScript> scripts = new( StringComparer.OrdinalIgnoreCase );
@@ -44,6 +48,7 @@ public sealed class SoundApi
 		}
 
 		Do( "sound.Add", call => Add( call.Table( 1 ) ) );
+		Do( "sound.Generate", Generate );
 		Do( "sound.AddSoundOverrides", call => AddOverrides( call.String( 1 ) ) );
 		api.Add( "sound.GetTable", call => call.Return( MakeList( scripts.Keys ) ) );
 		api.Add( "sound.GetProperties", call => call.Return( scripts.TryGetValue( call.String( 1 ), out var script ) ? Describe( script ) : LuaValue.Nil ) );
@@ -234,7 +239,7 @@ public sealed class SoundApi
 	}
 
 	// plays a sound, by its file or the name of a script about it
-	private void Play( SoundRequest request )
+	public void Play( SoundRequest request )
 	{
 		var script = scripts.GetValueOrDefault( request.Path );
 		lua.World.PlaySound( script is null ? request : request with
@@ -273,6 +278,35 @@ public sealed class SoundApi
 	{
 		patch.Play( lua, volume, pitch );
 		patches.Add( patch );
+	}
+
+	// makes a sound of the samples in text or a list, or that a function gives one by one
+	private void Generate( LuaCall call )
+	{
+		var (rate, source) = (call.Integer( 2 ), call.Any( 4 ));
+		var count = (int)Math.Clamp( rate * call.Number( 3 ), 0, MAX_SAMPLES );
+
+		if ( !RATES.Contains( rate ) )
+			throw new LuaException( "sound.Generate: the sample rate must be 11025, 22050 or 44100" );
+
+		var samples = new short[count];
+
+		for ( var i = 0; i < count; i++ )
+		{
+			if ( source.String?.Text is { } binary )
+			{
+				if ( i * 2 + 1 >= binary.Length )
+					break;
+
+				samples[i] = (short)(binary[i * 2] | binary[i * 2 + 1] << 8);
+				continue;
+			}
+
+			var sample = source.Table is { } table ? table[i + 1] : lua.Runtime.Call( source, i );
+			samples[i] = (short)(Math.Clamp( sample.TryNumber( out var number ) ? number : 0, -1, 1 ) * short.MaxValue);
+		}
+
+		lua.World.MakeSound( call.String( 1 ), samples, rate, call.Integer( 5, NO_LOOP ) );
 	}
 
 	private SoundScript Find( string name )

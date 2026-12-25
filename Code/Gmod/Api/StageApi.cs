@@ -181,7 +181,13 @@ public sealed class StageApi
 			endings.Push( End );
 		} );
 
-		foreach ( var name in new[] { "cam.End3D", "cam.End2D", "cam.End3D2D", "cam.End" } )
+		add( "cam.StartOrthoView", call =>
+		{
+			BeginCamera( GetEyes() with { FlatHeight = MathF.Abs( (float)(call.Number( 4 ) - call.Number( 2 )) ) } );
+			endings.Push( End );
+		} );
+
+		foreach ( var name in new[] { "cam.End3D", "cam.End2D", "cam.End3D2D", "cam.End", "cam.EndOrthoView" } )
 		{
 			add( name, _ =>
 			{
@@ -294,7 +300,10 @@ public sealed class StageApi
 			view["origin"].Reference is LuaVector origin ? origin.Value : eyes.Position,
 			view["angles"].Reference is LuaVector angles ? angles.Value : eyes.Angles,
 			Read( "fov", eyes.FieldOfView ),
-			new ScreenRect( Read( "x", 0 ), Read( "y", 0 ), Read( "w", whole.Width ), Read( "h", whole.Height ) ) );
+			new ScreenRect( Read( "x", 0 ), Read( "y", 0 ), Read( "w", whole.Width ), Read( "h", whole.Height ) ) )
+		{
+			FlatHeight = view["ortho"].Table is { } flat ? MathF.Abs( (float)(flat["bottom"].Number - flat["top"].Number) ) : 0
+		};
 	}
 
 	// draws in a world until its end, as seen from where the player looks

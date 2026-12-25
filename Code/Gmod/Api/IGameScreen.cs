@@ -28,6 +28,9 @@ public interface IGameScreen
 	// returns how large text without line breaks is
 	(float Width, float Height) Measure( string text, LuaFont font );
 
+	// returns the console command on a key or button, or null
+	string FindCommand( int button );
+
 	// returns the size of an image the game itself has under a gmod path, or null if it has none
 	(int Width, int Height)? FindImage( string path );
 
@@ -41,6 +44,11 @@ public interface IGameScreen
 	byte[] Capture( LuaTexture image, ScreenRect area, string kind, int quality );
 
 	void AddChat( IReadOnlyList<ChatPiece> pieces );
+
+	// starts or stops typing in the chat
+	void OpenChat( bool is_team );
+	void CloseChat();
+
 	// asks the player to open a page outside of the game
 	void OpenUrl( string url );
 
@@ -104,6 +112,19 @@ public sealed class BareScreen : IGameScreen
 	public void AddChat( IReadOnlyList<ChatPiece> pieces )
 	{
 		OnChat?.Invoke( string.Concat( pieces.Select( piece => piece.Text ) ) );
+	}
+
+	public void OpenChat( bool is_team )
+	{
+	}
+
+	public void CloseChat()
+	{
+	}
+
+	public string FindCommand( int button )
+	{
+		return null;
 	}
 
 	public void OpenUrl( string url )

@@ -76,6 +76,9 @@ public interface IGameWorld
 	IGameSound PlaySound( in SoundRequest request );
 	void StopSound( string name, LuaEntity source );
 
+	// makes a sound that can be played by a name, which starts over from a sample at its end unless that is negative
+	void MakeSound( string name, short[] samples, int rate, int loop_start );
+
 	// plays a file or what is at an address without anything stopping it, returning null if that is not possible
 	IGameSound OpenSound( string path, bool is_online, bool has_place );
 	double GetSoundLength( string name );
@@ -167,6 +170,10 @@ public sealed class BareWorld : IGameWorld
 	}
 
 	public void StopSound( string name, LuaEntity source )
+	{
+	}
+
+	public void MakeSound( string name, short[] samples, int rate, int loop_start )
 	{
 	}
 

@@ -32,7 +32,7 @@ public sealed class PlayerControl : Component
 	};
 
 	// what opens part of the interface, which asks lua itself
-	private static readonly string[] MENU_ACTIONS = ["Menu", "ContextMenu", "Chat", "Score"];
+	private static readonly string[] MENU_ACTIONS = ["Menu", "ContextMenu", "Chat", "TeamChat", "Score"];
 
 	private readonly Dictionary<string, int> slots = new();
 	private readonly Dictionary<string, string> titles = new();

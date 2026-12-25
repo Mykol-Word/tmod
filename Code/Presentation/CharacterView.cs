@@ -215,7 +215,7 @@ public sealed class CharacterView
 		Set( "holdtype", hold_type );
 
 		if ( weapon is not null && renderer.TryGetBoneTransform( HAND, out var hand ) )
-			weapon.Refresh( motion?.MoveToHand( hand ) ?? hand, world.FindIndex( entity.Index )?.IsReplacedByLua != true, world.Lua, world.Lua.Entities.Find( entity ) );
+			weapon.Refresh( motion?.MoveToHand( hand ) ?? hand, world.FindIndex( entity.Index )?.IsReplacedByLua != true, world.Images, world.Lua.Entities.Find( entity ) );
 	}
 
 	// returns how a person holds a weapon, from what gmod calls that

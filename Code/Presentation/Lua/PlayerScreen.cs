@@ -37,6 +37,7 @@ public sealed class PlayerScreen : IGameScreen
 		["undo"] = "Undo",
 		["gmod_undo"] = "Undo",
 		["messagemode"] = "Chat",
+		["messagemode2"] = "TeamChat",
 		["slot1"] = "Slot1",
 		["slot2"] = "Slot2",
 		["slot3"] = "Slot3",
@@ -85,6 +86,10 @@ public sealed class PlayerScreen : IGameScreen
 	// raised with lines lua adds to the chat
 	public event Action<IReadOnlyList<ChatPiece>> OnChat;
 
+	// raised when lua has the player start typing, for their team or everyone, or stop
+	public event Action<bool> OnOpenChat;
+	public event Action OnCloseChat;
+
 	public bool IsButtonDown( int button )
 	{
 		return GetKey( button ) is { } key && Input.Keyboard.Down( key );
@@ -100,6 +105,22 @@ public sealed class PlayerScreen : IGameScreen
 	public string FindBinding( string command )
 	{
 		return ACTIONS.TryGetValue( command, out var action ) ? Input.GetButtonOrigin( action, true )?.ToLowerInvariant() : null;
+	}
+
+	public string FindCommand( int button )
+	{
+		var name = ScreenApi.GetButton( button );
+		return name is null ? null : ACTIONS.Keys.FirstOrDefault( command => name.Equals( FindBinding( command ), StringComparison.OrdinalIgnoreCase ) );
+	}
+
+	public void OpenChat( bool is_team )
+	{
+		OnOpenChat?.Invoke( is_team );
+	}
+
+	public void CloseChat()
+	{
+		OnCloseChat?.Invoke();
 	}
 
 	// returns the console command gmod would have on one of the game's inputs, or null

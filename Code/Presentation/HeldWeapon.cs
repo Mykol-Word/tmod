@@ -8,6 +8,7 @@ public sealed class HeldWeapon
 
 	private readonly GameObject body;
 	private readonly ModelRenderer renderer;
+	private readonly ContentModel model;
 	private readonly BonePose pose;
 	private readonly Vector3 grip;
 
@@ -22,6 +23,7 @@ public sealed class HeldWeapon
 
 	public HeldWeapon( GameObject parent, ContentModel model )
 	{
+		this.model = model;
 		body = new GameObject( parent, true, "weapon" );
 		renderer = model.Model.BoneCount > 0 ? body.AddComponent<SkinnedModelRenderer>() : body.AddComponent<ModelRenderer>();
 		renderer.Model = model.Model;
@@ -37,11 +39,12 @@ public sealed class HeldWeapon
 	}
 
 	// puts it in a hand
-	public void Refresh( Transform hand, bool is_shown, ClientLua lua, LuaEntity entity )
+	public void Refresh( Transform hand, bool is_shown, LuaImages images, LuaEntity entity )
 	{
 		body.Enabled = is_shown;
 		body.WorldTransform = StandIn.IsValid() ? hand : hand.WithPosition( hand.Position - hand.Rotation * grip );
-		pose?.Update( lua, entity );
+		model?.SetLook( renderer, images, entity );
+		pose?.Update( images.Lua, entity );
 	}
 
 	// returns where its barrel ends

@@ -14,20 +14,22 @@ public sealed class RealViewModel
 	private readonly BorrowedArms arms;
 	private readonly BonePose pose;
 	private readonly LuaEntity weapon;
-	private readonly ClientLua lua;
+	private readonly LuaImages images;
 	private int sequence = -1;
 	private int parity;
 	private int restarts;
 	private int unanswered;
 	private RealTimeSince since_restart;
 
+	private ClientLua Lua => images.Lua;
+
 	public ContentModel Model { get; }
 	public SkinnedModelRenderer Renderer => renderer;
 
-	public RealViewModel( GameObject parent, ContentModel model, ClientLua lua, LuaEntity weapon )
+	public RealViewModel( GameObject parent, ContentModel model, LuaImages images, LuaEntity weapon )
 	{
 		Model = model;
-		this.lua = lua;
+		this.images = images;
 		this.weapon = weapon;
 		holder = new GameObject( parent, true, "real view model" );
 		renderer = holder.AddComponent<SkinnedModelRenderer>();
@@ -46,9 +48,9 @@ public sealed class RealViewModel
 	// moves the model to where the camera is now and plays what the weapon does
 	public void Refresh( CameraComponent camera, ViewModelMotion motion, Vector3 velocity, bool is_on_ground, float field_of_view )
 	{
-		var view = SequenceApi.GetViewModel( lua );
+		var view = SequenceApi.GetViewModel( Lua );
 		Animate( view );
-		Model.SetLook( renderer, lua, view );
+		Model.SetLook( renderer, images, view );
 
 		var eyes = camera.WorldTransform;
 		var (vertical, lateral) = is_on_ground ? motion.GetBob( velocity ) : default;
@@ -57,7 +59,7 @@ public sealed class RealViewModel
 		place += (eyes.Rotation.Forward + Vector3.Up) * vertical * bob * 0.1f + eyes.Rotation.Right * lateral * bob * 0.8f;
 
 		var look = ShownWorld.ToVector( eyes.Rotation );
-		var (position, angles) = lua.GetViewModelPlace( eyes.Position, look, place, look );
+		var (position, angles) = Lua.GetViewModelPlace( eyes.Position, look, place, look );
 
 		// a narrower view than the camera's looks like the model is flatter towards it
 		var wanted = GetNumber( BODY_FOV, STANDARD_FOV ).Clamp( MIN_FOV, MAX_FOV );
@@ -65,7 +67,7 @@ public sealed class RealViewModel
 		var side = weapon.Table["ViewModelFlip"].IsTrue ? -1 : 1;
 		var local = eyes.ToLocal( new Transform( position, Rotation.From( angles.X, angles.Y, angles.Z ) ) );
 		holder.WorldTransform = eyes.WithScale( new Vector3( depth, side, 1 ) ).ToWorld( local );
-		pose.Update( lua, view );
+		pose.Update( Lua, view );
 		arms?.Update();
 	}
 

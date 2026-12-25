@@ -8,7 +8,7 @@ public sealed class ConvexShape
 	// source keeps things this far apart
 	private const float GAP = 0.03125f;
 
-	private readonly record struct Side( Vector Normal, float Distance );
+	private readonly record struct Side( Vector Normal, float Distance, int Surface = MoveTrace.NO_SURFACE );
 
 	private readonly Side[] sides;
 
@@ -22,14 +22,14 @@ public sealed class ConvexShape
 		High = high;
 	}
 
-	// returns a brush from its planes, whose bounds follow from those that face along an axis
-	public static ConvexShape FromPlanes( IEnumerable<(Vector Normal, float Distance)> planes )
+	// returns a brush from its planes with the number of what covers each, whose bounds follow from those that face along an axis
+	public static ConvexShape FromPlanes( IEnumerable<(Vector Normal, float Distance, int Surface)> planes )
 	{
-		var sides = planes.Select( plane => new Side( plane.Normal, plane.Distance ) ).ToList();
+		var sides = planes.Select( plane => new Side( plane.Normal, plane.Distance, plane.Surface ) ).ToList();
 		var low = new Vector( float.MinValue );
 		var high = new Vector( float.MaxValue );
 
-		foreach ( var (normal, distance) in sides )
+		foreach ( var (normal, distance, _) in sides )
 		{
 			for ( var axis = 0; axis < 3; axis++ )
 			{
@@ -43,8 +43,8 @@ public sealed class ConvexShape
 		return new ConvexShape( sides, low, high );
 	}
 
-	// returns one triangle of terrain, or null if it has no area
-	public static ConvexShape FromTriangle( Vector a, Vector b, Vector c )
+	// returns one triangle of terrain with the number of what covers it, or null if it has no area
+	public static ConvexShape FromTriangle( Vector a, Vector b, Vector c, int surface )
 	{
 		var normal = Vector.Cross( b - a, c - a );
 
@@ -66,7 +66,7 @@ public sealed class ConvexShape
 			}
 		}
 
-		return FromCorners( corners, directions );
+		return FromCorners( corners, directions, surface );
 	}
 
 	// returns a solid from its corners and the triangles between them, placed in the world
@@ -100,10 +100,10 @@ public sealed class ConvexShape
 	}
 
 	// returns the space all corners share along every direction, including the world's axes
-	private static ConvexShape FromCorners( Vector[] corners, IEnumerable<Vector> directions )
+	private static ConvexShape FromCorners( Vector[] corners, IEnumerable<Vector> directions, int surface = MoveTrace.NO_SURFACE )
 	{
 		var axes = new[] { Vector.UnitX, -Vector.UnitX, Vector.UnitY, -Vector.UnitY, Vector.UnitZ, -Vector.UnitZ };
-		var sides = directions.Concat( axes ).Distinct().Select( direction => new Side( direction, corners.Max( corner => Vector.Dot( corner, direction ) ) ) ).ToList();
+		var sides = directions.Concat( axes ).Distinct().Select( direction => new Side( direction, corners.Max( corner => Vector.Dot( corner, direction ) ), surface ) ).ToList();
 		return new ConvexShape( sides, corners.Aggregate( Vector.Min ), corners.Aggregate( Vector.Max ) );
 	}
 
@@ -118,7 +118,7 @@ public sealed class ConvexShape
 	{
 		var enter = float.MinValue;
 		var leave = 1f;
-		var normal = Vector.Zero;
+		var hit = default( Side );
 		var starts_out = false;
 		var gets_out = false;
 
@@ -151,7 +151,7 @@ public sealed class ConvexShape
 				if ( fraction > enter )
 				{
 					enter = fraction;
-					normal = side.Normal;
+					hit = side;
 				}
 			}
 			else
@@ -177,6 +177,7 @@ public sealed class ConvexShape
 			return;
 
 		trace.Fraction = enter;
-		trace.Normal = normal;
+		trace.Normal = hit.Normal;
+		trace.Surface = hit.Surface;
 	}
 }

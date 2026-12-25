@@ -123,11 +123,11 @@ public sealed class BspFile
 	// returns what of the map stops players
 	public BspCollision MakeCollision()
 	{
-		return new BspCollision( planes, nodes, leaves, leaf_size, ReadLump( LEAF_BRUSHES ), ReadLump( BRUSHES ), ReadLump( BRUSH_SIDES ), models, GetTerrain() );
+		return new BspCollision( planes, nodes, leaves, leaf_size, ReadLump( LEAF_BRUSHES ), ReadLump( BRUSHES ), ReadLump( BRUSH_SIDES ), models, GetTerrain(), ReadCovers() );
 	}
 
-	// returns the corners of every triangle of each piece of terrain
-	private IEnumerable<Vector[]> GetTerrain()
+	// returns the corners of every triangle of each piece of terrain, and the number of what covers it
+	private IEnumerable<(Vector[] Corners, int Surface)> GetTerrain()
 	{
 		for ( var face = 0; face + FACE_SIZE <= faces.Length; face += FACE_SIZE )
 		{
@@ -137,8 +137,21 @@ public sealed class BspFile
 				continue;
 
 			var (_, raised, _, size) = ReadGrid( displacement * DISPLACEMENT_SIZE, ReadCorners( face ) );
-			yield return GetTriangles( size ).Select( corner => raised[corner] ).ToArray();
+			yield return (GetTriangles( size ).Select( corner => raised[corner] ).ToArray(), BitConverter.ToInt16( faces, face + 10 ));
 		}
+	}
+
+	// returns what covers surfaces, by the numbers they have for it
+	private List<BspCover> ReadCovers()
+	{
+		var covers = new List<BspCover>();
+
+		for ( var i = 0; i + TEXTURE_INFO_SIZE <= texture_info.Length; i += TEXTURE_INFO_SIZE )
+		{
+			covers.Add( new BspCover( materials.ElementAtOrDefault( BitConverter.ToInt32( texture_info, i + 68 ) )?.Name ?? "", BitConverter.ToInt32( texture_info, i + 64 ) ) );
+		}
+
+		return covers;
 	}
 
 	// returns true if a point is in the miniature room drawn as a distant skybox

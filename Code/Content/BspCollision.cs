@@ -32,7 +32,10 @@ public sealed class BspCollision
 	private readonly List<Terrain> terrain;
 	private int search;
 
-	public BspCollision( byte[] planes, byte[] nodes, byte[] leaves, int leaf_size, byte[] leaf_brushes, byte[] brushes, byte[] sides, byte[] models, IEnumerable<Vector[]> terrain )
+	// what covers the map's surfaces, by the numbers traces have
+	public IReadOnlyList<BspCover> Covers { get; }
+
+	public BspCollision( byte[] planes, byte[] nodes, byte[] leaves, int leaf_size, byte[] leaf_brushes, byte[] brushes, byte[] sides, byte[] models, IEnumerable<(Vector[] Corners, int Surface)> terrain, IReadOnlyList<BspCover> covers )
 	{
 		this.planes = new ByteView( planes );
 		this.nodes = new ByteView( nodes );
@@ -40,6 +43,7 @@ public sealed class BspCollision
 		this.leaf_brushes = new ByteView( leaf_brushes );
 		this.models = new ByteView( models );
 		this.leaf_size = leaf_size;
+		Covers = covers;
 		contents = ReadContents( new ByteView( brushes ) );
 		this.brushes = ReadBrushes( new ByteView( brushes ), new ByteView( sides ) );
 		seen = new int[this.brushes.Length];
@@ -161,10 +165,16 @@ public sealed class BspCollision
 				continue;
 
 			sides.Slice( first * SIDE_SIZE, count * SIDE_SIZE );
-			shapes[i] = ConvexShape.FromPlanes( Enumerable.Range( first, count ).Select( side => ReadPlane( sides.UShort( side * SIDE_SIZE ) ) ) );
+			shapes[i] = ConvexShape.FromPlanes( Enumerable.Range( first, count ).Select( side => ReadSide( sides, side * SIDE_SIZE ) ) );
 		}
 
 		return shapes;
+	}
+
+	private (Vector Normal, float Distance, int Surface) ReadSide( ByteView sides, int at )
+	{
+		var (normal, distance) = ReadPlane( sides.UShort( at ) );
+		return (normal, distance, sides.Short( at + 2 ));
 	}
 
 	private (Vector Normal, float Distance) ReadPlane( int index )
@@ -173,9 +183,10 @@ public sealed class BspCollision
 	}
 
 	// returns a piece of terrain from the corners of its triangles
-	private static Terrain MakeTerrain( Vector[] corners )
+	private static Terrain MakeTerrain( (Vector[] Corners, int Surface) piece )
 	{
-		var triangles = Enumerable.Range( 0, corners.Length / 3 ).Select( i => ConvexShape.FromTriangle( corners[i * 3], corners[i * 3 + 1], corners[i * 3 + 2] ) ).Where( shape => shape is not null ).ToList();
+		var corners = piece.Corners;
+		var triangles = Enumerable.Range( 0, corners.Length / 3 ).Select( i => ConvexShape.FromTriangle( corners[i * 3], corners[i * 3 + 1], corners[i * 3 + 2], piece.Surface ) ).Where( shape => shape is not null ).ToList();
 		return new Terrain( triangles, corners.Aggregate( Vector.Min ), corners.Aggregate( Vector.Max ) );
 	}
 

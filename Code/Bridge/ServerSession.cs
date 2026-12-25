@@ -39,6 +39,10 @@ public static class ServerSession
 	// raised with each line scripts add to the chat
 	public static event Action<IReadOnlyList<ChatPiece>> OnChatText;
 
+	// raised when lua has the player start typing, for their team or everyone, or stop
+	public static event Action<bool> OnOpenChat;
+	public static event Action OnCloseChat;
+
 	// raised with where damage to the player came from
 	public static event Action<Vector3> OnDamage;
 
@@ -114,6 +118,8 @@ public static class ServerSession
 		Lua = root.AddComponent<LuaView>();
 		Lua.OnChat += line => OnChat?.Invoke( line );
 		Lua.OnChatText += pieces => OnChatText?.Invoke( pieces );
+		Lua.OnOpenChat += is_team => OnOpenChat?.Invoke( is_team );
+		Lua.OnCloseChat += () => OnCloseChat?.Invoke();
 		Lua.OnDeath += death => OnDeath?.Invoke( death );
 		Lua.OnPickup += pickup => OnPickup?.Invoke( pickup );
 		SetStatus( "starting the server's lua" );
@@ -238,11 +244,11 @@ public static class ServerSession
 			Client.SendCommand( command );
 	}
 
-	// says something in the server's chat
+	// says something in the server's chat, to everyone or only the player's team
 	[ConCmd( "gmod_say" )]
-	public static void Say( string text )
+	public static void Say( string text, bool is_team = false )
 	{
-		Run( $"say {text}" );
+		Run( $"{(is_team ? "say_team" : "say")} {text}" );
 	}
 
 	// leaves the current server, or stops joining it

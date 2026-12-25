@@ -49,6 +49,7 @@ public static class ModelApi
 		api.Add( "util.IsModelLoaded", call => call.Return( Find( call ) is not null ) );
 		api.Add( "util.IsValidProp", call => call.Return( IsAllowed( call.String( 1 ) ) && Find( call ) is { } model && model.Details.Solids.Count < RAGDOLL_PARTS ) );
 		api.Add( "util.IsValidRagdoll", call => call.Return( IsAllowed( call.String( 1 ) ) && Find( call ) is { } model && model.Details.Solids.Count >= RAGDOLL_PARTS ) );
+		api.Add( "util.GetModelMeshes", call => ModelMeshes.Describe( lua, call ) );
 		api.Add( "util.GetModelInfo", call => call.Return( Find( call ) is { } model ? Describe( call.String( 1 ), model ) : LuaValue.Nil ) );
 	}
 

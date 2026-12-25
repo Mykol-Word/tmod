@@ -4,6 +4,7 @@ using Vector = System.Numerics.Vector3;
 // what gmod's entity class tells about an entity and changes on this side
 public static class EntityApi
 {
+	private const string SUB_MATERIALS = "m_OverrideSubMaterials";
 	private const int ID = 9;
 	private const int NO_DRAW = 32;
 	private const int NOT_SOLID = 4;
@@ -61,6 +62,11 @@ public static class EntityApi
 		Get( "IsScripted", entity => !entity.Table["ClassName"].IsNil );
 		Get( "IsDormant", entity => entity.Source is { IsVisible: false } );
 		Get( "IsMarkedForDeletion", entity => LuaValue.False );
+		api.Add( "CSEnt:Remove", call =>
+		{
+			lua.Entities.Remove( call.Entity( 1 ) );
+			return call.Return();
+		} );
 		Get( "Remove", entity =>
 		{
 			entities.Remove( entity );
@@ -297,7 +303,7 @@ public static class EntityApi
 			call.Entity( 1 ).Material = call.String( 2, "" );
 			return call.Return();
 		} );
-		api.Add( "Entity:GetSubMaterial", call => call.Return( call.Entity( 1 ).SubMaterials.GetValueOrDefault( call.Integer( 2 ), "" ) ) );
+		api.Add( "Entity:GetSubMaterial", call => call.Return( GetSubMaterial( lua, call.Entity( 1 ), call.Integer( 2 ) ) ) );
 		api.Add( "Entity:SetSubMaterial", call =>
 		{
 			if ( call[2].IsNil )
@@ -430,6 +436,15 @@ public static class EntityApi
 	public static string GetMaterial( ClientLua lua, LuaEntity entity )
 	{
 		return entity.Material ?? lua.Client.GetMaterialName( entity.Source?.GetInt( "m_OverrideMaterial" ) ?? 0 );
+	}
+
+	// returns the material shown over one of an entity's own, or an empty name
+	public static string GetSubMaterial( ClientLua lua, LuaEntity entity, int index )
+	{
+		if ( entity.SubMaterials.TryGetValue( index, out var changed ) )
+			return changed;
+
+		return entity.Source?.Get( SUB_MATERIALS ).Object is PropertyValue[] sent && index >= 0 && index < sent.Length ? lua.Client.GetMaterialName( sent[index].Int ) : "";
 	}
 
 	// returns the entity a networked handle points at, or NULL
