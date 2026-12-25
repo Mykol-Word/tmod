@@ -110,6 +110,12 @@ public class GmodApiTests
 	}
 
 	[TestMethod]
+	public void ModelsRememberTheirFields()
+	{
+		Assert.AreEqual( "3\tfalse", Run( "local m = ClientsideModel( 'models/error.mdl' ) m.Foo = 3 print( m.Foo, m.Bar ~= nil )" ) );
+	}
+
+	[TestMethod]
 	public void CompressedTextComesBack()
 	{
 		Assert.AreEqual( "true", Run( "local s = string.rep( 'some text ', 5000 ) .. 'end' print( util.Decompress( util.Compress( s ) ) == s )" ) );

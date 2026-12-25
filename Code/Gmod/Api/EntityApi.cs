@@ -41,6 +41,12 @@ public static class EntityApi
 			api.GetClass( type )["__eq"] = api.GetClass( "Entity" )["__eq"];
 		}
 
+		// gmod's scripts look up what these keep only for entities, players and weapons
+		foreach ( var type in new[] { "NPC", "NextBot", "Vehicle", "CSEnt" } )
+		{
+			api.Add( $"{type}:__index", ReadKey );
+		}
+
 		void Get( string name, Func<LuaEntity, LuaValue> get )
 		{
 			api.AddGet( $"Entity:{name}", get );
@@ -494,6 +500,13 @@ public static class EntityApi
 			return $"Player [{entity.Index}][{lua.Client.GetPlayer( source.Index )?.Name}]";
 
 		return $"{(entity.Kind == "CSEnt" ? "Entity" : entity.Kind)} [{entity.Index}][{entity.ClassName}]";
+	}
+
+	private static int ReadKey( LuaCall call )
+	{
+		var entity = call.Object<LuaEntity>( 1, "Entity" );
+		var member = LuaApi.Find( entity.Meta, call[2] );
+		return call.Return( member.IsNil && entity.IsValid ? entity.Table.Get( call[2] ) : member );
 	}
 
 	private static int SetKey( LuaCall call )
