@@ -37,6 +37,7 @@ public sealed class VtfFile
 	private const int RESOURCES = 80;
 	private const int RESOURCE_SIZE = 8;
 	private const int HIGH_RESOLUTION = 0x30;
+	private const int SHEET = 0x10;
 	private const int LOW_RESOLUTION_BLOCK = 8;
 	private const int CUBE_FLAG = 0x4000;
 	private const int CUBE_FACES = 6;
@@ -51,6 +52,9 @@ public sealed class VtfFile
 	public int Mips { get; }
 	public int Frames { get; }
 	public VtfFormat Format { get; }
+
+	// the animations laid out in the image, or null if it is just one picture
+	public SpriteSheet Sheet { get; }
 
 	// true if the pixels are in blocks the graphics card reads itself
 	public bool IsCompressed => Format is VtfFormat.Dxt1 or VtfFormat.Dxt1Alpha or VtfFormat.Dxt3 or VtfFormat.Dxt5;
@@ -76,7 +80,10 @@ public sealed class VtfFile
 		// older cube maps carry an extra picture of all six sides
 		var has_sphere = minor < 5 && file.UShort( 26 ) != ushort.MaxValue;
 		faces = (file.Int( 20 ) & CUBE_FLAG) == 0 ? 1 : has_sphere ? CUBE_FACES + 1 : CUBE_FACES;
-		start = minor >= 3 ? FindPixels() : file.Int( 12 ) + GetPreviewSize();
+		start = minor >= 3 ? FindPart( HIGH_RESOLUTION ) ?? throw new InvalidDataException( "texture has no pixels" ) : file.Int( 12 ) + GetPreviewSize();
+
+		if ( minor >= 3 && FindPart( SHEET ) is { } sheet )
+			Sheet = new SpriteSheet( file.Slice( sheet + 4, file.Count( sheet, 1 ) ).ToArray() );
 	}
 
 	// returns the pixels of a frame with every mip, smallest first, as blocks or as 8 bit rgba
@@ -98,8 +105,8 @@ public sealed class VtfFile
 		return result.SelectMany( mip => mip ).ToArray();
 	}
 
-	// returns where the pixels start according to the list of parts newer files have
-	private int FindPixels()
+	// returns where a part starts according to the list of them newer files have, or null if it is not there
+	private int? FindPart( int kind )
 	{
 		var count = file.Count( 68, RESOURCE_SIZE );
 
@@ -107,11 +114,11 @@ public sealed class VtfFile
 		{
 			var entry = RESOURCES + i * RESOURCE_SIZE;
 
-			if ( (file.Int( entry ) & 0xffffff) == HIGH_RESOLUTION )
+			if ( (file.Int( entry ) & 0xffffff) == kind )
 				return file.Int( entry + 4 );
 		}
 
-		throw new InvalidDataException( "texture has no pixels" );
+		return null;
 	}
 
 	// returns the size of the tiny preview that older files start with

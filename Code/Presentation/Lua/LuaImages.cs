@@ -5,6 +5,8 @@ public sealed class LuaImages
 {
 	private const string OWN = "ui/gmod/";
 	private const string SHAPE_SHADER = "shaders/lua_shape.shader";
+	private const string CARD_SHADER = "shaders/sprite_card.shader";
+	private const float SOFT_DISTANCE = 8;
 	private const string FRONT_SHAPE_SHADER = "shaders/lua_shape_front.shader";
 	private const string ICONS = "icon16/";
 	private const string AVATAR = "avatar:";
@@ -71,6 +73,9 @@ public sealed class LuaImages
 		if ( texture is null )
 			return null;
 
+		if ( material is { IsParticle: true } )
+			return (Material)(material.Shown ??= MakeCard( material, texture ));
+
 		var key = (texture, material?.IsAdditive ?? false);
 
 		if ( shapes.TryGetValue( key, out var known ) )
@@ -80,6 +85,20 @@ public sealed class LuaImages
 		shape.Set( "g_tColor", texture );
 		shape.SetFeature( "F_USE_ADDITIVE_BLEND", key.Item2 ? 1 : 0 );
 		return shapes[key] = shape;
+	}
+
+	// returns what particles with a material look like
+	private Material MakeCard( LuaMaterial material, Texture texture )
+	{
+		var card = Material.Create( $"particle {material.Name}", CARD_SHADER );
+		card.Set( "g_tColor", texture );
+		card.SetFeature( "F_USE_ADDITIVE_BLEND", material.IsAdditive ? 1 : 0 );
+		card.Set( "g_flBrightness", material.GetNumber( "$overbrightfactor", 1 ) );
+		card.Set( "g_flSelfBlend", material.GetNumber( "$addself", 0 ) );
+		card.Set( "g_flSecondMode", material.Is( "$dualsequence" ) ? 1 + material.GetNumber( "$sequence_blend_mode", 0 ) : 0 );
+		card.Set( "g_flKeepsBrighter", material.Is( "$maxlumframeblend1" ) ? 1 : 0 );
+		card.Set( "g_flSoftDistance", material.Is( "$depthblend" ) ? material.GetNumber( "$depthblendscale", 50 ) : SOFT_DISTANCE );
+		return card;
 	}
 
 	// returns what the same shapes look like when nothing can be in front of them, with what the material takes from each draw

@@ -1,7 +1,13 @@
 using Vector = System.Numerics.Vector3;
 
 // a corner of a triangle in the world, with where in the texture it is
-public readonly record struct StageCorner( Vector Position, float U, float V, Paint Colour );
+public readonly record struct StageCorner( Vector Position, float U, float V, Paint Colour )
+{
+	// where particles have the picture they turn into, how far they have, and the one that is mixed in
+	public (float U, float V) Next { get; init; }
+	public (float U, float V) Second { get; init; }
+	public float Blend { get; init; }
+}
 
 // what a camera of lua's own sees: where it looks from, and which part of the screen it fills
 public readonly record struct StageCamera( Vector Position, Vector Angles, float FieldOfView, ScreenRect Area )

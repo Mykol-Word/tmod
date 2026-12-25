@@ -29,7 +29,8 @@ public sealed class StageShapes : SceneCustomObject
 		foreach ( var corner in corners )
 		{
 			var colour = new Color32( corner.Colour.Red, corner.Colour.Green, corner.Colour.Blue, corner.Colour.Alpha );
-			batches[used - 1].Corners.Add( new Vertex( corner.Position, new Vector4( corner.U, corner.V, 0, 0 ), colour ) { Normal = Vector3.Up, Tangent = new Vector4( 1, 0, 0, 1 ) } );
+			var others = new Vector4( corner.Next.U, corner.Next.V, corner.Second.U, corner.Second.V );
+			batches[used - 1].Corners.Add( new Vertex( corner.Position, new Vector4( corner.U, corner.V, 0, 0 ), colour ) { Normal = new Vector3( corner.Blend, 0, 1 ), Tangent = others } );
 		}
 	}
 

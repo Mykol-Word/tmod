@@ -11,6 +11,7 @@ public sealed class ActionView : Component
 	private const string GESTURE = "CTEPlayerAnimEvent";
 	private const string DISPATCH = "CTEEffectDispatch";
 	private const string PARTICLES = "ParticleEffect";
+	private const int ON_ENTITY = 1;
 	private const string DECAL = "Decal";
 	private const string LIGHT = "CTEDynamicLight";
 	private const string PIECE = "CTEPhysicsProp";
@@ -110,7 +111,9 @@ public sealed class ActionView : Component
 	{
 		var name = World.Client.GetEffectName( action.GetInt( "m_iEffectName" ) );
 
-		if ( name == PARTICLES )
+		var is_system = name == PARTICLES;
+
+		if ( is_system )
 			name = World.Client.GetParticleName( action.GetInt( "m_nHitBox" ) );
 
 		if ( name.Length == 0 )
@@ -121,7 +124,7 @@ public sealed class ActionView : Component
 			return;
 		}
 
-		Play( new EffectRequest( name, ReadVector( action, "m_vOrigin" ) )
+		var request = new EffectRequest( name, ReadVector( action, "m_vOrigin" ) )
 		{
 			Start = ReadVector( action, "m_vStart" ),
 			Normal = action.GetVector( "m_vNormal" ),
@@ -136,7 +139,10 @@ public sealed class ActionView : Component
 			SurfaceProperty = action.GetInt( "m_nSurfaceProp" ),
 			DamageType = action.GetInt( "m_nDamageType" ),
 			HitBox = action.GetInt( "m_nHitBox" )
-		} );
+		};
+
+		if ( !is_system || !World.Lua.ParticleSystems.TryShow( request, (request.Flags & ON_ENTITY) != 0 ) )
+			Play( request );
 	}
 
 	// throws a prop, or the pieces it breaks into

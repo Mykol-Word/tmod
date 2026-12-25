@@ -6,6 +6,9 @@ using System.Text;
 // a source engine material, with patches of other materials already applied
 public sealed class VmtFile
 {
+	// what is true of the hardware everyone has today, among what settings can ask for
+	private static readonly HashSet<string> HARDWARE = new( StringComparer.OrdinalIgnoreCase ) { "hdr" };
+
 	private const int MAX_PATCHES = 8;
 
 	private readonly Dictionary<string, string> values = new( StringComparer.OrdinalIgnoreCase );
@@ -97,7 +100,7 @@ public sealed class VmtFile
 		foreach ( var child in block.Children )
 		{
 			if ( child.Value is not null )
-				values[child.Name] = child.Value;
+				TakeSetting( child );
 		}
 
 		foreach ( var child in block.Children )
@@ -105,5 +108,17 @@ public sealed class VmtFile
 			if ( child.Value is null && (child.Name.StartsWith( ">=" ) || child.Name.Contains( "dx90", StringComparison.OrdinalIgnoreCase ) && !child.Name.StartsWith( '<' )) )
 				Take( child );
 		}
+	}
+
+	// takes over a setting, unless it is only for hardware we are not like, as in "lowfill?$depthblend"
+	private void TakeSetting( KeyValues setting )
+	{
+		var parts = setting.Name.Split( '?', 2 );
+		var is_not = parts[0].StartsWith( '!' );
+
+		if ( parts.Length == 1 )
+			values[setting.Name] = setting.Value;
+		else if ( HARDWARE.Contains( parts[0].TrimStart( '!' ) ) != is_not )
+			values[parts[1]] = setting.Value;
 	}
 }

@@ -21,7 +21,11 @@ public static class GameApi
 		api.Add( "game.GetIPAddress", call => call.Return( lua.Address ) );
 		api.Add( "game.GetSkillLevel", call => call.Return( client.GetSetting( "skill", 2 ) ) );
 		api.Add( "game.GetTimeScale", call => call.Return( client.GetSetting( "host_timescale", 1 ) ) );
-		api.Add( "game.AddParticles", call => call.Return() );
+		api.Add( "game.AddParticles", call =>
+		{
+			lua.ParticleSystems.Library.Add( call.String( 1 ) );
+			return call.Return();
+		} );
 		api.Add( "game.Get3DSkyboxInfo", call =>
 		{
 			if ( client.Player is not { } player || player.GetInt( "m_skybox3d.scale" ) == 0 )

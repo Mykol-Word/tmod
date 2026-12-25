@@ -43,10 +43,15 @@ public sealed class ParticleSystemApi
 
 	private readonly ClientLua lua;
 	private readonly List<LuaParticleSystem> running = new();
+	private readonly List<FileParticles> shown = new();
+
+	// what the systems of addons and maps are like
+	public ParticleLibrary Library { get; }
 
 	public ParticleSystemApi( ClientLua lua )
 	{
 		this.lua = lua;
+		Library = new ParticleLibrary( lua );
 		var api = lua.Api;
 		api.AddClass( CLASS, ID );
 		api.Add( "Global.PrecacheParticleSystem", call => call.Return() );
@@ -143,7 +148,13 @@ public sealed class ParticleSystemApi
 		api.Add( $"{CLASS}:GetRenderBounds", call => call.Return( VectorApi.Make( api, new Vector( -AXIS_SIZE ) ), VectorApi.Make( api, new Vector( AXIS_SIZE ) ) ) );
 		api.Add( $"{CLASS}:GetShouldSimulate", call => call.Return( Get( call ).IsSimulated ) );
 		api.Add( $"{CLASS}:IsViewModelEffect", call => call.Return( Get( call ).IsInView ) );
-		Set( "SetShouldSimulate", ( call, system ) => system.IsSimulated = call[2].IsTrue );
+		Set( "SetShouldSimulate", ( call, system ) =>
+		{
+			system.IsSimulated = call[2].IsTrue;
+
+			if ( system.Shown is { } shown )
+				shown.IsPaused = !system.IsSimulated;
+		} );
 		Set( "SetIsViewModelEffect", ( call, system ) => system.IsInView = call[2].IsTrue );
 		Set( "SetControlPoint", ( call, system ) => system.Points[ReadPoint( call )] = call.Vector( 3 ) );
 		Set( "SetControlPointEntity", ( call, system ) => system.PointOwners[ReadPoint( call )] = call.Entity( 3 ) );
@@ -189,6 +200,42 @@ public sealed class ParticleSystemApi
 		}
 
 		running.RemoveAll( system => !system.IsRunning );
+
+		foreach ( var particles in shown )
+		{
+			particles.Update( (float)lua.FrameTime );
+		}
+
+		shown.RemoveAll( particles => !particles.IsRunning );
+	}
+
+	public void Draw()
+	{
+		foreach ( var particles in shown )
+		{
+			particles.Draw();
+		}
+	}
+
+	// starts a system the way its file says, or something that resembles it, giving null if that is over at once
+	public IGameParticles Begin( string name )
+	{
+		if ( Library.Find( name ) is not { } definition )
+			return lua.World.StartParticles( name );
+
+		var particles = new FileParticles( lua, definition );
+		shown.Add( particles );
+		return particles;
+	}
+
+	// starts a system the server tells of, returning false if it is not known here
+	public bool TryShow( in EffectRequest request, bool is_on_entity )
+	{
+		if ( Library.Find( request.Name ) is null )
+			return false;
+
+		Start( is_on_entity ? Attach( request.Name, request.DamageType, request.Entity, request.Attachment, Vector.Zero ) : new LuaParticleSystem { Name = request.Name, Offset = request.Origin, Angles = request.Angles } );
+		return true;
 	}
 
 	private LuaParticleSystem Attach( string name, int type, LuaEntity entity, int attachment, Vector offset )
@@ -219,7 +266,7 @@ public sealed class ParticleSystemApi
 
 		var (position, angles) = GetPlace( system );
 		system.IsStopped = false;
-		system.Shown = lua.World.StartParticles( system.Name );
+		system.Shown = Begin( system.Name );
 
 		if ( system.Shown is null )
 		{
@@ -227,7 +274,7 @@ public sealed class ParticleSystemApi
 			return;
 		}
 
-		system.Shown.Place( position, angles, 1 );
+		Place( system );
 
 		if ( !running.Contains( system ) )
 			running.Add( system );
@@ -243,6 +290,17 @@ public sealed class ParticleSystemApi
 	{
 		var (position, angles) = GetPlace( system );
 		system.Shown.Place( position, angles, 1 );
+
+		foreach ( var (number, point) in system.Points.Where( pair => pair.Key > 0 && !system.PointOwners.ContainsKey( pair.Key ) ) )
+		{
+			system.Shown.SetPoint( number, point, Vector.Zero );
+		}
+
+		foreach ( var (number, entity) in system.PointOwners.Where( pair => pair.Key > 0 && pair.Value.IsValid ) )
+		{
+			var place = lua.GetPlace( entity );
+			system.Shown.SetPoint( number, place.Position, place.Angles, EntityApi.GetBounds( lua, entity ) );
+		}
 	}
 
 	private (Vector Position, Vector Angles) GetPlace( LuaParticleSystem system )

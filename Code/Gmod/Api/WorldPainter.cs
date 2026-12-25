@@ -56,6 +56,7 @@ public sealed class WorldPainter
 		DrawWeapons( stage );
 		lua.Effects.Draw();
 		lua.Particles.Draw();
+		lua.ParticleSystems.Draw();
 		lua.EngineEntities.Draw( stage );
 		lua.Beams.Draw();
 		lua.Ropes.Draw();

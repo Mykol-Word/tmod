@@ -37,6 +37,18 @@ public sealed class NamedParticles : IGameParticles
 		set => holder.Enabled = !value;
 	}
 
+	public bool IsPaused
+	{
+		get => effects.All( effect => effect.TimeScale == 0 );
+		set
+		{
+			foreach ( var effect in effects )
+			{
+				effect.TimeScale = value ? 0 : 1;
+			}
+		}
+	}
+
 	private NamedParticles( string prefab, GameObject root )
 	{
 		holder = GameObject.Clone( prefab, new CloneConfig { Parent = root, StartEnabled = false } );
@@ -67,6 +79,10 @@ public sealed class NamedParticles : IGameParticles
 	{
 		if ( holder.IsValid() )
 			holder.WorldTransform = new Transform( position, Rotation.Identity, scale );
+	}
+
+	public void SetPoint( int number, System.Numerics.Vector3 position, System.Numerics.Vector3 angles, (System.Numerics.Vector3 Mins, System.Numerics.Vector3 Maxs) bounds = default )
+	{
 	}
 
 	public void Paint( Paint colour )

@@ -38,6 +38,8 @@ public sealed class LuaMaterial : LuaUserdata
 	public LuaTexture Texture => Values.GetValueOrDefault( "$basetexture" ).Reference as LuaTexture;
 	public bool IsAdditive => Is( "$additive" );
 
+	public bool IsParticle => Shader.Equals( "spritecard", StringComparison.OrdinalIgnoreCase );
+
 	// what the material itself multiplies its image by
 	public Paint Colour
 	{
@@ -56,6 +58,12 @@ public sealed class LuaMaterial : LuaUserdata
 	public object Shown { get; set; }
 
 	public override string Kind => "IMaterial";
+
+	// returns a setting that is a number
+	public float GetNumber( string name, float standard )
+	{
+		return Values.GetValueOrDefault( name ).TryNumber( out var number ) && double.IsFinite( number ) ? (float)number : standard;
+	}
 
 	// returns true for settings that are on
 	public bool Is( string name )

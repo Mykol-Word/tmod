@@ -24,6 +24,7 @@ public sealed class MaterialApi
 	// the names materials are kept by, for each way they were asked for
 	private readonly Dictionary<string, string> names = new();
 	private readonly Dictionary<string, LuaTexture> textures = new( StringComparer.OrdinalIgnoreCase );
+	private readonly Dictionary<string, SpriteSheet> sheets = new( StringComparer.OrdinalIgnoreCase );
 	private readonly Dictionary<string, (string Image, string[] Settings)> stock = new();
 	private readonly LuaTexture missing;
 
@@ -92,6 +93,18 @@ public sealed class MaterialApi
 			return known;
 
 		return textures[name] = FindSize( name ) is { } size ? new LuaTexture { Name = name, Width = size.Width, Height = size.Height, Meta = lua.Api.GetClass( "ITexture" ) } : new LuaTexture { Name = missing.Name, Width = missing.Width, Height = missing.Height, IsMissing = true, Wanted = name, Meta = missing.Meta };
+	}
+
+	// returns the animations laid out in a texture, or null if it is just one picture
+	public SpriteSheet FindSheet( LuaTexture texture )
+	{
+		if ( texture is null || texture.IsMissing || lua.Files.Read( $"materials/{texture.Name}.vtf" ) is not { } contents )
+			return null;
+
+		if ( !sheets.TryGetValue( texture.Name, out var sheet ) )
+			sheets[texture.Name] = sheet = new VtfFile( contents ).Sheet;
+
+		return sheet;
 	}
 
 	// returns a texture lua can draw on, making it the first time

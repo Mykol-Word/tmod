@@ -10,6 +10,7 @@ public sealed class EngineEntities
 	private const float FIRE_SIZE = 64;
 	private const float MIN_SCALE = 0.3f;
 	private const float MAX_SCALE = 4;
+	private const int MAX_POINTS = 63;
 	private const string FIRE = "fire";
 	private const string SMOKE = "smoke";
 
@@ -86,7 +87,15 @@ public sealed class EngineEntities
 	private void ShowSystem( LuaEntity entity )
 	{
 		if ( entity.Source.GetInt( "m_bActive" ) != 0 && lua.Client.GetParticleName( entity.Source.GetInt( "m_iEffectIndex" ) ) is { Length: > 0 } name )
+		{
 			Show( entity, name, lua.GetPlace( entity ), 1 );
+
+			for ( var i = 0; i < MAX_POINTS && EntityApi.GetHandle( lua, entity, $"m_hControlPointEnts.{i:000}" ) is { IsValid: true } target; i++ )
+			{
+				var (position, angles) = lua.GetPlace( target );
+				particles[entity].Shown?.SetPoint( i + 1, position, angles, EntityApi.GetBounds( lua, target ) );
+			}
+		}
 	}
 
 	// keeps something going at a place for as long as this is called every frame
@@ -97,7 +106,7 @@ public sealed class EngineEntities
 		if ( !particles.TryGetValue( entity, out var known ) || known.Name != name )
 		{
 			known.Shown?.Stop( false );
-			particles[entity] = known = (name, lua.World.StartParticles( name ));
+			particles[entity] = known = (name, lua.ParticleSystems.Begin( name ));
 
 			// what is over at once is not started again
 			if ( known.Shown is null )
