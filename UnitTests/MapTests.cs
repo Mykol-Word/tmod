@@ -36,6 +36,24 @@ public class MapTests
 	}
 
 	[TestMethod]
+	public void RaysHitTerrainFromItsFrontWhereverTheyMeetIt()
+	{
+		var terrain = ConvexShape.FromTriangle( new Vector( 466.00012f, 746, -149.51967f ), new Vector( 588.0294f, 746.0463f, -149.60698f ), new Vector( 466.00104f, 923.0016f, -150.1981f ), 1 );
+
+		for ( var i = 0; i < 1000; i++ )
+		{
+			var place = new Vector( 470 + i % 25 * 2, 750 + i / 25 * 2, 0 );
+			var (above, below) = (place - Vector.UnitZ * 50, place - Vector.UnitZ * 300);
+			var (down, up) = (new MoveTrace( below ), new MoveTrace( above ));
+			terrain.Clip( ref down, above, below, Vector.Zero );
+			terrain.Clip( ref up, below, above, Vector.Zero );
+			Assert.AreEqual( 0.4f, down.Fraction, 0.01f, $"{place}" );
+			Assert.IsTrue( down.IsTerrain );
+			Assert.AreEqual( 1, up.Fraction );
+		}
+	}
+
+	[TestMethod]
 	public void RaysFindTheNearestTriangle()
 	{
 		// many walls one behind the other, so the tree has to split them

@@ -11,6 +11,7 @@ public static class TraceApi
 	private const int SURFACE_SKY = 4;
 	private const int SURFACE_NODRAW = 128;
 	private const int STUDIO_MATERIAL = 80;
+	private const int TERRAIN_SURFACE = 1;
 
 	public static void Add( ClientLua lua )
 	{
@@ -126,7 +127,7 @@ public static class TraceApi
 		result["StartSolid"] = hit.StartsSolid;
 		result["AllSolid"] = hit.StartsSolid && hit.Fraction == 0;
 		result["SurfaceFlags"] = hit.SurfaceFlags;
-		result["DispFlags"] = 0;
+		result["DispFlags"] = hit.Texture == TraceHit.TERRAIN ? TERRAIN_SURFACE : 0;
 		result["Contents"] = hit.Contents;
 		return result;
 	}

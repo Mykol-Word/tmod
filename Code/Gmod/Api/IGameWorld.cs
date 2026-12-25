@@ -7,7 +7,11 @@ public readonly record struct Viewpoint( Vector Position, Vector Angles, float F
 public readonly record struct TraceQuery( Vector Start, Vector End, Vector Mins, Vector Maxs, uint Mask, bool IgnoresWorld, System.Func<Entity, bool> Filter );
 
 // where a trace stopped, with no entity if that was the map
-public readonly record struct TraceHit( float Fraction, Vector Normal, bool IsHit, bool StartsSolid, Entity Entity, string Texture = "", uint Contents = 0, int SurfaceFlags = 0, int Material = 0 );
+public readonly record struct TraceHit( float Fraction, Vector Normal, bool IsHit, bool StartsSolid, Entity Entity, string Texture = "", uint Contents = 0, int SurfaceFlags = 0, int Material = 0 )
+{
+	// what gmod names all terrain, whatever covers it
+	public const string TERRAIN = "**displacement**";
+}
 
 // a sound to play: a file, and where or on what, which is nowhere for sounds of the interface
 public readonly record struct SoundRequest( string Path )

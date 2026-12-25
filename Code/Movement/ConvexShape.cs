@@ -16,6 +16,8 @@ public sealed class ConvexShape
 	// the only side something can be hit from, or none
 	private Vector front;
 
+	private bool IsFlat => front != Vector.Zero;
+
 	public Vector Low { get; }
 	public Vector High { get; }
 
@@ -132,6 +134,10 @@ public sealed class ConvexShape
 		if ( Vector.Dot( end - start, front ) > 0 )
 			return;
 
+		// source lets thin rays reach terrain itself, and what is flat would be left before it is reached
+		var gap_before = IsFlat && half == Vector.Zero ? 0 : GAP;
+		var gap_after = IsFlat ? -GAP : GAP;
+
 		var enter = float.MinValue;
 		var leave = 1f;
 		var hit = default( Side );
@@ -162,7 +168,7 @@ public sealed class ConvexShape
 
 			if ( from > to )
 			{
-				var fraction = MathF.Max( 0, from - GAP ) / (from - to);
+				var fraction = MathF.Max( 0, from - gap_before ) / (from - to);
 
 				if ( fraction > enter )
 				{
@@ -172,7 +178,7 @@ public sealed class ConvexShape
 			}
 			else
 			{
-				leave = MathF.Min( leave, (from + GAP) / (from - to) );
+				leave = MathF.Min( leave, (from + gap_after) / (from - to) );
 			}
 		}
 
@@ -195,5 +201,6 @@ public sealed class ConvexShape
 		trace.Fraction = enter;
 		trace.Normal = hit.Normal;
 		trace.Surface = hit.Surface;
+		trace.IsTerrain = IsFlat;
 	}
 }

@@ -207,7 +207,7 @@ public sealed class ShownWorld : IGameWorld
 		if ( !kinds.TryGetValue( cover.Material, out var kind ) )
 			kinds[cover.Material] = kind = GroundKind.For( cover.Material, World.Content.Files );
 
-		return hit with { Texture = cover.Material.ToUpperInvariant(), SurfaceFlags = cover.Flags, Material = kind.Letter };
+		return hit with { Texture = trace.IsTerrain ? TraceHit.TERRAIN : cover.Material.ToUpperInvariant(), SurfaceFlags = cover.Flags, Material = kind.Letter };
 	}
 
 	// returns what an entity is made of, as far as its model says

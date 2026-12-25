@@ -15,6 +15,9 @@ public struct MoveTrace
 	// the number the map has for what covers what it hit, or NO_SURFACE
 	public int Surface;
 
+	// true if it hit terrain
+	public bool IsTerrain;
+
 	// true if the box began inside something
 	public bool IsStuck;
 
