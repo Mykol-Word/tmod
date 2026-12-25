@@ -56,6 +56,8 @@ colormod_pp.contrast Contrast
 colormod_pp.desc Changes the brightness, contrast and colors of the whole picture.
 colormod_pp.enable Enable
 colormod_pp.invert Invert
+combine_mine Hopper Mine
+combine_mine_resistance Hopper Mine (Friendly)
 control_with_motion_sensor Control with motion sensor
 crossbow_bolt Crossbow
 dbinder.help Click, then press the key to use. Right click clears it.
@@ -108,7 +110,7 @@ entedit.advanced Advanced
 entedit.enabled Enabled
 entedit.general General
 entityflame Fire
-entityinfo.author Author
+entityinfo.author Author:
 env_explosion Explosion
 env_fire Fire
 extinguish Extinguish
@@ -131,15 +133,31 @@ gmod_camera Camera
 gmod_tool Tool Gun
 gravity Gravity
 grenade_ar2 SMG Grenade
+grenade_helicopter Helicopter Bomb
 hint.cleanedX Cleaned up %s
 hint.hitXlimit You have hit the %s limit
 hint.undoneX Undone %s
 hint.unfrozeX Unfroze %s objects
 ignite Ignite
 item_ammo_357 .357 Ammo
+item_ammo_357_large .357 Ammo (Large)
+item_ammo_ar2 Pulse Ammo
+item_ammo_ar2_altfire Combine Balls
+item_ammo_ar2_large Pulse Ammo (Large)
+item_ammo_crossbow Crossbow Bolts
+item_ammo_pistol Pistol Ammo
+item_ammo_pistol_large Pistol Ammo (Large)
+item_ammo_smg1 SMG Ammo
+item_ammo_smg1_grenade SMG Grenade
+item_ammo_smg1_large SMG Ammo (Large)
 item_battery Suit Battery
+item_box_buckshot Shotgun Ammo
+item_healthcharger Health Charger
 item_healthkit Health Kit
 item_healthvial Health Vial
+item_rpg_round RPG Round
+item_suit HEV Suit
+item_suitcharger Suit Charger
 keepupright Keep upright
 keepupright_stop Stop keeping upright
 lamptexture.bars Bars
@@ -199,14 +217,17 @@ motion_blur_pp.enable Enable
 nb_example Example NextBot
 npc_alyx Alyx
 npc_antlion Antlion
+npc_antlion_grub Antlion Grub
 npc_antlion_worker Antlion Worker
 npc_antlionguard Antlion Guard
+npc_antlionguardian Antlion Guardian
 npc_barnacle Barnacle
 npc_barney Barney
 npc_breen Breen
 npc_citizen Citizen
 npc_citizen_medic Medic
 npc_citizen_rebel Rebel
+npc_citizen_rebel_enemy Rebel (Hostile)
 npc_citizen_refugee Refugee
 npc_clawscanner Shield Scanner
 npc_combine_camera Combine Camera
@@ -236,6 +257,7 @@ npc_hunter Hunter
 npc_kleiner Kleiner
 npc_magnusson Magnusson
 npc_manhack Manhack
+npc_manhack_hacked Manhack (Hacked)
 npc_metropolice Metro Police
 npc_metropolice_female Metro Police (Female)
 npc_monk Father Grigori
@@ -245,11 +267,14 @@ npc_odessa Odessa
 npc_pigeon Pigeon
 npc_poisonzombie Poison Zombie
 npc_rollermine Rollermine
+npc_rollermine_friendly Rollermine (Friendly)
+npc_rollermine_hacked Rollermine (Hacked)
 npc_seagull Seagull
 npc_stalker Stalker
 npc_strider Strider
 npc_turret_ceiling Ceiling Turret
 npc_turret_floor Turret
+npc_turret_floor_resistance Turret (Friendly)
 npc_vortigaunt Vortigaunt
 npc_vortigaunt_slave Vortigaunt Slave
 npc_vortigaunt_uriah Uriah
@@ -392,6 +417,7 @@ prop_glados_core_curiosity Curiosity Core
 prop_physics Prop
 prop_physics_multiplayer Prop
 prop_ragdoll Ragdoll
+prop_thumper Thumper
 prop_vehicle_apc Combine APC
 remove Remove
 renderfx.distort Distort
@@ -1007,6 +1033,8 @@ utilities.sticktoground.help Keeps players on slopes and stairs.
 utilities.sv_timeout Seconds until a lost player is dropped
 utilities.timescale Speed of time
 weapon_357 .357 Magnum
+weapon_alyxgun Alyx's Gun
+weapon_annabelle Annabelle
 weapon_ar2 Pulse-Rifle
 weapon_bugbait Bugbait
 weapon_crossbow Crossbow
@@ -1022,5 +1050,6 @@ weapon_rpg RPG
 weapon_shotgun Shotgun
 weapon_slam S.L.A.M
 weapon_smg1 SMG
+weapon_striderbuster Strider Buster
 weapon_stunstick Stunstick
 worldspawn World

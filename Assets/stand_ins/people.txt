@@ -1,6 +1,7 @@
 # the first line whose word is in the path of a gmod character decides what stands in for them
 # word, then the clothes, or nothing for a random outfit that stays the same for each player
 zombie models/player/sbzombie/zombie
+stalker models/player/sbzombie/zombie
 corpse models/player/sbzombie/zombie
 charple models/player/sbzombie/zombie
 skeleton models/player/sbskeleton/skeleton

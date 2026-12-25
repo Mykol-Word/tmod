@@ -120,7 +120,7 @@ public static class StandInMaterials
 		if ( FindClear( name ) is { } clear )
 			return Material.Load( clear );
 
-		return Find( SURFACES, name ) is { } look ? Get( look, null, null ) : Material.Load( PLAIN );
+		return Get( Find( SURFACES, name ) ?? STEEL, null, null );
 	}
 
 	// returns a surface with one of our own pictures on it, with the look its material asks for

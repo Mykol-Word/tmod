@@ -3,41 +3,47 @@
 @using Sandbox.UI
 @inherits Sandbox.UI.Panel
 
-@* a tile of sandbox mode's spawn menu, which runs a server command instead of spawning an s&box object *@
+@* a tile of sandbox mode's spawn menu, which asks the server to spawn a gmod item instead of an s&box object *@
 <root>
     <div class="thumb-skeleton"><div class="shimmer"></div></div>
     <div class="thumb thumbnail" @ref="ThumbPanel"></div>
-    @if ( string.IsNullOrWhiteSpace( Icon ) )
+    @if ( Picture is null && string.IsNullOrWhiteSpace( Icon ) )
     {
         <IconPanel class="glyph" Text=@Glyph />
     }
+    @if ( Item.IsAdminOnly )
+    {
+        <IconPanel class="developer-badge" Text="shield_person" />
+    }
     @if ( !HideText )
     {
-        <Label class="title" Tokenize=@false Text=@Title />
+        <Label class="title" Tokenize=@false Text=@Item.Name />
     }
 </root>
 
 @code
 {
-    [Parameter] public string Command { get; set; }
+    [Parameter] public SpawnItem Item { get; set; }
+    [Parameter] public Texture Picture { get; set; }
     [Parameter] public string Icon { get; set; }
     [Parameter] public string Glyph { get; set; }
-    [Parameter] public string Title { get; set; }
     [Parameter] public bool HideText { get; set; }
 
     Panel ThumbPanel;
 
     /// <summary>
-    /// The icon whose texture is on <see cref="ThumbPanel"/>, so we only touch the style when it changes.
+    /// What is on <see cref="ThumbPanel"/>, so we only touch the style when it changes.
     /// </summary>
-    string _appliedIcon;
+    object _applied;
+
+    object Wanted => (object)Picture ?? Icon;
 
     protected override void OnAfterTreeRender( bool firstTime )
     {
         base.OnAfterTreeRender( firstTime );
 
         // a fresh thumb panel has no image yet, even if the icon didn't change
-        if ( firstTime ) _appliedIcon = null;
+        if ( firstTime ) _applied = null;
         UpdateThumbnail();
     }
 
@@ -49,18 +55,27 @@
 
     void UpdateThumbnail()
     {
-        if ( Icon == _appliedIcon || !ThumbPanel.IsValid() ) return;
+        if ( Equals( Wanted, _applied ) || !ThumbPanel.IsValid() ) return;
 
-        var state = ThumbnailLoader.Get( Icon, IsVisible, out var texture );
+        var texture = Picture;
+        var state = texture is null ? ThumbnailLoader.Get( Icon, IsVisible, out texture ) : ThumbnailLoader.State.Ready;
         SetClass( "thumb-loading", state == ThumbnailLoader.State.Loading );
 
         if ( state == ThumbnailLoader.State.Loading ) return;
 
         ThumbPanel.Style.SetBackgroundImage( texture );
-        _appliedIcon = Icon;
+        _applied = Wanted;
     }
 
-    protected override int BuildHash() => HashCode.Combine( Command, Icon, Glyph, Title, HideText );
+    protected override int BuildHash() => HashCode.Combine( Item, Picture, Icon, Glyph, HideText );
 
-    protected override void OnClick( MousePanelEvent e ) => ServerSession.Run( Command );
+    protected override void OnClick( MousePanelEvent e ) => SpawnItemMenu.Spawn( Item );
+
+    protected override void OnMiddleClick( MousePanelEvent e ) => SpawnItemMenu.Drop( Item );
+
+    protected override void OnRightClick( MousePanelEvent e )
+    {
+        e.StopPropagation();
+        SpawnItemMenu.Open( this, Item );
+    }
 }

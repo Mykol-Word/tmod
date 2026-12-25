@@ -88,7 +88,7 @@ public static class StandInProps
 
 		if ( !match.Look.EndsWith( ".vmdl" ) )
 		{
-			renderer.Model = StandInShapes.Get( match.Look, size, StandInMaterials.For( path ) );
+			renderer.Model = StandInBodies.Find( path ) ?? StandInShapes.Get( match.Look, size, StandInMaterials.For( path ) );
 			return renderer;
 		}
 

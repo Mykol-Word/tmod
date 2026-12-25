@@ -4,6 +4,7 @@ using System;
 public static class StandInShapes
 {
 	public const string BOX = "box";
+	public const string BALL = "sphere";
 
 	private const int SIDES = 24;
 	private const float TILE = 128f;
@@ -21,7 +22,7 @@ public static class StandInShapes
 	private static readonly Vector2[] CYLINDER = { new( 0, -1 ), new( 1, -1 ), new( 1, 1 ), new( 0, 1 ) };
 	private static readonly Vector2[] CONE = { new( 0, -1 ), new( 1, -1 ), new( 0, 1 ) };
 	private static readonly Vector2[] TUBE = { new( TUBE_HOLE, -1 ), new( 1, -1 ), new( 1, 1 ), new( TUBE_HOLE, 1 ), new( TUBE_HOLE, -1 ) };
-	private static readonly Vector2[] BALL = Enumerable.Range( 0, 13 ).Select( i => new Vector2( MathF.Sin( i * MathF.PI / 12 ), -MathF.Cos( i * MathF.PI / 12 ) ) ).ToArray();
+	private static readonly Vector2[] ROUND = Enumerable.Range( 0, 13 ).Select( i => new Vector2( MathF.Sin( i * MathF.PI / 12 ), -MathF.Cos( i * MathF.PI / 12 ) ) ).ToArray();
 	private static readonly Vector2[] ROCK = { new( 0, -1 ), new( 0.9f, -1 ), new( 1, -0.4f ), new( 0.8f, 0.3f ), new( 0.45f, 0.85f ), new( 0, 1 ) };
 
 	private static readonly Dictionary<(string, BBox, Material), Model> models = new();
@@ -53,18 +54,18 @@ public static class StandInShapes
 			case "tube":
 				parts.Add( (material, Turn( TUBE, box )) );
 				break;
-			case "sphere":
-				parts.Add( (material, Turn( BALL, box )) );
+			case BALL:
+				parts.Add( (material, Turn( ROUND, box )) );
 				break;
 			case "rock":
 				parts.Add( (material, Turn( ROCK, box, 9 )) );
 				break;
 			case "bush":
-				parts.Add( (StandInMaterials.Plain( LEAF_COLOUR ), Turn( BALL, box, 9 )) );
+				parts.Add( (StandInMaterials.Plain( LEAF_COLOUR ), Turn( ROUND, box, 9 )) );
 				break;
 			case "tree":
 				parts.Add( (Material.Load( BARK ), Turn( CYLINDER, Part( box, 0.45f, 0.45f, 0, 0.55f, 0.55f, 0.5f ) )) );
-				parts.Add( (StandInMaterials.Plain( LEAF_COLOUR ), Turn( BALL, Part( box, 0, 0, 0.3f, 1, 1, 1 ), 9 )) );
+				parts.Add( (StandInMaterials.Plain( LEAF_COLOUR ), Turn( ROUND, Part( box, 0, 0, 0.3f, 1, 1, 1 ), 9 )) );
 				break;
 			case "pine":
 				parts.Add( (Material.Load( BARK ), Turn( CYLINDER, Part( box, 0.45f, 0.45f, 0, 0.55f, 0.55f, 0.3f ) )) );
@@ -85,7 +86,19 @@ public static class StandInShapes
 				break;
 		}
 
-		var builder = Model.Builder.WithName( $"stand-in {shape}" );
+		return Build( shape, parts );
+	}
+
+	// returns the triangles of a ball or box
+	public static List<Vector3> GetCorners( string shape, BBox box )
+	{
+		return shape == BALL ? Turn( ROUND, box ) : MakeBox( box.Mins, box.Maxs );
+	}
+
+	// returns a model of parts that are given as triangles
+	public static Model Build( string name, List<(Material, List<Vector3>)> parts )
+	{
+		var builder = Model.Builder.WithName( $"stand-in {name}" );
 
 		foreach ( var (look, corners) in parts )
 		{

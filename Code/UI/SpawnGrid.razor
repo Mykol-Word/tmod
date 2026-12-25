@@ -21,7 +21,7 @@
 					<Item Context="row">
 						@if ( row is SpawnItem item )
 						{
-							<SpawnMenuIcon Command=@item.Command Title=@item.Name Icon=@GetIcon( item ) Glyph=@Glyph HideText=@(IconSize == SpawnMenuIconSize.Small) Tooltip=@(IconSize == SpawnMenuIconSize.Small ? item.Name : "") />
+							<SpawnMenuIcon Item=@item Picture=@GetPicture( item ) Icon=@GetIcon( item ) Glyph=@Glyph HideText=@(IconSize == SpawnMenuIconSize.Small) Tooltip=@GetTooltip( item ) />
 						}
 						else if ( row is Heading heading )
 						{
@@ -53,6 +53,7 @@
 	public List<SpawnItem> Items { get; set; }
 	public List<SpawnItem> Searched { get; set; }
 	public Func<SpawnItem, string> GetIcon { get; set; }
+	public Func<SpawnItem, Texture> GetPicture { get; set; }
 	public string Glyph { get; set; }
 
 	private static SpawnMenuIconSize IconSize => SpawnMenuIconSizeExtensions.Current;
@@ -79,13 +80,19 @@
 
 		if ( search.StartsWith( MODEL_START ) && search.EndsWith( MODEL_END ) )
 		{
-			rows = new() { new SpawnItem( System.IO.Path.GetFileNameWithoutExtension( search ), $"gm_spawn {search}", "" ) };
+			rows = new() { new SpawnItem( System.IO.Path.GetFileNameWithoutExtension( search ), $"gm_spawn {search}", "" ) { Class = search, Model = search, Creator = PropList.CREATOR } };
 			return;
 		}
 
 		var found = search.Length == 0 ? Items : Searched.Where( item => item.Name.Contains( search, StringComparison.OrdinalIgnoreCase ) || item.Command.Contains( search, StringComparison.OrdinalIgnoreCase ) );
 		var groups = found.GroupBy( item => item.Category ).ToList();
 		rows = groups.SelectMany( group => (groups.Count > 1 ? new object[] { new Heading( group.Key ) } : Array.Empty<object>()).Concat( group ) ).ToList();
+	}
+
+	// returns what is told about an item, with its name where that is not shown
+	private static string GetTooltip( SpawnItem item )
+	{
+		return IconSize == SpawnMenuIconSize.Small ? $"{item.Name}\n{item.Notes}".Trim() : item.Notes;
 	}
 
 	protected override int BuildHash()

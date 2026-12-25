@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using Sandbox.UI;
 using Vector = System.Numerics.Vector3;
 
@@ -203,6 +204,18 @@ public sealed class LuaView : Component, IHudEvents
 	public void PlaceControls( Rect? area )
 	{
 		Lua.Controls.Place( area is { } place ? new ScreenRect( place.Left, place.Top, place.Width, place.Height ) : null );
+	}
+
+	// returns the picture an addon has for something in the spawn menu, or else one of its model if that is wanted, or null
+	public Texture FindPicture( SpawnItem item, bool with_model )
+	{
+		var old = $"vgui/{Path.ChangeExtension( item.Image, null )}";
+		var name = new[] { item.Image, $"{item.Image}.vmt", $"{old}.vmt" }.FirstOrDefault( path => item.Image != "" && Lua.Files.Contains( $"materials/{path}" ) );
+
+		if ( name is not null && Lua.Materials.Find( name ).Texture is { IsMissing: false } texture )
+			return images.Find( texture );
+
+		return with_model && item.Model != "" ? images.Pictures.Find( item.Model.ToLowerInvariant() ) : null;
 	}
 
 	// returns where lua wants the camera, given where it would be

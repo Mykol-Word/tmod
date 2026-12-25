@@ -21,6 +21,8 @@ public sealed class ModelPictures
 	private static readonly Rotation FACE_VIEW = Rotation.From( -10, 160, 0 );
 
 	private static readonly Angles VIEW = new( 20, 215, 0 );
+	// what is behind faces
+	private static readonly Color FACE_BACKGROUND = new( 0.12f, 0.14f, 0.16f );
 	private static readonly Color SHADE = new( 0.5f, 0.5f, 0.5f );
 
 	private readonly ServerContent content;
@@ -28,6 +30,7 @@ public sealed class ModelPictures
 	private readonly List<(string Model, int Takes, RealTimeUntil Due)> waiting = new();
 	private Scene scene;
 	private CameraComponent camera;
+	private CameraComponent portrait_camera;
 
 	public ModelPictures( ServerContent content )
 	{
@@ -99,16 +102,14 @@ public sealed class ModelPictures
 
 		if ( eyes is { } face )
 		{
-			camera.FieldOfView = FACE_FIELD_OF_VIEW;
-			camera.WorldRotation = face.Rotation * FACE_VIEW;
-			camera.WorldPosition = face.Position - camera.WorldRotation.Forward * FACE_DISTANCE - camera.WorldRotation.Up * FACE_DROP;
-			camera.ZNear = 1;
-			camera.ZFar = FACE_REACH;
-			camera.RenderToTexture( pictures[path] );
+			portrait_camera.WorldRotation = face.Rotation * FACE_VIEW;
+			portrait_camera.WorldPosition = face.Position - portrait_camera.WorldRotation.Forward * FACE_DISTANCE - portrait_camera.WorldRotation.Up * FACE_DROP;
+			portrait_camera.ZNear = 1;
+			portrait_camera.ZFar = FACE_REACH;
+			portrait_camera.RenderToTexture( pictures[path] );
 		}
 		else if ( holder.GetComponentInChildren<ModelRenderer>() is { } renderer )
 		{
-			camera.FieldOfView = FIELD_OF_VIEW;
 			var bounds = renderer.Model.Bounds.Transform( renderer.LocalTransform );
 			var distance = bounds.Size.Length / 2 / MathF.Sin( FIELD_OF_VIEW.DegreeToRadian() / 2 );
 			camera.WorldRotation = VIEW;
@@ -125,14 +126,23 @@ public sealed class ModelPictures
 	{
 		var made = new Scene { WantsSystemScene = false };
 		using var scope = made.Push();
-		camera = new GameObject( true, "camera" ).AddComponent<CameraComponent>();
-		camera.BackgroundColor = Color.Transparent;
+		camera = MakeCamera( FIELD_OF_VIEW, Color.Transparent );
+		portrait_camera = MakeCamera( FACE_FIELD_OF_VIEW, FACE_BACKGROUND );
+		portrait_camera.AddComponent<SolidPicture>();
 
 		var sun = new GameObject( true, "light" ).AddComponent<DirectionalLight>();
 		sun.WorldRotation = Rotation.From( 45, 240, 0 );
 		sun.LightColor = Color.White * 1.5f;
 		sun.Shadows = false;
 		new GameObject( true, "shade" ).AddComponent<AmbientLight>().Color = SHADE;
+		return made;
+	}
+
+	private static CameraComponent MakeCamera( float field_of_view, Color background )
+	{
+		var made = new GameObject( true, "camera" ).AddComponent<CameraComponent>();
+		made.FieldOfView = field_of_view;
+		made.BackgroundColor = background;
 		return made;
 	}
 }

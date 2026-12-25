@@ -6,6 +6,8 @@ public sealed class ContentFiles : IDisposable
 	// replaced as a whole, since files are read on several threads
 	private IContentSource[] sources = [];
 
+	public IReadOnlyList<IContentSource> Sources => sources;
+
 	// raised when there are files that were not here before
 	public event Action OnAdded;
 

@@ -1,80 +1,105 @@
-// everything but props that the spawn menu offers, until gmod's own menu can run
-public static class SpawnList
+using System;
+
+// what the spawn menu offers besides props, as gmod's and the addons' scripts list it
+public sealed class SpawnList
 {
-	private const string STOCK = "Half-Life 2";
-	private const string OTHER = "Other";
+	private const string OTHER = "#spawnmenu.category.other";
+	private const string MODELS = "stand_ins/entities.txt";
 
-	private static readonly string[] WEAPONS =
-	{
-		"weapon_crowbar", "weapon_stunstick", "weapon_physcannon", "weapon_physgun", "weapon_pistol", "weapon_357", "weapon_smg1",
-		"weapon_ar2", "weapon_shotgun", "weapon_crossbow", "weapon_frag", "weapon_rpg", "weapon_slam", "weapon_bugbait"
-	};
+	public static readonly SpawnList ENTITIES = new( "SpawnableEntities", "gm_spawnsent", 0 );
+	public static readonly SpawnList VEHICLES = new( "Vehicles", "gm_spawnvehicle", 1 );
+	public static readonly SpawnList NPCS = new( "NPC", "gmod_spawnnpc", 2 );
+	public static readonly SpawnList WEAPONS = new( "Weapon", "gm_giveswep", 3 );
 
-	private static readonly string[] ENTITIES =
-	{
-		"item_healthkit", "item_healthvial", "item_battery", "item_suit", "item_ammo_pistol", "item_ammo_pistol_large", "item_ammo_357",
-		"item_ammo_smg1", "item_ammo_smg1_large", "item_ammo_smg1_grenade", "item_ammo_ar2", "item_ammo_ar2_altfire", "item_box_buckshot",
-		"item_ammo_crossbow", "item_rpg_round", "combine_mine", "grenade_helicopter"
-	};
+	// models of stock things whose lists have none
+	private static readonly Lazy<Dictionary<string, string>> models = new( () => FileSystem.Mounted.ReadAllText( MODELS ).Split( '\n', StringSplitOptions.TrimEntries ).Where( line => line != "" && !line.StartsWith( '#' ) ).Select( line => line.Split( ' ' ) ).ToDictionary( part => part[0], part => part[1] ) );
 
-	private static readonly string[] NPCS =
-	{
-		"npc_alyx", "npc_barney", "npc_breen", "npc_citizen", "npc_dog", "npc_eli", "npc_gman", "npc_kleiner", "npc_monk", "npc_mossman",
-		"npc_vortigaunt", "npc_combine_s", "npc_metropolice", "npc_manhack", "npc_cscanner", "npc_rollermine", "npc_turret_floor",
-		"npc_zombie", "npc_fastzombie", "npc_poisonzombie", "npc_headcrab", "npc_headcrab_fast", "npc_antlion", "npc_antlionguard",
-		"npc_crow", "npc_pigeon", "npc_seagull"
-	};
+	private readonly string list;
+	private readonly string command;
 
-	private static readonly string[] VEHICLES =
-	{
-		"Jeep", "Airboat", "Pod", "Chair_Wood", "Chair_Plastic", "Chair_Office1", "Chair_Office2", "Seat_Jeep", "Seat_Airboat"
-	};
+	// what the tool gun's creator calls this kind of thing
+	public int Creator { get; }
 
-	// returns the stock weapons and those the server's addons bring
-	public static List<SpawnItem> GetWeapons( LuaFiles lua )
+	private SpawnList( string list, string command, int creator )
 	{
-		return MakeItems( WEAPONS, "gm_giveswep" ).Concat( FindScripted( lua, "weapons", "SWEP", "gm_giveswep" ) ).ToList();
+		this.list = list;
+		this.command = command;
+		Creator = creator;
 	}
 
-	// returns the stock entities and those the server's addons bring
-	public static List<SpawnItem> GetEntities( LuaFiles lua )
+	// returns everything that scripts put on the list, by name
+	public List<SpawnItem> Read( ClientLua lua )
 	{
-		return MakeItems( ENTITIES, "gm_spawnsent" ).Concat( FindScripted( lua, "entities", "ENT", "gm_spawnsent" ) ).ToList();
+		var items = new List<SpawnItem>();
+		var entries = lua.CallLibrary( "list", "Get", list ).Table;
+		var key = LuaValue.Nil;
+
+		while ( entries is not null && entries.Next( ref key, out var entry ) )
+		{
+			if ( entry.Table is { } about && key.String is { } name && (this != WEAPONS || about["Spawnable"].IsTrue) )
+				items.Add( MakeItem( lua, name.Text, about ) );
+		}
+
+		return items.OrderBy( item => item.Name ).ToList();
 	}
 
-	// returns the stock npcs
-	public static List<SpawnItem> GetNpcs()
+	// returns the weapons that scripts let npcs carry, as their titles and classes
+	public static List<(string Title, string Class)> ReadNpcWeapons( ClientLua lua )
 	{
-		return MakeItems( NPCS, "gmod_spawnnpc" ).ToList();
+		var weapons = new List<(string, string)>();
+		var entries = lua.CallLibrary( "list", "Get", "NPCUsableWeapons" ).Table;
+		var key = LuaValue.Nil;
+
+		while ( entries is not null && entries.Next( ref key, out var entry ) )
+		{
+			if ( entry.Table?["class"].String?.Text is { } name )
+				weapons.Add( (Read( lua, entry.Table, "title", $"#{name}" ), name) );
+		}
+
+		return weapons.OrderBy( weapon => weapon.Item1 ).ToList();
 	}
 
-	// returns the stock vehicles and seats
-	public static List<SpawnItem> GetVehicles()
+	private SpawnItem MakeItem( ClientLua lua, string name, LuaTable about )
 	{
-		return MakeItems( VEHICLES, "gm_spawnvehicle" ).ToList();
+		var script = this == WEAPONS ? lua.CallLibrary( "weapons", "GetStored", name ).Table : lua.CallLibrary( "scripted_ents", "GetStored", name ).Table?["t"].Table;
+		var model = GetText( about, "Model" ) ?? GetText( script, this == WEAPONS ? "WorldModel" : "Model" ) ?? models.Value.GetValueOrDefault( name.ToLowerInvariant(), "" );
+		var author = GetText( about, "Author" ) ?? GetText( script, "Author" );
+		var notes = new[] { "Information", "Purpose", "Instructions" }.Select( field => GetText( about, field ) ?? GetText( script, field ) ).Append( author is null ? null : $"{lua.ReadText( "#entityinfo.author" )} {author}" );
+
+		return new SpawnItem( Read( lua, about, this == WEAPONS || this == ENTITIES ? "PrintName" : "Name", name ), $"{command} {name}", Read( lua, about, "Category", OTHER ) )
+		{
+			Class = name,
+			Creator = Creator,
+			Image = GetText( about, "IconOverride" ) ?? $"entities/{name}.png",
+			Model = model,
+			Notes = string.Join( "\n", notes.Where( note => note is not null ).Select( lua.ReadText ) ),
+			IsAdminOnly = about["AdminOnly"].IsTrue,
+			Weapons = ReadWeapons( about["Weapons"].Table )
+		};
 	}
 
-	// returns an item for each class name
-	private static IEnumerable<SpawnItem> MakeItems( IEnumerable<string> classes, string command )
+	private static List<string> ReadWeapons( LuaTable list )
 	{
-		return classes.Select( name => new SpawnItem( name, $"{command} {name}", STOCK ) );
+		var weapons = new List<string>();
+		var key = LuaValue.Nil;
+
+		while ( list is not null && list.Next( ref key, out var weapon ) )
+		{
+			if ( weapon.String is { Text.Length: > 0 } name )
+				weapons.Add( name.Text );
+		}
+
+		return weapons;
 	}
 
-	// returns the classes written in lua that players may spawn
-	private static IEnumerable<SpawnItem> FindScripted( LuaFiles lua, string folder, string table, string command )
+	// returns a field as it should be shown, or something else without it
+	private static string Read( ClientLua lua, LuaTable table, string field, string fallback )
 	{
-		return lua.Files
-			.Where( file => LuaText.GetClassName( file.Key, folder ).Length > 0 )
-			.Select( file => (Class: LuaText.GetClassName( file.Key, folder ), Source: LuaText.Decode( file.Value )) )
-			.Where( file => LuaText.GetField( file.Source, table, "Spawnable", "" ) == "true" )
-			.DistinctBy( file => file.Class )
-			.Select( file => new SpawnItem( GetTitle( file.Source, table, file.Class ), $"{command} {file.Class}", LuaText.GetField( file.Source, table, "Category", OTHER ) ) );
+		return lua.ReadText( GetText( table, field ) ?? fallback );
 	}
 
-	// returns the name a class is shown by, which is its own if the real one has to be translated
-	private static string GetTitle( string source, string table, string class_name )
+	private static string GetText( LuaTable table, string field )
 	{
-		var title = LuaText.GetField( source, table, "PrintName", class_name );
-		return title.Length == 0 || title.StartsWith( '#' ) || title.Contains( '(' ) ? class_name : title;
+		return table?[field].String?.Text is { Length: > 0 } text ? text : null;
 	}
 }

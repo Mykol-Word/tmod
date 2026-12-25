@@ -8,18 +8,24 @@ public abstract class ItemsPage : BaseSpawnMenu
 	protected abstract string Glyph { get; }
 
 	// returns everything the tab offers
-	protected abstract List<SpawnItem> GetItems( LuaFiles lua );
+	protected abstract List<SpawnItem> GetItems();
 
-	// returns the picture shown for an item, or null to use the glyph
+	// returns the game's own picture for an item, or null if it has none
 	protected virtual string GetIcon( SpawnItem item )
 	{
 		return null;
 	}
 
+	// returns the picture scripts give an item or one of its model, or null if the game's own is better
+	protected virtual Texture GetPicture( SpawnItem item )
+	{
+		return ServerSession.Lua.FindPicture( item, GetIcon( item ) is null );
+	}
+
 	// lists a sidebar entry for everything and one for each category
 	protected override void Rebuild()
 	{
-		var items = GetItems( ServerSession.Client.Lua );
+		var items = GetItems();
 		AddOption( "apps", "#spawnmenu.entity.all", () => MakeGrid( items, items ) );
 
 		foreach ( var category in items.GroupBy( item => item.Category ).OrderBy( group => group.Key ) )
@@ -32,7 +38,7 @@ public abstract class ItemsPage : BaseSpawnMenu
 	// returns a grid of items, whose search covers more than it shows
 	protected SpawnGrid MakeGrid( List<SpawnItem> items, List<SpawnItem> searched )
 	{
-		return new SpawnGrid { Items = items, Searched = searched, GetIcon = GetIcon, Glyph = Glyph };
+		return new SpawnGrid { Items = items, Searched = searched, GetIcon = GetIcon, GetPicture = GetPicture, Glyph = Glyph };
 	}
 }
 
@@ -44,20 +50,20 @@ public sealed class PropsPage : ItemsPage
 	protected override string Glyph => "deployed_code";
 
 	// returns every prop on every list once
-	protected override List<SpawnItem> GetItems( LuaFiles lua )
+	protected override List<SpawnItem> GetItems()
 	{
 		return PropList.LoadAll().SelectMany( MakeItems ).DistinctBy( item => item.Command ).ToList();
 	}
 
 	protected override string GetIcon( SpawnItem item )
 	{
-		return StandInProps.FindModel( item.Command.Split( ' ' ).Last() ) is { } path ? $"thumb:{path}" : null;
+		return !ServerSession.Lua.Lua.Files.Contains( item.Model ) && StandInProps.FindModel( item.Model ) is { } path ? $"thumb:{path}" : null;
 	}
 
 	// lists a sidebar entry for each list, with its groups as headings
 	protected override void Rebuild()
 	{
-		var all = GetItems( null );
+		var all = GetItems();
 
 		foreach ( var list in PropList.LoadAll() )
 		{
@@ -67,12 +73,29 @@ public sealed class PropsPage : ItemsPage
 			if ( list.Title == FIRST_LIST )
 				SwitchOptionWhenReady( option );
 		}
+
+		AddLists( "#spawnmenu.category.addon_spawnlists", PropList.ReadScripted( ServerSession.Lua.Lua ), all );
+		AddLists( "#spawnmenu.category.addons", PropList.ReadAddons( ServerSession.Lua.Lua.Files ), all );
+	}
+
+	// lists the props that a server brings under a header
+	private void AddLists( string title, List<PropList> lists, List<SpawnItem> all )
+	{
+		if ( lists.Count == 0 )
+			return;
+
+		AddHeader( ServerSession.Lua.Lua.ReadText( title ) );
+
+		foreach ( var list in lists )
+		{
+			AddOption( "extension", list.Title, () => MakeGrid( MakeItems( list ).ToList(), all ) ).Tokenize = false;
+		}
 	}
 
 	// returns the props on a list
 	private static IEnumerable<SpawnItem> MakeItems( PropList list )
 	{
-		return list.Groups.SelectMany( group => group.Models.Select( model => new SpawnItem( System.IO.Path.GetFileNameWithoutExtension( model ), $"gm_spawn {model}", group.Title ) ) );
+		return list.Groups.SelectMany( group => group.Models.Select( model => new SpawnItem( System.IO.Path.GetFileNameWithoutExtension( model ), $"gm_spawn {model}", group.Title ) { Class = model, Model = model, Creator = PropList.CREATOR } ) );
 	}
 }
 
@@ -81,14 +104,14 @@ public sealed class WeaponsPage : ItemsPage
 {
 	protected override string Glyph => "colorize";
 
-	protected override List<SpawnItem> GetItems( LuaFiles lua )
+	protected override List<SpawnItem> GetItems()
 	{
-		return SpawnList.GetWeapons( lua );
+		return SpawnList.WEAPONS.Read( ServerSession.Lua.Lua );
 	}
 
 	protected override string GetIcon( SpawnItem item )
 	{
-		return StandIn.ForWeapon( item.Command )?.IconPath;
+		return StandIn.ForWeapon( item.Class, item.Model ) is { } weapon ? $"thumb:{weapon.WorldModel.ResourcePath}" : null;
 	}
 }
 
@@ -97,9 +120,9 @@ public sealed class EntitiesPage : ItemsPage
 {
 	protected override string Glyph => "category";
 
-	protected override List<SpawnItem> GetItems( LuaFiles lua )
+	protected override List<SpawnItem> GetItems()
 	{
-		return SpawnList.GetEntities( lua );
+		return SpawnList.ENTITIES.Read( ServerSession.Lua.Lua );
 	}
 }
 
@@ -108,9 +131,9 @@ public sealed class NpcsPage : ItemsPage
 {
 	protected override string Glyph => "person";
 
-	protected override List<SpawnItem> GetItems( LuaFiles lua )
+	protected override List<SpawnItem> GetItems()
 	{
-		return SpawnList.GetNpcs();
+		return SpawnList.NPCS.Read( ServerSession.Lua.Lua );
 	}
 }
 
@@ -119,8 +142,8 @@ public sealed class VehiclesPage : ItemsPage
 {
 	protected override string Glyph => "directions_car";
 
-	protected override List<SpawnItem> GetItems( LuaFiles lua )
+	protected override List<SpawnItem> GetItems()
 	{
-		return SpawnList.GetVehicles();
+		return SpawnList.VEHICLES.Read( ServerSession.Lua.Lua );
 	}
 }

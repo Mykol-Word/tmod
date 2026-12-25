@@ -8,6 +8,11 @@ chunk box
 _gib box
 /gibs/ box
 shard box
+w_medkit models/sbox/pickups/healthkit/healthkit.vmdl
+w_bugbait sphere
+ar2_grenade cylinder
+rifle_cartridge cylinder
+combine_mine cylinder
 hunter/plates/platehole tube
 hunter/plates/tri wedge
 hunter/plates box
