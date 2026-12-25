@@ -1,118 +1,8 @@
 357_ammo .357 Ammo
-allow_god_mode Allow god mode
-allow_noclip Allow noclip
-AR2_ammo Pulse Ammo
 AR2AltFire_ammo Combine Balls
-biggify Biggify
-bloom_pp Bloom
-bloom_pp.blurx Blurx
-bloom_pp.blury Blury
-bloom_pp.color Color
-bloom_pp.darken Darken
-bloom_pp.desc 
-bloom_pp.enable Enable
-bloom_pp.multiplier Multiplier
-bloom_pp.multiply Multiply
-bloom_pp.passes Passes
-bodygroups Bodygroups
-bone_manipulate_npcs Allow posing bones of NPCs
-bone_manipulate_others Allow posing bones of other things
-bone_manipulate_players Allow posing bones of players
+AR2_ammo Pulse Ammo
 Buckshot_ammo Shells
-chat.console Console
-chat.dead DEAD
-chat.team TEAM
-collision_off Collision off
-collision_on Collision on
-colormod_pp Colormod
-colormod_pp.brightness Brightness
-colormod_pp.color Color
-colormod_pp.color_add Color add
-colormod_pp.color_multiply Color multiply
-colormod_pp.contrast Contrast
-colormod_pp.desc 
-colormod_pp.enable Enable
-colormod_pp.invert Invert
-control_with_motion_sensor Control with motion sensor
-crossbow_bolt Crossbow
-dbinder.help 
-dbinder.none None
-dbinder.press_a_key Press a key
-dialog.cancel Cancel
-dialog.ok OK
-dof_pp Dof
-dof_pp.desc 
-dof_pp.enable Enable
-dof_pp.spacing Spacing
-dof_pp.start_distance Start distance
-drive Drive
-dupes.savedupe Savedupe
-duplicator.dupe_constraints Dupe constraints
-duplicator.dupe_entities Dupe entities
-duplicator.dupe_name Dupe name
-duplicator.dupe_required_content Dupe required content
-duplicator.dupe_unsaved Dupe unsaved
-edit_bones Edit bones
-edit_fog Edit fog
-edit_sky Edit sky
-edit_sun Edit sun
-effects_pp Effects
-effecttype.ar2explosion Ar2explosion
-effecttype.ar2impact Ar2impact
-effecttype.blood Blood
-effecttype.bloodimpact Bloodimpact
-effecttype.cball_bounce Cball bounce
-effecttype.cball_explode Cball explode
-effecttype.dirtywatersplash Dirtywatersplash
-effecttype.explosion Explosion
-effecttype.glassimpact Glassimpact
-effecttype.helicoptermegabomb Helicoptermegabomb
-effecttype.manhack Manhack
-effecttype.muzzleeffect Muzzleeffect
-effecttype.pistol Pistol
-effecttype.rifle Rifle
-effecttype.shotgun Shotgun
-effecttype.smoke Smoke
-effecttype.sparks Sparks
-effecttype.strider Strider
-effecttype.stunstick Stunstick
-effecttype.thumperdust Thumperdust
-effecttype.waterexplosion Waterexplosion
-effecttype.watersplash Watersplash
-enable_weapons Give weapons
-entedit Entedit
-entedit.advanced Advanced
-entedit.enabled Enabled
-entedit.general General
-entityflame Fire
-entityinfo.author Author
-env_explosion Explosion
-env_fire Fire
-extinguish Extinguish
-faceposer.angryeyebrows Angryeyebrows
-faceposer.clear Clear
-faceposer.closeeyes Closeeyes
-faceposer.grin Grin
-faceposer.normaleyebrows Normaleyebrows
-faceposer.openeyes Openeyes
-faceposer.sad Sad
-faceposer.smile Smile
-faceposer.sorryeyebrows Sorryeyebrows
-frame_blend_pp Frame blend
-frame_blend_pp.desc 
-frame_blend_pp.desc2 
-frame_blend_pp.enable Enable
-frame_blend_pp.frames Frames
-frame_blend_pp.shutter Shutter
-gmod_camera Camera
-gmod_tool Tool Gun
-gravity Gravity
 Grenade_ammo Grenades
-grenade_ar2 SMG Grenade
-hint.cleanedX Cleaned up %s
-hint.hitXlimit You have hit the %s limit
-hint.undoneX Undone %s
-hint.unfrozeX Unfroze %s objects
 Hint_Annoy1 Welcome to the server
 Hint_Annoy2 Press F1 for help
 Hint_ContextClick Right click things to see what you can do with them
@@ -123,13 +13,135 @@ Hint_OpeningMenu Hold Q to open the spawn menu
 Hint_PhysgunFreeze Right click while holding something to freeze it
 Hint_PhysgunUse Hold E and move the mouse to rotate what you are holding
 Hint_VehicleView Press CTRL to change the view
+Pistol_ammo 9mm Ammo
+RPG_Round_ammo Rockets
+SBoxLimit_effects You have hit the effect limit
+SBoxLimit_npcs You have hit the NPC limit
+SBoxLimit_props You have hit the prop limit
+SBoxLimit_ragdolls You have hit the ragdoll limit
+SBoxLimit_sents You have hit the entity limit
+SBoxLimit_vehicles You have hit the vehicle limit
+SMG1_Grenade_ammo SMG Grenades
+SMG1_ammo SMG Ammo
+Undone_Prop Undone Prop
+XBowBolt_ammo Bolts
+allow_god_mode Allow god mode
+allow_noclip Allow noclip
+biggify Biggify
+bloom_pp Bloom
+bloom_pp.blurx Blur across
+bloom_pp.blury Blur down
+bloom_pp.color Color
+bloom_pp.darken Darken
+bloom_pp.desc Makes bright things glow.
+bloom_pp.enable Enable
+bloom_pp.multiplier Multiplier
+bloom_pp.multiply Multiply
+bloom_pp.passes Passes
+bodygroups Body parts
+bone_manipulate_npcs Allow posing bones of NPCs
+bone_manipulate_others Allow posing bones of other things
+bone_manipulate_players Allow posing bones of players
+chat.console Console
+chat.dead DEAD
+chat.team TEAM
+collision_off Turn collisions off
+collision_on Turn collisions on
+colormod_pp Color modify
+colormod_pp.brightness Brightness
+colormod_pp.color Color
+colormod_pp.color_add Add color
+colormod_pp.color_multiply Multiply color
+colormod_pp.contrast Contrast
+colormod_pp.desc Changes the brightness, contrast and colors of the whole picture.
+colormod_pp.enable Enable
+colormod_pp.invert Invert
+control_with_motion_sensor Control with motion sensor
+crossbow_bolt Crossbow
+dbinder.help Click, then press the key to use. Right click clears it.
+dbinder.none None
+dbinder.press_a_key Press a key
+dialog.cancel Cancel
+dialog.ok OK
+dof_pp Simple depth of field
+dof_pp.desc Blurs what is far away.
+dof_pp.enable Enable
+dof_pp.spacing Spacing
+dof_pp.start_distance Start distance
+drive Drive
+dupes.savedupe Save duplication
+duplicator.dupe_constraints Joints:
+duplicator.dupe_entities Things:
+duplicator.dupe_name Name:
+duplicator.dupe_required_content Needed addons:
+duplicator.dupe_unsaved Not saved yet
+edit_bones Edit bones
+edit_fog Edit fog
+edit_sky Edit sky
+edit_sun Edit sun
+effects_pp Effects
+effecttype.ar2explosion Energy explosion
+effecttype.ar2impact Energy impact
+effecttype.blood Blood
+effecttype.bloodimpact Blood impact
+effecttype.cball_bounce Energy ball bounce
+effecttype.cball_explode Energy ball explosion
+effecttype.dirtywatersplash Dirty water splash
+effecttype.explosion Explosion
+effecttype.glassimpact Glass impact
+effecttype.helicoptermegabomb Large explosion
+effecttype.manhack Manhack
+effecttype.muzzleeffect Muzzle flash
+effecttype.pistol Pistol
+effecttype.rifle Rifle
+effecttype.shotgun Shotgun
+effecttype.smoke Smoke
+effecttype.sparks Sparks
+effecttype.strider Strider
+effecttype.stunstick Stunstick
+effecttype.thumperdust Dust
+effecttype.waterexplosion Water explosion
+effecttype.watersplash Water splash
+enable_weapons Give weapons
+entedit Edit properties
+entedit.advanced Advanced
+entedit.enabled Enabled
+entedit.general General
+entityflame Fire
+entityinfo.author Author
+env_explosion Explosion
+env_fire Fire
+extinguish Extinguish
+faceposer.angryeyebrows Angry eyebrows
+faceposer.clear Clear
+faceposer.closeeyes Close eyes
+faceposer.grin Grin
+faceposer.normaleyebrows Normal eyebrows
+faceposer.openeyes Open eyes
+faceposer.sad Sad
+faceposer.smile Smile
+faceposer.sorryeyebrows Sorry eyebrows
+frame_blend_pp Frame blend
+frame_blend_pp.desc Blends several frames into one for smooth demos.
+frame_blend_pp.desc2 This is meant for recording, not for playing.
+frame_blend_pp.enable Enable
+frame_blend_pp.frames Frames
+frame_blend_pp.shutter Shutter
+gmod_camera Camera
+gmod_tool Tool Gun
+gravity Gravity
+grenade_ar2 SMG Grenade
+hint.cleanedX Cleaned up %s
+hint.hitXlimit You have hit the %s limit
+hint.undoneX Undone %s
+hint.unfrozeX Unfroze %s objects
 ignite Ignite
 item_ammo_357 .357 Ammo
 item_battery Suit Battery
 item_healthkit Health Kit
 item_healthvial Health Vial
-keepupright Keepupright
-keepupright_stop Keepupright stop
+keepupright Keep upright
+keepupright_stop Stop keeping upright
 lamptexture.bars Bars
 lamptexture.camera Camera
 lamptexture.caustics Caustics
@@ -141,50 +153,50 @@ lamptexture.logo Logo
 lamptexture.slit Slit
 lamptexture.soft Soft
 lamptexture.square Square
-lamptexture.techdemo Techdemo
+lamptexture.techdemo Tech demo
 lamptexture.view View
 lamptexture.window Window
-makepersistent Makepersistent
-makestatue Makestatue
+makepersistent Make persistent
+makestatue Turn into a statue
 manhack_welder Manhack welder
-max_props Max props
-menubar.cheatstip Cheatstip
+max_props Most props
+menubar.cheatstip Needs cheats
 menubar.drawing Drawing
 menubar.drawing.cameras Cameras
-menubar.drawing.detailprops Detailprops
+menubar.drawing.detailprops Grass and details
 menubar.drawing.effect_rings Effect rings
 menubar.drawing.freeze Freeze
 menubar.drawing.hints Hints
-menubar.drawing.hud Hud
-menubar.drawing.minecraftify Minecraftify
-menubar.drawing.physgun_beam Physgun beam
-menubar.drawing.physgun_halo Physgun halo
+menubar.drawing.hud HUD
+menubar.drawing.minecraftify Blocky textures
+menubar.drawing.physgun_beam Physics gun beams
+menubar.drawing.physgun_halo Physics gun halo
 menubar.drawing.shadows Shadows
-menubar.drawing.showfps Showfps
+menubar.drawing.showfps Show FPS
 menubar.drawing.spawn_effect Spawn effect
 menubar.drawing.thrusters Thrusters
-menubar.drawing.toolhelp Toolhelp
-menubar.drawing.toolui Toolui
+menubar.drawing.toolhelp Tool help
+menubar.drawing.toolui Tool texts
 menubar.drawing.unfreeze Unfreeze
 menubar.drawing.wireframe Wireframe
 menubar.drawing.world_tooltips World tooltips
 menubar.host_only Host only
-menubar.npcs Npcs
-menubar.npcs.autoplayersquad Autoplayersquad
-menubar.npcs.defaultweapon Defaultweapon
-menubar.npcs.disableai Disableai
-menubar.npcs.ignoreplayers Ignoreplayers
-menubar.npcs.keepcorpses Keepcorpses
-menubar.npcs.noweapon Noweapon
+menubar.npcs NPCs
+menubar.npcs.autoplayersquad Join the player's squad
+menubar.npcs.defaultweapon Usual weapon
+menubar.npcs.disableai Turn off thinking
+menubar.npcs.ignoreplayers Ignore players
+menubar.npcs.keepcorpses Keep corpses
+menubar.npcs.noweapon No weapon
 menubar.npcs.weapon Weapon
 menubar.server Server
 motion_blur_pp Motion blur
 motion_blur_pp.add_alpha Add alpha
 motion_blur_pp.delay Delay
-motion_blur_pp.desc 
+motion_blur_pp.desc Leaves a trail of the last frames behind.
 motion_blur_pp.draw_alpha Draw alpha
 motion_blur_pp.enable Enable
-nb_example Nb example
+nb_example Example NextBot
 npc_alyx Alyx
 npc_antlion Antlion
 npc_antlion_worker Antlion Worker
@@ -203,7 +215,7 @@ npc_combine_s_elite Combine Elite
 npc_combine_s_prison Prison Guard
 npc_combine_s_prison_shotgun Prison Shotgun Guard
 npc_combine_s_shotgun Shotgun Soldier
-npc_combine_s_stripped Combine s stripped
+npc_combine_s_stripped Combine Soldier (Stripped)
 npc_combinedropship Combine Dropship
 npc_combinegunship Combine Gunship
 npc_crow Crow
@@ -228,7 +240,7 @@ npc_metropolice Metro Police
 npc_metropolice_female Metro Police (Female)
 npc_monk Father Grigori
 npc_mossman Mossman
-npc_mossman_arctic Mossman arctic
+npc_mossman_arctic Mossman (Arctic)
 npc_odessa Odessa
 npc_pigeon Pigeon
 npc_poisonzombie Poison Zombie
@@ -239,20 +251,20 @@ npc_strider Strider
 npc_turret_ceiling Ceiling Turret
 npc_turret_floor Turret
 npc_vortigaunt Vortigaunt
-npc_vortigaunt_slave Vortigaunt slave
-npc_vortigaunt_uriah Vortigaunt uriah
+npc_vortigaunt_slave Vortigaunt Slave
+npc_vortigaunt_uriah Uriah
 npc_zombie Zombie
 npc_zombie_torso Zombie Torso
 npc_zombine Zombine
 overlay_pp Overlay
-overlay_pp.binocoverlay Binocoverlay
+overlay_pp.binocoverlay Binoculars
 overlay_pp.bleed_overlay Bleed overlay
 overlay_pp.bombinomicon_distortion Bombinomicon distortion
-overlay_pp.desc 
+overlay_pp.desc Covers the picture with a material.
 overlay_pp.distortion_normal Distortion normal
 overlay_pp.dodge_overlay Dodge overlay
 overlay_pp.fisheye Fisheye
-overlay_pp.froested Froested
+overlay_pp.froested Frosted
 overlay_pp.invuln_overlay_blu Invuln overlay blu
 overlay_pp.invuln_overlay_red Invuln overlay red
 overlay_pp.jarate Jarate
@@ -261,202 +273,192 @@ overlay_pp.refract Refract
 overlay_pp.rendertarget Rendertarget
 overlay_pp.shield Shield
 overlay_pp.stainedglass Stainedglass
-overlay_pp.statis Statis
+overlay_pp.statis Stasis
 overlay_pp.strider_pinch_dudv Strider pinch dudv
 overlay_pp.tankglass Tankglass
 overlay_pp.teleport Teleport
 overlay_pp.teleport2 Teleport2
 overlay_pp.teleport3 Teleport3
-overlay_pp.tvnoise Tvnoise
+overlay_pp.tvnoise TV noise
 overlay_pp.water_warp Water warp
 overlay_pp.water_warp01 Water warp01
 overlay_pp.waterfall Waterfall
 overlay_pp.waves Waves
 persistent_mode Persistent mode
-persistent_mode.help 
-physcannon_mega_enabled Physcannon mega enabled
+persistent_mode.help What stays on the map after a restart.
+physcannon_mega_enabled Super gravity gun
 physprop.concrete Concrete
 physprop.dirt Dirt
 physprop.flesh Flesh
 physprop.glass Glass
 physprop.ice Ice
 physprop.metal Metal
-physprop.metalbouncy Metalbouncy
+physprop.metalbouncy Bouncy metal
 physprop.paper Paper
 physprop.rubber Rubber
 physprop.slime Slime
-physprop.superbouncy Superbouncy
-physprop.superice Superice
+physprop.superbouncy Super bouncy
+physprop.superice Super ice
 physprop.wood Wood
-Pistol_ammo 9mm Ammo
 players_damage_players Players can hurt each other
 plrmdl.charple Charple
 plrmdl.chell Chell
-plrmdl.citizen_female_1 Citizen female 1
-plrmdl.citizen_female_2 Citizen female 2
-plrmdl.citizen_female_3 Citizen female 3
-plrmdl.citizen_female_4 Citizen female 4
-plrmdl.citizen_female_5 Citizen female 5
-plrmdl.citizen_female_6 Citizen female 6
-plrmdl.citizen_male_1 Citizen male 1
-plrmdl.citizen_male_2 Citizen male 2
-plrmdl.citizen_male_3 Citizen male 3
-plrmdl.citizen_male_4 Citizen male 4
-plrmdl.citizen_male_5 Citizen male 5
-plrmdl.citizen_male_6 Citizen male 6
-plrmdl.citizen_male_7 Citizen male 7
-plrmdl.citizen_male_8 Citizen male 8
-plrmdl.citizen_male_9 Citizen male 9
+plrmdl.citizen_female_1 Citizen Female 1
+plrmdl.citizen_female_2 Citizen Female 2
+plrmdl.citizen_female_3 Citizen Female 3
+plrmdl.citizen_female_4 Citizen Female 4
+plrmdl.citizen_female_5 Citizen Female 5
+plrmdl.citizen_female_6 Citizen Female 6
+plrmdl.citizen_male_1 Citizen Male 1
+plrmdl.citizen_male_2 Citizen Male 2
+plrmdl.citizen_male_3 Citizen Male 3
+plrmdl.citizen_male_4 Citizen Male 4
+plrmdl.citizen_male_5 Citizen Male 5
+plrmdl.citizen_male_6 Citizen Male 6
+plrmdl.citizen_male_7 Citizen Male 7
+plrmdl.citizen_male_8 Citizen Male 8
+plrmdl.citizen_male_9 Citizen Male 9
 plrmdl.corpse Corpse
-plrmdl.css_arctic Css arctic
-plrmdl.css_gasmask Css gasmask
-plrmdl.css_guerilla Css guerilla
-plrmdl.css_hostage1 Css hostage1
-plrmdl.css_hostage2 Css hostage2
-plrmdl.css_hostage3 Css hostage3
-plrmdl.css_hostage4 Css hostage4
-plrmdl.css_leet Css leet
-plrmdl.css_phoenix Css phoenix
-plrmdl.css_riot Css riot
-plrmdl.css_swat Css swat
-plrmdl.css_urban Css urban
-plrmdl.dod_american Dod american
-plrmdl.dod_german Dod german
-plrmdl.medic_female_1 Medic female 1
-plrmdl.medic_female_2 Medic female 2
-plrmdl.medic_female_3 Medic female 3
-plrmdl.medic_female_4 Medic female 4
-plrmdl.medic_female_5 Medic female 5
-plrmdl.medic_female_6 Medic female 6
-plrmdl.medic_male_1 Medic male 1
-plrmdl.medic_male_2 Medic male 2
-plrmdl.medic_male_3 Medic male 3
-plrmdl.medic_male_4 Medic male 4
-plrmdl.medic_male_5 Medic male 5
-plrmdl.medic_male_6 Medic male 6
-plrmdl.medic_male_7 Medic male 7
-plrmdl.medic_male_8 Medic male 8
-plrmdl.medic_male_9 Medic male 9
-plrmdl.rebel_female_1 Rebel female 1
-plrmdl.rebel_female_2 Rebel female 2
-plrmdl.rebel_female_3 Rebel female 3
-plrmdl.rebel_female_4 Rebel female 4
-plrmdl.rebel_female_5 Rebel female 5
-plrmdl.rebel_female_6 Rebel female 6
-plrmdl.rebel_male_1 Rebel male 1
-plrmdl.rebel_male_2 Rebel male 2
-plrmdl.rebel_male_3 Rebel male 3
-plrmdl.rebel_male_4 Rebel male 4
-plrmdl.rebel_male_5 Rebel male 5
-plrmdl.rebel_male_6 Rebel male 6
-plrmdl.rebel_male_7 Rebel male 7
-plrmdl.rebel_male_8 Rebel male 8
-plrmdl.rebel_male_9 Rebel male 9
-plrmdl.refugee_male_1 Refugee male 1
-plrmdl.refugee_male_2 Refugee male 2
-plrmdl.refugee_male_3 Refugee male 3
-plrmdl.refugee_male_4 Refugee male 4
+plrmdl.css_arctic CS:S Arctic
+plrmdl.css_gasmask CS:S Gasmask
+plrmdl.css_guerilla CS:S Guerilla
+plrmdl.css_hostage1 CS:S Hostage 1
+plrmdl.css_hostage2 CS:S Hostage 2
+plrmdl.css_hostage3 CS:S Hostage 3
+plrmdl.css_hostage4 CS:S Hostage 4
+plrmdl.css_leet CS:S Leet
+plrmdl.css_phoenix CS:S Phoenix
+plrmdl.css_riot CS:S Riot
+plrmdl.css_swat CS:S Swat
+plrmdl.css_urban CS:S Urban
+plrmdl.dod_american DoD:S American
+plrmdl.dod_german DoD:S German
+plrmdl.medic_female_1 Medic Female 1
+plrmdl.medic_female_2 Medic Female 2
+plrmdl.medic_female_3 Medic Female 3
+plrmdl.medic_female_4 Medic Female 4
+plrmdl.medic_female_5 Medic Female 5
+plrmdl.medic_female_6 Medic Female 6
+plrmdl.medic_male_1 Medic Male 1
+plrmdl.medic_male_2 Medic Male 2
+plrmdl.medic_male_3 Medic Male 3
+plrmdl.medic_male_4 Medic Male 4
+plrmdl.medic_male_5 Medic Male 5
+plrmdl.medic_male_6 Medic Male 6
+plrmdl.medic_male_7 Medic Male 7
+plrmdl.medic_male_8 Medic Male 8
+plrmdl.medic_male_9 Medic Male 9
+plrmdl.rebel_female_1 Rebel Female 1
+plrmdl.rebel_female_2 Rebel Female 2
+plrmdl.rebel_female_3 Rebel Female 3
+plrmdl.rebel_female_4 Rebel Female 4
+plrmdl.rebel_female_5 Rebel Female 5
+plrmdl.rebel_female_6 Rebel Female 6
+plrmdl.rebel_male_1 Rebel Male 1
+plrmdl.rebel_male_2 Rebel Male 2
+plrmdl.rebel_male_3 Rebel Male 3
+plrmdl.rebel_male_4 Rebel Male 4
+plrmdl.rebel_male_5 Rebel Male 5
+plrmdl.rebel_male_6 Rebel Male 6
+plrmdl.rebel_male_7 Rebel Male 7
+plrmdl.rebel_male_8 Rebel Male 8
+plrmdl.rebel_male_9 Rebel Male 9
+plrmdl.refugee_male_1 Refugee Male 1
+plrmdl.refugee_male_2 Refugee Male 2
+plrmdl.refugee_male_3 Refugee Male 3
+plrmdl.refugee_male_4 Refugee Male 4
 plrmdl.skeleton Skeleton
 preset.add Add
-preset.addnew Addnew
-preset.addnew_field Addnew field
-preset.badname_desc Badname desc
-preset.badname_title Badname
+preset.addnew New preset
+preset.addnew_field Name of the preset
+preset.badname_desc Presets need a name.
+preset.badname_title No name
 preset.cancel Cancel
 preset.close Close
 preset.default Default
 preset.delete Delete
 preset.edit Edit
-preset.editor Editor
-preset.exists_desc Exists desc
-preset.exists_title Exists
-preset.okay Okay
+preset.editor Preset editor
+preset.exists_desc There is already a preset with this name. Overwrite it?
+preset.exists_title Name in use
+preset.okay OK
 preset.overwrite Overwrite
 preset.rename Rename
 preset.save Save
-preset.saveas_desc Saveas desc
-preset.saveas_title Saveas
+preset.saveas_desc What should this preset be called?
+preset.saveas_title Save preset
 prop_combine_ball Combine Ball
-prop_glados_core_curiosity Glados core curiosity
+prop_glados_core_curiosity Curiosity Core
 prop_physics Prop
 prop_physics_multiplayer Prop
 prop_ragdoll Ragdoll
-prop_vehicle_apc Vehicle apc
+prop_vehicle_apc Combine APC
 remove Remove
 renderfx.distort Distort
-renderfx.fadefast Fadefast
-renderfx.fadeslow Fadeslow
-renderfx.flickerfast Flickerfast
-renderfx.flickerslow Flickerslow
+renderfx.fadefast Fade fast
+renderfx.fadeslow Fade slowly
+renderfx.flickerfast Flicker fast
+renderfx.flickerslow Flicker slowly
 renderfx.hologram Hologram
 renderfx.none None
-renderfx.pulsefast Pulsefast
-renderfx.pulsefastwide Pulsefastwide
-renderfx.pulsefastwider Pulsefastwider
-renderfx.pulseslow Pulseslow
-renderfx.pulseslowwide Pulseslowwide
-renderfx.solidfast Solidfast
-renderfx.solidslow Solidslow
-renderfx.strobefast Strobefast
-renderfx.strobefaster Strobefaster
-renderfx.strobeslow Strobeslow
+renderfx.pulsefast Pulse fast
+renderfx.pulsefastwide Pulse fast and strongly
+renderfx.pulsefastwider Pulse fast and more strongly
+renderfx.pulseslow Pulse slowly
+renderfx.pulseslowwide Pulse slowly and strongly
+renderfx.solidfast Appear fast
+renderfx.solidslow Appear slowly
+renderfx.strobefast Strobe fast
+renderfx.strobefaster Strobe faster
+renderfx.strobeslow Strobe slowly
 rendermode.glow Glow
 rendermode.normal Normal
-rendermode.transadd Transadd
-rendermode.transalpha Transalpha
-rendermode.transalphaadd Transalphaadd
-rendermode.transcolor Transcolor
-rendermode.transtexture Transtexture
-rendermode.worldglow Worldglow
+rendermode.transadd Additive
+rendermode.transalpha Cut out
+rendermode.transalphaadd Additive with alpha
+rendermode.transcolor Color
+rendermode.transtexture Texture
+rendermode.worldglow World glow
 ropematerial.cable Cable
 ropematerial.electric Electric
 ropematerial.hydra Hydra
 ropematerial.laser Laser
-ropematerial.physbeam Physbeam
+ropematerial.physbeam Physics beam
 ropematerial.rope Rope
-ropematerial.xbeam Xbeam
+ropematerial.xbeam Crossed beam
 rpg_missile RPG
-RPG_Round_ammo Rockets
-saves.confirm_load_title Confirm load
-saves.dialog_load Dialog load
-saves.local_description Local description
-saves.mapchange_message Mapchange message
-SBoxLimit_effects You have hit the effect limit
-SBoxLimit_npcs You have hit the NPC limit
-SBoxLimit_props You have hit the prop limit
-SBoxLimit_ragdolls You have hit the ragdoll limit
-SBoxLimit_sents You have hit the entity limit
-SBoxLimit_vehicles You have hit the vehicle limit
+saves.confirm_load_title Load save
+saves.dialog_load Load
+saves.local_description Saves on this computer
+saves.mapchange_message This save is of another map.
 sent_ball Bouncy Ball
 shaders_pp Shaders
 sharpen_pp Sharpen
 sharpen_pp.contrast Contrast
-sharpen_pp.desc 
+sharpen_pp.desc Makes edges stand out more.
 sharpen_pp.distance Distance
 sharpen_pp.enable Enable
 skin Skin
 skinX Skin %s
 slam_ammo S.L.A.M
 smallify Smallify
-SMG1_ammo SMG Ammo
-SMG1_Grenade_ammo SMG Grenades
 smwidget.animations Animations
-smwidget.bodygroups Bodygroups
-smwidget.color_plr Color plr
-smwidget.color_wep Color wep
+smwidget.bodygroups Body parts
+smwidget.color_plr Player color
+smwidget.color_wep Physics gun color
 smwidget.colors Colors
 smwidget.icon_editor Icon editor
 smwidget.model Model
-smwidget.playermodel Playermodel
-smwidget.playermodel_title Playermodel
+smwidget.playermodel Player model
+smwidget.playermodel_title Player model
 smwidget.settings Settings
-sobel_pp Sobel
-sobel_pp.desc 
+sobel_pp Edges
+sobel_pp.desc Draws black lines along edges.
 sobel_pp.enable Enable
 sobel_pp.threshold Threshold
-spawnmenu.category.addon_spawnlists Addon spawnlists
+spawnmenu.category.addon_spawnlists Addon Spawnlists
 spawnmenu.category.addons Addons
-spawnmenu.category.ammo_items Ammo items
+spawnmenu.category.ammo_items Ammo & Items
 spawnmenu.category.animals Animals
 spawnmenu.category.browse Browse
 spawnmenu.category.chairs Chairs
@@ -464,40 +466,40 @@ spawnmenu.category.combine Combine
 spawnmenu.category.dupes Dupes
 spawnmenu.category.editors Editors
 spawnmenu.category.entities Entities
-spawnmenu.category.fun_games Fun games
+spawnmenu.category.fun_games Fun + Games
 spawnmenu.category.games Games
-spawnmenu.category.humans_resistance Humans resistance
-spawnmenu.category.npcs Npcs
+spawnmenu.category.humans_resistance Humans + Resistance
+spawnmenu.category.npcs NPCs
 spawnmenu.category.other Other
-spawnmenu.category.postprocess Postprocess
+spawnmenu.category.postprocess Post Process
 spawnmenu.category.saves Saves
 spawnmenu.category.vehicles Vehicles
 spawnmenu.category.weapons Weapons
-spawnmenu.category.your_spawnlists Your spawnlists
-spawnmenu.category.zombies_aliens Zombies aliens
-spawnmenu.chair.office Office
-spawnmenu.chair.office_big Office big
-spawnmenu.chair.plastic Plastic
-spawnmenu.chair.wooden Wooden
+spawnmenu.category.your_spawnlists Your Spawnlists
+spawnmenu.category.zombies_aliens Zombies + Enemy Aliens
+spawnmenu.chair.office Office Chair
+spawnmenu.chair.office_big Large Office Chair
+spawnmenu.chair.plastic Plastic Chair
+spawnmenu.chair.wooden Wooden Chair
 spawnmenu.content_tab Content
-spawnmenu.createautospawnlist Createautospawnlist
-spawnmenu.enter_search Enter search
-spawnmenu.failedtofindmodels Failedtofindmodels
+spawnmenu.createautospawnlist Make spawnlists of its models
+spawnmenu.enter_search Type to search
+spawnmenu.failedtofindmodels No models found
 spawnmenu.filter Filter
-spawnmenu.header_tooltip Header
-spawnmenu.listname_tooltip Listname
+spawnmenu.header_tooltip Double click to change this
+spawnmenu.listname_tooltip Name of the list
 spawnmenu.menu.add_subcategory Add subcategory
 spawnmenu.menu.copy Copy
-spawnmenu.menu.copy_dnd Copy dnd
+spawnmenu.menu.copy_dnd Copy
 spawnmenu.menu.delete Delete
 spawnmenu.menu.deletex Delete %s items
 spawnmenu.menu.edit Edit
 spawnmenu.menu.edit_icon Edit icon
 spawnmenu.menu.move Move
 spawnmenu.menu.new_category New category
-spawnmenu.menu.rerender Rerender
-spawnmenu.menu.rerender_all Rerender all
-spawnmenu.menu.rerender_this Rerender this
+spawnmenu.menu.rerender Redraw
+spawnmenu.menu.rerender_all Redraw all icons
+spawnmenu.menu.rerender_this Redraw this icon
 spawnmenu.menu.rerenderx Redraw %s icons
 spawnmenu.menu.reset_palette Reset palette
 spawnmenu.menu.resize Resize
@@ -505,66 +507,66 @@ spawnmenu.menu.resizex Resize %s items
 spawnmenu.menu.save_palette Save palette
 spawnmenu.menu.spawn_with_toolgun Spawn with toolgun
 spawnmenu.menu.spawn_with_weapon Spawn with weapon
-spawnmenu.menu.use_as_npc_gun Use as npc gun
-spawnmenu.mmb_weapons Mmb weapons
-spawnmenu.mountablegame Mountablegame
-spawnmenu.newlabel Newlabel
-spawnmenu.openaddononworkshop Openaddononworkshop
-spawnmenu.press_search Press search
-spawnmenu.quick_filter Quick filter
-spawnmenu.quick_filter_tool Quick filter tool
-spawnmenu.revert_tooptip Revert tooptip
-spawnmenu.savechanges Savechanges
+spawnmenu.menu.use_as_npc_gun Give to NPCs
+spawnmenu.mmb_weapons Middle click to give yourself this
+spawnmenu.mountablegame Game
+spawnmenu.newlabel New label
+spawnmenu.openaddononworkshop Show on the workshop
+spawnmenu.press_search Press enter to search
+spawnmenu.quick_filter Filter...
+spawnmenu.quick_filter_tool Filter tools...
+spawnmenu.revert_tooptip Undo changes
+spawnmenu.savechanges Save changes
 spawnmenu.search Search
-spawnmenu.searchindex Searchindex
-spawnmenu.seat.airboat Airboat
-spawnmenu.seat.jalopy Jalopy
-spawnmenu.seat.jeep Jeep
-spawnmenu.seat.simple_airboat Simple airboat
-spawnmenu.seat.simple_jeep Simple jeep
-spawnmenu.seat.simple_sit Simple sit
-spawnmenu.spawnlistnocontent Spawnlistnocontent
+spawnmenu.searchindex Models to search
+spawnmenu.seat.airboat Airboat Seat
+spawnmenu.seat.jalopy Jalopy Seat
+spawnmenu.seat.jeep Jeep Seat
+spawnmenu.seat.simple_airboat Airboat Seat (Simple)
+spawnmenu.seat.simple_jeep Jeep Seat (Simple)
+spawnmenu.seat.simple_sit Seat
+spawnmenu.spawnlistnocontent This list is empty
 spawnmenu.tools.constraints Constraints
 spawnmenu.tools.construction Construction
-spawnmenu.tools.disabled Disabled
-spawnmenu.tools.disabled_selected Disabled selected
-spawnmenu.tools.hide_disabled Hide disabled
-spawnmenu.tools.no_toolgun No toolgun
+spawnmenu.tools.disabled This tool is turned off here
+spawnmenu.tools.disabled_selected The picked tool is turned off here
+spawnmenu.tools.hide_disabled Hide tools that are turned off
+spawnmenu.tools.no_toolgun You have no tool gun
 spawnmenu.tools.posing Posing
 spawnmenu.tools.render Render
 spawnmenu.tools_tab Tools
 spawnmenu.utilities.admin Admin
 spawnmenu.utilities.cleanup Cleanup
 spawnmenu.utilities.cleanup.all All
-spawnmenu.utilities.cleanup.help 
-spawnmenu.utilities.physgunsettings Physgunsettings
+spawnmenu.utilities.cleanup.help Removes what you made, by kind.
+spawnmenu.utilities.physgunsettings Physics gun settings
 spawnmenu.utilities.sandbox_settings Sandbox settings
 spawnmenu.utilities.server_settings Server settings
 spawnmenu.utilities.undo Undo
-spawnmenu.utilities.undo.help 
+spawnmenu.utilities.undo.help What you made last is undone first.
 spawnmenu.utilities.user User
 spawnmenu.utilities_tab Utilities
 spawnmenu.vehicle.airboat Airboat
 spawnmenu.vehicle.jalopy Jalopy
 spawnmenu.vehicle.jeep Jeep
-spawnmenu.vehicle.prisoner_pod Prisoner pod
+spawnmenu.vehicle.prisoner_pod Prisoner Pod
 stereoscopy_pp Stereoscopy
-stereoscopy_pp.desc 
+stereoscopy_pp.desc Shows a picture for each eye, for seeing depth.
 stereoscopy_pp.enable Enable
 stereoscopy_pp.size Size
 stop_editing_bones Stop editing bones
-stoppersisting Stoppersisting
-sunbeams_pp Sunbeams
+stoppersisting Stop persisting
+sunbeams_pp Sun beams
 sunbeams_pp.darken Darken
-sunbeams_pp.desc 
+sunbeams_pp.desc Shows beams of light around the sun.
 sunbeams_pp.enable Enable
 sunbeams_pp.multiply Multiply
 sunbeams_pp.size Size
-superdof_pp Superdof
-superdof_pp.5hint 5hint
-superdof_pp.adv Adv
+superdof_pp Super depth of field
+superdof_pp.5hint Smaller is sharper
+superdof_pp.adv Advanced
 superdof_pp.distance Distance
-superdof_pp.distance.tooltip Tooltip
+superdof_pp.distance.tooltip Click on the picture to choose what is sharp.
 superdof_pp.passes Passes
 superdof_pp.radials Radials
 superdof_pp.render Render
@@ -572,7 +574,7 @@ superdof_pp.screenshot Screenshot
 superdof_pp.settings Settings
 superdof_pp.shape Shape
 superdof_pp.size Size
-superdof_pp.title Superdof
+superdof_pp.title Super depth of field
 texturize_pp Texturize
 texturize_pp.lines Lines
 texturize_pp.pattern1 Pattern1
@@ -596,298 +598,414 @@ thrustersounds.resonance Resonance
 thrustersounds.ring Ring
 thrustersounds.steam Steam
 thrustersounds.zap Zap
-tool.axis.help 
+tool.axis.desc Joins two objects so that they turn around a line
+tool.axis.help Turns two objects around each other.
+tool.axis.left Pick the first point
+tool.axis.left_1 Pick the second point
 tool.axis.name Axis
+tool.axis.reload Remove the axes of an object
+tool.axis.right Pick the first point and move the object to the second
+tool.axis.right_1 Pick where the object goes
 tool.balloon.color Color
+tool.balloon.desc Makes balloons that lift things
 tool.balloon.force Force
-tool.balloon.force.help 
-tool.balloon.help 
+tool.balloon.force.help Below 0 it pulls down.
+tool.balloon.help Attach balloons to lift things, then pop them.
+tool.balloon.left Place a balloon on a rope
 tool.balloon.model Model
 tool.balloon.name Balloon
-tool.balloon.ropelength Ropelength
-tool.ballsocket.help 
+tool.balloon.right Place a balloon without a rope
+tool.balloon.ropelength Rope length
+tool.ballsocket.desc Joins two objects so that they swing around a point
+tool.ballsocket.help Swings two objects around a point.
+tool.ballsocket.left Pick the first object
+tool.ballsocket.left_1 Pick the second object and the point
 tool.ballsocket.name Ball Socket
-tool.button.desc 
+tool.ballsocket.reload Remove the ball sockets of an object
+tool.button.desc Makes buttons that press a key for you
 tool.button.key Key
+tool.button.left Place or change a button
 tool.button.model Model
 tool.button.name Button
+tool.button.right Place a button without welding it
 tool.button.text Text
 tool.button.toggle Toggle
-tool.button.toggle.help 
+tool.button.toggle.help Stays pressed until it is used again.
+tool.camera.desc Makes cameras to look through
 tool.camera.key Key
+tool.camera.left Place a camera
 tool.camera.name Camera
-tool.camera.static Static
-tool.camera.static.help 
+tool.camera.right Place a camera that follows what you look at
+tool.camera.static Fixed in place
+tool.camera.static.help Keeps the camera from being moved.
 tool.clear Clear
 tool.colour.color Color
-tool.colour.desc 
-tool.colour.fx Fx
+tool.colour.desc Changes the color of objects
+tool.colour.fx Effect
+tool.colour.left Color an object
 tool.colour.mode Mode
 tool.colour.name Colour
-tool.duplicator.desc 
+tool.colour.reload Give an object its own color back
+tool.colour.right Copy the color of an object
+tool.creator.desc Makes what was picked in the menu
+tool.creator.left Make it here
+tool.duplicator.desc Copies what you built and pastes it again
+tool.duplicator.left Paste
 tool.duplicator.name Duplicator
-tool.duplicator.showsaves Showsaves
+tool.duplicator.right Copy
+tool.duplicator.showsaves Show saved duplications
 tool.dynamite.damage Damage
-tool.dynamite.damage.help 
+tool.dynamite.damage.help How much it hurts.
 tool.dynamite.delay Delay
-tool.dynamite.delay.help 
+tool.dynamite.delay.help Seconds until it explodes.
+tool.dynamite.desc Makes dynamite that explodes at the press of a key
 tool.dynamite.explode Explode
-tool.dynamite.help 
+tool.dynamite.help Explodes at the press of a key.
+tool.dynamite.left Place or change dynamite
 tool.dynamite.model Model
 tool.dynamite.name Dynamite
 tool.dynamite.remove Remove
 tool.editentity.name Editentity
 tool.elastic.color Color
-tool.elastic.constant Constant
-tool.elastic.constant.help 
+tool.elastic.constant Strength
+tool.elastic.constant.help How strongly it pulls.
 tool.elastic.damping Damping
-tool.elastic.damping.help 
-tool.elastic.help 
+tool.elastic.damping.help How soon it stops bouncing.
+tool.elastic.desc Joins two objects with something that stretches
+tool.elastic.help Pulls two objects together like rubber.
+tool.elastic.left Pick the first point
+tool.elastic.left_1 Pick the second point
 tool.elastic.name Elastic
-tool.elastic.rdamping Rdamping
-tool.elastic.rdamping.help 
-tool.elastic.stretchonly Stretchonly
-tool.elastic.stretchonly.help 
+tool.elastic.rdamping Relative damping
+tool.elastic.rdamping.help How soon the objects stop moving against each other.
+tool.elastic.reload Remove the elastics of an object
+tool.elastic.stretchonly Only pull
+tool.elastic.stretchonly.help Only pulls, and never pushes.
 tool.elastic.width Width
 tool.emitter.delay Delay
-tool.emitter.desc 
+tool.emitter.desc Makes emitters of sparks, smoke and more
 tool.emitter.key Key
+tool.emitter.left Place or change an emitter
 tool.emitter.name Emitter
+tool.emitter.right Place an emitter without welding it
 tool.emitter.scale Scale
-tool.emitter.scale.help 
-tool.emitter.starton Starton
+tool.emitter.scale.help How large the effect is.
+tool.emitter.starton On from the start
 tool.emitter.toggle Toggle
 tool.example.name Example
-tool.eyeposer.desc 
+tool.eyeposer.desc Turns the eyes of ragdolls and characters
+tool.eyeposer.left Pick a character, then where it looks
+tool.eyeposer.left_use Make it look at you
 tool.eyeposer.name Eye Poser
-tool.eyeposer.size_eyes Size eyes
-tool.eyeposer.size_eyes.help 
-tool.eyeposer.strabismus Strabismus
-tool.faceposer.desc 
+tool.eyeposer.reload Turn the eyes back
+tool.eyeposer.right Make the eyes look at you
+tool.eyeposer.size_eyes Eye size
+tool.eyeposer.size_eyes.help How far the eyes are turned to the sides.
+tool.eyeposer.strabismus Cross eyes
+tool.faceposer.desc Changes the faces of characters
+tool.faceposer.left Give a character this face
 tool.faceposer.name Face Poser
 tool.faceposer.randomize Randomize
+tool.faceposer.right Pick a character and copy its face
 tool.faceposer.scale Scale
-tool.faceposer.scale.help 
-tool.faceposer.too_many_flexes Too many flexes
-tool.finger.desc 
+tool.faceposer.scale.help How strong the expression is.
+tool.faceposer.too_many_flexes This face has too many parts to show.
+tool.finger.desc Poses the fingers of characters
+tool.finger.left Give the left hand this pose
 tool.finger.lefthand Lefthand
 tool.finger.name Finger
-tool.finger.restrict_axis Restrict axis
+tool.finger.restrict_axis Only bend, without spreading
+tool.finger.right Give the right hand this pose
 tool.finger.righthand Righthand
 tool.forcelimit Force limit
-tool.forcelimit.help 
+tool.forcelimit.help The force that breaks this, or 0 for none.
 tool.hingefriction Hinge friction
-tool.hingefriction.help 
+tool.hingefriction.help How hard it is to turn.
+tool.hoverball.desc Makes balls that hold their height
 tool.hoverball.down Down
-tool.hoverball.help 
+tool.hoverball.help Holds its height, and moves with two keys.
 tool.hoverball.key Key
+tool.hoverball.left Place or change a hoverball
 tool.hoverball.model Model
 tool.hoverball.name Hoverball
 tool.hoverball.resistance Resistance
-tool.hoverball.resistance.help 
+tool.hoverball.resistance.help How much the air slows it down.
 tool.hoverball.speed Speed
-tool.hoverball.speed.help 
+tool.hoverball.speed.help How fast it goes up and down.
 tool.hoverball.strength Strength
-tool.hoverball.strength.help 
+tool.hoverball.strength.help How much it can carry.
 tool.hoverball.up Up
-tool.hydraulic.addlength Addlength
-tool.hydraulic.addlength.help 
+tool.hydraulic.addlength Added length
+tool.hydraulic.addlength.help How much longer it gets.
 tool.hydraulic.color Color
 tool.hydraulic.controls Controls
+tool.hydraulic.desc Joins two objects with a rod that changes its length
 tool.hydraulic.fixed Fixed
-tool.hydraulic.fixed.help 
-tool.hydraulic.help 
+tool.hydraulic.fixed.help Keeps the objects from turning.
+tool.hydraulic.help Changes its length at the press of a key.
+tool.hydraulic.left Pick the first point
+tool.hydraulic.left_1 Pick the second point
 tool.hydraulic.name Hydraulic
+tool.hydraulic.reload Remove the hydraulics of an object
+tool.hydraulic.right Join the object to what is straight behind it
 tool.hydraulic.speed Speed
-tool.hydraulic.speed.help 
+tool.hydraulic.speed.help How fast it changes.
 tool.hydraulic.width Width
-tool.inflator.desc 
+tool.inflator.desc Makes parts of characters thicker or thinner
+tool.inflator.left Make a part thicker
 tool.inflator.name Inflator
+tool.inflator.reload Give every part its own size back
+tool.inflator.right Make a part thinner
 tool.lamp.brightness Brightness
 tool.lamp.color Color
-tool.lamp.desc 
+tool.lamp.desc Makes lamps that shine one way
 tool.lamp.distance Distance
-tool.lamp.fov Fov
+tool.lamp.fov Field of view
 tool.lamp.key Key
+tool.lamp.left Place or change a lamp
 tool.lamp.model Model
 tool.lamp.name Lamp
+tool.lamp.right Place a lamp without welding it
 tool.lamp.toggle Toggle
+tool.leafblower.desc Blows things away
+tool.leafblower.left Blow
 tool.leafblower.name Leafblower
 tool.light.brightness Brightness
 tool.light.color Color
-tool.light.desc 
+tool.light.desc Makes lights that shine all around
 tool.light.key Key
+tool.light.left Place or change a light on a rope
 tool.light.name Light
-tool.light.nomodels Nomodels
-tool.light.noworld Noworld
-tool.light.ropelength Ropelength
+tool.light.nomodels Do not light models
+tool.light.noworld Do not light the world
+tool.light.right Place a light without a rope
+tool.light.ropelength Rope length
 tool.light.size Size
 tool.light.toggle Toggle
-tool.material.help 
+tool.material.desc Covers objects with another material
+tool.material.help Pick a material to cover objects with.
+tool.material.left Cover an object
 tool.material.name Material
-tool.motor.forcetime Forcetime
-tool.motor.forcetime.help 
-tool.motor.help 
+tool.material.reload Give an object its own material back
+tool.material.right Copy the material of an object
+tool.motor.desc Joins two objects and turns one of them
+tool.motor.forcetime Time
+tool.motor.forcetime.help Seconds it turns for, or 0 for as long as the key is held.
+tool.motor.help Turns an object at the press of a key.
+tool.motor.left Pick what turns
+tool.motor.left_1 Pick what it turns on
 tool.motor.name Motor
-tool.motor.numpad1 Numpad1
-tool.motor.numpad2 Numpad2
+tool.motor.numpad1 Forward
+tool.motor.numpad2 Backward
+tool.motor.reload Remove the motors of an object
 tool.motor.torque Torque
 tool.muscle.color Color
+tool.muscle.desc Joins two objects with a rod that pushes and pulls by itself
 tool.muscle.fixed Fixed
-tool.muscle.fixed.help 
-tool.muscle.help 
-tool.muscle.length Length
-tool.muscle.length.help 
+tool.muscle.fixed.help Keeps the objects from turning.
+tool.muscle.help Pushes and pulls for as long as it is on.
+tool.muscle.left Pick the first point
+tool.muscle.left_1 Pick the second point
+tool.muscle.length Added length
+tool.muscle.length.help How much longer it gets.
 tool.muscle.name Muscle
-tool.muscle.numpad Numpad
+tool.muscle.numpad Key
 tool.muscle.period Period
-tool.muscle.period.help 
-tool.muscle.starton Starton
-tool.muscle.starton.help 
+tool.muscle.period.help Seconds for one push and pull.
+tool.muscle.reload Remove the muscles of an object
+tool.muscle.right Join the object to what is straight behind it
+tool.muscle.starton On from the start
+tool.muscle.starton.help Moves as soon as it is made.
 tool.muscle.width Width
 tool.nocollide No collide
-tool.nocollide.desc 
-tool.nocollide.help 
+tool.nocollide.desc Lets objects pass through each other
+tool.nocollide.help Lets two objects pass through each other, or one through everything.
+tool.nocollide.left Pick the first object
+tool.nocollide.left_1 Pick the second object
 tool.nocollide.name No Collide
+tool.nocollide.reload Remove this from an object
+tool.nocollide.right Let an object pass through everything but the world, or stop it
+tool.paint.desc Paints marks on surfaces
+tool.paint.left Paint
 tool.paint.name Paint
+tool.paint.reload Remove the marks from an object
+tool.paint.right Paint again and again
 tool.paint.texture Texture
+tool.physprop.desc Changes what an object is made of
 tool.physprop.gravity Gravity
+tool.physprop.left Change an object
 tool.physprop.material Material
 tool.physprop.name Physical Properties
 tool.pulley.color Color
-tool.pulley.help 
+tool.pulley.desc Joins two objects with a rope over two points
+tool.pulley.help Pulls one object up as the other goes down.
+tool.pulley.left Pick the first object
+tool.pulley.left_1 Pick the first point on the world
+tool.pulley.left_2 Pick the second point on the world
+tool.pulley.left_3 Pick the second object
 tool.pulley.name Pulley
+tool.pulley.reload Remove the pulleys of an object
 tool.pulley.rigid Rigid
-tool.pulley.rigid.help 
+tool.pulley.rigid.help Keeps the rope from going slack.
 tool.pulley.width Width
-tool.remover.desc 
+tool.remover.desc Removes objects
+tool.remover.left Remove an object
 tool.remover.name Remover
+tool.remover.reload Remove what joins an object to others
+tool.remover.right Remove an object and everything joined to it
 tool.reset_to_default Reset to default
-tool.rope.addlength Addlength
-tool.rope.addlength.help 
+tool.rope.addlength Added length
+tool.rope.addlength.help How much longer it is than it has to be.
 tool.rope.color Color
-tool.rope.help 
+tool.rope.desc Joins two objects with a rope
+tool.rope.help Joins two points with a rope.
+tool.rope.left Pick the first point
+tool.rope.left_1 Pick the second point
 tool.rope.name Rope
+tool.rope.reload Remove the ropes of an object
+tool.rope.right Pick the second point and go on from there
 tool.rope.rigid Rigid
-tool.rope.rigid.help 
+tool.rope.rigid.help Keeps the points at the same distance, like a rod.
 tool.rope.width Width
 tool.slider.color Color
-tool.slider.help 
+tool.slider.desc Joins two objects so that they slide along a line
+tool.slider.help Slides two objects along a line.
+tool.slider.left Pick the first point
+tool.slider.left_1 Pick the second point
 tool.slider.name Slider
+tool.slider.reload Remove the sliders of an object
+tool.slider.right Join the object to what is straight behind it
 tool.slider.width Width
 tool.thruster.back Back
 tool.thruster.collision Collision
-tool.thruster.damagable Damagable
-tool.thruster.desc 
+tool.thruster.damagable Can be damaged
+tool.thruster.desc Makes thrusters that push things
 tool.thruster.effect Effect
 tool.thruster.force Force
 tool.thruster.forward Forward
+tool.thruster.left Place or change a thruster
 tool.thruster.model Model
 tool.thruster.name Thruster
 tool.thruster.sound Sound
 tool.thruster.toggle Toggle
 tool.toggle Toggle
-tool.toggle.help 
+tool.toggle.help Press once to start and again to stop.
 tool.torquelimit Torque limit
-tool.torquelimit.help 
+tool.torquelimit.help The twist that breaks this, or 0 for none.
 tool.trails.color Color
-tool.trails.desc 
-tool.trails.endsize Endsize
+tool.trails.desc Makes objects leave a trail
+tool.trails.endsize Width at the end
+tool.trails.left Add or change a trail
 tool.trails.length Length
 tool.trails.name Trails
-tool.trails.startsize Startsize
-tool.weld.help 
+tool.trails.right Remove a trail
+tool.trails.startsize Width at the start
+tool.weld.desc Joins two objects so that they move as one
+tool.weld.help Holds two objects together.
+tool.weld.left Pick the first object
+tool.weld.left_1 Pick the second object
 tool.weld.name Weld
-tool.wheel.desc 
-tool.wheel.forcelimit Forcelimit
+tool.weld.reload Remove the welds of an object
+tool.weld.right Pick an object to move against another
+tool.weld.right_1 Pick where the object goes
+tool.weld.right_2 Turn the object, then click to weld it
+tool.wheel.desc Makes wheels that turn at the press of a key
+tool.wheel.forcelimit Force limit
 tool.wheel.forward Forward
 tool.wheel.friction Friction
+tool.wheel.left Place or change a wheel
 tool.wheel.model Model
 tool.wheel.name Wheel
-tool.wheel.nocollide Nocollide
+tool.wheel.nocollide No collide
 tool.wheel.reverse Reverse
+tool.wheel.right Copy the model of an object
 tool.wheel.toggle Toggle
 tool.wheel.torque Torque
+tool.wheel.use Turn a wheel the other way
 tool.winch.backward Backward
-tool.winch.bspeed Bspeed
-tool.winch.bspeed.help 
+tool.winch.bspeed Speed backward
+tool.winch.bspeed.help How fast it gets longer.
 tool.winch.color Color
+tool.winch.desc Joins two objects with a rope that can be wound up
 tool.winch.forward Forward
-tool.winch.fspeed Fspeed
-tool.winch.fspeed.help 
-tool.winch.help 
+tool.winch.fspeed Speed forward
+tool.winch.fspeed.help How fast it gets shorter.
+tool.winch.help Winds a rope up and down with two keys.
+tool.winch.left Pick the first point
+tool.winch.left_1 Pick the second point
 tool.winch.name Winch
+tool.winch.reload Remove the winches of an object
+tool.winch.right Join the object to what is straight behind it
 tool.winch.width Width
-toytown_pp Toytown
-toytown_pp.desc 
+toytown_pp Toy town
+toytown_pp.desc Blurs the top and bottom, so that the world looks like a model.
 toytown_pp.enable Enable
 toytown_pp.height Height
 toytown_pp.passes Passes
-trail.arrowtrail_blu Arrowtrail blu
-trail.arrowtrail_red Arrowtrail red
-trail.australiumtrail_red Australiumtrail red
-trail.beam001_blu Beam001 blu
-trail.beam001_red Beam001 red
-trail.beam001_white Beam001 white
-trail.beam_generic01 Beam generic01
+trail.arrowtrail_blu Blue arrows
+trail.arrowtrail_red Red arrows
+trail.australiumtrail_red Australium
+trail.beam001_blu Blue beam
+trail.beam001_red Red beam
+trail.beam001_white White beam
+trail.beam_generic01 Beam
 trail.electric Electric
 trail.laser Laser
-trail.lol Lol
+trail.lol LOL
 trail.love Love
-trail.physbeam Physbeam
+trail.physbeam Physics beam
 trail.plasma Plasma
-trail.repair_claw_trail_blue Repair claw trail blue
-trail.repair_claw_trail_red Repair claw trail red
+trail.repair_claw_trail_blue Blue repair claw
+trail.repair_claw_trail_red Red repair claw
 trail.smoke Smoke
 trail.tube Tube
 trigger_hurt World
-Undone_Prop Undone Prop
-unstatue Unstatue
-utilities.allowcslua Allowcslua
-utilities.deployspeed Deployspeed
-utilities.epickupallowed Epickupallowed
-utilities.falldamage Falldamage
+unstatue Turn back from a statue
+utilities.allowcslua Allow clients to run Lua
+utilities.deployspeed Weapon deploy speed
+utilities.epickupallowed Allow picking things up
+utilities.falldamage Realistic fall damage
 utilities.friction Friction
-utilities.gm_snapangles Gm snapangles
-utilities.gm_snapgrid Gm snapgrid
-utilities.gmod_suit Gmod suit
+utilities.gm_snapangles Snap angle
+utilities.gm_snapgrid Snap distance
+utilities.gmod_suit Limited suit power
 utilities.gravity Gravity
-utilities.hostname Hostname
-utilities.iterations Iterations
-utilities.kickerrornum Kickerrornum
-utilities.max_ragdolls Ragdolls
-utilities.max_ragdolls.help 
-utilities.max_results Results
-utilities.max_results.help 
-utilities.maxammo Maxammo
-utilities.maxammo.help 
-utilities.mp_only Mp only
-utilities.noclipspeed Noclipspeed
+utilities.hostname Server name
+utilities.iterations Physics iterations
+utilities.kickerrornum Errors until a player is kicked
+utilities.max_ragdolls Most ragdolls
+utilities.max_ragdolls.help Ragdolls beyond this are removed.
+utilities.max_results Most results
+utilities.max_results.help How much a search shows at most.
+utilities.maxammo Most ammo
+utilities.maxammo.help The most ammo a player can carry, or 0 for the usual.
+utilities.mp_only Multiplayer only
+utilities.noclipspeed Noclip speed
 utilities.password Password
-utilities.physgun_drawbeams Physgun drawbeams
-utilities.physgun_halo Physgun halo
-utilities.physgun_limited Physgun limited
-utilities.physgun_limited.help 
-utilities.physgun_maxangular Physgun maxangular
-utilities.physgun_maxrange Physgun maxrange
-utilities.physgun_maxspeed Physgun maxspeed
-utilities.physgun_rotation_sensitivity Physgun rotation sensitivity
-utilities.physgun_timetoarrive Physgun timetoarrive
-utilities.physgun_timetoarriveragdoll Physgun timetoarriveragdoll
-utilities.physgun_timetoarriveragdoll.help 
-utilities.physgun_tpdist Physgun tpdist
-utilities.physgun_wheelspeed Physgun wheelspeed
-utilities.physgunsettings Physgunsettings
-utilities.physgunsvsettings Physgunsvsettings
-utilities.sandboxsettings Sandboxsettings
-utilities.sandboxsettings_cl Sandboxsettings cl
-utilities.serversettings Serversettings
-utilities.spawnmenu_toggle Spawnmenu toggle
-utilities.spawnmenu_toggle.help 
-utilities.sticktoground Sticktoground
-utilities.sticktoground.help 
-utilities.sv_timeout Sv timeout
-utilities.timescale Timescale
+utilities.physgun_drawbeams Draw beams
+utilities.physgun_halo Draw halos
+utilities.physgun_limited Limited physics gun
+utilities.physgun_limited.help Keeps the physics gun off map objects.
+utilities.physgun_maxangular Most turning speed
+utilities.physgun_maxrange Reach
+utilities.physgun_maxspeed Most speed
+utilities.physgun_rotation_sensitivity Turning sensitivity
+utilities.physgun_timetoarrive Time to arrive
+utilities.physgun_timetoarriveragdoll Time to arrive for ragdolls
+utilities.physgun_timetoarriveragdoll.help How long held ragdolls take to follow.
+utilities.physgun_tpdist Teleport distance
+utilities.physgun_wheelspeed Wheel speed
+utilities.physgunsettings Physics gun settings
+utilities.physgunsvsettings Physics gun settings
+utilities.sandboxsettings Sandbox settings
+utilities.sandboxsettings_cl Sandbox settings
+utilities.serversettings Server settings
+utilities.spawnmenu_toggle Toggle the spawn menu
+utilities.spawnmenu_toggle.help One press opens the menu and another closes it.
+utilities.sticktoground Stick to the ground
+utilities.sticktoground.help Keeps players on slopes and stairs.
+utilities.sv_timeout Seconds until a lost player is dropped
+utilities.timescale Speed of time
 weapon_357 .357 Magnum
 weapon_ar2 Pulse-Rifle
 weapon_bugbait Bugbait
@@ -906,4 +1024,3 @@ weapon_slam S.L.A.M
 weapon_smg1 SMG
 weapon_stunstick Stunstick
 worldspawn World
-XBowBolt_ammo Bolts

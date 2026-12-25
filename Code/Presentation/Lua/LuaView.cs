@@ -50,6 +50,9 @@ public sealed class LuaView : Component, IHudEvents
 
 	public ClientLua Lua { get; private set; }
 
+	// what the settings scripts made look like
+	public PaintList Controls { get; private set; }
+
 	private GameClient Client => Lua.Client;
 	private PlayerControl player;
 	private PlayerScreen screen;
@@ -86,6 +89,7 @@ public sealed class LuaView : Component, IHudEvents
 		views = new WorldViews( GameObject );
 		behind = AddLayer( images, LAYER_BEHIND, false );
 		front = AddLayer( images, LAYER_FRONT, true );
+		Controls = new PaintList( images, studios, views );
 		passes = Scene.Camera.AddComponent<ScreenPasses>( false );
 		passes.Images = images;
 		passes.List = behind;
@@ -135,6 +139,7 @@ public sealed class LuaView : Component, IHudEvents
 		images.Pictures.Delete();
 		behind.Delete();
 		front.Delete();
+		Controls.Delete();
 
 		if ( passes.IsValid() )
 			passes.Destroy();
@@ -176,18 +181,27 @@ public sealed class LuaView : Component, IHudEvents
 
 		behind.Reset();
 		front.Reset();
+		Controls.Reset();
 		studios.Reset();
 		views.Reset();
 		stage.Reset();
 		Lua.DrawWorld( stage, behind );
 		Lua.DrawHud( behind );
 		Lua.DrawPanels( front );
+		Lua.DrawControls( Controls );
 		stage.Finish();
 		studios.Render();
 		views.Render();
 		images.Pictures.Update();
 		behind.PaintTargets();
 		front.PaintTargets();
+		Controls.PaintTargets();
+	}
+
+	// puts the settings scripts made at a part of the screen, or hides them
+	public void PlaceControls( Rect? area )
+	{
+		Lua.Controls.Place( area is { } place ? new ScreenRect( place.Left, place.Top, place.Width, place.Height ) : null );
 	}
 
 	// returns where lua wants the camera, given where it would be

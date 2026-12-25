@@ -86,6 +86,9 @@
             StateHasChanged();
         }
 
+        if ( lastState && ServerSession.Lua?.Lua.Panels.Focused is not null )
+            stickOpen = true;
+
         if ( Input.Released( "Menu" ) )
             ServerSession.Lua?.CloseMenu( false );
 
@@ -122,6 +125,7 @@
     void OnMenuClicked()
     {
         InputFocus.Clear();
+        ServerSession.Lua?.Lua.Panels.Focus( null );
     }
 
     void OnMenuFocus( PanelEvent e )

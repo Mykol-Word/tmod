@@ -5,9 +5,6 @@ using System;
 /// </summary>
 public sealed class Toolgun : ScreenWeapon
 {
-	const string SuccessImpactEffect = "weapons/toolgun/effects/impact-success.prefab";
-	const string SuccessBeamEffect = "weapons/toolgun/effects/beam-success.prefab";
-
 	/// <summary>
 	/// The name of the tool in use.
 	/// </summary>
@@ -79,35 +76,6 @@ public sealed class Toolgun : ScreenWeapon
 			paint.Fill = edgeColor;
 			paint.Rect( new Rect( edge - SwipeEdgeWidth * 0.5f, top, SwipeEdgeWidth, rowHeight ) );
 		}
-	}
-
-	/// <summary>Play the shared tool beam (including its sound) and impact.</summary>
-	public void PlayToolEffects( Transform muzzle, Transform target )
-	{
-		if ( GameObject.GetPrefab( SuccessImpactEffect ) is { } impactPrefab )
-		{
-			var wt = target;
-			wt.Rotation = wt.Rotation * new Angles( 90, 0, 0 );
-
-			var impact = impactPrefab.Clone( wt, null, false );
-			impact.Enabled = true;
-		}
-
-		if ( GameObject.GetPrefab( SuccessBeamEffect ) is { } beamEffect )
-		{
-			var wt = target;
-
-			var go = beamEffect.Clone( new Transform( muzzle.Position ), null, false );
-
-			foreach ( var beam in go.GetComponentsInChildren<BeamEffect>( true ) )
-			{
-				beam.TargetPosition = wt.Position;
-			}
-
-			go.Enabled = true;
-		}
-
-		SpinCoil();
 	}
 
 	protected override void OnUpdate()

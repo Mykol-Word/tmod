@@ -1,0 +1,80 @@
+@using System
+@using Sandbox
+@using Sandbox.UI
+@namespace Sandbox
+@inherits Panel
+
+@* lists what scripts have settings for, and shows the panel they made for it *@
+<root class="tab">
+	<UIGroupedList Groups=@groups Selected=@picked OnSelect=@Pick>
+		<Header>
+			@if ( HasShortcuts )
+			{
+				<div class="tool-shortcuts">
+					<Button class="tool-shortcut" Icon="undo" Tooltip="Undo" @onclick=@( () => ServerSession.Run( "undo" ) ) />
+					<Button class="tool-shortcut" Icon="delete_sweep" Tooltip="Clean up everything of yours" @onclick=@( () => ServerSession.Run( "gmod_cleanup" ) ) />
+				</div>
+			}
+		</Header>
+	</UIGroupedList>
+	<UISettingsPane Title=@( picked?.Label ?? "" ) Revision=@BuildHash()>
+		<Body>
+			@if ( picked is null )
+			{
+				<div class="note">#spawnmenu.tools.none_selected_hint</div>
+			}
+			else
+			{
+				<ControlPanelView />
+			}
+		</Body>
+	</UISettingsPane>
+</root>
+
+@code
+{
+	private readonly List<ControlPanelEntry> entries;
+	private readonly List<UIGroupedList.ListGroup> groups;
+	private ControlPanelEntry picked;
+
+	// returns true if a tab of gmod's menu belongs on this one
+	protected virtual bool Holds( string tab ) => false;
+
+	// true if this has buttons to take back what the player made
+	protected virtual bool HasShortcuts => false;
+
+	private static ControlPanels Panels => ServerSession.Lua.Lua.Controls;
+
+	public SettingsTab()
+	{
+		entries = Panels.GetAll().Where( entry => Holds( entry.Tab ) ).OrderBy( entry => entry.Label ).ToList();
+		groups = entries.GroupBy( entry => entry.Category )
+			.Select( group => new UIGroupedList.ListGroup( group.Key, group.Select( entry => new UIGroupedList.ListItem( entry.Label, entry, false ) ).ToList() ) )
+			.ToList();
+	}
+
+	private void Pick( object value )
+	{
+		picked = (ControlPanelEntry)value;
+		Panels.Open( picked );
+	}
+
+	// follows what scripts show by themselves, and shows this tab's own again once it is back
+	public override void Tick()
+	{
+		base.Tick();
+
+		if ( !IsVisible || Panels.Shown == picked?.Name )
+			return;
+
+		if ( entries.Find( entry => entry.Name == Panels.Shown ) is { } shown )
+			picked = shown;
+		else if ( picked is not null )
+			Panels.Open( picked );
+	}
+
+	protected override int BuildHash()
+	{
+		return HashCode.Combine( picked );
+	}
+}

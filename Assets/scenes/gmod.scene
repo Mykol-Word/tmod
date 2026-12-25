@@ -375,18 +375,6 @@
           "OnComponentUpdate": null
         },
         {
-          "__type": "Sandbox.ToolInfoPanel",
-          "__guid": "cd2322ad-60b4-4d5c-9eba-5662a81048ba",
-          "__enabled": true,
-          "Flags": 0,
-          "OnComponentDestroy": null,
-          "OnComponentDisabled": null,
-          "OnComponentEnabled": null,
-          "OnComponentFixedUpdate": null,
-          "OnComponentStart": null,
-          "OnComponentUpdate": null
-        },
-        {
           "__type": "Crosshair",
           "__guid": "022a2fe7-e437-4bc6-a561-69222ac2dfe5",
           "__enabled": true,
@@ -519,4 +507,4 @@
   "Description": null,
   "__references": [],
   "__version": 3
-}
+}

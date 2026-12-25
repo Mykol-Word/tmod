@@ -25,7 +25,10 @@ public sealed class LuaSurface : Panel
 	public PanelTree Panels { get; init; }
 
 	// how far from the top left the list's own top left is
-	public float Offset { get; init; }
+	public Vector2 Offset { get; set; }
+
+	// true if this is part of the game's own menu, which always gets the mouse
+	public bool IsHosted { get; init; }
 
 	// the web page that is typed into, or null
 	private WebPage Page => Panels?.Focused?.Web?.Page as WebPage;
@@ -41,7 +44,10 @@ public sealed class LuaSurface : Panel
 
 	public override void Tick()
 	{
-		if ( Panels is null )
+		if ( IsHosted )
+			Style.PointerEvents = PointerEvents.All;
+
+		if ( Panels is null || IsHosted )
 			return;
 
 		Style.PointerEvents = Panels.WantsMouse ? PointerEvents.All : PointerEvents.None;

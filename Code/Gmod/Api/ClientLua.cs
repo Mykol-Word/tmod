@@ -78,6 +78,7 @@ public sealed class ClientLua
 	public SurfaceApi Surface { get; }
 	public StageApi Stage { get; }
 	public PanelTree Panels { get; }
+	public ControlPanels Controls { get; }
 
 	// texts by the name that stands for them, like the game's own #close
 	public Dictionary<string, string> Phrases { get; } = new( StringComparer.OrdinalIgnoreCase );
@@ -149,6 +150,7 @@ public sealed class ClientLua
 		_ = new ScreenPassApi( this );
 		painter = new WorldPainter( this );
 		Panels = new PanelTree( this );
+		Controls = new ControlPanels( this );
 		Ammo = new AmmoTypes( this );
 		VectorApi.Add( Api );
 		AngleApi.Add( Api );
@@ -417,6 +419,12 @@ public sealed class ClientLua
 			RunHook( "DrawOverlay" );
 			RunHook( "PostRender" );
 		} );
+	}
+
+	// draws the settings that are open in the game's own menu
+	public void DrawControls( ICanvas canvas )
+	{
+		Surface.Draw( canvas, Controls.Paint );
 	}
 
 	// does something on the next frame

@@ -45,10 +45,10 @@ public sealed class HudFeed : Component, IHudEvents
 	void IHudEvents.OnHudVisibility( ref HudElement hidden )
 	{
 		if ( !IsPlaying )
-			hidden |= HudElement.Crosshair | HudElement.ToolInfo;
+			hidden |= HudElement.Crosshair;
 
 		if ( SpawnMenuHost.IsOpen )
-			hidden |= HudElement.Crosshair | HudElement.ToolInfo | HudElement.Scoreboard;
+			hidden |= HudElement.Crosshair | HudElement.Scoreboard;
 	}
 
 	// returns the numbers in the corners of the screen

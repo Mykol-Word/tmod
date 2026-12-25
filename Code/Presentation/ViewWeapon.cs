@@ -1,8 +1,8 @@
 // shows the weapon in the hands of the player, or of whoever they see through the eyes of, with sandbox mode's view models, playing what the server says it does
 public sealed class ViewWeapon : Component
 {
+	private const string TOOL_GUN = "gmod_tool";
 	private const string TOOL_SETTING = "gmod_toolmode";
-	private const float REACH = 8192f;
 	private const float LOAD_PAUSE = 1f;
 	private const float REPLY_TIME = 0.5f;
 	private const int FLAG_ON_GROUND = 1;
@@ -77,6 +77,8 @@ public sealed class ViewWeapon : Component
 			AnimateScripted( Lua.Entities.Find( entity ) );
 		else if ( Watched is null )
 			Animate( entity, velocity );
+
+		RefreshScreens();
 
 		model.Refresh( Scene.Camera, motion, velocity, is_on_ground, player.GetInt( "movetype" ) == MOVE_WALK );
 	}
@@ -182,7 +184,7 @@ public sealed class ViewWeapon : Component
 
 		if ( model.GetComponent<PhygunViewmodel>().IsValid() )
 			model.AddComponent<PhysgunScreen>();
-		else if ( Player.Client.UserInfo.ContainsKey( TOOL_SETTING ) && ToolText.For( Player ) is not null )
+		else if ( name == TOOL_GUN )
 			model.AddComponent<Toolgun>();
 	}
 
@@ -239,7 +241,6 @@ public sealed class ViewWeapon : Component
 
 		last_attack = next_attack;
 		AnimateReload( clip );
-		RefreshScreens( velocity );
 	}
 
 	// shows the weapon being used
@@ -253,19 +254,6 @@ public sealed class ViewWeapon : Component
 
 		if ( SHOTS.TryGetValue( shown.Name, out var shot ) )
 			Actions.ShowOwnShot( shot );
-	}
-
-	// shows a use of the tool gun, which gmod's client also does without waiting for the server
-	private void FireTool( Toolgun tool )
-	{
-		var camera = Scene.Camera.WorldTransform;
-		var aim = Scene.Trace.Ray( camera.Position, camera.Position + camera.Forward * REACH ).Run();
-
-		if ( !aim.Hit )
-			return;
-
-		model.OnAttack();
-		tool.PlayToolEffects( model.GetMuzzleTransform(), new Transform( aim.EndPosition, Rotation.LookAt( aim.Normal ) ) );
 	}
 
 	// returns true if a weapon that became busy is reloading, which the server also starts for an empty one
@@ -301,14 +289,14 @@ public sealed class ViewWeapon : Component
 	}
 
 	// passes on what the screens and lights of the special weapons show
-	private void RefreshScreens( Vector3 velocity )
+	private void RefreshScreens()
 	{
 		if ( model.GetComponent<Toolgun>() is { } tool )
 		{
-			tool.ToolName = ToolText.For( Player )?.Title ?? "";
+			tool.ToolName = Lua.ReadText( $"#tool.{Player.Client.UserInfo.GetValueOrDefault( TOOL_SETTING )}.name" );
 
 			if ( Input.Pressed( "Attack1" ) || Input.Pressed( "Attack2" ) )
-				FireTool( tool );
+				tool.SpinCoil();
 		}
 
 		if ( model.GetComponent<PhysgunScreen>() is not { } screen )
