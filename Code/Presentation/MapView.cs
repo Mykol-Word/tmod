@@ -59,6 +59,12 @@ public sealed class MapView
 		return map;
 	}
 
+	// returns every flat side of the map or of one of its moving parts, by its number
+	public List<BspFace> GetFaces( int model )
+	{
+		return file.GetFaces( model );
+	}
+
 	// adds the miniature room drawn as a distant skybox to its own scene
 	private void FillSky( GameObject room, List<BspSurface> surfaces )
 	{

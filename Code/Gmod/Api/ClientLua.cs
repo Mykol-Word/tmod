@@ -46,6 +46,8 @@ public sealed class ClientLua
 	public RenderApi Render { get; }
 	public FogApi Fog { get; }
 	public BeamApi Beams { get; }
+	public RopeApi Ropes { get; }
+	public AddonApi Addons { get; }
 	public EngineEntities EngineEntities { get; }
 	public OverlayApi Overlay { get; }
 
@@ -60,6 +62,9 @@ public sealed class ClientLua
 
 	// what reaches web servers
 	public Func<WebRequest, Task<WebAnswer>> Fetch { get; init; } = _ => Task.FromResult( new WebAnswer( 0, [], new Dictionary<string, string>(), "there is no web access" ) );
+
+	// what gets addons from the workshop
+	public Func<ulong, Task<GmaArchive>> FetchAddon { get; init; } = _ => throw new InvalidOperationException( "there is no workshop access" );
 
 	// what lua set for the whole server, over what the server says
 	public LuaEntity Globals { get; } = new();
@@ -177,6 +182,7 @@ public sealed class ClientLua
 		SequenceApi.Add( this );
 		BoneApi.Add( this );
 		EntityStateApi.Add( this );
+		MapSurfaceApi.Add( this );
 		PhysicsApi.Add( this );
 		BulletApi.Add( this );
 		DecalApi.Add( this );
@@ -185,6 +191,8 @@ public sealed class ClientLua
 		ParticleSystems = new ParticleSystemApi( this );
 		Lights = new LightApi( this );
 		Beams = new BeamApi( this );
+		Ropes = new RopeApi( this );
+		Addons = new AddonApi( this );
 		EngineEntities = new EngineEntities( this );
 		Overlay = new OverlayApi( this );
 		PlayerActionApi.Add( this );
@@ -204,6 +212,7 @@ public sealed class ClientLua
 		Sounds.Stop();
 		Entities.Stop();
 		Panels.Stop();
+		Addons.Close();
 		Client.Commands.OnCommand -= TakeCommand;
 		Client.NetworkVars.OnChanged -= TellChange;
 	}

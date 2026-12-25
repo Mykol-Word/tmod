@@ -16,6 +16,9 @@ public readonly record struct StageCut( Vector Normal, float Distance );
 // a model where lua wants it drawn
 public readonly record struct StageModel( LuaEntity Entity, Vector Position, Vector Angles, float Scale, Paint Colour, LuaMaterial Material )
 {
+	// what covers only some of its parts, by the numbers of the materials these have
+	public IReadOnlyDictionary<int, LuaMaterial> Materials { get; init; }
+
 	// what cuts a part of it off, if anything does
 	public StageCut? Cut { get; init; }
 }

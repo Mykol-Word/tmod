@@ -3,18 +3,24 @@ using System;
 // every file the server has given this client, whichever addon it came in
 public sealed class ContentFiles : IDisposable
 {
-	private readonly List<IContentSource> sources = new();
+	// replaced as a whole, since files are read on several threads
+	private IContentSource[] sources = [];
+
+	// raised when there are files that were not here before
+	public event Action OnAdded;
 
 	// adds files that are only used where no earlier source has them
 	public void Add( IContentSource source )
 	{
-		sources.Add( source );
+		sources = [.. sources, source];
+		OnAdded?.Invoke();
 	}
 
 	// adds files that are used before those of every other source
 	public void AddFirst( IContentSource source )
 	{
-		sources.Insert( 0, source );
+		sources = [source, .. sources];
+		OnAdded?.Invoke();
 	}
 
 	// closes the files of every source
@@ -35,7 +41,7 @@ public sealed class ContentFiles : IDisposable
 	// returns a file's contents, or null if nothing provides it
 	public byte[] Read( string path )
 	{
-		return TryClean( path, out var clean ) ? sources.Find( source => source.Contains( clean ) )?.Read( clean ) : null;
+		return TryClean( path, out var clean ) ? sources.FirstOrDefault( source => source.Contains( clean ) )?.Read( clean ) : null;
 	}
 
 	// returns the names of what is directly in a folder, where those of folders end with a slash

@@ -15,25 +15,24 @@ public sealed class ServerDownloads
 
 	private readonly BridgeConnection bridge;
 	private readonly DownloadCache cache;
-	private readonly ContentFiles files;
 	private readonly Action<string> on_status;
+	private Task last = Task.CompletedTask;
 
-	public ServerDownloads( BridgeConnection bridge, DownloadCache cache, ContentFiles files, Action<string> on_status )
+	public ServerDownloads( BridgeConnection bridge, DownloadCache cache, Action<string> on_status )
 	{
 		this.bridge = bridge;
 		this.cache = cache;
-		this.files = files;
 		this.on_status = on_status;
 	}
 
 	// gets one file on a server's list, returning false if only the server itself might have it
-	public async Task<bool> Fetch( string name, IReadOnlyDictionary<string, string> settings )
+	public async Task<bool> Fetch( string name, ContentFiles files, IReadOnlyDictionary<string, string> settings )
 	{
 		if ( name.EndsWith( PACKAGE ) && ulong.TryParse( name[..^PACKAGE.Length], NumberStyles.None, CultureInfo.InvariantCulture, out var id ) )
 		{
 			try
 			{
-				files.Add( await OpenAddon( id ) );
+				files.Add( await GetAddon( id ) );
 			}
 			catch ( Exception error )
 			{
@@ -45,6 +44,29 @@ public sealed class ServerDownloads
 
 		var address = settings.GetValueOrDefault( URL_SETTING, "" ).Trim();
 		return address != "" && await FetchFromWeb( $"{address.TrimEnd( '/' )}/{string.Join( '/', ContentPath.Clean( name ).Split( '/' ).Select( Uri.EscapeDataString ) )}", name );
+	}
+
+	// returns a workshop addon once those asked for before are here, since the bridge has one file ready at a time
+	public Task<GmaArchive> GetAddon( ulong id )
+	{
+		return InTurn( () => OpenAddon( id ) );
+	}
+
+	private async Task<T> InTurn<T>( Func<Task<T>> get )
+	{
+		var before = last;
+		var done = new TaskCompletionSource();
+		last = done.Task;
+
+		try
+		{
+			await before;
+			return await get();
+		}
+		finally
+		{
+			done.SetResult();
+		}
 	}
 
 	// returns a workshop addon, downloading it if this version is not here yet
@@ -135,9 +157,12 @@ public sealed class ServerDownloads
 				return await Http.RequestBytesAsync( address );
 
 			// only the bridge can reach servers without a name
-			var target = new MemoryStream();
-			await bridge.CopyTo( await bridge.Fetch( address, null ), target );
-			return target.ToArray();
+			return await InTurn( async () =>
+			{
+				var target = new MemoryStream();
+				await bridge.CopyTo( await bridge.Fetch( address, null ), target );
+				return target.ToArray();
+			} );
 		}
 		catch ( Exception error )
 		{

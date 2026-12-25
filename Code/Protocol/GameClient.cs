@@ -282,7 +282,13 @@ public sealed class GameClient
 	// returns the path of an entity's model, or nothing if it has none
 	public string GetModelName( Entity entity )
 	{
-		return GetEntry( MODEL_TABLE, entity.GetInt( "m_nModelIndex" ) );
+		return GetModelName( entity.GetInt( "m_nModelIndex" ) );
+	}
+
+	// returns the path of a numbered model or sprite, or nothing if there is no such one
+	public string GetModelName( int number )
+	{
+		return GetEntry( MODEL_TABLE, number );
 	}
 
 	// returns the path of the model a weapon has in others' hands

@@ -26,6 +26,19 @@ public readonly record struct SoundRequest( string Path )
 	public int Channel { get; init; }
 }
 
+// something thrown into the world, or broken there: what it looks like, where it is and how fast it flies off
+public readonly record struct PieceRequest( string Model, Vector Position, Vector Angles, Vector Velocity )
+{
+	public Vector Spin { get; init; }
+	public int Skin { get; init; }
+	public int Body { get; init; }
+	public float Scale { get; init; } = 1;
+	public Paint Colour { get; init; } = new( 255, 255, 255 );
+
+	// how long it stays
+	public float Seconds { get; init; } = 10;
+}
+
 // what is known of a model without looking at an entity that has it
 public interface IModelInfo
 {
@@ -76,6 +89,9 @@ public interface IGameWorld
 	// returns a model, or null if neither the server nor the game has it
 	IModelInfo FindModel( string path );
 
+	// returns the sides of the map or of one of its moving parts, by its number
+	List<BspFace> GetMapFaces( int model );
+
 	// plays a sound, returning null if there is nothing to hear
 	IGameSound PlaySound( in SoundRequest request );
 	void StopSound( string name, LuaEntity source );
@@ -90,6 +106,9 @@ public interface IGameWorld
 	// shows one of gmod's own effects as something of the game's
 	void ShowEffect( in EffectRequest request );
 	void ShowDecal( in DecalRequest request );
+
+	// throws the pieces a model breaks into, which go away by themselves
+	void Break( in PieceRequest request );
 
 	// takes decals off an entity, or off everything within a distance of a place, returning how many there were
 	int RemoveDecals( LuaEntity entity );
@@ -168,6 +187,11 @@ public sealed class BareWorld : IGameWorld
 		return null;
 	}
 
+	public List<BspFace> GetMapFaces( int model )
+	{
+		return [];
+	}
+
 	public IGameSound PlaySound( in SoundRequest request )
 	{
 		return null;
@@ -211,6 +235,10 @@ public sealed class BareWorld : IGameWorld
 	}
 
 	public void ShowDecal( in DecalRequest request )
+	{
+	}
+
+	public void Break( in PieceRequest request )
 	{
 	}
 

@@ -69,6 +69,20 @@ public sealed class GmaArchive : IContentSource, IDisposable
 		return contents;
 	}
 
+	// returns the whole addon as one file
+	public byte[] ReadAll()
+	{
+		var contents = new byte[data.Length];
+
+		lock ( entries )
+		{
+			data.Position = 0;
+			data.ReadExactly( contents );
+		}
+
+		return contents;
+	}
+
 	// closes the addon's file
 	public void Dispose()
 	{

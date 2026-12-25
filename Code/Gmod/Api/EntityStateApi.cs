@@ -232,10 +232,15 @@ public static class EntityStateApi
 			return list;
 		} );
 
-		foreach ( var name in new[] { "GetSubModels", "GetBrushSurfaces" } )
+		api.Add( "Entity:GibBreakClient", call =>
 		{
-			api.AddGet( $"Entity:{name}", _ => new LuaTable() );
-		}
+			var entity = call.Entity( 1 );
+			var (position, angles) = lua.GetPlace( entity );
+			var colour = call[3].Table is { } chosen ? SurfaceApi.ReadColour( chosen ) : Paint.Unpack( EntityApi.GetColour( entity ) );
+			lua.World.Break( new PieceRequest( lua.GetModel( entity ), position, angles, call.Vector( 2 ) ) { Colour = colour } );
+			return call.Return();
+		} );
+		api.AddGet( "Entity:GetSubModels", _ => new LuaTable() );
 
 		api.Add( "Entity:SetBodyGroups", call =>
 		{

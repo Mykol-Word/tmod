@@ -94,7 +94,7 @@ public sealed class StageModels
 		}
 
 		if ( found.Real is not null )
-			Dress( found, model.Entity );
+			Dress( found, model );
 		else
 			found.Person?.Pose.Update( lua, model.Entity );
 	}
@@ -130,9 +130,10 @@ public sealed class StageModels
 	}
 
 	// follows the skin, parts and animation lua chose
-	private void Dress( Shown model, LuaEntity entity )
+	private void Dress( Shown model, in StageModel wanted )
 	{
-		model.Real.SetLook( model.Renderer, images, entity );
+		var entity = wanted.Entity;
+		model.Real.SetLook( model.Renderer, images, entity, wanted.Materials );
 
 		if ( model.Renderer is not SkinnedModelRenderer skinned )
 			return;

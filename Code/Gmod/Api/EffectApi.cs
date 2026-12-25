@@ -23,6 +23,8 @@ public readonly record struct EffectRequest( string Name, Vector Origin )
 public sealed class EffectApi
 {
 	public const string CLASS = "class CLuaEffect";
+	public const string BUBBLES = "Bubbles";
+	public const string BUBBLE_TRAIL = "BubbleTrail";
 	private const int MAX_EFFECTS = 2048;
 	private const string TRACER = "Tracer";
 	private const string NEAR_MISS_SOUND = "Bullets.DefaultNearmiss";
@@ -31,6 +33,7 @@ public sealed class EffectApi
 
 	private readonly ClientLua lua;
 	private readonly List<LuaEntity> running = new();
+	private readonly List<(double Time, EffectRequest Request)> later = new();
 	private double last_miss = double.MinValue;
 
 	public EffectApi( ClientLua lua )
@@ -58,6 +61,20 @@ public sealed class EffectApi
 
 			return call.Return();
 		} );
+
+		// these fill a box or follow a line, rise by some height and drift
+		foreach ( var name in new[] { BUBBLES, BUBBLE_TRAIL } )
+		{
+			lua.Api.Add( $"effects.{name}", call =>
+			{
+				var request = new EffectRequest( name, call.Vector( 2 ) ) { Start = call.Vector( 1 ), Magnitude = call.Number( 3 ), Radius = call.Number( 4 ), Scale = call.Number( 5, 0 ) };
+
+				if ( later.Count < MAX_EFFECTS )
+					later.Add( (lua.Time + call.Number( 6, 0 ), request) );
+
+				return call.Return();
+			} );
+		}
 
 		// these start at the weapon of who shoots if that is known
 		foreach ( var name in new[] { "util.ParticleTracer", "util.ParticleTracerEx" } )
@@ -100,6 +117,13 @@ public sealed class EffectApi
 		}
 
 		running.RemoveAll( effect => !effect.IsValid );
+
+		foreach ( var (_, request) in later.Where( entry => entry.Time <= lua.Time ).ToList() )
+		{
+			lua.World.ShowEffect( request );
+		}
+
+		later.RemoveAll( entry => entry.Time <= lua.Time );
 	}
 
 	// draws scripted effects

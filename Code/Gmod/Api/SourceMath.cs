@@ -16,6 +16,12 @@ public static class SourceMath
 		return radians * (180 / MathF.PI);
 	}
 
+	// returns about how far the middle of a rope hangs below its ends
+	public static float GetSag( float length, float distance )
+	{
+		return MathF.Sqrt( MathF.Max( 0, length - distance ) * distance * 3f / 8f );
+	}
+
 	// returns the directions that angles make forward, left and up
 	public static (Vector Forward, Vector Left, Vector Up) GetAxes( Vector angles )
 	{

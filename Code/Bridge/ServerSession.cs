@@ -82,12 +82,13 @@ public static class ServerSession
 				return;
 
 			content = MakeContent( cache );
+			var downloads = new ServerDownloads( bridge, cache, SetStatus );
 			GameClient client = null;
 			client = new GameClient( datagram => _ = bridge.Send( datagram ), ticket, version )
 			{
 				Password = password,
 				HasFile = name => content.Files.Contains( name ),
-				FetchFile = name => new ServerDownloads( bridge, cache, content.Files, SetStatus ).Fetch( name, client.ServerConVars )
+				FetchFile = name => downloads.Fetch( name, content.Files, client.ServerConVars )
 			};
 			client.OnFile += cache.Save;
 			client.OnMapLeft += () =>
@@ -99,7 +100,7 @@ public static class ServerSession
 			client.OnStep += SetStatus;
 			client.OnDamage += origin => OnDamage?.Invoke( origin );
 			client.OnText += ShowText;
-			client.OnSpawning += () => StartLua( client, address );
+			client.OnSpawning += () => StartLua( client, downloads, address );
 			bridge.OnDatagram += client.Receive;
 			Client = client;
 
@@ -132,7 +133,7 @@ public static class ServerSession
 	}
 
 	// runs everything the server sent, whose messages may arrive before the world is shown
-	private static void StartLua( GameClient client, string address )
+	private static void StartLua( GameClient client, ServerDownloads downloads, string address )
 	{
 		root = new GameObject( true, "gmod world" );
 		Lua = root.AddComponent<LuaView>();
@@ -143,7 +144,7 @@ public static class ServerSession
 		Lua.OnDeath += death => OnDeath?.Invoke( death );
 		Lua.OnPickup += pickup => OnPickup?.Invoke( pickup );
 		SetStatus( "starting the server's lua" );
-		Lua.Begin( client, content, address );
+		Lua.Begin( client, content, downloads, address );
 	}
 
 	// builds the server's map and hands the player control
@@ -323,5 +324,6 @@ public static class ServerSession
 		current = null;
 		Client = null;
 		scene = null;
+		JoinOffer.Clear();
 	}
 }

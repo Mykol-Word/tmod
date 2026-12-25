@@ -13,6 +13,9 @@ public readonly record struct BspVertex( Vector Position, Vector Normal, Vector 
 // a triangle light bounces off, or comes through if it is sky
 public readonly record struct BspLitTriangle( BspVertex A, BspVertex B, BspVertex C, Vector Colour, bool IsSky );
 
+// a flat side of the map or of one of its moving parts, whose corners go around it
+public sealed record BspFace( BspCover Cover, Vector Normal, float Distance, IReadOnlyList<Vector> Corners );
+
 // the triangles of one map model that share a material
 public sealed class BspSurface
 {

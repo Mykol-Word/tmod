@@ -23,6 +23,7 @@ public sealed class WorldView : Component
 
 	// the bodies of what died
 	public Corpses Corpses { get; private set; }
+	public Debris Debris { get; private set; }
 
 	// true while the player's own body is shown
 	public bool ShowsPlayer { get; set; }
@@ -41,6 +42,7 @@ public sealed class WorldView : Component
 	protected override void OnStart()
 	{
 		Corpses = new Corpses( this );
+		Debris = new Debris( this );
 		Scene.Camera.RenderExcludeTags.Add( EntityView.UNSEEN );
 		Client.Entities.OnRemoved += Remove;
 	}
@@ -55,6 +57,7 @@ public sealed class WorldView : Component
 	{
 		UpdateClock();
 		Corpses.Update();
+		Debris.Update();
 		Watched = SpectatorCamera.FindEyes( this );
 		Scene.PhysicsWorld.Gravity = Vector3.Down * Client.GetSetting( "sv_gravity", USUAL_GRAVITY );
 

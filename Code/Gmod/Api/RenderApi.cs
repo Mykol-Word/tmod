@@ -31,7 +31,7 @@ public sealed class RenderApi
 	// what only matters to a renderer that works in gmod's steps
 	private static readonly string[] STEPS =
 	[
-		"ClearDepth", "CullMode", "DepthRange", "OverrideAlphaWriteEnable", "PopFilterMag", "PopFilterMin", "PushFilterMag", "PushFilterMin",
+		"ClearDepth", "CullMode", "DepthRange", "OverrideAlphaWriteEnable", "OverrideDepthEnable", "PopFilterMag", "PopFilterMin", "PushFilterMag", "PushFilterMin",
 		"SetWriteDepthToDestAlpha", "Spin", "UpdateFullScreenDepthTexture", "UpdatePowerOfTwoTexture", "UpdateRefractTexture", "UpdateScreenEffectTexture"
 	];
 

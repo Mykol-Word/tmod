@@ -13,10 +13,15 @@ public readonly record struct MdlSolid( int Bone, float Mass, string Surface );
 // how two solid parts hang together, with how far the second turns around each axis in degrees
 public readonly record struct MdlJoint( int Parent, int Child, Vector Least, Vector Most );
 
+// what a model breaks into, thrown as fast as it says from where the model was
+public readonly record struct MdlPiece( string Model, float Burst, float Seconds );
+
 // what can be asked about a model beyond how it looks
 public sealed record MdlDetails
 {
 	private const float STANDARD_MASS = 1;
+	private const float STANDARD_BURST = 100;
+	private const float STANDARD_SECONDS = 10;
 
 	public static readonly MdlDetails NONE = new();
 
@@ -36,6 +41,7 @@ public sealed record MdlDetails
 	// the solid parts that bump into each other, or null if all do that do not hang together
 	public IReadOnlySet<(int, int)> Bumping { get; init; }
 	public IReadOnlyList<string> Materials { get; init; } = [];
+	public IReadOnlyList<MdlPiece> Pieces { get; init; } = [];
 
 	// gathers what a model's files say, with a function that knows which materials exist
 	public static MdlDetails Read( MdlFile file, PhyFile collision, Func<string, bool> has_material )
@@ -49,6 +55,7 @@ public sealed record MdlDetails
 			HitBoxSets = file.HitBoxSets,
 			Solids = ReadSolids( file, collision ),
 			Joints = FindBlocks( collision, "ragdollconstraint" ).Select( ReadJoint ).ToList(),
+			Pieces = FindBlocks( collision, "break" ).Select( ReadPiece ).ToList(),
 			Bumping = FindBlocks( collision, "collisionrules" ).Select( ReadBumping ).FirstOrDefault(),
 			Materials = file.Textures.Select( texture => file.TextureFolders.Select( folder => $"{folder}/{texture}".TrimStart( '/' ) ).FirstOrDefault( has_material ) ).Where( path => path is not null ).ToList()
 		};
@@ -62,6 +69,13 @@ public sealed record MdlDetails
 	private static float ReadNumber( KeyValues block, string name, float fallback = 0 )
 	{
 		return float.TryParse( block.Get( name ), System.Globalization.CultureInfo.InvariantCulture, out var number ) && float.IsFinite( number ) ? number : fallback;
+	}
+
+	private static MdlPiece ReadPiece( KeyValues block )
+	{
+		var name = block.Get( "model" ).Replace( '\\', '/' ).ToLowerInvariant();
+		var path = name.EndsWith( ".mdl" ) ? name : $"{name}.mdl";
+		return new MdlPiece( path.StartsWith( "models/" ) ? path : $"models/{path}", ReadNumber( block, "burst", STANDARD_BURST ), ReadNumber( block, "fadetime", STANDARD_SECONDS ) );
 	}
 
 	private static MdlJoint ReadJoint( KeyValues block )

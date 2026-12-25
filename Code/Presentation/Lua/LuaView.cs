@@ -67,7 +67,7 @@ public sealed class LuaView : Component, IHudEvents
 	public event Action<Pickup> OnPickup;
 
 	// runs every script the server sent
-	public void Begin( GameClient client, ServerContent content, string address )
+	public void Begin( GameClient client, ServerContent content, ServerDownloads downloads, string address )
 	{
 		images = new LuaImages { Content = content, Pictures = new ModelPictures( content ) };
 		screen = new PlayerScreen( images );
@@ -80,7 +80,8 @@ public sealed class LuaView : Component, IHudEvents
 			Files = content.Files,
 			Address = address,
 			Screen = screen,
-			Fetch = WebFetch.Send
+			Fetch = WebFetch.Send,
+			FetchAddon = downloads.GetAddon
 		};
 		images.Lua = Lua;
 		Lua.OnPrint += text => Log.Info( LuaText.FromBytes( text ) );

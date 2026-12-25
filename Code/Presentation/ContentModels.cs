@@ -19,6 +19,16 @@ public sealed class ContentModels
 	{
 		this.files = files;
 		this.materials = materials;
+		files.OnAdded += ForgetMissing;
+	}
+
+	// looks again for models whose files were not here
+	private void ForgetMissing()
+	{
+		foreach ( var path in models.Where( pair => pair.Value is null && !loading.Contains( pair.Key ) ).Select( pair => pair.Key ).ToList() )
+		{
+			models.Remove( path );
+		}
 	}
 
 	// returns a model by its path, or null while it is being read or if its files are not here

@@ -235,6 +235,16 @@ public sealed class ShownWorld : IGameWorld
 		return StandInProps.GetSize( path ) is { } size ? models[path] = new ShownModel( size, StandInSkeleton.Find( path ) ) : null;
 	}
 
+	public List<BspFace> GetMapFaces( int model )
+	{
+		return World.Map.GetFaces( model );
+	}
+
+	public void Break( in PieceRequest request )
+	{
+		World.Debris.Break( request );
+	}
+
 	public IGameSound PlaySound( in SoundRequest request )
 	{
 		var is_somewhere = request.Position is not null || request.Source is not null;

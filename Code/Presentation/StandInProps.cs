@@ -11,6 +11,9 @@ public static class StandInProps
 	private const string HIDDEN = "none";
 	private const float EXACT_YAW = 270f;
 
+	// what the names of broken off pieces have in them
+	private static readonly string[] PIECE_WORDS = ["_chunk", "_gib", "_shard"];
+
 	// a word looked for in gmod's paths, and a shipped model or a shape to show for it
 	private sealed record Match( string Word, string Look, float? Yaw );
 
@@ -19,6 +22,8 @@ public static class StandInProps
 	// gmod models that sandbox mode has its own copy of
 	private static readonly Lazy<Dictionary<string, string>> exact = new( () => ReadLines( EXACT ).ToDictionary( part => part[0], part => part[1] ) );
 	private static readonly Lazy<Dictionary<string, BBox>> sizes = new( () => ReadLines( SIZES ).ToDictionary( part => part[0], ReadSize ) );
+
+	private static readonly Lazy<Dictionary<string, List<string>>> pieces = new( () => sizes.Value.Keys.Where( IsPiece ).GroupBy( GetStem ).ToDictionary( group => group.Key, group => group.ToList() ) );
 
 	private static readonly Lazy<Dictionary<string, Transform>> seats = new( () => ReadLines( SEATS ).ToDictionary( part => part[0], part => new Transform( new Vector3( Number( part[1] ), Number( part[2] ), Number( part[3] ) ), Rotation.FromYaw( Number( part[4] ) ) ) ) );
 
@@ -40,6 +45,26 @@ public static class StandInProps
 		return sizes.Value.TryGetValue( path.ToLowerInvariant(), out var size ) ? size : null;
 	}
 
+	// returns the pieces one of gmod's own models breaks into, which are named after it and measured where they are in it
+	public static List<string> GetPieces( string path )
+	{
+		return pieces.Value.GetValueOrDefault( GetStem( path ) ) ?? [];
+	}
+
+	// returns the name a piece shares with what it is of, or that of the whole itself
+	private static string GetStem( string path )
+	{
+		var name = path.ToLowerInvariant();
+		var end = PIECE_WORDS.Select( word => name.LastIndexOf( word ) ).Max();
+		return end > 0 ? name[..end] : name.EndsWith( ".mdl" ) ? name[..^".mdl".Length] : name;
+	}
+
+	// returns true for a model that is only a piece of another
+	private static bool IsPiece( string path )
+	{
+		return PIECE_WORDS.Any( word => path.Contains( word, StringComparison.OrdinalIgnoreCase ) );
+	}
+
 	// shows something the size of a gmod model under an object, returning null if it is better left out
 	public static ModelRenderer Show( GameObject parent, string path, BBox size )
 	{
@@ -53,6 +78,13 @@ public static class StandInProps
 
 		var target = new GameObject( parent, true, "body" );
 		var renderer = target.AddComponent<ModelRenderer>();
+
+		// a piece is a plain block of what the whole is made of
+		if ( IsPiece( path ) && match.Look.EndsWith( ".vmdl" ) )
+		{
+			renderer.Model = StandInShapes.Get( StandInShapes.BOX, size, Model.Load( match.Look ).Materials.FirstOrDefault() );
+			return renderer;
+		}
 
 		if ( !match.Look.EndsWith( ".vmdl" ) )
 		{

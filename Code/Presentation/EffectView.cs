@@ -31,6 +31,7 @@ public sealed class EffectView : Component
 	// what each kind of effect is shown as, by the first of these words in its name
 	private static readonly (string Word, Shower Show)[] KINDS =
 	{
+		("bubble", ShowBubbles),
 		("tracer", ShowTracer),
 		("muzzle", ShowMuzzle),
 		("shell", ShowBrass),
@@ -158,6 +159,20 @@ public sealed class EffectView : Component
 			var place = new Transform( request.Origin, normal.IsNearZeroLength ? Rotation.LookAt( Vector3.Up ) : Rotation.LookAt( normal ) );
 			view.Add( $"effects/{name}.prefab", place, seconds );
 		};
+	}
+
+	private static void ShowBubbles( EffectView view, in EffectRequest request )
+	{
+		var (start, end) = ((Vector3)request.Start, (Vector3)request.Origin);
+
+		// a trail follows a line, the others start on the floor of a box
+		Vector3 GetPlace()
+		{
+			return new Vector3( Game.Random.Float( start.x, end.x ), Game.Random.Float( start.y, end.y ), start.z );
+		}
+
+		var is_trail = request.Name == EffectApi.BUBBLE_TRAIL;
+		Keep( view.effects, Bubbles.Show( (int)request.Magnitude, (float)request.Radius, (float)request.Scale, is_trail ? () => Vector3.Lerp( start, end, Game.Random.Float() ) : GetPlace ), MAX_EFFECTS );
 	}
 
 	private static void ShowBlood( EffectView view, in EffectRequest request )

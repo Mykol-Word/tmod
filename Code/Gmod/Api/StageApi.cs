@@ -35,6 +35,7 @@ public sealed class StageApi
 	private readonly LuaMaterial plain = new() { Name = "plain" };
 
 	private LuaMaterial material;
+	private readonly Dictionary<int, LuaMaterial> override_materials = new();
 	private LuaMaterial override_material;
 	private LuaMesh target_mesh;
 	private Primitive primitive;
@@ -87,6 +88,16 @@ public sealed class StageApi
 		{
 			AddState( name, call => override_material = call[1].Reference as LuaMaterial );
 		}
+
+		AddState( "render.MaterialOverrideByIndex", call =>
+		{
+			if ( call[1].IsNil )
+				override_materials.Clear();
+			else if ( call[2].Reference is LuaMaterial cover )
+				override_materials[call.Integer( 1 )] = cover;
+			else
+				override_materials.Remove( call.Integer( 1 ) );
+		} );
 
 		AddDraw( "render.DrawLine", call => DrawLine( call.Vector( 1 ), call.Vector( 2 ), ReadColour( call, 3 ), !call[4].IsTrue ) );
 		AddDraw( "render.DrawBeam", call =>
@@ -316,6 +327,7 @@ public sealed class StageApi
 		// scripts that fail leave things on
 		material = plain;
 		override_material = null;
+		override_materials.Clear();
 		ignores_depth = false;
 		tint = Vector.One;
 		blend = 1;
@@ -346,6 +358,7 @@ public sealed class StageApi
 		var look = override_material ?? (EntityApi.GetMaterial( lua, entity ) is { Length: > 0 } name ? lua.Materials.Find( name ) : null);
 		Stage.DrawModel( new StageModel( entity, position, angles, (float)EntityApi.GetNumber( entity, "m_flModelScale", false, 1 ), paint, look )
 		{
+			Materials = override_materials,
 			Cut = lua.Render.Cuts.Count > 0 ? lua.Render.Cuts[^1] : entity.IsCut ? entity.Cut : null
 		} );
 	}

@@ -338,6 +338,24 @@ public sealed class BspFile
 		return surfaces.Values.ToList();
 	}
 
+	// returns every flat side of a model, where model 0 is the world and the rest belong to entities
+	public List<BspFace> GetFaces( int model )
+	{
+		if ( model < 0 || model >= ModelCount )
+			return [];
+
+		var covers = ReadCovers();
+		var first = BitConverter.ToInt32( models, model * MODEL_SIZE + 40 );
+		var count = BitConverter.ToInt32( models, model * MODEL_SIZE + 44 );
+		return Enumerable.Range( first, count ).Select( face => ReadFace( face * FACE_SIZE, covers ) ).ToList();
+	}
+
+	private BspFace ReadFace( int face, List<BspCover> covers )
+	{
+		var plane = BitConverter.ToUInt16( faces, face ) * PLANE_SIZE;
+		return new BspFace( covers.ElementAtOrDefault( BitConverter.ToInt16( faces, face + 10 ) ), ReadVector( planes, plane ), BitConverter.ToSingle( planes, plane + 12 ), ReadCorners( face ) );
+	}
+
 	// returns the pictures laid over surfaces that are in the skybox room or outside it, each cut to the faces it covers
 	public List<BspSurface> GetOverlays( bool in_sky )
 	{

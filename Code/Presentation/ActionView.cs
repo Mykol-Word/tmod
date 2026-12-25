@@ -13,6 +13,14 @@ public sealed class ActionView : Component
 	private const string PARTICLES = "ParticleEffect";
 	private const string DECAL = "Decal";
 	private const string LIGHT = "CTEDynamicLight";
+	private const string PIECE = "CTEPhysicsProp";
+	private const string BREAKING = "CTEBreakModel";
+	private const string BUBBLES = "CTEBubbles";
+	private const string BUBBLE_TRAIL = "CTEBubbleTrail";
+	private const int BREAKS = 1;
+	private const int MAX_PIECES = 32;
+	private const float PIECE_SIZE = 12;
+	private const float PIECE_SPIN = 4;
 	private const float REACH_NEAR = 8f;
 
 	// events for one effect each, by the name that effect also goes by
@@ -72,6 +80,12 @@ public sealed class ActionView : Component
 			ShowDecal( action );
 		else if ( name == LIGHT )
 			ShowLight( action );
+		else if ( name == PIECE )
+			ShowPiece( action );
+		else if ( name == BREAKING )
+			ShowBreaking( action );
+		else if ( name is BUBBLES or BUBBLE_TRAIL )
+			ShowBubbles( action, name );
 		else if ( World.Lua.Beams.Show( action ) )
 			return;
 		else if ( SHAPES.TryGetValue( name, out var effect ) )
@@ -117,6 +131,70 @@ public sealed class ActionView : Component
 			DamageType = action.GetInt( "m_nDamageType" ),
 			HitBox = action.GetInt( "m_nHitBox" )
 		} );
+	}
+
+	// throws a prop, or the pieces it breaks into
+	private void ShowPiece( Entity action )
+	{
+		var piece = new PieceRequest( World.Client.GetModelName( action ), action.GetVector( "m_vecOrigin" ), ReadAngles( action ), action.GetVector( "m_vecVelocity" ) )
+		{
+			Skin = action.GetInt( "m_nSkin" ),
+			Scale = action.GetFloat( "m_fModelScale" ) is > 0 and var scale ? scale : 1,
+			Colour = Paint.Unpack( (uint)action.GetInt( "m_clrRender" ) )
+		};
+
+		if ( (action.GetInt( "m_nFlags" ) & BREAKS) != 0 )
+			World.Debris.Break( piece );
+		else
+			World.Debris.Add( piece );
+	}
+
+	// throws pieces all over the space that something of the map took up
+	private void ShowBreaking( Entity action )
+	{
+		var size = (Vector3)action.GetVector( "m_vecSize" );
+		var count = action.GetInt( "m_nCount" );
+
+		if ( count == 0 )
+			count = (int)((size.x * size.y + size.y * size.z + size.z * size.x) / (3 * PIECE_SIZE * PIECE_SIZE)).Clamp( 1, MAX_PIECES );
+
+		var angles = ReadAngles( action );
+		var turn = Rotation.From( angles.X, angles.Y, angles.Z );
+		var spread = action.GetInt( "m_nRandomization" );
+
+		for ( var i = 0; i < Math.Min( count, MAX_PIECES ); i++ )
+		{
+			var place = (Vector3)action.GetVector( "m_vecOrigin" ) + turn * (new Vector3( GetSide(), GetSide(), GetSide() ) * size / 2);
+			var way = new Vector3( GetSide(), GetSide(), Game.Random.Float() ) * spread;
+			World.Debris.Add( new PieceRequest( World.Client.GetModelName( action ), place, angles, (Vector3)action.GetVector( "m_vecVelocity" ) + way )
+			{
+				Spin = new Vector3( GetSide(), GetSide(), GetSide() ) * PIECE_SPIN,
+				Body = Game.Random.Int( byte.MaxValue ),
+				Seconds = action.GetFloat( "m_fTime" ) + Game.Random.Float()
+			} );
+		}
+	}
+
+	private void ShowBubbles( Entity action, string name )
+	{
+		var (start, end) = (action.GetVector( "m_vecMins" ), action.GetVector( "m_vecMaxs" ));
+		World.Lua.World.ShowEffect( new EffectRequest( name == BUBBLES ? EffectApi.BUBBLES : EffectApi.BUBBLE_TRAIL, end )
+		{
+			Start = start,
+			Magnitude = action.GetInt( "m_nCount" ),
+			Radius = name == BUBBLES ? action.GetFloat( "m_fHeight" ) : action.GetFloat( "m_flWaterZ" ) - (start.Z + end.Z) / 2,
+			Scale = action.GetFloat( "m_fSpeed" )
+		} );
+	}
+
+	private static float GetSide()
+	{
+		return Game.Random.Float( -1, 1 );
+	}
+
+	private static System.Numerics.Vector3 ReadAngles( Entity action )
+	{
+		return ReadVector( action, "m_angRotation" );
 	}
 
 	private void ShowLight( Entity action )

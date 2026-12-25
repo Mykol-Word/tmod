@@ -4,7 +4,7 @@ public sealed record ContentModel( Model Model, IReadOnlyDictionary<int, Sequenc
 	private const string TINT = "EntityTint";
 
 	// follows the skin and parts of an entity, with what lua changed
-	public void SetLook( ModelRenderer renderer, LuaImages images, LuaEntity entity )
+	public void SetLook( ModelRenderer renderer, LuaImages images, LuaEntity entity, IReadOnlyDictionary<int, LuaMaterial> covers = null )
 	{
 		var skin = (int)EntityApi.GetNumber( entity, "m_nSkin" );
 		renderer.MaterialGroup = skin > 0 && skin < Model.MaterialGroupCount ? Model.GetMaterialGroupName( skin ) : null;
@@ -19,7 +19,8 @@ public sealed record ContentModel( Model Model, IReadOnlyDictionary<int, Sequenc
 		for ( var i = 0; i < Textures.Count; i++ )
 		{
 			var name = EntityApi.GetSubMaterial( images.Lua, entity, Textures[i] );
-			renderer.Materials.SetOverride( i, name.Length > 0 ? images.FindSurface( images.Lua.Materials.Find( name ) ) : null );
+			var cover = covers?.GetValueOrDefault( Textures[i] ) ?? (name.Length > 0 ? images.Lua.Materials.Find( name ) : null);
+			renderer.Materials.SetOverride( i, images.FindSurface( cover ) );
 		}
 
 		if ( Coloured.Count > 0 && renderer.SceneObject.IsValid() )
