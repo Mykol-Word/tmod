@@ -12,6 +12,7 @@ public static class ServerSession
 	private static BridgeConnection current;
 	private static ServerContent content;
 	private static Task building;
+	private static float map_progress;
 
 	// the connection being played on, or null
 	public static GameClient Client { get; private set; }
@@ -27,6 +28,16 @@ public static class ServerSession
 
 	// what is happening while joining, or why the last server was left
 	public static string Status { get; private set; } = "";
+
+	// how much of joining is done, from 0 to 1
+	public static float Progress => Client switch
+	{
+		null => 0,
+		_ when building is not null => 0.5f + map_progress / 2,
+		{ State: SignonState.New } client => 0.1f + client.DownloadShare * 0.3f,
+		{ State: > SignonState.New } => 0.45f,
+		_ => 0.05f
+	};
 
 	// raised with each line of chat
 	public static event Action<ChatLine> OnChat;
@@ -84,7 +95,8 @@ public static class ServerSession
 				ClearWorld();
 				content = MakeContent( cache );
 			};
-			client.OnLog += SetStatus;
+			client.OnLog += Log.Info;
+			client.OnStep += SetStatus;
 			client.OnDamage += origin => OnDamage?.Invoke( origin );
 			client.OnText += ShowText;
 			client.OnSpawning += () => StartLua( client, address );
@@ -103,6 +115,9 @@ public static class ServerSession
 
 				await GameTask.DelayRealtime( TICK_MS );
 			}
+
+			if ( current == bridge )
+				SetStatus( Refusal.Describe( client.DisconnectReason ) );
 		}
 		catch ( Exception error )
 		{
@@ -146,7 +161,7 @@ public static class ServerSession
 		try
 		{
 			SetStatus( "building the map" );
-			var map = await MapView.Load( content.Files.Read( path ), content );
+			var map = await MapView.Load( content.Files.Read( path ), content, share => map_progress = share );
 
 			if ( !target.IsValid() )
 			{
@@ -295,6 +310,7 @@ public static class ServerSession
 		content?.Files.Dispose();
 		content = null;
 		building = null;
+		map_progress = 0;
 		Player = null;
 		Lua = null;
 	}

@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using System.Threading.Tasks;
 using Vector = System.Numerics.Vector3;
 
@@ -7,24 +8,17 @@ public sealed class MapLight : Component
 {
 	private const int PARTS = 1024;
 	private const int CHANNELS = 4;
+	private const int PIXEL = CHANNELS * 2;
 
 	private LightmapTextures surfaces;
 	private Texture space;
 	private BBox bounds;
 
 	// adds a map's light and reflections to an object, whose model renderers in the same scene then show it
-	public static async Task<MapLight> Add( GameObject target, BspFile file, BspCollision collision )
+	public static async Task<MapLight> Add( GameObject target, BspFile file, BspCollision collision, string key, Action<float> on_progress )
 	{
 		var lighting = await GameTask.RunInThreadAsync( () => new MapLighting( file, collision ) );
-		var step = lighting.ProbeCount / PARTS + 1;
-		await InParts( part => lighting.LightProbes( Math.Min( part * step, lighting.ProbeCount ), Math.Min( step, Math.Max( 0, lighting.ProbeCount - part * step ) ) ) );
-		await GameTask.RunInThreadAsync( lighting.FillClosedProbes );
-
-		var faces = await GameTask.RunInThreadAsync( () => file.GetLitFaces().ToList() );
-		await InParts( part => RemoveSun( lighting, faces, part ) );
-
-		var light = await GameTask.RunInThreadAsync( () => Pack( file.Lightmap.Light ) );
-		var cubes = await GameTask.RunInThreadAsync( () => Pack( GetSlices( lighting ) ) );
+		var (light, cubes) = LightStore.Read( key, file.Lightmap.Light.Length * PIXEL, lighting.Cubes.Count * PIXEL ) ?? await WorkOut( file, lighting, key, on_progress );
 		var counts = lighting.Counts;
 
 		var shown = target.AddComponent<MapLight>( false );
@@ -39,6 +33,22 @@ public sealed class MapLight : Component
 		shown.Enabled = true;
 		MapReflections.Add( target, file.Reflections.Where( place => !file.IsInSky( place ) ), lighting );
 		return shown;
+	}
+
+	// returns the light on a map's surfaces and in its space, and keeps it for the next time
+	private static async Task<(byte[] Surfaces, byte[] Space)> WorkOut( BspFile file, MapLighting lighting, string key, Action<float> on_progress )
+	{
+		var step = lighting.ProbeCount / PARTS + 1;
+		await InParts( part => lighting.LightProbes( Math.Min( part * step, lighting.ProbeCount ), Math.Min( step, Math.Max( 0, lighting.ProbeCount - part * step ) ) ), share => on_progress( share / 2 ) );
+		await GameTask.RunInThreadAsync( lighting.FillClosedProbes );
+
+		var faces = await GameTask.RunInThreadAsync( () => file.GetLitFaces().ToList() );
+		await InParts( part => RemoveSun( lighting, faces, part ), share => on_progress( 0.5f + share / 2 ) );
+
+		var light = await GameTask.RunInThreadAsync( () => Pack( file.Lightmap.Light ) );
+		var cubes = await GameTask.RunInThreadAsync( () => Pack( GetSlices( lighting ) ) );
+		LightStore.Write( key, light, cubes );
+		return (light, cubes);
 	}
 
 	// shows the same light on surfaces in another scene
@@ -68,9 +78,16 @@ public sealed class MapLight : Component
 		GetComponent<LightProbeVolume>()?.Destroy();
 	}
 
-	private static Task InParts( Action<int> work )
+	// does all parts of some work on many threads at once, telling how much of it is done
+	private static Task InParts( Action<int> work, Action<float> on_progress )
 	{
-		return GameTask.WhenAll( Enumerable.Range( 0, PARTS ).Select( part => GameTask.RunInThreadAsync( () => work( part ) ) ) );
+		var done = 0;
+
+		return GameTask.WhenAll( Enumerable.Range( 0, PARTS ).Select( part => GameTask.RunInThreadAsync( () =>
+		{
+			work( part );
+			on_progress( Interlocked.Increment( ref done ) / (float)PARTS );
+		} ) ) );
 	}
 
 	private static void RemoveSun( MapLighting lighting, List<(BspLightmap.Piece Piece, Vector Normal, Vector[] Points)> faces, int part )
@@ -90,7 +107,7 @@ public sealed class MapLight : Component
 	// returns light as pixels
 	private static byte[] Pack( IReadOnlyList<Vector> light )
 	{
-		var pixels = new byte[light.Count * CHANNELS * 2];
+		var pixels = new byte[light.Count * PIXEL];
 
 		for ( var i = 0; i < light.Count; i++ )
 		{
