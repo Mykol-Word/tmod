@@ -25,6 +25,9 @@ public sealed class SoundApi
 	private readonly List<LuaAudio> channels = new();
 	private readonly Dictionary<int, LuaSoundPatch> loops = new();
 	private int last_loop;
+	private const int SAMPLES_A_SECOND = 44100;
+	private const int BITS_A_SAMPLE = 16;
+	private const int KILOBITS_A_SECOND = 128;
 
 	public SoundApi( ClientLua lua )
 	{
@@ -54,6 +57,7 @@ public sealed class SoundApi
 			Volume = (float)call.Number( 5, 1 )
 		} ) );
 		Do( "Global.EmitSound", EmitAt );
+		Do( "Entity:EmitStepSound", call => Play( new SoundRequest( $"Default.Step{(call[2].IsTrue ? "Left" : "Right")}" ) { Source = call.Entity( 1 ), Volume = (float)call.Number( 3, 1 ) } ) );
 		Do( "Entity:EmitSound", call => Play( new SoundRequest( call.String( 2 ) )
 		{
 			Source = call.Entity( 1 ),
@@ -186,6 +190,21 @@ public sealed class SoundApi
 		Get( "IsLooping", audio => audio.Sound.IsLooping );
 		Get( "IsOnline", audio => audio.IsOnline );
 		Get( "Is3D", audio => audio.HasPlace );
+		Set( "Set3DCone", ( _, _ ) => { } );
+		Set( "Set3DEnabled", ( _, _ ) => { } );
+		Get( "Get3DEnabled", audio => audio.HasPlace );
+		Get( "GetBufferedTime", audio => audio.Sound.Length );
+		Get( "GetSamplingRate", _ => SAMPLES_A_SECOND );
+		Get( "GetBitsPerSample", _ => BITS_A_SAMPLE );
+		Get( "GetAverageBitRate", _ => KILOBITS_A_SECOND );
+
+		// what files say about themselves is not read
+		foreach ( var name in new[] { "HTTP", "ID3", "MP4", "Meta", "OGG", "Vendor", "WMA" } )
+		{
+			Get( $"GetTags{name}", _ => LuaValue.Nil );
+		}
+
+		api.Add( "IGModAudioChannel:Get3DCone", call => call.Return( 360, 360, 1 ) );
 		Get( "IsBlockStreamed", audio => audio.IsOnline );
 		api.Add( "IGModAudioChannel:Get3DFadeDistance", call =>
 		{

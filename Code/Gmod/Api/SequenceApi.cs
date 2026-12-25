@@ -7,6 +7,7 @@ public sealed record SequenceInfo( string Name, string Activity, int Weight, flo
 public static class SequenceApi
 {
 	private const int NONE = -1;
+	private const int FRAMES_A_SECOND = 30;
 	private const string UNKNOWN = "Unknown";
 	private const string ACTIVITY_PREFIX = "ACT_";
 	private const string VIEW_MODELS = "m_hViewModel";
@@ -52,6 +53,16 @@ public static class SequenceApi
 		api.AddGet( "Entity:IsSequenceFinished", entity => EntityApi.GetNumber( GetAnimated( lua, entity ), "m_flCycle", false ) >= 1 );
 		api.Add( "Entity:SelectWeightedSequence", call => call.Return( Pick( lua, GetAll( call ), call.Integer( 2 ), Random.Shared.NextDouble() ) ) );
 		api.Add( "Entity:SelectWeightedSequenceSeeded", call => call.Return( Pick( lua, GetAll( call ), call.Integer( 2 ), SharedRandom.Get( call.Integer( 3 ), "SelectWeightedSequence", 0, 0, 1 ) ) ) );
+
+		api.Add( "Entity:SelectWeightedSequenceFromModifiers", call => call.Return( Pick( lua, GetAll( call ), call.Integer( 2 ), 0 ) ) );
+		api.Add( "Entity:FindTransitionSequence", call => call.Return( NONE ) );
+		api.Add( "Entity:GetAnimInfo", call => call.Return( GetAll( call ).GetValueOrDefault( call.Integer( 2 ) ) is { } sequence ? new LuaTable
+		{
+			["label"] = sequence.Name,
+			["fps"] = FRAMES_A_SECOND,
+			["numframes"] = Math.Round( sequence.Seconds * FRAMES_A_SECOND ) + 1,
+			["flags"] = sequence.IsLooping ? 1 : 0
+		} : LuaValue.Nil ) );
 
 		foreach ( var name in new[] { "ResetSequence", "SetSequence" } )
 		{

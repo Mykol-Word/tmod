@@ -195,6 +195,16 @@ public sealed class ShownWorld : IGameWorld
 		effects.Show( request );
 	}
 
+	public int RemoveDecals( LuaEntity entity )
+	{
+		return effects.RemoveDecals( entity );
+	}
+
+	public int RemoveDecals( Vector place, float distance, int limit )
+	{
+		return effects.RemoveDecals( place, distance, limit );
+	}
+
 	public IGameParticles StartParticles( string name )
 	{
 		return NamedParticles.Start( name, World.GameObject );

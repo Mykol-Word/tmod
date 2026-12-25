@@ -28,5 +28,6 @@ public sealed class SkyRoom : Component
 		var sky = AddComponent<SkyBox2D>();
 		sky.SkyMaterial = backdrop.SkyMaterial;
 		sky.Tint = backdrop.Tint;
+		(fill, backdrop) = (null, null);
 	}
 }

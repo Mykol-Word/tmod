@@ -133,7 +133,7 @@ public sealed class StageApi
 
 		AddDraw( "render.DrawBox", call =>
 		{
-			var corners = GetBox( call );
+			var corners = GetBox( call.Vector( 1 ), call.Angle( 2 ), call.Vector( 3 ), call.Vector( 4 ) );
 			var colour = ReadColour( call, 5 );
 
 			foreach ( var face in BOX_FACES )
@@ -143,15 +143,7 @@ public sealed class StageApi
 
 			Finish();
 		} );
-		AddDraw( "render.DrawWireframeBox", call =>
-		{
-			var corners = GetBox( call );
-
-			foreach ( var (from, to) in BOX_EDGES )
-			{
-				DrawLine( corners[from], corners[to], ReadColour( call, 5 ), !call[6].IsTrue );
-			}
-		} );
+		AddDraw( "render.DrawWireframeBox", call => DrawEdges( call.Vector( 1 ), call.Angle( 2 ), call.Vector( 3 ), call.Vector( 4 ), ReadColour( call, 5 ), !call[6].IsTrue ) );
 		AddDraw( "render.DrawSphere", call => DrawSphere( call, false ) );
 		AddDraw( "render.DrawWireframeSphere", call => DrawSphere( call, true ) );
 
@@ -400,7 +392,8 @@ public sealed class StageApi
 		material = old;
 	}
 
-	private void DrawLine( Vector start, Vector end, Paint colour, bool ignores )
+	// draws a thin line, which can show through everything in front of it
+	public void DrawLine( Vector start, Vector end, Paint colour, bool ignores )
 	{
 		var (old_material, old_ignores) = (material, ignores_depth);
 		(material, ignores_depth) = (plain, ignores_depth || ignores);
@@ -471,10 +464,33 @@ public sealed class StageApi
 			Finish();
 	}
 
-	// returns the corners of the box given by a call's place, angles and extents
-	private static Vector[] GetBox( LuaCall call )
+	// draws the edges of a turned box
+	public void DrawEdges( Vector position, Vector angles, Vector mins, Vector maxs, Paint colour, bool ignores )
 	{
-		var (position, angles, mins, maxs) = (call.Vector( 1 ), call.Angle( 2 ), call.Vector( 3 ), call.Vector( 4 ));
+		var corners = GetBox( position, angles, mins, maxs );
+
+		foreach ( var (from, to) in BOX_EDGES )
+		{
+			DrawLine( corners[from], corners[to], colour, ignores );
+		}
+	}
+
+	// draws the three circles around a sphere
+	public void DrawRings( Vector middle, float radius, Paint colour, bool ignores )
+	{
+		for ( var i = 0; i < WIRE_SIDES; i++ )
+		{
+			var (sin, cos) = MathF.SinCos( MathF.Tau * i / WIRE_SIDES );
+			var (next_sin, next_cos) = MathF.SinCos( MathF.Tau * (i + 1) / WIRE_SIDES );
+			DrawLine( middle + new Vector( cos, sin, 0 ) * radius, middle + new Vector( next_cos, next_sin, 0 ) * radius, colour, ignores );
+			DrawLine( middle + new Vector( cos, 0, sin ) * radius, middle + new Vector( next_cos, 0, next_sin ) * radius, colour, ignores );
+			DrawLine( middle + new Vector( 0, cos, sin ) * radius, middle + new Vector( 0, next_cos, next_sin ) * radius, colour, ignores );
+		}
+	}
+
+	// returns the corners of a turned box
+	private static Vector[] GetBox( Vector position, Vector angles, Vector mins, Vector maxs )
+	{
 		return Enumerable.Range( 0, 8 ).Select( i => position + SourceMath.Rotate( new Vector( (i & 1) == 0 ? mins.X : maxs.X, (i & 2) == 0 ? mins.Y : maxs.Y, (i & 4) == 0 ? mins.Z : maxs.Z ), angles ) ).ToArray();
 	}
 

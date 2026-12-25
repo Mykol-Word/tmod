@@ -96,6 +96,31 @@ public sealed class EffectView : Component
 		AddDecal( holder, target );
 	}
 
+	// takes the pictures off an entity, returning how many there were
+	public int RemoveDecals( LuaEntity entity )
+	{
+		var target = Find( entity );
+		return target.IsValid() ? Remove( decals.Where( decal => decal.IsValid() && decal.Parent == target ) ) : 0;
+	}
+
+	// takes away pictures near a place, up to a number of them unless that is 0
+	public int RemoveDecals( Vector3 place, float distance, int limit )
+	{
+		return Remove( decals.Where( decal => decal.IsValid() && decal.WorldPosition.Distance( place ) <= distance ).Take( limit > 0 ? limit : MAX_DECALS ) );
+	}
+
+	private static int Remove( IEnumerable<GameObject> removed )
+	{
+		var all = removed.ToList();
+
+		foreach ( var decal in all )
+		{
+			decal.Destroy();
+		}
+
+		return all.Count;
+	}
+
 	// returns where the barrel of a weapon someone holds ends, or null if it is not seen
 	public Transform? FindMuzzle( LuaEntity entity )
 	{

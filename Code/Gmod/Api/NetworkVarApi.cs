@@ -31,9 +31,37 @@ public static class NetworkVarApi
 		api.Add( "Entity:SetNWVarProxy", call => SetProxy( call ) );
 		api.Add( "Entity:SetNetworkedVarProxy", call => SetProxy( call ) );
 		api.Add( "Entity:SetNW2VarProxy", call => SetProxy( call ) );
+		api.Add( "Entity:GetNWVarProxy", call => call.Return( call.Entity( 1 ).Proxies.GetValueOrDefault( call.String( 2 ) ) ) );
 		api.Add( "Entity:GetNWVarTable", call => call.Return( ToTable( lua, lua.Client.NetworkVars.GetAll( GetHandle( call.Entity( 1 ) ) ), "" ) ) );
 		api.Add( "Entity:GetNW2VarTable", call => call.Return( ToTable( lua, call.Entity( 1 ) ) ) );
 		api.Add( "Global.BuildNetworkedVarsTable", call => call.Return( new LuaTable() ) );
+	}
+
+	// tells a script that watches one of an entity's named values that it changed
+	public static void TellChange( ClientLua lua, LuaEntity entity, string name, object old, object value )
+	{
+		var type = value is Vector ? "Vector" : "";
+
+		if ( entity.IsValid && entity.Proxies.TryGetValue( name, out var proxy ) )
+			lua.Call( proxy, entity, name, ToLua( lua, old, type ), ToLua( lua, value, type ) );
+	}
+
+	// tells scripts which of the values kept on an entity changed since the last time
+	public static void TellChanges( ClientLua lua, LuaEntity entity )
+	{
+		if ( entity.Source?.Get( NUMBERED_TABLE ).Object is not Dictionary<int, GmodValue> values || values == entity.SeenValues )
+			return;
+
+		var seen = entity.SeenValues;
+		entity.SeenValues = values;
+
+		foreach ( var (id, value) in values )
+		{
+			var old = seen is not null && seen.TryGetValue( id, out var before ) ? before : default;
+
+			if ( old != value )
+				lua.RunHook( "EntityNetworkedVarChanged", entity, lua.Client.GetVariableName( id ), old.Type == GmodValueType.None ? LuaValue.Nil : ToLua( lua, old ), ToLua( lua, value ) );
+		}
 	}
 
 	// adds the kind that is sent as a message once and kept by name

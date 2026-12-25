@@ -49,6 +49,7 @@ public sealed class WorldPainter
 		lua.Particles.Draw();
 		lua.EngineEntities.Draw( stage );
 		lua.Beams.Draw();
+		lua.Overlay.DrawWorld();
 		lua.RunHook( "PostDrawTranslucentRenderables", false, false, false );
 		lua.RunHook( "PreDrawEffects" );
 		lua.RunHook( "PreDrawHalos" );

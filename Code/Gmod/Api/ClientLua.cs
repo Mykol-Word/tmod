@@ -34,6 +34,7 @@ public sealed class ClientLua
 	public LightApi Lights { get; }
 	public BeamApi Beams { get; }
 	public EngineEntities EngineEntities { get; }
+	public OverlayApi Overlay { get; }
 
 	// the weapon in the player's hand
 	public WeaponRunner Weapon { get; }
@@ -158,9 +159,14 @@ public sealed class ClientLua
 		Lights = new LightApi( this );
 		Beams = new BeamApi( this );
 		EngineEntities = new EngineEntities( this );
+		Overlay = new OverlayApi( this );
+		PlayerActionApi.Add( this );
+		ModelApi.Add( this );
+		ServiceApi.Add( this );
 		Weapon = new WeaponRunner( this );
 
 		client.Commands.OnCommand += TakeCommand;
+		client.NetworkVars.OnChanged += TellChange;
 	}
 
 	// tells scripts that the server is left, keeping what they saved
@@ -171,6 +177,7 @@ public sealed class ClientLua
 		Sounds.Stop();
 		Entities.Stop();
 		Client.Commands.OnCommand -= TakeCommand;
+		Client.NetworkVars.OnChanged -= TellChange;
 	}
 
 	// puts something of the game in place of a gamemode's own function, like "base:ScoreboardShow", or a library's, like "notification.Kill"
@@ -355,6 +362,7 @@ public sealed class ClientLua
 		Surface.Draw( canvas, () =>
 		{
 			Panels.Paint();
+			Overlay.DrawScreen();
 			RunHook( "PostRenderVGUI" );
 			RunHook( "DrawOverlay" );
 		} );
@@ -584,6 +592,12 @@ public sealed class ClientLua
 			if ( line.IndexOf( separator ) is > 0 and var end && line[0] != '#' )
 				Phrases[line[..end].Trim()] = line[(end + 1)..].TrimEnd( '\r' ).Replace( "\\n", "\n" );
 		}
+	}
+
+	private void TellChange( int handle, string name, object old, object value )
+	{
+		if ( handle != NetworkVars.GLOBAL )
+			NetworkVarApi.TellChange( this, Entities.FindHandle( handle ), name, old, value );
 	}
 
 	private void TakeCommand( UserCommand command )

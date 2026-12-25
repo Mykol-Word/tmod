@@ -64,3 +64,4 @@ m_pitch 0.022
 m_yaw 0.022
 sv_cheats 0
 sv_defaultdeployspeed 4
+developer 0

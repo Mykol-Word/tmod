@@ -153,8 +153,16 @@ public sealed class ActionView : Component
 	// plays a gesture on a player other than this one, whose own weapon animates itself
 	private void ShowGesture( Entity action )
 	{
-		if ( World.Find( action.GetInt( "m_hPlayer" ) ) is { IsLocal: false, Character: { } character } )
-			character.Play( (PlayerGesture)action.GetInt( "m_iEvent" ) );
+		if ( World.Find( action.GetInt( "m_hPlayer" ) ) is not { IsLocal: false, Character: { } character } view )
+			return;
+
+		var gesture = (PlayerGesture)action.GetInt( "m_iEvent" );
+
+		// the gamemode plays all others by itself
+		if ( gesture == PlayerGesture.Jump )
+			character.Play( gesture );
+
+		PlayerActionApi.Animate( World.Lua, World.Lua.Entities.Find( view.Entity ), (int)gesture, action.GetInt( "m_nData" ) );
 	}
 
 	// shows where each bullet of a shot goes

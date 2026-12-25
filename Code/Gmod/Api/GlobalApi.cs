@@ -61,6 +61,11 @@ public static class GlobalApi
 		api.Add( "gmod.GetGamemode", call => call.Return( globals["GAMEMODE"] ) );
 		api.Add( "Global.IsFirstTimePredicted", call => call.Return( LuaValue.True ) );
 
+		api.Add( "Global.MsgAll", call =>
+		{
+			lua.Print( string.Concat( Enumerable.Range( 1, call.Count ).Select( index => call.Runtime.ToText( call[index] ) ) ) );
+			return call.Return();
+		} );
 		api.Add( "Global.ColorToHSV", call => ConvertColour( call, false ) );
 		api.Add( "Global.ColorToHSL", call => ConvertColour( call, true ) );
 		api.Add( "Global.HSVToColor", call => call.Return( MakeColour( lua, FromHue( call.Number( 1 ), call.Number( 2 ), call.Number( 3 ) ) ) ) );

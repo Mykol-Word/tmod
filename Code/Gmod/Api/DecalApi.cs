@@ -60,6 +60,12 @@ public static class DecalApi
 
 			return call.Return();
 		} );
+		api.Add( "util.RemoveDecalsAt", call => call.Return( lua.World.RemoveDecals( call.Vector( 1 ), (float)call.Number( 2 ), call.Integer( 3, 0 ) ) ) );
+		api.Add( "Entity:RemoveAllDecals", call =>
+		{
+			lua.World.RemoveDecals( call.Entity( 1 ) );
+			return call.Return();
+		} );
 		api.Add( "util.DecalEx", call =>
 		{
 			var material = call.Object<LuaMaterial>( 1, "IMaterial" );

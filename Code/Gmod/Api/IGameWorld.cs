@@ -69,6 +69,10 @@ public interface IGameWorld
 	void ShowEffect( in EffectRequest request );
 	void ShowDecal( in DecalRequest request );
 
+	// takes decals off an entity, or off everything within a distance of a place, returning how many there were
+	int RemoveDecals( LuaEntity entity );
+	int RemoveDecals( Vector place, float distance, int limit );
+
 	// starts one of gmod's particle systems, returning null if it is over at once or unknown
 	IGameParticles StartParticles( string name );
 
@@ -133,6 +137,16 @@ public sealed class BareWorld : IGameWorld
 
 	public void StopSound( string name, LuaEntity source )
 	{
+	}
+
+	public int RemoveDecals( LuaEntity entity )
+	{
+		return 0;
+	}
+
+	public int RemoveDecals( Vector place, float distance, int limit )
+	{
+		return 0;
 	}
 
 	public IGameParticles StartParticles( string name )

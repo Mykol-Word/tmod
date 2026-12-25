@@ -99,6 +99,11 @@ public sealed class LuaEntities
 			lua.RunHook( "NetworkEntityCreated", entity );
 		}
 
+		foreach ( var entity in known.Values.ToList() )
+		{
+			NetworkVarApi.TellChanges( lua, entity );
+		}
+
 		foreach ( var entity in known.Values )
 		{
 			entity.Settle( lua.Client.ProcessedCommand );

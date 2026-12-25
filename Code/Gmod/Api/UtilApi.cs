@@ -11,6 +11,7 @@ public static class UtilApi
 	private const int MAX_UNPACKED = 256 * 1024 * 1024;
 	private const int NO_SEED = -1;
 	private const int LZMA_HEADER = 13;
+	private const float TOUCHING = 0.001f;
 
 	public static void Add( ClientLua lua )
 	{
@@ -69,12 +70,100 @@ public static class UtilApi
 			return call.Return( Vector.Distance( nearest, call.Vector( 3 ) ) < call.Number( 4 ) );
 		} );
 		api.Add( "util.IsSphereIntersectingSphere", call => call.Return( Vector.Distance( call.Vector( 1 ), call.Vector( 3 ) ) <= call.Number( 2 ) + call.Number( 4 ) ) );
+		api.Add( "util.IntersectRayWithTriangle", call => HitTriangle( api, call ) );
+		api.Add( "util.IsRayIntersectingRay", HitRay );
+		api.Add( "util.IsOBBIntersectingOBB", call => call.Return( Overlaps( call ) ) );
+		api.Add( "util.IsSphereIntersectingCone", call => call.Return( IsInCone( call.Vector( 1 ), (float)call.Number( 2 ), call.Vector( 3 ), call.Vector( 4 ), (float)call.Number( 5 ), (float)call.Number( 6 ) ) ) );
 		api.Add( "util.IsPointInCone", call =>
 		{
 			var offset = call.Vector( 1 ) - call.Vector( 2 );
 			var along = Vector.Dot( offset, call.Vector( 3 ) );
 			return call.Return( along >= 0 && along <= call.Number( 5 ) && Vector.Dot( SourceMath.Normalize( offset ), call.Vector( 3 ) ) >= call.Number( 4 ) );
 		} );
+	}
+
+	// gives where a line meets a triangle and how far along that is, or nothing
+	private static int HitTriangle( LuaApi api, LuaCall call )
+	{
+		var (start, end) = (call.Vector( 1 ), call.Vector( 2 ));
+		var (a, b, c) = (call.Vector( 3 ), call.Vector( 4 ), call.Vector( 5 ));
+		var delta = end - start;
+		var normal = Vector.Cross( b - a, c - a );
+		var speed = Vector.Dot( delta, normal );
+
+		if ( speed == 0 || call[6].IsTrue && speed < 0 )
+			return call.Return();
+
+		var share = Vector.Dot( a - start, normal ) / speed;
+		var point = start + delta * share;
+
+		bool IsInside( Vector from, Vector to )
+		{
+			return Vector.Dot( Vector.Cross( to - from, point - from ), normal ) >= 0;
+		}
+
+		if ( share < 0 || share > 1 || !IsInside( a, b ) || !IsInside( b, c ) || !IsInside( c, a ) )
+			return call.Return();
+
+		return call.Return( VectorApi.Make( api, point ), share );
+	}
+
+	// gives whether two lines meet, and how far along each that is
+	private static int HitRay( LuaCall call )
+	{
+		var (first, second) = (call.Vector( 1 ), call.Vector( 3 ));
+		var (along, across) = (call.Vector( 2 ) - first, call.Vector( 4 ) - second);
+		var normal = Vector.Cross( along, across );
+		var size = normal.LengthSquared();
+
+		if ( size == 0 )
+			return call.Return( LuaValue.False );
+
+		var way = second - first;
+		var from = Vector.Dot( Vector.Cross( way, across ), normal ) / size;
+		var to = Vector.Dot( Vector.Cross( way, along ), normal ) / size;
+		var meets = from >= 0 && from <= 1 && to >= 0 && to <= 1 && Vector.Distance( first + along * from, second + across * to ) < TOUCHING;
+		return meets ? call.Return( LuaValue.True, from * along.Length(), to * across.Length() ) : call.Return( LuaValue.False );
+	}
+
+	private static bool IsInCone( Vector middle, float radius, Vector tip, Vector axis, float sine, float cosine )
+	{
+		var way = middle - (tip - axis * (radius / MathF.Max( sine, TOUCHING )));
+		var along = Vector.Dot( axis, way );
+
+		if ( along <= 0 || along * along < way.LengthSquared() * cosine * cosine )
+			return false;
+
+		way = middle - tip;
+		along = -Vector.Dot( axis, way );
+		return along <= 0 || along * along < way.LengthSquared() * sine * sine || way.LengthSquared() <= radius * radius;
+	}
+
+	// returns true if no plane fits between two turned boxes
+	private static bool Overlaps( LuaCall call )
+	{
+		var (first, second) = (SourceMath.GetAxes( call.Angle( 2 ) ), SourceMath.GetAxes( call.Angle( 6 ) ));
+		Vector[] from = [first.Forward, first.Left, first.Up];
+		Vector[] to = [second.Forward, second.Left, second.Up];
+		var half = (call.Vector( 4 ) - call.Vector( 3 )) / 2;
+		var other_half = (call.Vector( 8 ) - call.Vector( 7 )) / 2;
+		var middle = call.Vector( 1 ) + SourceMath.Rotate( (call.Vector( 3 ) + call.Vector( 4 )) / 2, call.Angle( 2 ) );
+		var other_middle = call.Vector( 5 ) + SourceMath.Rotate( (call.Vector( 7 ) + call.Vector( 8 )) / 2, call.Angle( 6 ) );
+		var tolerance = (float)call.Number( 9, 0 );
+
+		bool IsApart( Vector axis )
+		{
+			var reach = 0f;
+
+			for ( var i = 0; i < 3; i++ )
+			{
+				reach += MathF.Abs( Vector.Dot( from[i], axis ) ) * half[i] + MathF.Abs( Vector.Dot( to[i], axis ) ) * other_half[i];
+			}
+
+			return MathF.Abs( Vector.Dot( other_middle - middle, axis ) ) > reach + tolerance;
+		}
+
+		return !from.Concat( to ).Concat( from.SelectMany( axis => to.Select( other => Vector.Cross( axis, other ) ) ).Where( axis => axis.LengthSquared() > TOUCHING ) ).Any( IsApart );
 	}
 
 	private static string Hash( LuaCall call, Func<byte[], byte[]> hash )

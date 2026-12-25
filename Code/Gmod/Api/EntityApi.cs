@@ -185,6 +185,12 @@ public static class EntityApi
 			} );
 		}
 
+		api.Add( "Entity:SetAttachment", call =>
+		{
+			call.Entity( 1 ).Parent = call.Entity( 2 );
+			call.Entity( 1 ).Set( "m_iParentAttachment", (double)call.Integer( 3 ) );
+			return call.Return();
+		} );
 		api.Add( "Entity:SetParent", call =>
 		{
 			var entity = call.Entity( 1 );

@@ -100,6 +100,27 @@ public static class ScreenApi
 			} );
 		}
 
+		api.Add( "gui.ScreenToVector", call => call.Return( VectorApi.Make( api, ClientLua.GetAim( lua.World.Eyes.Angles, ClientLua.Widen( lua.World.Eyes.FieldOfView, (float)lua.Screen.Width / lua.Screen.Height ), (float)call.Number( 1 ), (float)call.Number( 2 ), lua.Screen.Width, lua.Screen.Height ) ) ) );
+
+		// adds functions that act as if the player had done something
+		void AddFake( string name, Action<LuaCall> act )
+		{
+			api.Add( $"gui.Internal{name}", call =>
+			{
+				act( call );
+				return call.Return();
+			} );
+		}
+
+		AddFake( "MousePressed", call => lua.Panels.PressMouse( call.Integer( 1 ) ) );
+		AddFake( "MouseDoublePressed", call => lua.Panels.PressMouse( call.Integer( 1 ) ) );
+		AddFake( "MouseReleased", call => lua.Panels.ReleaseMouse( call.Integer( 1 ) ) );
+		AddFake( "MouseWheeled", call => lua.Panels.TurnWheel( call.Integer( 1 ) ) );
+		AddFake( "KeyCodePressed", call => lua.Panels.PressKey( call.Integer( 1 ) ) );
+		AddFake( "KeyCodeTyped", call => lua.Panels.PressKey( call.Integer( 1 ) ) );
+		AddFake( "KeyCodeReleased", call => lua.Panels.ReleaseKey( call.Integer( 1 ) ) );
+		AddFake( "KeyTyped", call => lua.Panels.Type( ((char)Math.Clamp( call.Integer( 1 ), 0, char.MaxValue )).ToString() ) );
+		AddFake( "CursorMoved", _ => { } );
 		api.Add( "gui.MouseX", call => call.Return( lua.Screen.IsCursorShown ? Math.Floor( lua.Screen.Cursor.X ) : 0 ) );
 		api.Add( "gui.MouseY", call => call.Return( lua.Screen.IsCursorShown ? Math.Floor( lua.Screen.Cursor.Y ) : 0 ) );
 		api.Add( "gui.IsGameUIVisible", call => call.Return( LuaValue.False ) );

@@ -101,7 +101,7 @@ public static class TraceApi
 		result["Normal"] = VectorApi.Make( api, SourceMath.Normalize( end - start ) );
 		result["PhysicsBone"] = 0;
 		result["StartPos"] = VectorApi.Make( api, start );
-		result["SurfaceProps"] = 0;
+		result["SurfaceProps"] = ModelApi.FindSurface( hit.Material );
 		result["StartSolid"] = hit.StartsSolid;
 		result["AllSolid"] = hit.StartsSolid && hit.Fraction == 0;
 		result["SurfaceFlags"] = hit.SurfaceFlags;
