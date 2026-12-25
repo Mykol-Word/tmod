@@ -105,14 +105,14 @@ public static class EntityApi
 		AddNumber( "HitboxSet", "m_nHitboxSet" );
 		Get( "MapCreationID", entity => GetNumber( entity, "m_iMapCreatedID" ) );
 		Get( "CreatedByMap", entity => GetNumber( entity, "m_iMapCreatedID" ) > 0 );
-		Get( "GetFlags", entity => GetNumber( entity, "m_fFlags" ) );
-		api.Add( "Entity:IsFlagSet", call => call.Return( ((long)GetNumber( call.Entity( 1 ), "m_fFlags" ) & (long)call.Number( 2 )) != 0 ) );
+		Get( "GetFlags", entity => GetFlags( lua, entity ) );
+		api.Add( "Entity:IsFlagSet", call => call.Return( (GetFlags( lua, call.Entity( 1 ) ) & (long)call.Number( 2 )) != 0 ) );
 		Get( "GetEffects", entity => GetNumber( entity, "m_fEffects" ) );
 		api.Add( "Entity:IsEffectActive", call => call.Return( ((long)GetNumber( call.Entity( 1 ), "m_fEffects" ) & (long)call.Number( 2 )) != 0 ) );
 		api.Add( "Entity:AddEffects", call => ChangeFlags( call, "m_fEffects", ( old, flags ) => old | flags ) );
 		api.Add( "Entity:RemoveEffects", call => ChangeFlags( call, "m_fEffects", ( old, flags ) => old & ~flags ) );
-		Get( "IsOnGround", entity => ((long)GetNumber( entity, "m_fFlags" ) & ON_GROUND) != 0 );
-		Get( "OnGround", entity => ((long)GetNumber( entity, "m_fFlags" ) & ON_GROUND) != 0 );
+		Get( "IsOnGround", entity => (GetFlags( lua, entity ) & ON_GROUND) != 0 );
+		Get( "OnGround", entity => (GetFlags( lua, entity ) & ON_GROUND) != 0 );
 		Get( "IsOnFire", entity => GetNumber( entity, "m_bOnFire" ) != 0 );
 		Get( "IsSolid", entity => GetNumber( entity, "m_nSolidType" ) != 0 && ((long)GetNumber( entity, "m_usSolidFlags" ) & NOT_SOLID) == 0 );
 		Get( "WaterLevel", entity => GetNumber( entity, "m_nWaterLevel" ) );
@@ -430,6 +430,13 @@ public static class EntityApi
 			return standard;
 
 		return is_whole ? source.GetInt( property ) : source.GetFloat( property );
+	}
+
+	// returns an entity's flags as of the player's latest command, or as scripts changed them
+	public static int GetFlags( ClientLua lua, LuaEntity entity )
+	{
+		var flags = (int)GetNumber( entity, "m_fFlags" );
+		return entity.Numbers.ContainsKey( "m_fFlags" ) || entity != lua.LocalPlayer ? flags : lua.World.ForeseeFlags( flags );
 	}
 
 	// returns the colour an entity is tinted with, with red in the lowest byte

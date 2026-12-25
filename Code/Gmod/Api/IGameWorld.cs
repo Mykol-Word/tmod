@@ -79,6 +79,9 @@ public interface IGameWorld
 
 	(Vector Position, Vector Angles) GetPlace( Entity entity );
 	Vector GetVelocity( Entity entity );
+
+	// returns the player's flags as of their latest command, given what the server says of them
+	int ForeseeFlags( int flags );
 	(Vector Position, Vector Angles)? GetBone( LuaEntity entity, string bone );
 	(Vector Position, Vector Angles)? GetAttachment( LuaEntity entity, string attachment );
 
@@ -165,6 +168,11 @@ public sealed class BareWorld : IGameWorld
 	public Vector GetVelocity( Entity entity )
 	{
 		return new Vector( entity.GetFloat( "m_vecVelocity[0]" ), entity.GetFloat( "m_vecVelocity[1]" ), entity.GetFloat( "m_vecVelocity[2]" ) );
+	}
+
+	public int ForeseeFlags( int flags )
+	{
+		return flags;
 	}
 
 	public (Vector Position, Vector Angles)? GetBone( LuaEntity entity, string bone )

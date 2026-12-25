@@ -52,6 +52,9 @@ public sealed class PlayerMovement
 	private float max_speed;
 	private float seconds;
 
+	// what scripts do with each step, or null if there are none
+	public IMoveHooks Hooks { get; set; }
+
 	private float Height => state.IsDucked ? DUCK_HEIGHT : STAND_HEIGHT;
 
 	public PlayerMovement( Tracer tracer, Func<Vector, bool> is_water )
@@ -66,39 +69,87 @@ public sealed class PlayerMovement
 		this.settings = settings;
 		this.seconds = seconds;
 		state = from;
-		origin = from.Origin;
-		velocity = from.Velocity;
-		forward_move = command.Forward;
-		side_move = command.Side;
-		Face( command.Pitch, command.Yaw );
 
-		var jumps = command.Buttons.HasFlag( PlayerButtons.Jump ) && !from.Buttons.HasFlag( PlayerButtons.Jump );
+		var angles = new Vector( command.Pitch, command.Yaw, 0 );
+		var move = new MoveData
+		{
+			Buttons = command.Buttons,
+			OldButtons = from.Buttons,
+			Forward = command.Forward,
+			Side = command.Side,
+			Up = command.Up,
+			Angles = angles,
+			MoveAngles = angles,
+			MaxSpeed = settings.WalkSpeed,
+			MaxClientSpeed = GetMaxSpeed( command.Buttons ),
+			Origin = from.Origin,
+			Velocity = from.Velocity
+		};
+		var speed = move.MaxClientSpeed * GetCrouch();
+		Hooks?.Setup( move, command );
+		move.MaxSpeed = speed;
+
+		if ( Hooks?.Move( move ) != true )
+			Step( move );
+
+		if ( Hooks?.Finish( move ) != true )
+		{
+			state.Origin = move.Origin;
+			state.Velocity = move.Velocity;
+		}
+
+		state.Buttons = move.Buttons;
+		return state;
+	}
+
+	// moves the player and notes where they got to
+	private void Step( MoveData move )
+	{
+		origin = move.Origin;
+		velocity = move.Velocity;
+		forward_move = move.Forward;
+		side_move = move.Side;
+		Face( move.MoveAngles.X, move.MoveAngles.Y );
+
+		if ( move.MaxClientSpeed != 0 )
+			move.MaxSpeed = MathF.Min( move.MaxSpeed, move.MaxClientSpeed );
+
+		var holds_duck = move.Buttons.HasFlag( PlayerButtons.Duck );
+		var held_duck = move.OldButtons.HasFlag( PlayerButtons.Duck );
+		var jumps = move.Buttons.HasFlag( PlayerButtons.Jump ) && !move.OldButtons.HasFlag( PlayerButtons.Jump );
 
 		if ( state.Type is MoveType.Noclip or MoveType.Observer )
 		{
 			state.DuckTime = MathF.Max( 0, state.DuckTime - seconds * 1000 );
 			FindGround();
-			Duck( command.Buttons.HasFlag( PlayerButtons.Duck ), from.Buttons.HasFlag( PlayerButtons.Duck ) );
-			Fly( command.Buttons );
+			Duck( holds_duck, held_duck );
+			Fly( move.Buttons );
 		}
 		else if ( state.Type is MoveType.Walk or MoveType.Ladder )
 		{
-			max_speed = GetMaxSpeed( command.Buttons );
+			max_speed = move.MaxSpeed / GetCrouch();
 			LimitInput();
 			state.DuckTime = MathF.Max( 0, state.DuckTime - seconds * 1000 );
 			FindGround();
-			Duck( command.Buttons.HasFlag( PlayerButtons.Duck ), from.Buttons.HasFlag( PlayerButtons.Duck ) );
+			Duck( holds_duck, held_duck );
 
-			if ( state.Type == MoveType.Ladder && HoldLadder( command.Buttons ) )
+			if ( state.Type == MoveType.Ladder && HoldLadder( move.Buttons ) )
 				ClimbLadder();
 			else
-				Walk( command.Buttons.HasFlag( PlayerButtons.Jump ), jumps );
+				Walk( move.Buttons.HasFlag( PlayerButtons.Jump ), jumps );
 		}
 
-		state.Origin = origin;
-		state.Velocity = velocity;
-		state.Buttons = command.Buttons;
-		return state;
+		move.Origin = origin;
+		move.Velocity = velocity;
+		move.Forward = forward_move;
+		move.Side = side_move;
+		move.OldButtons = move.Buttons;
+	}
+
+	// returns the share of their speed the player has left by crouching
+	private float GetCrouch()
+	{
+		return state.IsDucked && state.IsOnGround && settings.DuckedSpeed > 0 ? settings.DuckedSpeed : 1;
 	}
 
 	// turns the player's angles into directions

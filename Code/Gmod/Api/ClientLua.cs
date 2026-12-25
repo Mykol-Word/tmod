@@ -114,6 +114,12 @@ public sealed class ClientLua
 	// the command that weapons are acting on right now, or null
 	public UserCommand? Predicted { get; private set; }
 
+	// true while a command is run again because the server has answered an earlier one
+	public bool IsRepeating { get; private set; }
+
+	// lets scripts take part in how the player moves
+	public MoveHooks MoveHooks { get; }
+
 	// the entity index of the weapon lua wants the player to switch to, or 0
 	public int SelectedWeapon { get; set; }
 
@@ -139,6 +145,7 @@ public sealed class ClientLua
 	public event Action<string> OnWarning;
 
 	private string unfinished_line = "";
+	private (double Time, PlayerButtons Buttons, PlayerButtons LastButtons) before_move;
 	private LuaValue hook_list;
 
 	public ClientLua( GameClient client, IDataFolder data, IDataFolder settings )
@@ -159,6 +166,7 @@ public sealed class ClientLua
 		MaterialProxies = new MaterialProxies( this );
 		Surface = new SurfaceApi( this );
 		Stage = new StageApi( this );
+		MoveHooks = new MoveHooks( this );
 		Render = new RenderApi( this );
 		Fog = new FogApi( this );
 		_ = new ScreenPassApi( this );
@@ -693,6 +701,30 @@ public sealed class ClientLua
 		TellButtons();
 		Weapon.Run( command );
 		Predicted = null;
+	}
+
+	// returns the server's time when it will run a command
+	public double GetTime( UserCommand command )
+	{
+		var ahead = command.Number - Client.ProcessedCommand - 1;
+		return (Client.Player.GetInt( "m_nTickBase" ) + ahead) * (double)Client.TickInterval;
+	}
+
+	// makes scripts see the time and buttons of a command until the move ends
+	public void BeginMove( UserCommand command, PlayerButtons last, bool is_repeating )
+	{
+		before_move = (Time, Buttons, LastButtons);
+		(Time, Buttons, LastButtons) = (GetTime( command ), command.Buttons, last);
+		Predicted = command;
+		IsRepeating = is_repeating;
+	}
+
+	// makes scripts see the present again
+	public void EndMove()
+	{
+		(Time, Buttons, LastButtons) = before_move;
+		Predicted = null;
+		IsRepeating = false;
 	}
 
 	// runs the hooks for what the player pressed and let go of since the last command

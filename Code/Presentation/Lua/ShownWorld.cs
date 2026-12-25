@@ -135,6 +135,11 @@ public sealed class ShownWorld : IGameWorld
 		return view.IsLocal && player.Prediction.IsActive ? player.Prediction.Velocity : view.Velocity;
 	}
 
+	public int ForeseeFlags( int flags )
+	{
+		return player.Prediction is { IsActive: true } prediction ? prediction.Foresee( flags ) : flags;
+	}
+
 	public (Vector Position, Vector Angles)? GetBone( LuaEntity entity, string bone )
 	{
 		if ( entity.Source is null )

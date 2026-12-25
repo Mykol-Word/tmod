@@ -65,7 +65,7 @@ Done when: spectating a server shows its map, props and players moving.
 - [ ] Driving props, persistent props
 - [x] Source player movement with prediction and error correction: walking, sprinting, jumping, ducking, stairs, swimming, lifts and noclip
 - [x] Prediction on ladders
-- [ ] Prediction of what the `SetupMove`, `Move` and `FinishMove` hooks change
+- [x] Prediction of what the `SetupMove`, `Move` and `FinishMove` hooks change
 - [x] Entity interpolation, animated players and human npcs
 - [x] Shots, tracers, impacts and attack, reload and jump gestures of every player
 - [x] Hand gestures and taunts, with gmod's own taunt camera

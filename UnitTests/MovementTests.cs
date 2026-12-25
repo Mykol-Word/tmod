@@ -57,6 +57,76 @@ public class MovementTests
 	}
 
 	[TestMethod]
+	public void HooksChangeHowThePlayerMoves()
+	{
+		var hooks = new TestHooks();
+		var movement = MakeWorld();
+		movement.Hooks = hooks;
+		var state = new MoveState { Type = MoveType.Walk, IsOnGround = true, Grip = 1, Origin = new Vector( 0, 0, 0.03125f ) };
+		var command = new UserCommand { Forward = 10000 };
+
+		// the server only lets the second limit be raised before moving, not while the move is set up
+		hooks.OnSetup = move => (move.MaxSpeed, move.MaxClientSpeed) = (500, 500);
+		Assert.AreEqual( settings.WalkSpeed, Settle().Velocity.X, 1 );
+		hooks.OnSetup = move => move.MaxClientSpeed = 50;
+		Assert.AreEqual( 50, Settle().Velocity.X, 1 );
+		hooks.OnSetup = move => move.MoveAngles = new Vector( 0, 90, 0 );
+		Assert.AreEqual( settings.WalkSpeed, Settle().Velocity.Y, 1 );
+		hooks.OnSetup = null;
+
+		hooks.OnMove = move =>
+		{
+			(move.MaxSpeed, move.MaxClientSpeed) = (300, 300);
+			return false;
+		};
+		Assert.AreEqual( 300, Settle().Velocity.X, 1 );
+
+		hooks.OnMove = move =>
+		{
+			move.Origin = new Vector( 5, 0, 0 );
+			return true;
+		};
+		Assert.AreEqual( new Vector( 5, 0, 0 ), Settle().Origin );
+
+		hooks.OnFinish = _ => true;
+		Assert.AreEqual( state.Origin, Settle().Origin );
+
+		MoveState Settle()
+		{
+			var result = state;
+
+			for ( var i = 0; i < 100; i++ )
+			{
+				result = movement.Run( result, command, settings, TICK );
+			}
+
+			return result;
+		}
+	}
+
+	private sealed class TestHooks : IMoveHooks
+	{
+		public Action<MoveData> OnSetup { get; set; }
+		public Func<MoveData, bool> OnMove { get; set; }
+		public Func<MoveData, bool> OnFinish { get; set; }
+
+		public void Setup( MoveData move, UserCommand command )
+		{
+			OnSetup?.Invoke( move );
+		}
+
+		public bool Move( MoveData move )
+		{
+			return OnMove?.Invoke( move ) == true;
+		}
+
+		public bool Finish( MoveData move )
+		{
+			return OnFinish?.Invoke( move ) == true;
+		}
+	}
+
+	[TestMethod]
 	public void BoxGridFindsWhatTouchesABoxOnce()
 	{
 		var random = new Random( 1 );

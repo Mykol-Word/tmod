@@ -91,7 +91,7 @@ Each layer only knows the ones below it. The lower five are plain c# with no sce
 
 ## Movement
 
-Player movement is predicted, so it must reproduce source movement exactly instead of using s&box's controller. `PlayerPrediction` runs each command at once, and with every snapshot goes back to where the server says the player is and runs the unconfirmed commands again. It collides with the map's own brushes and terrain, and with props' collision shapes or boxes, not with what s&box shows.
+Player movement is predicted, so it must reproduce source movement exactly instead of using s&box's controller. `PlayerPrediction` runs each command at once, and with every snapshot goes back to where the server says the player is and runs the unconfirmed commands again. Scripts take part through `IMoveHooks`, which runs `SetupMove`, `Move` and `FinishMove` for every step, also the repeated ones. It collides with the map's own brushes and terrain, and with props' collision shapes or boxes, not with what s&box shows.
 
 Its `Error` is how far the server disagreed. On `gm_construct` that is 0.000 units on open ground. Stairs, swimming and lifts stay under about 0.05, with single steps up to 0.3, also with 120 ms of delay and 3 % loss. A larger one is a bug.
 

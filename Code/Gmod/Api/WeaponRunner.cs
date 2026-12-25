@@ -28,7 +28,7 @@ public sealed class WeaponRunner
 			return;
 
 		var outer = lua.Time;
-		lua.Time = GetTime( command );
+		lua.Time = lua.GetTime( command );
 		lua.Api.Command = command.Number;
 
 		if ( CanAct( player ) )
@@ -73,13 +73,6 @@ public sealed class WeaponRunner
 
 		if ( (lua.Buttons & PlayerButtons.Reload) != 0 && IsDue( player, "m_flNextAttack" ) )
 			Call( "Reload" );
-	}
-
-	// returns the server's time when it will run a command
-	private double GetTime( UserCommand command )
-	{
-		var ahead = command.Number - lua.Client.ProcessedCommand - 1;
-		return (lua.Client.Player.GetInt( "m_nTickBase" ) + ahead) * (double)lua.Client.TickInterval;
 	}
 
 	private bool CanAct( LuaEntity player )

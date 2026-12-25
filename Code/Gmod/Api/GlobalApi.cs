@@ -59,7 +59,7 @@ public static class GlobalApi
 		api.Add( "Global.FrameNumber", call => call.Return( lua.FrameNumber ) );
 		api.Add( "Global.GetHostName", call => call.Return( lua.Client.ServerName ?? "" ) );
 		api.Add( "gmod.GetGamemode", call => call.Return( globals["GAMEMODE"] ) );
-		api.Add( "Global.IsFirstTimePredicted", call => call.Return( LuaValue.True ) );
+		api.Add( "Global.IsFirstTimePredicted", call => call.Return( !lua.IsRepeating ) );
 
 		api.Add( "Global.MsgAll", call =>
 		{

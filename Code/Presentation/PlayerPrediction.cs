@@ -51,7 +51,7 @@ public sealed class PlayerPrediction
 	public PlayerPrediction( WorldView world )
 	{
 		this.world = world;
-		movement = new PlayerMovement( Trace, point => world.Map.Collision.IsWater( point ) );
+		movement = new PlayerMovement( Trace, point => world.Map.Collision.IsWater( point ) ) { Hooks = world.Lua.MoveHooks };
 		Client.Commands.OnCommand += Add;
 	}
 
@@ -133,6 +133,13 @@ public sealed class PlayerPrediction
 		// in the air the feet move instead of the eyes
 		eye_height = current.IsOnGround && eye_height > 0 ? eye_height.Approach( height, settings.EyeHeight * Time.Delta / MathF.Max( 0.01f, seconds ) ) : height;
 		return origin + error + Vector3.Up * (eye_height + stair);
+	}
+
+	// returns the player's flags with what is foreseen of them
+	public int Foresee( int flags )
+	{
+		flags &= ~(ON_GROUND_FLAG | DUCKING_FLAG);
+		return flags | (current.IsOnGround ? ON_GROUND_FLAG : 0) | (current.IsDucked ? DUCKING_FLAG : 0);
 	}
 
 	// moves the player for a command that is about to be sent

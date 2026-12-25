@@ -95,7 +95,7 @@ public static class RecordApi
 	}
 
 	// returns a command as lua holds it
-	private static LuaRecord Describe( ClientLua lua, UserCommand command )
+	public static LuaRecord Describe( ClientLua lua, UserCommand command )
 	{
 		var record = Make( lua, "CUserCmd" );
 		record.Values["Number"] = command.Number;

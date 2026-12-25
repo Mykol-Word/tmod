@@ -175,7 +175,7 @@ public static class PlayerApi
 		AddKeys( lua );
 		AddHulls( api );
 
-		Get( "Crouching", player => ((int)EntityApi.GetNumber( player, "m_fFlags" ) & DUCKING) != 0 );
+		Get( "Crouching", player => (EntityApi.GetFlags( lua, player ) & DUCKING) != 0 );
 		Get( "IsSprinting", player => IsHeld( lua, player, PlayerButtons.Speed ) );
 		Get( "IsWalking", player => EntityApi.GetNumber( player, "m_fIsWalking" ) != 0 );
 		Get( "IsSuitEquipped", player => EntityApi.GetNumber( player, "m_bWearingSuit" ) != 0 );
