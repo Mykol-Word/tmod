@@ -7,6 +7,7 @@ public static class ServerSession
 {
 	private const int TICK_MS = 1;
 
+	private static Scene scene;
 	private static GameObject root;
 	private static BridgeConnection current;
 	private static ServerContent content;
@@ -53,6 +54,7 @@ public static class ServerSession
 		Disconnect();
 		using var bridge = new BridgeConnection();
 		current = bridge;
+		scene = Game.ActiveScene;
 
 		try
 		{
@@ -261,6 +263,13 @@ public static class ServerSession
 		Clear();
 	}
 
+	// leaves the server if it is being played on in a scene that is going away, which would keep all of it in memory
+	public static void Leave( Scene closing )
+	{
+		if ( scene == closing )
+			Disconnect();
+	}
+
 	// returns what a map can use, starting with what the server sent before
 	private static ServerContent MakeContent( DownloadCache cache )
 	{
@@ -285,7 +294,9 @@ public static class ServerSession
 	private static void Clear()
 	{
 		ClearWorld();
-		Client = null;
+		current?.Dispose();
 		current = null;
+		Client = null;
+		scene = null;
 	}
 }

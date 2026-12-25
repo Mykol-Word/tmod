@@ -13,6 +13,7 @@ public sealed class BridgeConnection : IDisposable
 
 	private readonly Dictionary<BridgeFrame, TaskCompletionSource<byte[]>> replies = new();
 	private Action<float> on_progress;
+	private bool is_closed;
 
 	public event Action<byte[]> OnDatagram;
 
@@ -73,6 +74,11 @@ public sealed class BridgeConnection : IDisposable
 	public void Dispose()
 	{
 		OnDatagram = null;
+
+		if ( is_closed )
+			return;
+
+		is_closed = true;
 
 		if ( socket is { IsConnected: true } )
 			_ = SendFrame( BridgeFrame.Close, Array.Empty<byte>() );

@@ -15,6 +15,9 @@ public sealed class CommandSender
 	// the number of the last command made
 	public int LastNumber => recent.LastOrDefault().Number;
 
+	// true if there are commands the server was not sent yet
+	public bool HasNew => unsent > 0;
+
 	// what is held right now, where a weapon, impulse or wheel turn only counts once
 	public UserCommand Input { get; set; }
 

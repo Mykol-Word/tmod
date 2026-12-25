@@ -66,12 +66,35 @@ public class NetChannelTests
 			Deliver( random, wire_b, a );
 		}
 
-		Assert.AreEqual( sent.Count, received.Count );
+		CollectionAssert.AreEqual( sent.SelectMany( data => data ).ToArray(), received.SelectMany( data => data ).ToArray() );
+	}
 
-		for ( var i = 0; i < sent.Count; i++ )
+	[TestMethod]
+	public void SmallReliableMessagesShareAPacket()
+	{
+		var wire = new List<byte[]>();
+		var sender = new NetChannel( CHALLENGE, wire.Add );
+		var receiver = new NetChannel( CHALLENGE, _ => { } );
+		var received = new List<uint>();
+		receiver.OnMessages += reader =>
 		{
-			CollectionAssert.AreEqual( sent[i], received[i] );
+			while ( reader.Remaining >= 6 && reader.ReadBits( 6 ) is > 0 and var value )
+				received.Add( value );
+		};
+
+		for ( var i = 1; i <= 50; i++ )
+		{
+			var writer = new BitWriter();
+			writer.WriteBits( (uint)i, 6 );
+			sender.SendReliable( writer );
 		}
+
+		Assert.IsTrue( sender.IsDue );
+		sender.Transmit( new BitWriter() );
+		Assert.IsFalse( sender.IsDue );
+		receiver.Receive( wire.Single() );
+		Assert.IsTrue( receiver.IsDue );
+		CollectionAssert.AreEqual( Enumerable.Range( 1, 50 ).Select( value => (uint)value ).ToList(), received );
 	}
 
 	[TestMethod]

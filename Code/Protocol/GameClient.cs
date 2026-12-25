@@ -11,6 +11,8 @@ public sealed class GameClient
 	private const int TABLE_BITS = 5;
 	private const int GMOD_LENGTH_BITS = 20;
 	private const int USER_LENGTH_BITS = 11;
+	private const int MAX_SETTINGS = 255;
+	private const double SEND_INTERVAL = 1 / 66.0;
 	private const int EVENT_COUNT_BITS = 9;
 	private const int EVENT_LENGTH_BITS = 11;
 	private const int EVENT_LIST_LENGTH_BITS = 20;
@@ -53,6 +55,7 @@ public sealed class GameClient
 	private double last_handshake;
 	private double last_received;
 	private double now;
+	private double last_sent;
 	private string downloading;
 	private uint transfer;
 	private int server_challenge;
@@ -179,7 +182,7 @@ public sealed class GameClient
 		if ( channel is null )
 			RepeatHandshake();
 		else
-			channel.Transmit( BuildUpdate() );
+			Update();
 	}
 
 	// takes in one datagram from the server
@@ -390,15 +393,8 @@ public sealed class GameClient
 		channel.OnMessages += ReadMessages;
 		channel.OnFile += ReceiveFile;
 
-		var writer = Begin( ClientMessage.SetConVar );
-		writer.WriteByte( (byte)UserInfo.Count );
-
-		foreach ( var (name, value) in UserInfo )
-		{
-			writer.WriteString( name );
-			writer.WriteString( value );
-		}
-
+		var writer = new BitWriter();
+		WriteUserInfo( writer );
 		WriteSignonState( writer, SignonState.Connected );
 		channel.SendReliable( writer );
 		SetState( SignonState.Connected );
@@ -652,6 +648,22 @@ public sealed class GameClient
 			OnSpawning?.Invoke();
 	}
 
+	// appends every setting the server may want to know
+	private void WriteUserInfo( BitWriter writer )
+	{
+		foreach ( var part in UserInfo.Chunk( MAX_SETTINGS ) )
+		{
+			writer.WriteBits( (uint)ClientMessage.SetConVar, MESSAGE_BITS );
+			writer.WriteByte( (byte)part.Length );
+
+			foreach ( var (name, value) in part )
+			{
+				writer.WriteString( name );
+				writer.WriteString( value );
+			}
+		}
+	}
+
 	// goes back to where joining starts, keeping the connection
 	private void LeaveMap()
 	{
@@ -667,6 +679,12 @@ public sealed class GameClient
 		Events.Clear();
 		SetState( SignonState.Connected );
 		OnMapLeft?.Invoke();
+
+		// what scripts still had to send was for the old map, except for settings
+		channel.Forget();
+		var writer = new BitWriter();
+		WriteUserInfo( writer );
+		channel.SendReliable( writer );
 	}
 
 	// stores what is being played
@@ -1048,6 +1066,19 @@ public sealed class GameClient
 		writer.WriteInt( server_count );
 	}
 
+	// sends a packet with each new command, and otherwise only as often as the server needs one
+	private void Update()
+	{
+		if ( State == SignonState.Full )
+			Commands.Update( now, TickInterval, server_tick );
+
+		if ( !Commands.HasNew && !channel.IsDue && now - last_sent < SEND_INTERVAL )
+			return;
+
+		last_sent = now;
+		channel.Transmit( BuildUpdate() );
+	}
+
 	// returns the messages that go out every time, acknowledging the latest snapshot and moving the player
 	private BitWriter BuildUpdate()
 	{
@@ -1057,7 +1088,6 @@ public sealed class GameClient
 
 		if ( State == SignonState.Full )
 		{
-			Commands.Update( now, TickInterval, server_tick );
 			writer.WriteBits( (uint)ClientMessage.Move, MESSAGE_BITS );
 			Commands.Write( writer );
 			sent_commands.Enqueue( (channel.NextSequence, Commands.LastNumber) );

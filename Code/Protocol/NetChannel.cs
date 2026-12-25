@@ -19,10 +19,14 @@ public sealed class NetChannel
 	private int out_sequence = 1;
 	private int in_sequence;
 	private int in_reliable_state;
+	private bool has_received;
 
 	// the number of the next packet, and of the last one the server has
 	public int NextSequence => out_sequence;
 	public int Acknowledged { get; private set; }
+
+	// true if the server is waiting for a packet, to confirm or get reliable data
+	public bool IsDue => has_received || sender.IsDue;
 
 	// raised with each block of net messages, in order
 	public event Action<BitReader> OnMessages;
@@ -39,7 +43,13 @@ public sealed class NetChannel
 	// queues net messages that must arrive
 	public void SendReliable( BitWriter messages )
 	{
-		sender.Queue( messages.ToArray() );
+		sender.Queue( messages );
+	}
+
+	// drops the reliable messages that have not been sent yet
+	public void Forget()
+	{
+		sender.Forget();
 	}
 
 	// sends one packet with any due reliable data, and messages that may be lost
@@ -70,6 +80,7 @@ public sealed class NetChannel
 		packet.WriteBytes( bytes );
 
 		out_sequence++;
+		has_received = false;
 		send( packet.ToArray() );
 	}
 
@@ -117,6 +128,7 @@ public sealed class NetChannel
 		}
 
 		in_reliable_state ^= subchannel;
+		has_received = true;
 
 		foreach ( var receiver in receivers )
 		{

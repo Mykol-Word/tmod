@@ -6,7 +6,7 @@ public sealed class FragmentSender
 	private const int SUBCHANNEL_BITS = 4;
 	private const int FILE_STREAM_EMPTY = 0;
 
-	private readonly Queue<byte[]> waiting = new();
+	private readonly Queue<BitWriter> waiting = new();
 	private byte[] current;
 	private int next_fragment;
 	private int sent_sequence;
@@ -16,8 +16,17 @@ public sealed class FragmentSender
 
 	private int Total => (current.Length + FragmentReceiver.FRAGMENT_SIZE - 1) / FragmentReceiver.FRAGMENT_SIZE;
 
+	// true if there is something to send right now
+	public bool IsDue => is_in_flight ? needs_send : current is not null || waiting.Count > 0;
+
+	// drops everything that has not been started on
+	public void Forget()
+	{
+		waiting.Clear();
+	}
+
 	// adds data to send after everything already queued
-	public void Queue( byte[] data )
+	public void Queue( BitWriter data )
 	{
 		waiting.Enqueue( data );
 	}
@@ -70,9 +79,10 @@ public sealed class FragmentSender
 	{
 		if ( current is null )
 		{
-			if ( !waiting.TryDequeue( out current ) )
+			if ( waiting.Count == 0 )
 				return false;
 
+			current = TakeBlock();
 			next_fragment = 0;
 		}
 
@@ -80,6 +90,20 @@ public sealed class FragmentSender
 		is_in_flight = true;
 		needs_send = true;
 		return true;
+	}
+
+	// returns as much of the waiting data as fits one fragment, or the first of it if that is larger
+	private byte[] TakeBlock()
+	{
+		var block = new BitWriter();
+
+		do
+		{
+			block.WriteBitsFrom( waiting.Dequeue() );
+		}
+		while ( waiting.TryPeek( out var next ) && block.Position + next.Position <= FragmentReceiver.FRAGMENT_SIZE * 8 );
+
+		return block.ToArray();
 	}
 
 	// writes where this fragment belongs, and the size with the first one
