@@ -51,10 +51,11 @@ public sealed class LuaSurface : Panel
 			return;
 
 		Style.PointerEvents = Panels.WantsMouse ? PointerEvents.All : PointerEvents.None;
+		var wants_keyboard = Panels.WantsKeyboard && !PlayScreen.IsPaused;
 
-		if ( Panels.WantsKeyboard && !HasFocus )
+		if ( wants_keyboard && !HasFocus )
 			Focus();
-		else if ( !Panels.WantsKeyboard && HasFocus )
+		else if ( !wants_keyboard && HasFocus )
 			Blur();
 	}
 
@@ -104,6 +105,14 @@ public sealed class LuaSurface : Panel
 
 		if ( !char.IsControl( k ) )
 			Panels?.Type( k.ToString() );
+	}
+
+	// opens the game's menu over the scripts' panels, which get to know the key like any other
+	protected override void OnEscape( PanelEvent e )
+	{
+		e.StopPropagation();
+		Panels?.PressKey( PlayerScreen.ESCAPE );
+		PlayScreen.PressEscape();
 	}
 
 	protected override void OnPaste( PasteEvent e )

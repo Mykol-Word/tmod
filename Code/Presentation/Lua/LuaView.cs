@@ -262,6 +262,12 @@ public sealed class LuaView : Component, IHudEvents
 		return open.Contains( name );
 	}
 
+	// returns false if lua does not want the player to get to the game's own menu
+	public bool AllowsPauseMenu()
+	{
+		return Lua.RunHook( "OnPauseMenuShow" ) is { IsNil: true } or { IsTrue: true };
+	}
+
 	public void CloseMenu( bool is_context )
 	{
 		Lua.ConVars.Run( is_context ? "-menu_context" : "-menu" );

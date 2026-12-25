@@ -109,7 +109,8 @@ Done when: sandbox, then trouble in terrorist town, then darkrp are playable on 
 - [x] Live sun and shadows over the map's own bounced light
 - [ ] Lamps that switch on and off live
 - [ ] Particles from pcf. Common ones are shown with s&box's own
-- [ ] Server browser, bridge installer and in game pairing
+- [x] Main menu, escape menu and server browser, with every server steam lists, favourites and those played before
+- [ ] Bridge installer. Its code is typed in once on the menu's bridge page
 
 ## How each part of gmod gets supported
 

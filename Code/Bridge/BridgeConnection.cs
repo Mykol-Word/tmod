@@ -13,6 +13,7 @@ public sealed class BridgeConnection : IDisposable
 
 	private readonly Dictionary<BridgeFrame, TaskCompletionSource<byte[]>> replies = new();
 	private Action<float> on_progress;
+	private Action<byte[]> on_servers;
 	private bool is_closed;
 
 	public event Action<byte[]> OnDatagram;
@@ -65,6 +66,16 @@ public sealed class BridgeConnection : IDisposable
 			target.Write( chunk );
 			offset += chunk.Length;
 		}
+	}
+
+	// reads one of steam's lists of gmod servers, handing over what steam knows of them as they answer
+	public async Task ReadServers( string kind, Action<byte[]> on_servers )
+	{
+		this.on_servers = on_servers;
+		var answer = await Request( BridgeFrame.Servers, kind );
+
+		if ( answer.Length > 1 )
+			throw new InvalidOperationException( Encoding.UTF8.GetString( answer.AsSpan( 1 ) ) );
 	}
 
 	// sends one raw datagram to the open server, which is lost if the bridge is gone
@@ -159,6 +170,8 @@ public sealed class BridgeConnection : IDisposable
 			Fail( Encoding.UTF8.GetString( payload ) );
 		else if ( frame == BridgeFrame.Progress )
 			on_progress?.Invoke( BitConverter.ToUInt64( payload ) / MathF.Max( 1, BitConverter.ToUInt64( payload, sizeof( ulong ) ) ) );
+		else if ( frame == BridgeFrame.Servers && payload[0] == 1 )
+			on_servers?.Invoke( payload[1..] );
 		else if ( replies.TryGetValue( frame, out var reply ) )
 			reply.TrySetResult( payload );
 	}

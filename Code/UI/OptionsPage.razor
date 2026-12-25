@@ -1,0 +1,103 @@
+@using System
+@using Sandbox
+@using Sandbox.UI
+@inherits Panel
+
+<root class="menu-page">
+	<label class="heading">Options</label>
+	<div class="columns">
+		<div class="column">
+			<label class="section">Game</label>
+			<div class="option">
+				<label class="option-name">Field of view</label>
+				<SliderControl Min=@PlayerSettings.MIN_FIELD_OF_VIEW Max=@PlayerSettings.MAX_FIELD_OF_VIEW Step=@( 1f ) Value=@PlayerSettings.FieldOfView OnValueChanged=@PlayerSettings.SetFieldOfView></SliderControl>
+			</div>
+			<div class="option">
+				<label class="option-name">Pages of servers while loading</label>
+				<SwitchControl Value=@PlayerSettings.ShowsLoadingPages OnValueChanged=@PlayerSettings.SetLoadingPages></SwitchControl>
+			</div>
+			<div class="option">
+				<label class="option-name">Dark spawn menu</label>
+				<SwitchControl Value=@IsDark OnValueChanged=@SetDark></SwitchControl>
+			</div>
+			<label class="section">Settings of s&box</label>
+			<div class="row">
+				@foreach ( var (title, name) in PLATFORM_PAGES )
+				{
+					<div class="button" onclick=@( () => Game.Overlay.ShowSettingsModal( name ) )>@title</div>
+				}
+			</div>
+		</div>
+		<div class="column">
+			<label class="section">Keys</label>
+			<div class="binds">
+				@foreach ( var (title, action) in KEYS )
+				{
+					<div class="bind">
+						<label class="bind-name">@title</label>
+						<label class="cap">@( Input.GetButtonOrigin( action, true )?.ToUpperInvariant() ?? "none" )</label>
+					</div>
+				}
+			</div>
+			<div class="button" onclick=@Game.Overlay.ShowBinds>Change keys</div>
+			<label class="section">F1 to F4</label>
+			<label class="text">s&box keeps these keys for itself. To have them open the menus of servers instead, open the console, paste these lines one by one and finish with writekeybindings.</label>
+			@foreach ( var line in FUNCTION_KEYS )
+			{
+				<div class="line" onclick=@( () => Copy( line ) )>
+					<label class="code">@line</label>
+					<label class="copy">@( copied == line ? "copied" : "copy" )</label>
+				</div>
+			}
+		</div>
+	</div>
+</root>
+
+@code
+{
+	private static readonly (string Title, string Name)[] PLATFORM_PAGES =
+	[
+		("Video", "display"),
+		("Graphics", "graphics"),
+		("Sound", "audio"),
+		("Mouse", "controls")
+	];
+
+	private static readonly (string Title, string Action)[] KEYS =
+	[
+		("Spawn menu", "Menu"),
+		("Context menu", "ContextMenu"),
+		("Use", "Use"),
+		("Reload", "Reload"),
+		("Undo", "Undo"),
+		("Noclip", "Noclip"),
+		("Flashlight", "Flashlight"),
+		("Zoom", "Zoom"),
+		("Scoreboard", "Score"),
+		("Chat", "Chat"),
+		("Team chat", "TeamChat"),
+		("Walk slowly", "Walk")
+	];
+
+	private static readonly string[] FUNCTION_KEYS = ["bind f1 gm_showhelp", "bind f2 gm_showteam", "bind f3 gm_showspare1", "bind f4 gm_showspare2", "writekeybindings"];
+
+	private string copied = "";
+
+	private static bool IsDark => GamePreferences.Theme == InterfaceTheme.Dark;
+
+	private static void SetDark( bool is_dark )
+	{
+		GamePreferences.SetTheme( is_dark ? InterfaceTheme.Dark : InterfaceTheme.Light );
+	}
+
+	private void Copy( string line )
+	{
+		Clipboard.SetText( line );
+		copied = line;
+	}
+
+	protected override int BuildHash()
+	{
+		return HashCode.Combine( copied, IsDark, string.Concat( KEYS.Select( key => Input.GetButtonOrigin( key.Action, true ) ) ) );
+	}
+}

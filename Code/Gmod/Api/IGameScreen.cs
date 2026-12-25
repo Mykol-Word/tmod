@@ -57,7 +57,11 @@ public interface IGameScreen
 
 	// returns a web page for a panel, or null if there can be none
 	IWebPage OpenPage();
+
+	// the game's own menu, which covers everything while it is open
+	bool IsPauseMenuOpen { get; }
 	void OpenPauseMenu();
+	void ClosePauseMenu();
 	void Fade( in ScreenFade fade );
 	void Shake( in ViewShake shake );
 }
@@ -74,6 +78,7 @@ public sealed class BareScreen : IGameScreen
 	public bool IsCursorShown { get; set; }
 	public string Clipboard { get; set; } = "";
 	public string Language => "en";
+	public bool IsPauseMenuOpen { get; private set; }
 
 	// raised with lines of chat
 	public event Action<string> OnChat;
@@ -145,6 +150,12 @@ public sealed class BareScreen : IGameScreen
 
 	public void OpenPauseMenu()
 	{
+		IsPauseMenuOpen = true;
+	}
+
+	public void ClosePauseMenu()
+	{
+		IsPauseMenuOpen = false;
 	}
 
 	public void Fade( in ScreenFade fade )

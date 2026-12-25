@@ -1,0 +1,31 @@
+@using Sandbox.UI
+@inherits Panel
+
+<root class="menu-page narrow">
+	<label class="heading">Join by address</label>
+	<label class="caption">Server address</label>
+	<TextEntry class="field" Placeholder="192.168.0.1:27015" Value:bind=@Address onsubmit=@Join />
+	<label class="caption">Password</label>
+	<TextEntry class="field" Placeholder="Only if it has one" Value:bind=@password onsubmit=@Join />
+	<div class="button main" onclick=@Join>Join</div>
+</root>
+
+@code
+{
+	private const string PORT = ":27015";
+
+	// remembered between games
+	[ConVar( "gmod_last_server", ConVarFlags.Saved )]
+	public static string Address { get; set; } = "";
+
+	private string password = "";
+
+	// joins the server that was typed in, on the usual port if none was given
+	private void Join()
+	{
+		var address = Address.Trim();
+
+		if ( address.Length > 0 )
+			_ = ServerSession.Connect( address.Contains( ':' ) ? address : address + PORT, password );
+	}
+}

@@ -126,9 +126,13 @@ public static class ScreenApi
 		AddFake( "CursorMoved", _ => { } );
 		api.Add( "gui.MouseX", call => call.Return( lua.Screen.IsCursorShown ? Math.Floor( lua.Screen.Cursor.X ) : 0 ) );
 		api.Add( "gui.MouseY", call => call.Return( lua.Screen.IsCursorShown ? Math.Floor( lua.Screen.Cursor.Y ) : 0 ) );
-		api.Add( "gui.IsGameUIVisible", call => call.Return( LuaValue.False ) );
+		api.Add( "gui.IsGameUIVisible", call => call.Return( lua.Screen.IsPauseMenuOpen ) );
 		api.Add( "gui.IsConsoleVisible", call => call.Return( LuaValue.False ) );
-		api.Add( "gui.HideGameUI", call => call.Return() );
+		api.Add( "gui.HideGameUI", call =>
+		{
+			lua.Screen.ClosePauseMenu();
+			return call.Return();
+		} );
 		api.Add( "gui.ActivateGameUI", call =>
 		{
 			lua.Screen.OpenPauseMenu();

@@ -4,6 +4,7 @@ using Sandbox.UI;
 // the player's screen, mouse and keyboard as gmod's lua reaches them
 public sealed class PlayerScreen : IGameScreen
 {
+	public const int ESCAPE = 70;
 	private const int FIRST_KEYPAD = 37;
 	private const int FIRST_MOUSE = 107;
 	private const int NORMAL_WEIGHT = 400;
@@ -110,7 +111,7 @@ public sealed class PlayerScreen : IGameScreen
 
 	public bool IsButtonDown( int button )
 	{
-		return GetKey( button ) is { } key && Input.Keyboard.Down( key );
+		return button == ESCAPE ? PlayScreen.IsEscapeDown : GetKey( button ) is { } key && Input.Keyboard.Down( key );
 	}
 
 	// returns gmod's number for a key or mouse button the engine names, or 0
@@ -212,9 +213,16 @@ public sealed class PlayerScreen : IGameScreen
 		return new WebPage( images.Lua );
 	}
 
+	public bool IsPauseMenuOpen => PlayScreen.IsPaused;
+
 	public void OpenPauseMenu()
 	{
-		Game.Overlay.ShowPauseMenu();
+		PlayScreen.IsPaused = true;
+	}
+
+	public void ClosePauseMenu()
+	{
+		PlayScreen.IsPaused = false;
 	}
 
 	// returns how the engine draws a font

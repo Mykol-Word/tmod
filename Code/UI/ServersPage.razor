@@ -1,0 +1,299 @@
+@using System
+@using Sandbox.UI
+@inherits Panel
+
+@* every gmod server steam knows, by gamemode like in gmod's own list *@
+<root class="menu-page wide">
+	<div class="bar">
+		@foreach ( var (title, kind) in SOURCES )
+		{
+			<div class="tab @( kind == source ? "open" : "" )" onclick=@( () => Read( kind ) )>@title</div>
+		}
+		<div class="space"></div>
+		<TextEntry class="field search" Placeholder="Search names, maps and gamemodes" Value:bind=@search />
+		<div class="icon-button" tooltip="Refresh" onclick=@( () => Read( source ) )><i>refresh</i></div>
+	</div>
+	<div class="lists">
+		<div class="gamemodes">
+			@foreach ( var group in groups )
+			{
+				<div class="gamemode @( group.Title == gamemode ? "open" : "" )" onclick=@( () => PickGamemode( group.Title ) ) @key=@group.Title>
+					<Label class="gamemode-name" Tokenize=@false Text=@group.Title />
+					<label class="count">@group.Players</label>
+				</div>
+			}
+		</div>
+		<div class="servers">
+			<div class="head">
+				@foreach ( var (title, column, style) in COLUMNS )
+				{
+					<div class="@style @( column == sorted_by ? "sorted" : "" )" onclick=@( () => SortBy( column ) )>
+						<label>@title</label>
+						@if ( column == sorted_by )
+						{
+							<i>@( is_descending ? "arrow_drop_down" : "arrow_drop_up" )</i>
+						}
+					</div>
+				}
+			</div>
+			<VirtualList class="rows" ItemHeight=@( 34f ) Items=@shown>
+				<Item Context="item">
+					@{ var server = (ListedServer)item; }
+					<div class="server @( server.Address == picked?.Address ? "open" : "" )" onclick=@( () => Pick( server ) ) ondoubleclick=@( () => Join( server ) )>
+						<div class="name">
+							<i class="star @( KnownServers.IsFavorite( server.Address ) ? "on" : "" )" onclick=@( e => Mark( e, server ) )>star</i>
+							@if ( server.HasPassword )
+							{
+								<i class="lock">lock</i>
+							}
+							<Label class="title" Tokenize=@false Text=@( server.Name.Length > 0 ? server.Name : server.Address ) />
+						</div>
+						<Label class="map" Tokenize=@false Text=@server.Map />
+						<label class="players @( server.Players == 0 ? "none" : "" )">@( server.Ping is null ? "" : $"{server.Players} / {server.MaxPlayers}" )</label>
+						<label class="ping @GetPingClass( server )">@( server.Ping?.ToString() ?? "no answer" )</label>
+					</div>
+				</Item>
+			</VirtualList>
+			@if ( shown.Count == 0 )
+			{
+				<Label class="empty" Tokenize=@false Text=@GetNothing() />
+			}
+		</div>
+		@if ( picked is not null )
+		{
+			<div class="details">
+				<Label class="details-name" Tokenize=@false Text=@picked.Name />
+				<Label class="fact" Tokenize=@false Text=@( $"{picked.GamemodeTitle} on {picked.Map}" ) />
+				<Label class="fact" Tokenize=@false Text=@( $"{picked.Address} {picked.Country.ToUpperInvariant()}" ) />
+				@if ( picked.HasPassword )
+				{
+					<TextEntry class="field" Placeholder="Password" Value:bind=@password onsubmit=@( () => Join( picked ) ) />
+				}
+				<div class="button main" onclick=@( () => Join( picked ) )>Join</div>
+				<div class="people">
+					@foreach ( var player in players )
+					{
+						<div class="person">
+							<Label class="person-name" Tokenize=@false Text=@player.Name />
+							<label class="count">@TimeSpan.FromSeconds( player.Seconds ).ToString( @"h\:mm" )</label>
+						</div>
+					}
+				</div>
+			</div>
+		}
+	</div>
+	<div class="foot">
+		<label>@( $"{list.Servers.Count} servers, {list.Servers.Sum( server => server.Players )} players" )</label>
+		<label class="reading">@( list.IsReading ? "still asking" : "" )</label>
+		<div class="space"></div>
+		<div class="toggle @( hides_empty ? "on" : "" )" onclick=@( () => Toggle( ref hides_empty ) )>Hide empty</div>
+		<div class="toggle @( hides_full ? "on" : "" )" onclick=@( () => Toggle( ref hides_full ) )>Hide full</div>
+		<div class="toggle @( hides_locked ? "on" : "" )" onclick=@( () => Toggle( ref hides_locked ) )>Hide locked</div>
+	</div>
+</root>
+
+@code
+{
+	private enum Column
+	{
+		Name,
+		Map,
+		Players,
+		Ping
+	}
+
+	// gamemodes are told apart by their short names, but servers make up new ones for the same thing
+	private sealed record GamemodeGroup( string Title, HashSet<string> Names, int Players );
+
+	private const string EVERYTHING = "All gamemodes";
+	private const int GOOD_PING = 80;
+	private const int FAIR_PING = 150;
+	private const int MAX_GAMEMODES = 60;
+
+	// sorting thousands of servers every time one answers would be slow
+	private const float SORT_SECONDS = 0.5f;
+
+	private static readonly (string Title, ServerSource Kind)[] SOURCES =
+	[
+		("Internet", ServerSource.Internet),
+		("Favourites", ServerSource.Favorites),
+		("Recent", ServerSource.Recent),
+		("Friends", ServerSource.Friends),
+		("Local network", ServerSource.Local)
+	];
+
+	private static readonly (string Title, Column Column, string Style)[] COLUMNS =
+	[
+		("Server", Column.Name, "name"),
+		("Map", Column.Map, "map"),
+		("Players", Column.Players, "players"),
+		("Ping", Column.Ping, "ping")
+	];
+
+	private readonly ServerBrowser list = new();
+	private List<GamemodeGroup> groups = [];
+	private List<object> shown = [];
+	private List<ServerPlayer> players = [];
+	private ServerSource source;
+	private ListedServer picked;
+	private string gamemode = EVERYTHING;
+	private string search = "";
+	private string password = "";
+	private Column sorted_by = Column.Players;
+	private bool is_descending = true;
+	private bool hides_empty;
+	private bool hides_full;
+	private bool hides_locked;
+	private int sorted_as;
+	private RealTimeSince since_sort = SORT_SECONDS;
+
+	public ServersPage()
+	{
+		Read( ServerSource.Internet );
+	}
+
+	public override void OnDeleted()
+	{
+		base.OnDeleted();
+		list.Stop();
+	}
+
+	public override void Tick()
+	{
+		base.Tick();
+		var wanted = HashCode.Combine( list.Version, search, gamemode, sorted_by, is_descending, hides_empty, hides_full, hides_locked );
+
+		if ( wanted == sorted_as || list.IsReading && since_sort < SORT_SECONDS )
+			return;
+
+		sorted_as = wanted;
+		since_sort = 0;
+		Sort();
+		StateHasChanged();
+	}
+
+	private void Read( ServerSource kind )
+	{
+		source = kind;
+		gamemode = EVERYTHING;
+		picked = null;
+		_ = list.Read( kind );
+	}
+
+	// picks out the servers to show and puts them in order
+	private void Sort()
+	{
+		var fitting = list.Servers.Where( Fits ).ToList();
+
+		groups = fitting.GroupBy( server => server.Gamemode )
+			.GroupBy( group => group.MaxBy( server => server.Players ).GamemodeTitle, StringComparer.OrdinalIgnoreCase )
+			.Select( group => new GamemodeGroup( group.Key, group.Select( servers => servers.Key ).ToHashSet(), group.Sum( servers => servers.Sum( server => server.Players ) ) ) )
+			.OrderByDescending( group => group.Players )
+			.Take( MAX_GAMEMODES )
+			.Prepend( new GamemodeGroup( EVERYTHING, [], fitting.Sum( server => server.Players ) ) )
+			.ToList();
+
+		var names = groups.Find( group => group.Title == gamemode )?.Names ?? [];
+		var picks = fitting.Where( server => gamemode == EVERYTHING || names.Contains( server.Gamemode ) );
+
+		var ordered = sorted_by switch
+		{
+			Column.Name => Order( picks, server => server.Name ),
+			Column.Map => Order( picks, server => server.Map ),
+			Column.Players => Order( picks, server => server.Players ),
+			_ => Order( picks, server => server.Ping ?? int.MaxValue )
+		};
+
+		shown = ordered.ThenBy( server => server.Ping ).ThenBy( server => server.Address ).ToList<object>();
+	}
+
+	private IOrderedEnumerable<ListedServer> Order<T>( IEnumerable<ListedServer> servers, Func<ListedServer, T> key )
+	{
+		return is_descending ? servers.OrderByDescending( key ) : servers.OrderBy( key );
+	}
+
+	// returns true if a server is not filtered out
+	private bool Fits( ListedServer server )
+	{
+		if ( hides_empty && server.Players == 0 || hides_full && server.Players >= server.MaxPlayers || hides_locked && server.HasPassword )
+			return false;
+
+		return new[] { server.Name, server.Map, server.GamemodeTitle, server.Address }.Any( text => text.Contains( search, StringComparison.OrdinalIgnoreCase ) );
+	}
+
+	private void SortBy( Column column )
+	{
+		is_descending = column == sorted_by ? !is_descending : column == Column.Players;
+		sorted_by = column;
+	}
+
+	private void PickGamemode( string title )
+	{
+		gamemode = title;
+	}
+
+	private void Toggle( ref bool option )
+	{
+		option = !option;
+	}
+
+	// shows more about a server, and who is on it once it says so
+	private async void Pick( ListedServer server )
+	{
+		picked = server;
+		players = [];
+		password = "";
+		using var bridge = new BridgeConnection();
+
+		try
+		{
+			await bridge.Connect( PairingCode.Load() );
+			await bridge.Open( server.Address );
+			var answer = await ServerQuery.GetPlayers( bridge );
+
+			if ( picked == server )
+				players = answer.Where( player => player.Name.Length > 0 ).OrderByDescending( player => player.Seconds ).ToList();
+		}
+		catch ( Exception error )
+		{
+			Log.Info( $"{server.Address} did not say who is on it: {error.Message}" );
+		}
+	}
+
+	private void Join( ListedServer server )
+	{
+		if ( server.HasPassword && password.Length == 0 && picked != server )
+			Pick( server );
+		else
+			_ = ServerSession.Connect( server.Address, password );
+	}
+
+	private void Mark( PanelEvent e, ListedServer server )
+	{
+		e.StopPropagation();
+		KnownServers.SetFavorite( server.Address, server.Name, !KnownServers.IsFavorite( server.Address ) );
+		StateHasChanged();
+	}
+
+	private static string GetPingClass( ListedServer server ) => server.Ping switch
+	{
+		null => "none",
+		< GOOD_PING => "good",
+		< FAIR_PING => "fair",
+		_ => "bad"
+	};
+
+	// returns why there is nothing to see
+	private string GetNothing()
+	{
+		if ( list.Problem.Length > 0 )
+			return list.Problem;
+
+		return list.IsReading ? "Asking steam for servers" : list.Servers.Count > 0 ? "No server fits" : "No servers here";
+	}
+
+	protected override int BuildHash()
+	{
+		return HashCode.Combine( source, picked, players, HashCode.Combine( groups, shown, list.IsReading, list.Problem ), HashCode.Combine( gamemode, sorted_by, is_descending, hides_empty, hides_full, hides_locked ) );
+	}
+}

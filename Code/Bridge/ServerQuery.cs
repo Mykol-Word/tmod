@@ -19,16 +19,24 @@ public static class ServerQuery
 		return await Ask( bridge, ServerInfo.Request( challenge ), ServerInfo.Parse );
 	}
 
+	// returns who is on the server, throwing if it does not say
+	public static async Task<List<ServerPlayer>> GetPlayers( BridgeConnection bridge )
+	{
+		var reply = await Ask( bridge, ServerPlayer.Request(), packet => Challenge.ParseQuery( packet ) is not null || ServerPlayer.Parse( packet ) is not null ? packet : null );
+		return Challenge.ParseQuery( reply ) is { } challenge ? await Ask( bridge, ServerPlayer.Request( challenge ), ServerPlayer.Parse ) : ServerPlayer.Parse( reply );
+	}
+
 	// sends a packet and returns the first reply the parser accepts, throwing if none comes in time
 	public static async Task<T> Ask<T>( BridgeConnection bridge, byte[] packet, Func<byte[], T> parse ) where T : class
 	{
 		var answer = new TaskCompletionSource<T>();
+		var assembler = new PacketAssembler();
 		using var timeout = new CancellationTokenSource( TIMEOUT_MS );
 		using var on_timeout = timeout.Token.Register( () => answer.TrySetException( new TimeoutException( "the server did not answer" ) ) );
 
 		void Check( byte[] reply )
 		{
-			if ( parse( reply ) is { } parsed )
+			if ( assembler.Receive( reply ) is { } whole && parse( whole ) is { } parsed )
 				answer.TrySetResult( parsed );
 		}
 

@@ -11,6 +11,10 @@ public sealed class SteamUser : IDisposable
 	private const int MAX_TICKET = 1024;
 	private const int MAX_PATH = 1024;
 
+	// steam is signed in to once for everything that needs it at the same time
+	private static readonly object sign_in = new();
+	private static int users;
+
 	private readonly IntPtr user;
 	private readonly IntPtr workshop;
 	private uint ticket_handle;
@@ -20,8 +24,13 @@ public sealed class SteamUser : IDisposable
 	{
 		Environment.SetEnvironmentVariable( "SteamAppId", GMOD_APP );
 
-		if ( !SteamAPI_Init() )
-			throw new InvalidOperationException( "steam is not running, or this account does not own garry's mod" );
+		lock ( sign_in )
+		{
+			if ( users == 0 && !SteamAPI_Init() )
+				throw new InvalidOperationException( "steam is not running, or this account does not own garry's mod" );
+
+			users++;
+		}
 
 		user = SteamAPI_SteamUser_v020();
 		workshop = SteamAPI_SteamUGC_v014();
@@ -50,7 +59,10 @@ public sealed class SteamUser : IDisposable
 	// lets steam carry on with what it was asked
 	public void Update()
 	{
-		SteamAPI_RunCallbacks();
+		lock ( sign_in )
+		{
+			SteamAPI_RunCallbacks();
+		}
 	}
 
 	// returns steam's flags for how far along a workshop item is
@@ -77,11 +89,16 @@ public sealed class SteamUser : IDisposable
 		return (Encoding.UTF8.GetString( path ).TrimEnd( '\0' ), version);
 	}
 
-	// cancels the ticket and signs out
+	// cancels the ticket, and signs out if nothing else needs steam
 	public void Dispose()
 	{
 		CancelTicket();
-		SteamAPI_Shutdown();
+
+		lock ( sign_in )
+		{
+			if ( --users == 0 )
+				SteamAPI_Shutdown();
+		}
 	}
 
 	// tells steam the last ticket is no longer in use

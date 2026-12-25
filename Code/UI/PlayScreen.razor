@@ -1,0 +1,71 @@
+@using System
+@using Sandbox.UI
+@inherits PanelComponent
+
+@* what covers the world while a server is joined, asks something or the player pressed escape *@
+<root>
+	@if ( ServerSession.IsBusy && ServerSession.Player is null )
+	{
+		<LoadingScreen></LoadingScreen>
+	}
+	else if ( IsPaused )
+	{
+		<GameMenu></GameMenu>
+	}
+	else if ( JoinOffer.Address is not null )
+	{
+		<ConnectPrompt></ConnectPrompt>
+	}
+</root>
+
+@code
+{
+	private const float ESCAPE_SECONDS = 0.1f;
+
+	private static RealTimeSince since_escape;
+
+	// true while the game's menu covers the server
+	public static bool IsPaused { get; set; }
+
+	// true for a moment after escape was pressed, which the engine does not tell apart from holding it
+	public static bool IsEscapeDown => since_escape < ESCAPE_SECONDS;
+
+	protected override void OnUpdate()
+	{
+		if ( !ServerSession.IsBusy )
+		{
+			ServerSession.OpenMenu();
+			return;
+		}
+
+		if ( Input.EscapePressed )
+			PressEscape();
+
+		// nothing the player presses in the menu is meant for the server
+		Input.Suppressed = IsPaused;
+	}
+
+	protected override void OnDestroy()
+	{
+		base.OnDestroy();
+		IsPaused = false;
+		Input.Suppressed = false;
+	}
+
+	// gives up joining, or opens and closes the menu
+	public static void PressEscape()
+	{
+		Input.EscapePressed = false;
+		since_escape = 0;
+
+		if ( ServerSession.Player is null )
+			ServerSession.Disconnect();
+		else
+			IsPaused = !IsPaused && ServerSession.Lua.AllowsPauseMenu();
+	}
+
+	protected override int BuildHash()
+	{
+		return HashCode.Combine( ServerSession.IsBusy, ServerSession.Player, IsPaused, JoinOffer.Address );
+	}
+}

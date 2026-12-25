@@ -1,0 +1,66 @@
+@using System
+@using Sandbox.UI
+@inherits Panel
+
+<root class="menu-page narrow">
+	<label class="heading">Bridge</label>
+	<label class="text">Games on s&box cannot talk to gmod servers by themselves. The bridge is a small program next to the game that passes everything on.</label>
+	<div class="state">
+		<div class="light @( is_working ? "good" : "bad" )"></div>
+		<Label Tokenize=@false Text=@state />
+	</div>
+	<label class="caption">Code from the bridge window</label>
+	<TextEntry class="field" Placeholder=@( PairingCode.IsSaved ? "Already saved" : "" ) Value:bind=@typed onsubmit=@Save />
+	<div class="row">
+		<div class="button main" onclick=@Save>Save code</div>
+		<div class="button" onclick=@Check>Check again</div>
+	</div>
+</root>
+
+@code
+{
+	private string typed = "";
+	private string state = "Looking for the bridge";
+	private bool is_working;
+
+	protected override void OnAfterTreeRender( bool is_first )
+	{
+		if ( is_first )
+			Check();
+	}
+
+	private void Save()
+	{
+		if ( typed.Trim().Length == 0 )
+			return;
+
+		PairingCode.Save( typed.Trim().ToUpperInvariant() );
+		typed = "";
+		Check();
+	}
+
+	// finds out whether the bridge is there and knows the code
+	private async void Check()
+	{
+		using var bridge = new BridgeConnection();
+
+		try
+		{
+			await bridge.Connect( PairingCode.IsSaved ? PairingCode.Load() : "" );
+			state = "The bridge is running";
+			is_working = true;
+		}
+		catch ( Exception error )
+		{
+			state = PairingCode.IsSaved ? error.Message : "Type in the code from the bridge window";
+			is_working = false;
+		}
+
+		StateHasChanged();
+	}
+
+	protected override int BuildHash()
+	{
+		return HashCode.Combine( state, is_working, PairingCode.IsSaved );
+	}
+}

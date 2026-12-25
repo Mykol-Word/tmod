@@ -1,12 +1,15 @@
 using System;
 using System.Threading.Tasks;
 using Sandbox.UI;
+using Sandbox.Utility;
 
 // the gmod server being played on, controlled from the menu or the console
 public static class ServerSession
 {
 	private const string MISSING_FILE = "gmod/missing.txt";
 	private const int TICK_MS = 1;
+	private const string PLAY_SCENE = "scenes/gmod.scene";
+	private const string MENU_SCENE = "scenes/menu.scene";
 
 	private static Scene scene;
 	private static GameObject root;
@@ -26,6 +29,10 @@ public static class ServerSession
 
 	// the server's own scripts, or null until they are here
 	public static LuaView Lua { get; private set; }
+
+	// the server that is or was joined last
+	public static string Address { get; private set; } = "";
+	private static string password = "";
 
 	// what is happening while joining, or why the last server was left
 	public static string Status { get; private set; } = "";
@@ -64,9 +71,12 @@ public static class ServerSession
 	public static async Task Connect( string address, string password = "" )
 	{
 		Disconnect();
+		OpenScene( PLAY_SCENE );
 		using var bridge = new BridgeConnection();
 		current = bridge;
 		scene = Game.ActiveScene;
+		Address = address;
+		ServerSession.password = password;
 
 		try
 		{
@@ -91,6 +101,8 @@ public static class ServerSession
 				HasFile = name => content.Files.Contains( name ),
 				FetchFile = name => downloads.Fetch( name, content.Files, client.ServerConVars )
 			};
+			client.UserInfo["name"] = Steam.PersonaName;
+			client.UserInfo[PlayerSettings.FIELD_OF_VIEW] = $"{PlayerSettings.FieldOfView}";
 			client.OnFile += cache.Save;
 			client.OnMapLeft += () =>
 			{
@@ -113,7 +125,7 @@ public static class ServerSession
 				client.Tick( RealTime.Now );
 
 				if ( client.State == SignonState.Full )
-					building ??= ShowWorld( client );
+					building ??= ShowWorld( client, address );
 
 				await GameTask.DelayRealtime( TICK_MS );
 			}
@@ -149,7 +161,7 @@ public static class ServerSession
 	}
 
 	// builds the server's map and hands the player control
-	private static async Task ShowWorld( GameClient client )
+	private static async Task ShowWorld( GameClient client, string address )
 	{
 		var path = $"maps/{client.Map}.bsp";
 		var target = root;
@@ -173,6 +185,7 @@ public static class ServerSession
 
 			map.Root.Parent = target;
 			Player = AddPlayer( target, client, map );
+			KnownServers.AddPlayed( address, LuaText.FromBytes( client.ServerName ) );
 		}
 		catch ( Exception error )
 		{
@@ -290,6 +303,29 @@ public static class ServerSession
 		Log.Info( $"wrote {FileSystem.Data.GetFullPath( MISSING_FILE )}" );
 	}
 
+	// joins the last server again
+	[ConCmd( "gmod_retry" )]
+	public static void Retry()
+	{
+		if ( Address.Length > 0 )
+			_ = Connect( Address, password );
+	}
+
+	// goes back to the main menu once there is no server
+	public static void OpenMenu()
+	{
+		OpenScene( MENU_SCENE );
+	}
+
+	// changes to a scene, unless it is the one that is open
+	private static void OpenScene( string path )
+	{
+		var options = new SceneLoadOptions { ShowLoadingScreen = false };
+
+		if ( Game.ActiveScene.Source?.ResourcePath != path && options.SetScene( path ) )
+			Game.ActiveScene.Load( options );
+	}
+
 	// leaves the current server, or stops joining it
 	[ConCmd( "gmod_disconnect" )]
 	public static void Disconnect()
@@ -297,6 +333,7 @@ public static class ServerSession
 		if ( Client is not null && Client.State != SignonState.None )
 			Client.Disconnect( "Disconnect by user." );
 
+		Status = "";
 		Clear();
 	}
 

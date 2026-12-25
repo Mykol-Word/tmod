@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -89,5 +90,45 @@ public class ProtocolTests
 		Assert.AreEqual( -5.0, values["health"] );
 		Assert.AreEqual( "crowbar", values["weapon"] );
 		Assert.AreEqual( true, values["silent"] );
+	}
+
+	[TestMethod]
+	public void ReadsServersAsSteamDescribesThem()
+	{
+		var details = new byte[ListedServer.SIZE];
+		BitConverter.GetBytes( (ushort)27016 ).CopyTo( details, 0 );
+		new byte[] { 4, 3, 2, 1 }.CopyTo( details, 4 );
+		BitConverter.GetBytes( 42 ).CopyTo( details, 8 );
+		System.Text.Encoding.UTF8.GetBytes( "gm_construct" ).CopyTo( details, 46 );
+		System.Text.Encoding.UTF8.GetBytes( "Dark RP" ).CopyTo( details, 78 );
+		BitConverter.GetBytes( 12 ).CopyTo( details, 148 );
+		BitConverter.GetBytes( 32 ).CopyTo( details, 152 );
+		BitConverter.GetBytes( 2 ).CopyTo( details, 156 );
+		details[160] = 1;
+		System.Text.Encoding.UTF8.GetBytes( "a\nserver" ).CopyTo( details, 172 );
+		System.Text.Encoding.UTF8.GetBytes( " gm:darkrp gmc:rp loc:gb ver:1" ).CopyTo( details, 236 );
+
+		var server = ListedServer.Parse( details );
+		Assert.AreEqual( "1.2.3.4:27016", server.Address );
+		Assert.AreEqual( "aserver", server.Name );
+		Assert.AreEqual( "gm_construct", server.Map );
+		Assert.AreEqual( "Dark RP", server.GamemodeTitle );
+		Assert.AreEqual( "darkrp", server.Gamemode );
+		Assert.AreEqual( "gb", server.Country );
+		Assert.AreEqual( (10, 32, true, 42), (server.Players, server.MaxPlayers, server.HasPassword, server.Ping) );
+	}
+
+	[TestMethod]
+	public void ReadsWhoIsOnAServer()
+	{
+		var writer = Connectionless.Begin( (byte)'D' );
+		writer.WriteByte( 1 );
+		writer.WriteByte( 0 );
+		writer.WriteString( "garry" );
+		writer.WriteInt( 7 );
+		writer.WriteFloat( 90 );
+		var players = ServerPlayer.Parse( writer.ToArray() );
+		Assert.AreEqual( new ServerPlayer( "garry", 7, 90 ), players[0] );
+		Assert.IsNull( ServerPlayer.Parse( ServerPlayer.Request() ) );
 	}
 }

@@ -9,6 +9,7 @@ namespace TerrysMod;
 public sealed class Session : IDisposable
 {
 	private const int MAX_FRAME = 64 * 1024;
+	private const int STOP_MS = 1000;
 
 	// servers on this machine ignore datagrams from 127.0.0.1
 	private static readonly IPAddress LOCAL_SOURCE = IPAddress.Parse( "127.0.0.5" );
@@ -21,6 +22,7 @@ public sealed class Session : IDisposable
 	private SteamUser steam;
 	private Transfer transfer;
 	private Task fetching = Task.CompletedTask;
+	private Task listing = Task.CompletedTask;
 	private bool paired;
 
 	// true to act as if no steam account here had gmod
@@ -80,6 +82,10 @@ public sealed class Session : IDisposable
 					fetching = Fetch( Encoding.UTF8.GetString( payload.Span ) );
 					break;
 
+				case BridgeFrame.Servers when listing.IsCompleted:
+					listing = ListServers( Encoding.UTF8.GetString( payload.Span ) );
+					break;
+
 				case BridgeFrame.Chunk when transfer is not null && payload.Length == sizeof( long ):
 					await Send( BridgeFrame.Chunk, transfer.Read( BitConverter.ToInt64( payload.Span ) ) );
 					break;
@@ -103,6 +109,9 @@ public sealed class Session : IDisposable
 	public void Dispose()
 	{
 		lifetime.Cancel();
+
+		// a list still being read needs steam until it has stopped
+		Task.WaitAny( [listing], STOP_MS );
 		server?.Dispose();
 		transfer?.Dispose();
 		steam?.Dispose();
@@ -188,6 +197,24 @@ public sealed class Session : IDisposable
 			Console.WriteLine( $"{source}: {error.Message}" );
 			await Send( BridgeFrame.Fetch, (byte[])[0, .. Encoding.UTF8.GetBytes( error.Message )] );
 		}
+	}
+
+	// passes on one of steam's lists of servers as they answer, then why there are no more, which is empty if that was all
+	private async Task ListServers( string kind )
+	{
+		var reason = "";
+
+		try
+		{
+			await ServerList.Read( kind, GetSteam(), servers => Send( BridgeFrame.Servers, (byte[])[1, .. servers] ), lifetime.Token );
+		}
+		catch ( Exception error ) when ( !lifetime.IsCancellationRequested )
+		{
+			Console.WriteLine( $"no {kind} servers: {error.Message}" );
+			reason = error.Message;
+		}
+
+		await Send( BridgeFrame.Servers, (byte[])[0, .. Encoding.UTF8.GetBytes( reason )] );
 	}
 
 	// tells the game how much of a file is here

@@ -51,6 +51,17 @@ Binary websocket messages, one byte of type then the payload. Defined once in `C
 | Progress | to game | bytes received and expected (8 bytes each) |
 | Chunk | both | offset (8 bytes); up to 1 mb of the fetched file from there |
 | Close | to bridge | empty; the bridge passes on what came before it, then hangs up |
+| Servers | both | `internet`, `lan`, `friends`, `favorites` or `history`; any number of times a 1 with servers as steam's `gameserveritem_t` describes them (372 bytes each), then a 0 and why there are no more, which is empty if that was all |
+
+## Finding servers
+
+Steam keeps the list of servers, and only a program signed in as gmod gets it, so the bridge asks steam and `ServerBrowser` reads the answer as it comes in. Favourites and servers played before are kept by the game (`KnownServers`) next to steam's own, and asked about themselves one by one. Accounts without gmod get no list, but can join by address.
+
+## Scenes and keys
+
+The game starts in `menu.scene`. Joining a server opens `gmod.scene`, and leaving it for any reason goes back to the menu, which says why. `GameMenu` is the same menu in both; escape opens it over a server, unless a script's `OnPauseMenuShow` says no.
+
+The platform keeps F1 to F12 and no game can take them. `gm_showhelp`, `gm_showteam`, `gm_showspare1` and `gm_showspare2` are console commands, so players can bind the keys themselves (`bind f1 gm_showhelp`); the menu has buttons for them and shows the lines to type.
 
 ## Downloads
 

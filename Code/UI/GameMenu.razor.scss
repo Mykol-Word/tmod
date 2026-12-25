@@ -1,0 +1,755 @@
+$menu-blue: #1a93f0;
+$menu-blue-light: #48aefb;
+$menu-panel: rgba( 14, 18, 24, 0.9 );
+$menu-well: rgba( 255, 255, 255, 0.06 );
+$menu-hover: rgba( 255, 255, 255, 0.12 );
+$menu-line: rgba( 255, 255, 255, 0.08 );
+$menu-faint: rgba( 255, 255, 255, 0.55 );
+$menu-good: #6fd66f;
+$menu-fair: #e8c14e;
+$menu-bad: #ea6a5a;
+
+GameMenu
+{
+	position: absolute;
+	width: 100%;
+	height: 100%;
+	font-family: Inter;
+	font-size: 15px;
+	color: white;
+	pointer-events: all;
+	background-image: linear-gradient( to right, rgba( 0, 0, 0, 0.65 ), rgba( 0, 0, 0, 0.1 ) 45% );
+
+	&.playing
+	{
+		background-color: rgba( 0, 0, 0, 0.45 );
+		backdrop-filter: blur( 6px );
+	}
+
+	i
+	{
+		font-family: "Material Symbols Outlined";
+		font-size: 18px;
+	}
+
+	.space
+	{
+		flex-grow: 1;
+	}
+
+	.side
+	{
+		width: 380px;
+		height: 100%;
+		flex-shrink: 0;
+		flex-direction: column;
+		padding: 56px 0 40px 56px;
+	}
+
+	.logo
+	{
+		align-items: center;
+		gap: 14px;
+		margin-bottom: 44px;
+
+		.mark
+		{
+			width: 52px;
+			height: 52px;
+			align-items: center;
+			justify-content: center;
+			padding-bottom: 6px;
+			border-radius: 10px;
+			background-color: $menu-blue;
+			font-size: 44px;
+			font-weight: 800;
+		}
+
+		.name
+		{
+			font-size: 36px;
+			font-weight: 800;
+			letter-spacing: -1px;
+			text-shadow: 0 2px 6px rgba( 0, 0, 0, 0.5 );
+		}
+	}
+
+	.server
+	{
+		flex-direction: column;
+		margin-bottom: 18px;
+
+		.server-name
+		{
+			max-height: 48px;
+			overflow: hidden;
+			font-size: 17px;
+			font-weight: 600;
+		}
+
+		.server-map
+		{
+			font-size: 14px;
+			color: $menu-faint;
+		}
+	}
+
+	.item
+	{
+		padding: 5px 0;
+		font-size: 22px;
+		font-weight: 500;
+		opacity: 0.85;
+		cursor: pointer;
+		text-shadow: 0 1px 4px rgba( 0, 0, 0, 0.6 );
+		transition: padding-left 0.1s ease-out;
+
+		&.strong
+		{
+			font-weight: 700;
+			opacity: 1;
+		}
+
+		&:hover
+		{
+			padding-left: 8px;
+			color: $menu-blue-light;
+			opacity: 1;
+		}
+
+		&.open
+		{
+			color: $menu-blue-light;
+			opacity: 1;
+		}
+	}
+
+	.gap
+	{
+		height: 22px;
+		flex-shrink: 0;
+	}
+
+	.keys
+	{
+		flex-shrink: 0;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin-top: 12px;
+	}
+
+	.key
+	{
+		align-items: center;
+		gap: 6px;
+		padding: 5px 7px;
+		border-radius: 4px;
+		background-color: $menu-well;
+		font-size: 13px;
+		white-space: nowrap;
+		cursor: pointer;
+
+		&:hover
+		{
+			background-color: $menu-blue;
+		}
+	}
+
+	.cap
+	{
+		padding: 1px 6px;
+		border-radius: 3px;
+		background-color: rgba( 255, 255, 255, 0.16 );
+		font-size: 12px;
+		font-weight: 600;
+	}
+
+	.left-because
+	{
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 10px;
+		padding: 14px 16px;
+		margin-right: 24px;
+		border-left: 3px solid $menu-blue;
+		background-color: $menu-panel;
+
+		.reason
+		{
+			font-size: 14px;
+			white-space: normal;
+		}
+
+		.again
+		{
+			font-size: 14px;
+			font-weight: 600;
+			color: $menu-blue-light;
+			cursor: pointer;
+
+			&:hover
+			{
+				color: white;
+			}
+		}
+	}
+
+	.content
+	{
+		flex-grow: 1;
+		height: 100%;
+		padding: 48px 48px 48px 0;
+	}
+
+	.menu-page
+	{
+		width: 100%;
+		flex-direction: column;
+		gap: 12px;
+		padding: 24px;
+		border-radius: 8px;
+		background-color: $menu-panel;
+		backdrop-filter: blur( 12px );
+
+		&.wide
+		{
+			height: 100%;
+		}
+
+		&.narrow
+		{
+			width: 460px;
+			align-self: flex-start;
+		}
+
+		.heading
+		{
+			font-size: 26px;
+			font-weight: 700;
+		}
+
+		.section
+		{
+			margin-top: 8px;
+			font-size: 17px;
+			font-weight: 600;
+		}
+
+		.caption
+		{
+			margin-bottom: -6px;
+			font-size: 13px;
+			color: $menu-faint;
+		}
+
+		.text
+		{
+			font-size: 14px;
+			white-space: normal;
+			color: $menu-faint;
+		}
+	}
+
+	.row
+	{
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+
+	.field
+	{
+		height: 38px;
+		flex-shrink: 0;
+		align-items: center;
+		padding: 0 12px;
+		border-radius: 4px;
+		background-color: $menu-well;
+		font-size: 15px;
+
+		&:focus
+		{
+			background-color: $menu-hover;
+		}
+
+		.placeholder
+		{
+			color: $menu-faint;
+		}
+	}
+
+	.button
+	{
+		height: 38px;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: center;
+		padding: 0 18px;
+		border-radius: 4px;
+		background-color: $menu-well;
+		font-size: 15px;
+		font-weight: 600;
+		cursor: pointer;
+
+		&:hover
+		{
+			background-color: $menu-hover;
+		}
+
+		&.main
+		{
+			background-color: $menu-blue;
+
+			&:hover
+			{
+				background-color: $menu-blue-light;
+			}
+		}
+	}
+}
+
+BridgePage
+{
+	.state
+	{
+		align-items: center;
+		gap: 10px;
+	}
+
+	.light
+	{
+		width: 10px;
+		height: 10px;
+		border-radius: 5px;
+
+		&.good
+		{
+			background-color: $menu-good;
+		}
+
+		&.bad
+		{
+			background-color: $menu-bad;
+		}
+	}
+}
+
+OptionsPage
+{
+	max-width: 1100px;
+	align-self: flex-start;
+
+	.columns
+	{
+		gap: 48px;
+	}
+
+	.column
+	{
+		flex: 1 1 0;
+		flex-direction: column;
+		gap: 12px;
+	}
+
+	.option
+	{
+		height: 36px;
+		align-items: center;
+		justify-content: space-between;
+
+		.option-name
+		{
+			width: 240px;
+		}
+
+		SliderControl
+		{
+			flex-grow: 1;
+		}
+	}
+
+	.binds
+	{
+		flex-wrap: wrap;
+	}
+
+	.bind
+	{
+		width: 50%;
+		align-items: center;
+		justify-content: space-between;
+		padding: 5px 20px 5px 0;
+		font-size: 14px;
+	}
+
+	.line
+	{
+		justify-content: space-between;
+		padding: 6px 12px;
+		border-radius: 4px;
+		background-color: $menu-well;
+		font-size: 13px;
+		cursor: pointer;
+
+		&:hover
+		{
+			background-color: $menu-hover;
+		}
+
+		.code
+		{
+			font-family: "Roboto Mono";
+		}
+
+		.copy
+		{
+			color: $menu-blue-light;
+		}
+	}
+}
+
+ServersPage
+{
+	.bar
+	{
+		flex-shrink: 0;
+		align-items: center;
+		gap: 4px;
+
+		.tab
+		{
+			padding: 8px 14px;
+			border-radius: 4px;
+			font-size: 15px;
+			font-weight: 600;
+			color: $menu-faint;
+			cursor: pointer;
+
+			&:hover
+			{
+				background-color: $menu-well;
+			}
+
+			&.open
+			{
+				background-color: $menu-blue;
+				color: white;
+			}
+		}
+
+		.search
+		{
+			width: 300px;
+		}
+
+		.icon-button
+		{
+			width: 38px;
+			height: 38px;
+			align-items: center;
+			justify-content: center;
+			border-radius: 4px;
+			background-color: $menu-well;
+			cursor: pointer;
+
+			&:hover
+			{
+				background-color: $menu-hover;
+			}
+		}
+	}
+
+	.lists
+	{
+		flex: 1 1 0;
+		min-height: 0;
+		gap: 12px;
+	}
+
+	.gamemodes
+	{
+		width: 210px;
+		height: 100%;
+		flex-shrink: 0;
+		flex-direction: column;
+		overflow-y: scroll;
+
+		.gamemode
+		{
+			flex-shrink: 0;
+			justify-content: space-between;
+			gap: 8px;
+			padding: 7px 10px;
+			border-radius: 4px;
+			font-size: 14px;
+			cursor: pointer;
+
+			&:hover
+			{
+				background-color: $menu-well;
+			}
+
+			&.open
+			{
+				background-color: $menu-blue;
+
+				.count
+				{
+					color: white;
+				}
+			}
+		}
+
+		.gamemode-name
+		{
+			flex-shrink: 1;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+	}
+
+	.count
+	{
+		flex-shrink: 0;
+		color: $menu-faint;
+	}
+
+	.servers
+	{
+		flex: 1 1 0;
+		min-width: 0;
+		height: 100%;
+		flex-direction: column;
+	}
+
+	.name
+	{
+		flex: 1 1 0;
+		min-width: 0;
+		align-items: center;
+		gap: 8px;
+	}
+
+	.map
+	{
+		width: 210px;
+		flex-shrink: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.players
+	{
+		width: 90px;
+		flex-shrink: 0;
+		justify-content: flex-end;
+		text-align: right;
+
+		&.none
+		{
+			opacity: 0.4;
+		}
+	}
+
+	.ping
+	{
+		width: 84px;
+		flex-shrink: 0;
+		justify-content: flex-end;
+		text-align: right;
+
+		&.good
+		{
+			color: $menu-good;
+		}
+
+		&.fair
+		{
+			color: $menu-fair;
+		}
+
+		&.bad
+		{
+			color: $menu-bad;
+		}
+
+		&.none
+		{
+			color: $menu-faint;
+		}
+	}
+
+	.head
+	{
+		flex-shrink: 0;
+		height: 32px;
+		align-items: center;
+		padding: 0 62px 0 10px;
+		border-bottom: 1px solid $menu-line;
+		font-size: 13px;
+		color: $menu-faint;
+
+		> div
+		{
+			align-items: center;
+			cursor: pointer;
+
+			&:hover, &.sorted
+			{
+				color: white;
+			}
+		}
+	}
+
+	.rows
+	{
+		width: 100%;
+		flex: 1 1 0;
+		min-height: 0;
+	}
+
+	.server
+	{
+		width: 100%;
+		height: 34px;
+		flex-direction: row;
+		align-items: center;
+		margin-bottom: 0;
+		padding: 0 20px 0 10px;
+		border-radius: 4px;
+		font-size: 14px;
+		cursor: pointer;
+
+		&:hover
+		{
+			background-color: $menu-well;
+		}
+
+		&.open
+		{
+			background-color: rgba( $menu-blue, 0.45 );
+		}
+
+		.title
+		{
+			flex-shrink: 1;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+
+		.lock
+		{
+			font-size: 15px;
+			color: $menu-fair;
+		}
+
+		.star
+		{
+			opacity: 0.25;
+			font-variation-settings: 'FILL' 0;
+
+			&:hover
+			{
+				opacity: 1;
+			}
+
+			&.on
+			{
+				color: $menu-fair;
+				opacity: 1;
+				font-variation-settings: 'FILL' 1;
+			}
+		}
+	}
+
+	.empty
+	{
+		position: absolute;
+		top: 40%;
+		width: 100%;
+		justify-content: center;
+		text-align: center;
+		color: $menu-faint;
+	}
+
+	.details
+	{
+		width: 270px;
+		height: 100%;
+		flex-shrink: 0;
+		flex-direction: column;
+		gap: 10px;
+		padding: 14px;
+		border-radius: 6px;
+		background-color: $menu-well;
+
+		.details-name
+		{
+			font-size: 17px;
+			font-weight: 700;
+			white-space: normal;
+		}
+
+		.fact
+		{
+			font-size: 13px;
+			white-space: normal;
+			color: $menu-faint;
+		}
+
+		.people
+		{
+			flex: 1 1 0;
+			min-height: 0;
+			flex-direction: column;
+			overflow-y: scroll;
+		}
+
+		.person
+		{
+			flex-shrink: 0;
+			justify-content: space-between;
+			gap: 8px;
+			padding: 3px 0;
+			font-size: 13px;
+		}
+
+		.person-name
+		{
+			flex-shrink: 1;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+		}
+	}
+
+	.foot
+	{
+		flex-shrink: 0;
+		align-items: center;
+		gap: 8px;
+		font-size: 13px;
+		color: $menu-faint;
+
+		.toggle
+		{
+			padding: 5px 10px;
+			border-radius: 4px;
+			background-color: $menu-well;
+			cursor: pointer;
+
+			&:hover
+			{
+				background-color: $menu-hover;
+			}
+
+			&.on
+			{
+				background-color: $menu-blue;
+				color: white;
+			}
+		}
+	}
+}

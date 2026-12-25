@@ -9,5 +9,6 @@ public enum BridgeFrame : byte
 	Fetch,
 	Progress,
 	Chunk,
-	Close
+	Close,
+	Servers
 }

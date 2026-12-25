@@ -287,18 +287,6 @@
           "OnComponentUpdate": null
         },
         {
-          "__type": "Sandbox.UI.ConnectMenu",
-          "__guid": "e45561b2-a777-4071-b37a-99807814dc35",
-          "__enabled": true,
-          "Flags": 0,
-          "OnComponentDestroy": null,
-          "OnComponentDisabled": null,
-          "OnComponentEnabled": null,
-          "OnComponentFixedUpdate": null,
-          "OnComponentStart": null,
-          "OnComponentUpdate": null
-        },
-        {
           "__type": "Sandbox.HudLayer",
           "__guid": "099284bb-a80b-4b4b-9fa1-28dbb653d93d",
           "__enabled": true,
@@ -457,6 +445,57 @@
             },
             "compiled": "textures/generated/svgsource/83c263c6e0f8ced2.vtex"
           }
+        }
+      ],
+      "Children": []
+    },
+    {
+      "__guid": "6e9ba517-8cab-441a-8eef-c4232330a739",
+      "__version": 2,
+      "Flags": 0,
+      "Name": "Play Screen",
+      "Position": "0,0,0",
+      "Rotation": "0,0,0,1",
+      "Scale": "1,1,1",
+      "Tags": "",
+      "Enabled": true,
+      "NetworkMode": 2,
+      "NetworkFlags": 0,
+      "NetworkOrphaned": 0,
+      "NetworkTransmit": true,
+      "OwnerTransfer": 1,
+      "Components": [
+        {
+          "__type": "Sandbox.ScreenPanel",
+          "__guid": "1814865b-62d2-41fb-8c37-063b6d92bfd8",
+          "__enabled": true,
+          "Flags": 0,
+          "AutoScreenScale": true,
+          "HideInScreenshots": false,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null,
+          "Opacity": 1,
+          "Scale": 1,
+          "ScaleStrategy": "ConsistentHeight",
+          "TargetCamera": null,
+          "Timing": "AfterPostProcess",
+          "ZIndex": 1000
+        },
+        {
+          "__type": "Sandbox.UI.PlayScreen",
+          "__guid": "e9bba805-5fe4-4f86-af60-a48796acd0f2",
+          "__enabled": true,
+          "Flags": 0,
+          "OnComponentDestroy": null,
+          "OnComponentDisabled": null,
+          "OnComponentEnabled": null,
+          "OnComponentFixedUpdate": null,
+          "OnComponentStart": null,
+          "OnComponentUpdate": null
         }
       ],
       "Children": []

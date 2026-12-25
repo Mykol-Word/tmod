@@ -6,7 +6,6 @@ public sealed class PlayerControl : Component
 	private const float MOVE_SPEED = 10000f;
 	private const float MAX_PITCH = 89f;
 	private const float NEAR_PLANE = 1f;
-	private const float DEFAULT_FOV = 75f;
 	private const float SOURCE_ASPECT = 4f / 3f;
 	private const float PICK_SECONDS = 3f;
 	private const float PUNCH_SPEED = 30f;
@@ -32,9 +31,10 @@ public sealed class PlayerControl : Component
 		("Zoom", PlayerButtons.Zoom)
 	};
 
-	// what opens part of the interface, which asks lua itself
 	// actions that are up to the server, which gamemodes open their menus with
 	private static readonly string[] SERVER_ACTIONS = ["Undo", "ShowHelp", "ShowTeam", "ShowSpare1", "ShowSpare2"];
+
+	// what opens part of the interface, which asks lua itself
 	private static readonly string[] MENU_ACTIONS = ["Menu", "ContextMenu", "Chat", "TeamChat", "Score"];
 
 	private readonly Dictionary<string, int> slots = new();
@@ -296,6 +296,26 @@ public sealed class PlayerControl : Component
 		}
 	}
 
+	// does what a key that is up to the server does, unless lua blocks it
+	public void Press( string action )
+	{
+		if ( Client.Player is not null && !Lua.Blocks( action ) )
+			Client.SendCommand( PlayerScreen.FindCommand( action ) );
+	}
+
+	// s&box keeps the function keys, so players bind them to these in its console
+	[ConCmd( "gm_showhelp" )]
+	public static void ShowHelp() => ServerSession.Player?.Press( "ShowHelp" );
+
+	[ConCmd( "gm_showteam" )]
+	public static void ShowTeam() => ServerSession.Player?.Press( "ShowTeam" );
+
+	[ConCmd( "gm_showspare1" )]
+	public static void ShowSpare1() => ServerSession.Player?.Press( "ShowSpare1" );
+
+	[ConCmd( "gm_showspare2" )]
+	public static void ShowSpare2() => ServerSession.Player?.Press( "ShowSpare2" );
+
 	// returns one axis of how far the eyes are from the player's feet
 	private float GetOffset( int axis )
 	{
@@ -320,7 +340,7 @@ public sealed class PlayerControl : Component
 	// returns a field of view, where 0 stands for the usual one
 	private static float OrUsual( double field )
 	{
-		return field > 0 ? (float)field : DEFAULT_FOV;
+		return field > 0 ? (float)field : PlayerSettings.FieldOfView;
 	}
 
 	// returns how far recoil turns the view, which the server only says once a tick
