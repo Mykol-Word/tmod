@@ -16,10 +16,7 @@ effects/blueflare1 sprites/light_glow additive
 effects/tool_tracer sprites/beam additive
 effects/laser1 sprites/beam additive
 effects/strider_muzzle sprites/light_glow additive
-effects/fire_cloud1 sprites/light_glow additive
-effects/fire_cloud2 sprites/light_glow additive
 particle/particle_glow_04 sprites/light_glow additive
-particle/fire sprites/light_glow additive
 particle/warp1_warp sprites/light_glow
 sprites/glow01 sprites/light_glow additive
 sprites/glow04_noz sprites/light_glow additive
@@ -27,10 +24,8 @@ sprites/light_glow02 sprites/light_glow additive
 sprites/light_glow02_add sprites/light_glow additive
 sprites/light_glow02_add_noz sprites/light_glow additive
 sprites/light_ignorez sprites/light_glow additive
-sprites/orangeflare1 sprites/light_glow additive
 sprites/physg_glow1 sprites/light_glow additive
 sprites/physg_glow2 sprites/light_glow additive
-sprites/redglow1 sprites/light_glow additive
 sprites/sent_ball sprites/spot
 sprites/bluelaser1 sprites/beam additive
 sprites/laserbeam sprites/beam additive
@@ -128,13 +123,161 @@ phoenix_storms/gear phoenix_storms/gear envmap
 phoenix_storms/metalfloor_2-3 phoenix_storms/metalfloor_2-3 envmap
 phoenix_storms/metalset_1-2 phoenix_storms/metalset_1-2 envmap
 debug/env_cubemap_model debug/env_cubemap_model envmap
-decals/cross decals/cross decalscale=0.25
-decals/nought decals/nought decalscale=0.25
-decals/noughtsncrosses decals/noughtsncrosses decalscale=0.25
-decals/smile decals/smile decalscale=0.25
-decals/eye decals/eye decalscale=0.25
-decals/dark decals/dark decalscale=0.25
-decals/light decals/light decalscale=0.25
+decals/cross decals/cross decalscale=0.11
+decals/nought decals/nought decalscale=0.11
+decals/noughtsncrosses decals/noughtsncrosses decalscale=0.44
+decals/smile decals/smile decalscale=0.11
+decals/eye decals/eye decalscale=0.08
+decals/dark decals/dark decalscale=0.4
+decals/light decals/light decalscale=0.4
 sprites/gmdm_pickups/light sprites/light_glow additive
 effects/spark_inflator sprites/light_glow additive
 vgui/white_additive vgui/white additive
+vgui/gradient_up gui/gradient_up
+vgui/gradient_down gui/gradient_down
+sprites/glow01.spr sprites/light_glow additive
+sprites/glow02 sprites/light_glow additive
+sprites/glow03 sprites/light_glow additive
+sprites/glow04 sprites/light_glow additive
+sprites/glow06 sprites/light_glow additive
+sprites/glow08 sprites/light_glow additive
+sprites/glow01_noz sprites/light_glow additive
+sprites/animglow02 sprites/light_glow additive
+sprites/halo01 sprites/light_glow additive
+sprites/blackball sprites/light_glow additive
+particle/particle_glow_05 sprites/light_glow additive
+effects/rollerglow sprites/light_glow additive
+effects/spark_noz sprites/light_glow additive
+effects/water_highlight sprites/light_glow additive
+sprites/orangeglow1 sprites/glow_orange additive
+sprites/orangelight1 sprites/glow_orange additive
+sprites/orangecore1 sprites/glow_orange additive
+sprites/orangecore2 sprites/glow_orange additive
+sprites/orangeflare1 sprites/glow_orange additive
+sprites/plasmaember sprites/glow_orange additive
+effects/fire_embers1 sprites/glow_orange additive
+particles/fire_glow sprites/glow_orange additive
+sprites/yellowglow1 sprites/glow_yellow additive
+sprites/yellowflare1 sprites/glow_yellow additive
+sprites/greenglow1 sprites/glow_green additive
+sprites/redglow1 sprites/glow_red additive
+sprites/redglow2 sprites/glow_red additive
+sprites/redglow3 sprites/glow_red additive
+sprites/redglow4 sprites/glow_red additive
+sprites/blueglow1 sprites/glow_blue additive
+sprites/blueglow2 sprites/glow_blue additive
+sprites/bluelight1 sprites/glow_blue additive
+sprites/blueflare1 sprites/glow_blue additive
+sprites/rollermine_shock sprites/glow_blue additive
+sprites/strider_blackball sprites/glow_blue additive
+effects/shipglow sprites/glow_blue additive
+effects/fluttercore sprites/glow_blue additive
+effects/ar2_altfire1 sprites/glow_blue additive
+effects/blueblackflash sprites/glow_blue additive
+effects/bluespark sprites/glow_blue additive
+effects/energysplash sprites/glow_blue additive
+effects/stunstick sprites/glow_blue additive
+sprites/laser sprites/beam additive
+sprites/laserdot sprites/beam additive
+sprites/lgtning sprites/beam additive
+sprites/xbeam2 sprites/beam additive
+sprites/hydraspinalcord sprites/beam additive
+effects/laser_tracer sprites/beam additive
+effects/gunshiptracer sprites/beam additive
+sprites/dot sprites/spot
+sprites/reticle sprites/spot
+sprites/scanner sprites/spot
+particle/particle_ring_wave_additive sprites/ring additive
+effects/select_ring_add sprites/ring additive
+effects/fire_cloud1 effects/fire_cloud1 additive
+effects/fire_cloud2 effects/fire_cloud2 additive
+sprites/splodesprite effects/fire_cloud2 additive
+particle/fire effects/fire_cloud2 additive
+particles/fire1 effects/fire_cloud2 additive
+sprites/flamelet1 sprites/flamelet1 additive
+sprites/flamelet2 sprites/flamelet1 additive
+sprites/flamelet3 sprites/flamelet1 additive
+sprites/flamelet4 sprites/flamelet1 additive
+sprites/flamelet5 sprites/flamelet1 additive
+particles/flamelet1 sprites/flamelet1 additive
+particles/flamelet2 sprites/flamelet1 additive
+particles/flamelet3 sprites/flamelet1 additive
+particles/flamelet4 sprites/flamelet1 additive
+particles/flamelet5 sprites/flamelet1 additive
+effects/muzzleflash1 effects/muzzleflash1 additive
+effects/muzzleflash3 effects/muzzleflash1 additive
+sprites/muzzleflash4 effects/muzzleflash1 additive
+effects/muzzleflash2 effects/muzzleflash2 additive
+effects/muzzleflash4 effects/muzzleflash2 additive
+effects/combinemuzzle1 effects/combinemuzzle1 additive
+effects/combinemuzzle2 effects/combinemuzzle1 additive
+sprites/ar2_muzzle1 effects/combinemuzzle1 additive
+sprites/ar2_muzzle2 effects/combinemuzzle1 additive
+effects/blood effects/blood_core
+effects/blood2 effects/blood_core
+effects/blood_gore effects/blood_core
+effects/blood_puff effects/blood_core
+effects/bubble sprites/bubble
+effects/splash2 effects/splash1
+effects/splash4 effects/splash1
+particles/splash1 effects/splash1
+particle/water/waterdrop_001a effects/splash1
+effects/fleck_cement2 effects/fleck_cement1
+effects/fleck_tile1 effects/fleck_cement1
+effects/fleck_tile2 effects/fleck_cement1
+effects/fleck_antlion1 effects/fleck_cement1
+effects/fleck_wood2 effects/fleck_wood1
+effects/fleck_glass2 effects/fleck_glass1
+effects/fleck_glass3 effects/fleck_glass1
+particle/smokesprites_0002 particle/smokesprites_0001
+particle/smokesprites_0003 particle/smokesprites_0001
+particle/smokesprites_0004 particle/smokesprites_0001
+particle/smokesprites_0005 particle/smokesprites_0001
+particle/smokesprites_0006 particle/smokesprites_0001
+particle/smokesprites_0007 particle/smokesprites_0001
+particle/smokesprites_0008 particle/smokesprites_0001
+particle/smokesprites_0009 particle/smokesprites_0001
+particle/smokesprites_0010 particle/smokesprites_0001
+particle/smokesprites_0011 particle/smokesprites_0001
+particle/smokesprites_0012 particle/smokesprites_0001
+particle/smokesprites_0013 particle/smokesprites_0001
+particle/smokesprites_0014 particle/smokesprites_0001
+particle/smokesprites_0015 particle/smokesprites_0001
+particle/smokesprites_0016 particle/smokesprites_0001
+particle/particle_smokegrenade particle/smokesprites_0001
+particle/particle_smokegrenade1 particle/smokesprites_0001
+sprites/steam1 particle/smokesprites_0001
+sprites/smoke particle/smokesprites_0001
+decals/decal_paintsplatterpink001 decals/paint_pink decalscale=0.5
+decals/decal_paintsplatterpink001_subrect decals/paint_pink decalscale=0.5
+decals/decal_paintsplattergreen001 decals/paint_green decalscale=0.5
+decals/decal_paintsplattergreen001_subrect decals/paint_green decalscale=0.5
+decals/decal_paintsplatterblue001 decals/paint_blue decalscale=0.5
+decals/decal_paintsplatterblue001_subrect decals/paint_blue decalscale=0.5
+decals/beersplash decals/paint_beer decalscale=0.5
+decals/beersplash_subrect decals/paint_beer decalscale=0.5
+decals/splash1 decals/paint_wet decalscale=0.5
+decals/splash1_subrect decals/paint_wet decalscale=0.5
+decals/decalsplash decals/paint_wet decalscale=0.5
+decals/decal_birdpoop001 decals/paint_white decalscale=0.125
+decals/decal_birdpoop001_subrect decals/paint_white decalscale=0.125
+decals/decal_birdpoop002 decals/paint_white decalscale=0.125
+decals/decal_birdpoop002_subrect decals/paint_white decalscale=0.125
+decals/decal_birdpoop003 decals/paint_white decalscale=0.125
+decals/decal_birdpoop003_subrect decals/paint_white decalscale=0.125
+decals/decal_birdpoop004 decals/paint_white decalscale=0.125
+decals/decal_birdpoop004_subrect decals/paint_white decalscale=0.125
+decals/manhackcut decals/cut decalscale=0.1
+decals/manhackcut_subrect decals/cut decalscale=0.1
+decals/manhackcut2 decals/cut decalscale=0.1
+decals/manhackcut2_subrect decals/cut decalscale=0.1
+decals/manhackcut3 decals/cut decalscale=0.1
+decals/manhackcut3_subrect decals/cut decalscale=0.1
+decals/break1 decals/crack decalscale=0.5
+decals/break1_subrect decals/crack decalscale=0.5
+decals/break2 decals/crack decalscale=0.5
+decals/break2_subrect decals/crack decalscale=0.5
+decals/break3 decals/crack decalscale=0.5
+decals/break3_subrect decals/crack decalscale=0.5
+decals/bproof1 decals/crack decalscale=0.125
+decals/bproof1_subrect decals/crack decalscale=0.125

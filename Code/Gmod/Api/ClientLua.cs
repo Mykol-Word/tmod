@@ -94,6 +94,9 @@ public sealed class ClientLua
 	public AmmoTypes Ammo { get; }
 	public Dictionary<string, StockWeapon> StockWeapons { get; private set; } = new();
 
+	// the materials of decals by the names they go by
+	public Dictionary<string, List<string>> Decals { get; private set; } = new();
+
 	// the gamemodes this server runs on, starting with the one all others are built on
 	public List<string> Gamemodes { get; } = new();
 
@@ -234,6 +237,7 @@ public sealed class ClientLua
 		ConVars.AddStandard( read( "convars.txt" ) );
 		Ammo.AddStock( read( "ammo.txt" ) );
 		StockWeapons = WeaponApi.ReadStock( read( "weapons.txt" ) );
+		Decals = DecalApi.ReadStock( read( "decals.txt" ) );
 		Surface.AddFonts( read( "fonts.txt" ) );
 		Materials.AddStock( read( "images.txt" ) );
 		AddPhrases( read( "phrases.txt" ), ' ' );

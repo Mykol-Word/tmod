@@ -22,12 +22,11 @@ public static class DecalApi
 	public static void Add( ClientLua lua )
 	{
 		var api = lua.Api;
-		var known = new Dictionary<string, List<string>>( StringComparer.OrdinalIgnoreCase );
 
-		// returns one of the materials scripts gave a name, or the name if it is not theirs
+		// returns one of the materials that go by a name, or the name if there are none
 		string Pick( string name )
 		{
-			return known.TryGetValue( name, out var materials ) ? materials[Random.Shared.Next( materials.Count )] : name;
+			return lua.Decals.TryGetValue( name, out var materials ) ? materials[Random.Shared.Next( materials.Count )] : name;
 		}
 
 		api.Add( "game.AddDecal", call =>
@@ -48,7 +47,7 @@ public static class DecalApi
 			}
 
 			if ( materials.Count > 0 )
-				known[call.String( 1 )] = materials;
+				lua.Decals[call.String( 1 )] = materials;
 
 			return call.Return();
 		} );
@@ -81,6 +80,14 @@ public static class DecalApi
 			} );
 			return call.Return();
 		} );
+	}
+
+	// returns the materials of gmod's own decals by their names
+	public static Dictionary<string, List<string>> ReadStock( string text )
+	{
+		return text.Split( '\n', StringSplitOptions.RemoveEmptyEntries )
+			.Select( line => line.TrimEnd().Split( ' ' ) )
+			.ToDictionary( parts => parts[0], parts => parts[1..].ToList(), StringComparer.OrdinalIgnoreCase );
 	}
 
 	private static float GetScale( LuaMaterial material )

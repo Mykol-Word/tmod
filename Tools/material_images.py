@@ -730,10 +730,121 @@ def draw_particles():
 	}
 
 
+# what glows, burns and splashes, on nothing
+
+def glow(colour, size=64):
+	x, y = grid(size)
+	light = np.clip(1 - np.hypot(x * 2 - 1, y * 2 - 1), 0, 1)
+	return blend(light ** 3, colour, WHITE, light ** 1.8)
+
+
+# a ball of flame that is hottest in the middle and frayed at its edge
+def flame(hot, warm, seed, rise=0.0):
+	x, y = grid(ICON)
+	hills = np.array(Image.fromarray((noise(256, 4, seed) * 255).astype(np.uint8)).resize((ICON, ICON))) / 255
+	width = 1 - rise * (1 - y)
+	heat = np.clip(1.15 - np.hypot((x * 2 - 1) / np.maximum(width, 0.1), (y * 2 - 1) * (1 - rise * 0.2)) - hills * 0.7, 0, 1)
+	return blend(heat * 1.8, warm, hot, heat * 2.4)
+
+
+def flash(colour, points, seed):
+	x, y = grid(ICON)
+	x, y = x * 2 - 1, y * 2 - 1
+	random = np.random.default_rng(seed)
+	turn, away = np.arctan2(y, x), np.hypot(x, y)
+	reach = sum(np.clip(np.cos(turn - start), 0, 1) ** 40 * length for start, length in zip(np.arange(points) * 2 * np.pi / points + random.random(points) * 0.3, 0.45 + random.random(points) * 0.5))
+	light = np.clip(1 - away / (0.28 + reach), 0, 1)
+	return blend(light * 1.6, colour, WHITE, light * 2)
+
+
+# a torn puddle with loose drops around it
+def splatter(colour, count, seed, spread=0.42, size=0.022):
+	x, y = grid(ICON)
+	hills = np.array(Image.fromarray((noise(256, 7, seed) * 255).astype(np.uint8)).resize((ICON, ICON))) / 255
+	middle = np.clip((0.95 - np.hypot(x * 2 - 1, y * 2 - 1) * 1.15 - hills) * 9, 0, 1)
+	random = np.random.default_rng(seed)
+
+	def draw(d, w, h):
+		for _ in range(count):
+			turn, away, wide = random.random() * 2 * np.pi, (0.4 + 0.6 * random.random()) * spread, size * random.random() + 0.004
+			px, py = w * (0.5 + np.cos(turn) * away), h * (0.5 + np.sin(turn) * away)
+			d.ellipse([px - w * wide, py - h * wide, px + w * wide, py + h * wide], colour)
+
+	image = blend(hills, [part * 0.6 for part in colour], colour, middle)
+	image.alpha_composite(sketch(ICON, ICON, draw))
+	return image
+
+
+def fleck(colour, seed):
+	random = np.random.default_rng(seed)
+	points = [(0.5 + np.cos(turn) * (0.22 + random.random() * 0.24), 0.5 + np.sin(turn) * (0.22 + random.random() * 0.24)) for turn in np.arange(6) * np.pi / 3]
+	return sketch(32, 32, lambda d, w, h: d.polygon([(w * x, h * y) for x, y in points], colour))
+
+
+# cracks that run out from one point
+def crack(seed, count=9):
+	random = np.random.default_rng(seed)
+
+	def draw(d, w, h):
+		for i in range(count):
+			turn, x, y = i * 2 * np.pi / count + random.random() * 0.5, 0.5, 0.5
+
+			for step in range(5):
+				turn += random.random() * 0.7 - 0.35
+				near, (x, y) = (x, y), (x + np.cos(turn) * 0.085, y + np.sin(turn) * 0.085)
+				d.line([(near[0] * w, near[1] * h), (x * w, y * h)], (226, 234, 238), max(1, (5 - step) * SCALE // 3))
+
+		d.ellipse([w * 0.47, h * 0.47, w * 0.53, h * 0.53], (30, 32, 34))
+
+	return sketch(ICON, ICON, draw)
+
+
+def draw_splats():
+	return {
+		"decals/paint_pink": splatter((236, 84, 160), 34, 951),
+		"decals/paint_green": splatter((92, 196, 70), 34, 961),
+		"decals/paint_blue": splatter((56, 116, 226), 34, 971),
+		"decals/paint_beer": splatter((176, 132, 60), 30, 981),
+		"decals/paint_wet": splatter((74, 80, 86), 40, 991),
+		"decals/paint_white": splatter((232, 232, 224), 12, 1001),
+		"decals/cut": sketch(128, 32, lambda d, w, h: d.polygon([(0, h * 0.5), (w * 0.4, h * 0.36), (w, h * 0.46), (w * 0.5, h * 0.62)], (24, 22, 20))),
+		"decals/crack": crack(1011),
+	}
+
+
+def draw_sprites():
+	x, y = grid(ICON)
+	away = np.hypot(x * 2 - 1, y * 2 - 1)
+	fire, ember = (255, 236, 170), (232, 92, 20)
+	return {
+		"sprites/glow_orange": glow((255, 140, 40)),
+		"sprites/glow_yellow": glow((255, 216, 80)),
+		"sprites/glow_red": glow((255, 50, 40)),
+		"sprites/glow_green": glow((80, 255, 90)),
+		"sprites/glow_blue": glow((70, 140, 255)),
+		"effects/fire_cloud1": flame(fire, ember, 801),
+		"effects/fire_cloud2": flame(fire, ember, 811),
+		"sprites/flamelet1": flame(fire, ember, 821, 0.7),
+		"effects/muzzleflash1": flash((255, 176, 70), 5, 831),
+		"effects/muzzleflash2": flash((255, 176, 70), 7, 841),
+		"effects/combinemuzzle1": flash((90, 170, 255), 6, 851),
+		"effects/blood_core": splatter((112, 10, 10), 26, 861),
+		"effects/blood_drop": splatter((112, 10, 10), 14, 871, 0.34),
+		"effects/splash1": splatter((222, 234, 242), 70, 881, 0.46, 0.016),
+		"effects/slime1": splatter((96, 150, 40), 16, 891),
+		"effects/fleck_cement1": fleck((150, 148, 142), 901),
+		"effects/fleck_wood1": fleck((134, 98, 60), 911),
+		"effects/fleck_glass1": fleck((206, 226, 234), 921),
+		"particle/snow": blend(np.zeros_like(x), WHITE, WHITE, np.clip(1.2 - away * 1.6, 0, 1)),
+		"particle/rain": blend(np.zeros_like(x), (200, 214, 226), WHITE, np.clip(1 - np.abs(x - 0.5) * 40, 0, 1) * np.sin(y * np.pi) * 0.6),
+		"particle/particle_noisesphere": blend(noise(ICON, 6, 931), (120, 120, 120), WHITE, np.clip((1 - away) * 6, 0, 1)),
+	}
+
+
 def main():
 	folder = Path(sys.argv[1])
 
-	for draw in (draw_surfaces, draw_trails, draw_lights, draw_overlays, draw_effects, draw_patterns, draw_emitters, draw_menus, draw_paint, draw_particles):
+	for draw in (draw_surfaces, draw_trails, draw_lights, draw_overlays, draw_effects, draw_patterns, draw_emitters, draw_menus, draw_paint, draw_particles, draw_sprites, draw_splats):
 		for name, image in draw().items():
 			path = folder / f"{name}.png"
 			path.parent.mkdir(parents=True, exist_ok=True)

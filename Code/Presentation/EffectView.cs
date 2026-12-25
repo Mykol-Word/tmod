@@ -17,6 +17,10 @@ public sealed class EffectView : Component
 	private const float BRASS_SPEED = 150;
 	private const float PROBE = 8;
 	private const float DECAL_DEPTH = 8;
+
+	// how much a surface faces up or down to count as a floor or ceiling
+	private const float FLOOR = 0.7071f;
+
 	private const float EXPLOSION_MAGNITUDE = 100;
 	private const float SPLASH_SCALE = 8;
 	private const float MIN_SPLASH = 0.2f;
@@ -87,7 +91,8 @@ public sealed class EffectView : Component
 			return;
 		}
 
-		var definition = request.Name.Contains( "blood", StringComparison.OrdinalIgnoreCase )
+		var is_blood = request.Name.Contains( "blood", StringComparison.OrdinalIgnoreCase );
+		var definition = is_blood
 			? FindBlood( request.Name )
 			: FindPicture( request );
 
@@ -99,13 +104,24 @@ public sealed class EffectView : Component
 			return;
 		}
 
-		var holder = new GameObject( true, "decal" ) { WorldTransform = place };
+		var holder = new GameObject( true, "decal" ) { WorldTransform = place.WithRotation( FindUpright( request.Normal ) ) };
 		var decal = holder.AddComponent<Decal>();
 		decal.Decals = [definition];
 		decal.Depth = DECAL_DEPTH;
 		decal.Transient = true;
+
+		// they turn by chance otherwise, which suits stains only
+		if ( !is_blood )
+			decal.Rotation = 0;
+
 		decal.ColorTint = (Color)new Color32( request.Colour.Red, request.Colour.Green, request.Colour.Blue, request.Colour.Alpha );
 		AddDecal( holder, target );
+	}
+
+	// returns how a picture on a surface is turned, which gmod points up on walls and along the y axis on floors
+	private static Rotation FindUpright( Vector3 normal )
+	{
+		return Rotation.LookAt( -normal, MathF.Abs( normal.z ) > FLOOR ? Vector3.Left : Vector3.Up );
 	}
 
 	// takes the pictures off an entity, returning how many there were
