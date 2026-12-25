@@ -164,17 +164,18 @@ public sealed class LuaView : Component, IHudEvents
 			Lua.RunHook( "InitPostEntity" );
 		}
 
-		while ( early.TryDequeue( out var tell ) )
-		{
-			tell();
-		}
-
 		if ( Input.Pressed( "Score" ) && !Blocks( "Score" ) )
 			Lua.RunHook( "ScoreboardShow" );
 		else if ( Input.Released( "Score" ) )
 			Lua.RunHook( "ScoreboardHide" );
 
 		Lua.Think( player.World.Now, Time.Delta );
+
+		// scripts expect to have thought once before anyone tells them something
+		while ( early.TryDequeue( out var tell ) )
+		{
+			tell();
+		}
 
 		if ( since_save < SAVE_SECONDS )
 			return;
