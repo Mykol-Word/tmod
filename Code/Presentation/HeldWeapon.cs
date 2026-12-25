@@ -3,14 +3,17 @@ using System;
 // a weapon in a person's hand: the server's model if it gave one, or a shipped one like it
 public sealed class HeldWeapon
 {
-	private const string HAND = "ValveBiped.Bip01_R_Hand";
+	public const string HAND = "ValveBiped.Bip01_R_Hand";
 	private const string MUZZLE = "muzzle";
+
+	// the middle of the palm, from the bone of the hand
+	private static readonly Vector3 PALM = new( 3.5f, -1.5f, 0f );
 
 	private readonly GameObject body;
 	private readonly ModelRenderer renderer;
 	private readonly ContentModel model;
 	private readonly BonePose pose;
-	private readonly Vector3 grip;
+	private readonly Transform? grip;
 	private (Color Colour, Material Material) surface = (Color.White, null);
 
 	// the shipped weapon, or null if this is the server's model
@@ -30,24 +33,47 @@ public sealed class HeldWeapon
 		renderer = model.Model.BoneCount > 0 ? body.AddComponent<SkinnedModelRenderer>() : body.AddComponent<ModelRenderer>();
 		renderer.Model = model.Model;
 
-		if ( renderer is SkinnedModelRenderer skinned )
+		if ( renderer is not SkinnedModelRenderer skinned )
+			return;
+
+		skinned.UseAnimGraph = false;
+		pose = new BonePose( skinned );
+
+		// held weapons show the start of their first animation, which can face another way than the model at rest
+		if ( model.Sequences.Count > 0 )
 		{
-			skinned.UseAnimGraph = false;
-			pose = new BonePose( skinned );
+			skinned.Sequence.Name = model.Sequences.MinBy( pair => pair.Key ).Value.Name;
+			skinned.Sequence.PlaybackRate = 0;
+			skinned.SceneModel.Update( 0 );
+			pose.Read();
 		}
 
 		// weapons made for gmod have the bone of the hand they are held by
-		grip = model.Model.Bones.GetBone( HAND )?.LocalTransform.Position ?? Vector3.Zero;
+		if ( model.Model.Bones.GetBone( HAND ) is { } bone )
+			grip = pose.Places[bone.Index];
 	}
 
-	// puts it in a hand
-	public void Refresh( Transform hand, bool is_shown, LuaImages images, LuaEntity entity )
+	// puts it in a hand, given where shipped weapons are held and where gmod's bone of the hand is
+	public void Refresh( Transform held, Transform? hand, bool is_aimed, bool is_shown, LuaImages images, LuaEntity entity )
 	{
 		body.Enabled = is_shown;
-		body.WorldTransform = StandIn.IsValid() ? hand : hand.WithPosition( hand.Position - hand.Rotation * grip );
+		body.WorldTransform = grip is { } bone && hand is { } wrist ? Fit( bone, wrist, is_aimed ? held.Rotation : null ) : held;
 		SetSurface( ScreenEffects.Unpack( EntityApi.GetColour( entity ) ), images.FindSurface( entity ) );
 		model?.SetLook( renderer, images, entity );
 		pose?.Update( images.Lua, entity );
+	}
+
+	// returns where a weapon goes for its bone of the hand to be at the hand's own, turned around the palm to aim another way if needed
+	private static Transform Fit( Transform bone, Transform hand, Rotation? aim )
+	{
+		var rotation = hand.Rotation * bone.Rotation.Inverse;
+		var place = new Transform( hand.Position - rotation * bone.Position, rotation );
+
+		if ( aim is not { } wanted )
+			return place;
+
+		var palm = hand.Position + hand.Rotation * PALM;
+		return new Transform( palm + wanted * (rotation.Inverse * (place.Position - palm)), wanted );
 	}
 
 	// gives it a colour and the material that covers it, if any

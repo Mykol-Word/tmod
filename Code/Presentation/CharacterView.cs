@@ -5,6 +5,9 @@ using Sandbox.Animation;
 public sealed class CharacterView
 {
 	private const string HAND = "hold_R";
+	// how weapons are held that point where the person looks
+	private static readonly string[] AIMED = ["pistol", "rifle", "shotgun", "rpg", "physgun"];
+
 	private const float NAME_HEIGHT = 82f;
 	private const int FLAG_ON_GROUND = 1;
 	private const int FLAG_DUCKING = 2;
@@ -183,7 +186,7 @@ public sealed class CharacterView
 		Set( "holdtype", hold_type );
 
 		if ( weapon is not null && renderer.TryGetBoneTransform( HAND, out var hand ) )
-			weapon.Refresh( motion?.MoveToHand( hand ) ?? hand, world.FindIndex( entity.Index )?.IsReplacedByLua != true, world.Images, world.Lua.Entities.Find( entity ) );
+			weapon.Refresh( motion?.MoveToHand( hand ) ?? hand, GetBone( HeldWeapon.HAND ), AIMED.Contains( hold_type ), world.FindIndex( entity.Index )?.IsReplacedByLua != true, world.Images, world.Lua.Entities.Find( entity ) );
 	}
 
 	// returns how a person holds a weapon, from what gmod calls that
