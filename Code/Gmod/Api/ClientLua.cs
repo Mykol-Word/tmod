@@ -554,6 +554,12 @@ public sealed class ClientLua
 		return Runtime.Globals[library].Table?[name] is { IsNil: false } function ? Call( function, arguments ) : default;
 	}
 
+	// calls a function gmod's scripts keep for the engine, giving nil if there is none or it fails
+	public LuaValue CallGlobal( string name, params ReadOnlySpan<LuaValue> arguments )
+	{
+		return Runtime.Globals[name] is { IsNil: false } function ? Call( function, arguments ) : default;
+	}
+
 	// calls a function and returns its first result, or reports its error and gives nil
 	public LuaValue Call( in LuaValue function, params ReadOnlySpan<LuaValue> arguments )
 	{

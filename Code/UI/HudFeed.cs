@@ -32,7 +32,7 @@ public sealed class HudFeed : Component, IHudEvents
 
 		vitals.Settings = this;
 		vitals.Data = is_shown ? ReadVitals( player ) : default;
-		inventory.Open = is_shown && player.Picked is not null;
+		inventory.Open = is_shown && player.Picked is not null && Hud.IsVisible( HudElement.Inventory );
 
 		if ( !inventory.Open )
 			return;
@@ -68,11 +68,11 @@ public sealed class HudFeed : Component, IHudEvents
 
 		return new VitalsSection.Readout
 		{
-			ShowVitals = true,
+			ShowVitals = Hud.IsVisible( HudElement.Vitals ),
 			Health = entity.GetInt( "m_iHealth" ),
 			MaxHealth = entity.GetInt( "m_iMaxHealth" ),
 			Armour = entity.GetInt( "m_ArmorValue" ),
-			ShowAmmo = uses_ammo,
+			ShowAmmo = uses_ammo && Hud.IsVisible( HudElement.Ammo ),
 			UsesClips = clip >= 0,
 			Clip = clip,
 			ClipMaxSize = clip_size,

@@ -10,6 +10,22 @@ public class GmodApiTests
 {
 	private const double TOLERANCE = 0.0001;
 
+	// somewhere files come from that has only one
+	private sealed record OneFile( string Path, string Text ) : IContentSource
+	{
+		public IEnumerable<string> Files => [Path];
+
+		public bool Contains( string path )
+		{
+			return path == Path;
+		}
+
+		public byte[] Read( string path )
+		{
+			return Encoding.ASCII.GetBytes( Text );
+		}
+	}
+
 	// returns lua on a client that is not on any server
 	private static ClientLua Make( StringBuilder output )
 	{
@@ -106,6 +122,35 @@ public class GmodApiTests
 			print( #rows, rows[1].name, rows[2].points )
 			""" );
 		Assert.AreEqual( "2\tb\t6", output );
+	}
+
+	[TestMethod]
+	public void ScriptsHearWhenTheirListsOfEntitiesAreOld()
+	{
+		var output = Run( """
+			function InvalidateInternalEntityCache( is_player ) print( is_player ) end
+			ents.CreateClientProp():Remove()
+			""" );
+		Assert.AreEqual( "false\nfalse", output );
+	}
+
+	[TestMethod]
+	public void MaterialProxiesColourEntities()
+	{
+		var output = new StringBuilder();
+		var lua = Make( output );
+		lua.Files.Add( new OneFile( "materials/shirt.vmt", """
+			"VertexLitGeneric" { "$basetexture" "shirt" "$color2" "[1 1 1]" "Proxies" { "PlayerColor" { "resultVar" "$color2" } "Sine" { "resultVar" "$alpha" } } }
+			""" ) );
+		lua.RunText( """
+			matproxy = {}
+			function matproxy.ShouldOverrideProxy( name ) return name == "PlayerColor" end
+			function matproxy.Init( name, id, material, values ) print( name, values.resultvar ) end
+			function matproxy.Call( id, material, entity ) material:SetVector( "$color2", Vector( 0, 0.5, 1 ) ) end
+			""", "test.lua" );
+		var colour = lua.MaterialProxies.GetColour( lua.Materials.Find( "shirt" ), lua.Entities.Create( "prop" ) );
+		Assert.AreEqual( new System.Numerics.Vector3( 0, 0.5f, 1 ), colour );
+		Assert.AreEqual( "PlayerColor\t$color2\n", output.ToString() );
 	}
 
 	[TestMethod]

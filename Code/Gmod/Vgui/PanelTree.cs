@@ -547,12 +547,14 @@ public sealed class PanelTree
 			{
 				old.Table["Hovered"] = LuaValue.False;
 				CallHook( old, "OnCursorExited" );
+				lua.CallGlobal( "EndTooltip", old );
 			}
 
 			if ( found is not null )
 			{
 				found.Table["Hovered"] = LuaValue.True;
 				CallHook( found, "OnCursorEntered" );
+				lua.CallGlobal( "ChangeTooltip", found );
 			}
 		}
 

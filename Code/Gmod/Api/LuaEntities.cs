@@ -70,6 +70,7 @@ public sealed class LuaEntities
 	{
 		var entity = new LuaEntity { Index = LuaEntity.CLIENT_ONLY, ClassName = class_name, Model = model, IsValid = true, Position = Vector.Zero, Angles = Vector.Zero, Meta = lua.Api.GetClass( "Entity" ) };
 		client_only.Add( entity );
+		ForgetLists( entity );
 		return entity;
 	}
 
@@ -94,6 +95,7 @@ public sealed class LuaEntities
 				continue;
 
 			Prepare( entity );
+			ForgetLists( entity );
 			lua.RunHook( "OnEntityCreated", entity );
 			CallScript( entity, "Initialize" );
 			lua.RunHook( "NetworkEntityCreated", entity );
@@ -169,6 +171,13 @@ public sealed class LuaEntities
 		lua.RunHook( "EntityRemoved", entity, LuaValue.False );
 		CallScript( entity, "OnRemove", LuaValue.False );
 		entity.IsValid = false;
+		ForgetLists( entity );
+	}
+
+	// has gmod's scripts list entities anew, which they only do when they are told to
+	private void ForgetLists( LuaEntity entity )
+	{
+		lua.CallGlobal( "InvalidateInternalEntityCache", entity.Kind == "Player" );
 	}
 
 	// returns the class lua knows an entity by, where those only the server has a name for go by what they are here

@@ -1,6 +1,6 @@
 """draws the images gmod's own lua expects its engine to have, so that none of gmod's are needed
 
-usage: gmod_images.py <output folder>
+usage: gmod_images.py <output folder> <material symbols font of the engine>
 """
 
 import colorsys
@@ -25,6 +25,7 @@ MIDDLE = (218, 220, 223)
 SHADE = (198, 200, 204)
 
 # colours of text and lines, by the 8 pixel column they are in and whether they are in the lower row
+MIDNIGHT = (44, 50, 60, 255)
 SWATCHES = {
 	(0, 0): WHITE, (1, 0): (205, 207, 210),
 	(2, 0): INK, (3, 0): BLUE_DARK, (2, 1): WHITE, (3, 1): FAINT,
@@ -276,6 +277,40 @@ def draw_checks():
 	return image
 
 
+# what the pictures of trouble in terrorist town, which comes with gmod, show here
+TTT = {
+	"beacon": "cell_tower", "binoc": "visibility", "c4": "timer", "c4warn": "warning", "cbar": "construction",
+	"cse": "camera_indoor", "deagle": "target", "defuser": "content_cut", "flare": "local_fire_department", "glock": "target",
+	"health": "medical_services", "id": "badge", "knife": "swords", "launch": "air", "m16": "my_location", "m249": "my_location",
+	"mac": "my_location", "nades": "explosion", "pistol": "target", "polter": "gavel", "radio": "radio", "scout": "center_focus_strong",
+	"shotgun": "grain", "silenced": "volume_off", "tport": "switch_access_shortcut", "ump": "bolt", "wtester": "fingerprint",
+	"armor": "shield", "disguise": "theater_comedy", "radar": "radar", "head": "face", "fall": "south", "splode": "explosion",
+	"bullet": "target", "code": "pin", "corpse": "skull", "skull": "skull", "det": "search", "fire": "local_fire_department",
+	"foot": "footprint", "halp": "sos", "inno": "person", "lastid": "badge", "list": "list", "rock": "landscape", "rpg": "rocket_launch",
+	"time": "schedule", "traitor": "skull"
+}
+TTT_MARKS = {
+	"c4_bomb": "timer", "c4_cut": "content_cut", "custom_marker": "flag", "det_beacon": "cell_tower", "sample_scan": "fingerprint",
+	"sprite_traitor": "skull", "tbut_hand_filled": "back_hand", "tbut_hand_line": "touch_app"
+}
+
+
+# returns one of google's material symbols, in white and with a tile behind it if that has a colour
+def draw_symbol(name, size, tile=None):
+	font = ImageFont.truetype(sys.argv[2], round(size * SCALE * (0.72 if tile else 0.95)))
+	image = Image.new("RGBA", (size * SCALE, size * SCALE), (255, 255, 255, 0))
+	draw = ImageDraw.Draw(image)
+
+	if tile:
+		draw.rounded_rectangle((0, 0, size * SCALE - 1, size * SCALE - 1), size * SCALE // 10, tile)
+
+	if font.getlength(name) > font.size * 1.5:
+		raise ValueError(f"no symbol {name}")
+
+	draw.text((size * SCALE / 2, size * SCALE / 2), name, WHITE, font, "mm")
+	return image.resize((size, size), Image.LANCZOS)
+
+
 def main():
 	folder = Path(sys.argv[1])
 	images = {
@@ -299,12 +334,21 @@ def main():
 		"gui/e": draw_key("E"),
 		"gui/r": draw_key("R"),
 		"vgui/arrow": draw_arrow(),
+		"vgui/ttt/c4_wire": make_image(128, 32, lambda x, y: (0.2 - abs(y - 0.5)) * 16),
+		"vgui/ttt/c4_wire_cut": make_image(128, 32, lambda x, y: min((0.2 - abs(y - 0.5)) * 16, (abs(x - 0.5) - 0.08) * 32)),
+		"vgui/ttt/slotcap": make_image(64, 64, lambda x, y: 0.4, INK),
 		"sprites/light_glow": make_image(128, 128, lambda x, y: max(1 - far(x, y), 0) ** 2),
 		"sprites/spot": make_image(64, 64, lambda x, y: (1 - far(x, y)) * 32),
 		"sprites/ring": make_image(128, 128, lambda x, y: 1 - abs(far(x, y) - 0.86) * 12),
 		"sprites/beam": make_image(64, 8, lambda x, y: 1 - abs(x * 2 - 1)),
 	}
 	images |= {f"gui/corner{size}": make_corner(size) for size in (8, 16, 32, 64, 512)}
+
+	images |= {f"vgui/ttt/icon_{name}": draw_symbol(symbol, 64, MIDNIGHT) for name, symbol in TTT.items()}
+	images |= {f"vgui/ttt/{name}": draw_symbol(symbol, 64) for name, symbol in TTT_MARKS.items()}
+
+	images["vgui/ttt/score_logo"] = Image.new("RGBA", (256, 256), (255, 255, 255, 0))
+	images["vgui/ttt/score_logo"].paste(draw_symbol("skull", 88), (20, 4))
 
 	for name, image in images.items():
 		path = folder / f"{name}.png"
