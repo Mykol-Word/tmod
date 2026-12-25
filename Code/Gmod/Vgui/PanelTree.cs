@@ -225,10 +225,12 @@ public sealed class PanelTree
 		var area = new ScreenRect( 0, 0, screen.Width, screen.Height );
 		PaintTree( World, (0, 0), area, 1 );
 
-		foreach ( var popup in popups.Where( IsShown ).OrderBy( popup => popup.IsOnTop ).ToList() )
+		var on_top = All.Where( panel => panel.IsOnTop && !panel.IsPopup );
+
+		foreach ( var panel in popups.OrderBy( popup => popup.IsOnTop ).Concat( on_top ).Where( IsShown ).ToList() )
 		{
-			if ( !popup.IsPaintedManually )
-				PaintTree( popup, (popup.X, popup.Y), area, GetOuterAlpha( popup ) );
+			if ( !panel.IsPaintedManually )
+				PaintTree( panel, panel.GetOrigin(), area, GetOuterAlpha( panel ) );
 		}
 	}
 
@@ -256,7 +258,7 @@ public sealed class PanelTree
 
 		foreach ( var child in panel.GetOrdered().ToList() )
 		{
-			if ( !child.IsPopup && !child.IsPaintedManually )
+			if ( !child.IsPopup && !child.IsOnTop && !child.IsPaintedManually )
 				PaintTree( child, (origin.X + child.X, origin.Y + child.Y), area, alpha );
 		}
 

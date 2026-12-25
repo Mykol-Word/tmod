@@ -29,6 +29,7 @@ public sealed class ViewWeapon : Component
 	private (string Name, string Model) shown = ("", "");
 	private bool is_drawn_by_lua = true;
 	private bool has_arms;
+	private (Color Colour, Material Material) surface;
 	private int last_restarts;
 	private double last_attack;
 	private int last_clip;
@@ -90,6 +91,13 @@ public sealed class ViewWeapon : Component
 	{
 		is_drawn_by_lua = true;
 		real?.SetSurface( colour, material );
+
+		if ( !model.IsValid() || surface == (colour, material) )
+			return;
+
+		surface = (colour, material);
+		model.Renderer.Tint = colour;
+		model.Renderer.MaterialOverride = material;
 	}
 
 	// draws the arms that hold the weapon
@@ -129,6 +137,7 @@ public sealed class ViewWeapon : Component
 		real?.Delete();
 		real = null;
 		shown = (name, path);
+		surface = (Color.White, null);
 
 		if ( found is not null )
 		{

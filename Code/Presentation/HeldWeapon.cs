@@ -11,6 +11,7 @@ public sealed class HeldWeapon
 	private readonly ContentModel model;
 	private readonly BonePose pose;
 	private readonly Vector3 grip;
+	private (Color Colour, Material Material) surface = (Color.White, null);
 
 	// the shipped weapon, or null if this is the server's model
 	public BaseWeaponModel StandIn { get; }
@@ -19,6 +20,7 @@ public sealed class HeldWeapon
 	{
 		body = GameObject.Clone( stand_in.WorldPath, new CloneConfig { Parent = parent, StartEnabled = true } );
 		StandIn = body.GetComponent<BaseWeaponModel>();
+		renderer = StandIn.Renderer;
 	}
 
 	public HeldWeapon( GameObject parent, ContentModel model )
@@ -43,8 +45,20 @@ public sealed class HeldWeapon
 	{
 		body.Enabled = is_shown;
 		body.WorldTransform = StandIn.IsValid() ? hand : hand.WithPosition( hand.Position - hand.Rotation * grip );
+		SetSurface( ScreenEffects.Unpack( EntityApi.GetColour( entity ) ), images.FindSurface( entity ) );
 		model?.SetLook( renderer, images, entity );
 		pose?.Update( images.Lua, entity );
+	}
+
+	// gives it a colour and the material that covers it, if any
+	private void SetSurface( Color colour, Material material )
+	{
+		if ( surface == (colour, material) )
+			return;
+
+		surface = (colour, material);
+		renderer.Tint = colour;
+		renderer.MaterialOverride = material;
 	}
 
 	// returns where its barrel ends
