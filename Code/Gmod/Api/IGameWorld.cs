@@ -119,6 +119,9 @@ public interface IGameWorld
 
 	// has a player's body do something, which only others see otherwise
 	void PlayGesture( Entity player, PlayerGesture gesture );
+
+	// moves a player's hands, head and body, or ends that if there is no gesture
+	void PlayGesture( Entity player, Gesture gesture );
 }
 
 // a world that is only what the server says, for running lua without showing anything
@@ -243,6 +246,10 @@ public sealed class BareWorld : IGameWorld
 	}
 
 	public void PlayGesture( Entity player, PlayerGesture gesture )
+	{
+	}
+
+	public void PlayGesture( Entity player, Gesture gesture )
 	{
 	}
 }

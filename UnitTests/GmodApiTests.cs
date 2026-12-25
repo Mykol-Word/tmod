@@ -98,6 +98,17 @@ public class GmodApiTests
 	}
 
 	[TestMethod]
+	public void RepeatingGesturesGoRoundAndEaseOut()
+	{
+		var gesture = Gesture.ReadAll( "# note\nACT_TEST 4 left/1 0:1,2,3,uf 0.5:3,2,1,df duck 1:0.5 2:0.5" )["ACT_TEST"];
+		var (from, to, share, weight) = gesture.Find( gesture.Tracks[0], 0.45f + 1.75f );
+
+		Assert.AreEqual( (1, 0, 0.5f, 1f), (from, to, MathF.Round( share, 3 ), weight) );
+		Assert.AreEqual( 0.5f, gesture.Find( gesture.Tracks[1], 3 ).Weight );
+		Assert.AreEqual( 0f, gesture.Find( gesture.Tracks[1], 4 ).Weight );
+	}
+
+	[TestMethod]
 	public void ReplacedArgumentsKeepTheirPlace()
 	{
 		Assert.AreEqual( "abc", Run( "local function f( t ) t = string.lower( t ) return t end print( f( 'ABC' ) )" ) );

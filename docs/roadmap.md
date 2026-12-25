@@ -68,6 +68,7 @@ Done when: spectating a server shows its map, props and players moving.
 - [ ] Prediction of what the `SetupMove`, `Move` and `FinishMove` hooks change
 - [x] Entity interpolation, animated players and human npcs
 - [x] Shots, tracers, impacts and attack, reload and jump gestures of every player
+- [x] Hand gestures and taunts, with gmod's own taunt camera
 - [x] Player models from addons, moved with s&box's animations, and outfits for gmod's own characters
 - [x] Creature npcs, breaking props and bubbles
 - [x] Creatures' own movement: legs that step as fast as they go, and wings

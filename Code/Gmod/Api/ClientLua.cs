@@ -97,6 +97,9 @@ public sealed class ClientLua
 	// the materials of decals by the names they go by
 	public Dictionary<string, List<string>> Decals { get; private set; } = new();
 
+	// how bodies move for gmod's activities, by their names
+	public Dictionary<string, Gesture> Gestures { get; private set; } = new();
+
 	// the gamemodes this server runs on, starting with the one all others are built on
 	public List<string> Gamemodes { get; } = new();
 
@@ -238,6 +241,7 @@ public sealed class ClientLua
 		Ammo.AddStock( read( "ammo.txt" ) );
 		StockWeapons = WeaponApi.ReadStock( read( "weapons.txt" ) );
 		Decals = DecalApi.ReadStock( read( "decals.txt" ) );
+		Gestures = Gesture.ReadAll( read( "gestures.txt" ) );
 		Surface.AddFonts( read( "fonts.txt" ) );
 		Materials.AddStock( read( "images.txt" ) );
 		AddPhrases( read( "phrases.txt" ), ' ' );

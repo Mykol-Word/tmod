@@ -17,6 +17,7 @@ public sealed class CharacterView
 	private readonly GameObject body;
 	private Physgun beam;
 	private readonly BorrowedMotion motion;
+	private readonly CharacterGesture gesturing;
 
 	private readonly StandInPerson person;
 	private (string Name, ContentModel Model) held = ("", null);
@@ -35,6 +36,7 @@ public sealed class CharacterView
 		this.world = world;
 		this.body = body;
 		renderer = StandInPerson.AddBody( body );
+		gesturing = new CharacterGesture( renderer );
 
 		if ( real is not null )
 			motion = BorrowedMotion.Create( renderer, real );
@@ -91,6 +93,8 @@ public sealed class CharacterView
 		Set( "aim_body_pitch", entity.GetFloat( "m_angEyeAngles[0]" ) );
 		Set( "aim_head_pitch", entity.GetFloat( "m_angEyeAngles[0]" ) );
 
+		gesturing.Update( person?.Pose.Renderers ?? [renderer], entity.GetFloat( "m_angEyeAngles[0]" ), (flags & FLAG_DUCKING) != 0 ? 1 : 0 );
+
 		var lua = world.Lua.Entities.Find( entity );
 		motion?.Update( world.Lua, lua );
 		person?.Pose.Update( world.Lua, lua );
@@ -123,6 +127,15 @@ public sealed class CharacterView
 				Trigger( "b_jump" );
 				break;
 		}
+	}
+
+	// moves the character's hands, head and body, or ends that if there is no gesture
+	public void Play( Gesture gesture )
+	{
+		if ( gesture is null )
+			gesturing.Stop();
+		else
+			gesturing.Play( gesture );
 	}
 
 	// tells everything that moves like the character what it does

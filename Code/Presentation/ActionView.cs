@@ -61,6 +61,8 @@ public sealed class ActionView : Component
 
 	protected override void OnUpdate()
 	{
+		PlayerActionApi.FollowTaunt( World.Lua );
+
 		while ( World.Client.MapDecals.TryDequeue( out var mark ) )
 		{
 			ShowDecal( mark.Decal, mark.Place, mark.Entity, true );
@@ -266,13 +268,16 @@ public sealed class ActionView : Component
 		return new( action.GetFloat( $"{name}[0]" ), action.GetFloat( $"{name}[1]" ), action.GetFloat( $"{name}[2]" ) );
 	}
 
-	// plays a gesture on a player other than this one, whose own weapon animates itself
+	// plays a gesture on a player, leaving out what this one's own weapon and gamemode do by themselves
 	private void ShowGesture( Entity action )
 	{
-		if ( World.Find( action.GetInt( "m_hPlayer" ) ) is not { IsLocal: false, Character: { } character } view )
+		if ( World.Find( action.GetInt( "m_hPlayer" ) ) is not { Character: { } character } view )
 			return;
 
 		var gesture = (PlayerGesture)action.GetInt( "m_iEvent" );
+
+		if ( view.IsLocal && !PlayerActionApi.IsCustom( (int)gesture ) )
+			return;
 
 		if ( view == World.Watched )
 			Player.ViewWeapon.ShowGesture( gesture );

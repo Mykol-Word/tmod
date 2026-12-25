@@ -313,6 +313,11 @@ public sealed class ShownWorld : IGameWorld
 		World.FindIndex( entity.Index )?.Character?.Play( gesture );
 	}
 
+	public void PlayGesture( Entity entity, Gesture gesture )
+	{
+		World.FindIndex( entity.Index )?.Character?.Play( gesture );
+	}
+
 	// returns true for players and npcs, which traces can leave out
 	private static bool IsAlive( Entity entity )
 	{

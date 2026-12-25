@@ -101,6 +101,7 @@ Servers send every client side script, gmod's own included, so nothing of it has
 
 - `Assets/lua` holds what scripts expect the engine to know: constants, convars, ammo, fonts, stock weapons and phrases. `members.txt` lists every engine function of a client, so that those not written yet fail with a log instead of an error
 - `images.txt` there gives gmod's materials that no server sends a picture of our own, drawn by `Tools/material_images.py`
+- `gestures.txt` there says how hands, head and body move for gmod's gestures and taunts, whose animations are not here. `CharacterGesture` plays them on s&box's people. A server only tells others which taunt it is, so a player's own starts with the `act` they typed once `m_fGestureEndTime` moves on
 - Drawing is recorded into a `PaintList` and replayed when the engine draws, on the screen, on panels, on planes in the world and into render targets. Stencils are kept as pictures of where each number is
 - Panels are gmod's own derma running on `Vgui`. Sandbox mode's interface shows the spawn menu, scoreboard and hud where a gamemode does not replace gmod's, filled from the server's own lists
 - Render views of scripts are cameras of their own (`WorldViews` for the real world, `Studios` for models on panels)
@@ -119,7 +120,7 @@ The server simulates the game, so visuals can be better without breaking anythin
 - **Materials**: `source_surface.shader` shows vmt materials as s&box surfaces, with roughness from what source used for highlights
 - **Sky**: a map's own six pictures or gmod's painted sky, in `source_sky.shader`. The miniature skybox room is drawn at its real scale
 - **Sky openings**: maps have rooms behind their sky that source never draws, thanks to its visibility data. `SkyOpenings` draws the sky's sides instead: they hide what is behind them, then become as far away as the sky itself
-- **Overlays and decals** are cut to the faces they cover, each keeping the light of what is under it
+- **Overlays and decals** are cut to the faces they cover, each keeping the light of what is under it. `StandInOverlays` gives those whose files are not here a picture of our own
 - **Entities** are shown slightly in the past to move smoothly. Models from a server keep their own bones; `BorrowedMotion` moves players' ones with s&box's animations, as gmod's are in files servers do not send
 
 ## Base content
@@ -139,7 +140,7 @@ A server never sends gmod's or half-life 2's own files, since it expects every p
 - `sentences.txt`: which of the voices `StandInSpeech` makes speaks each run of gmod's numbered sentences. They follow the rhythm of speech but have no words
 - `soundscapes.txt`: gmod's soundscapes in the order servers number them, and which of the sounds `StandInAmbience` makes is heard in each
 
-Map materials that are missing get a surface picked by the words in their name (`StandInMaterials`), in the average colour the map gives for them. Fronts of houses, doors, windows and pavements are drawn by `Tools/surface_images.py`, leaves and bark by `Tools/plant_images.py`.
+Map materials that are missing get a surface picked by the words in their name (`StandInMaterials`), in the average colour the map gives for them. Fronts of houses, doors, windows and pavements are drawn by `Tools/surface_images.py`, leaves and bark by `Tools/plant_images.py`. Road paint, graffiti, posters, signs, grates, dirt and ivy laid over them are drawn by `Tools/overlay_images.py`, and `overlays.txt` says which is shown for which name.
 
 A file the server does provide always wins over a stand-in.
 
