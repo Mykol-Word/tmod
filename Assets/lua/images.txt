@@ -26,7 +26,7 @@ sprites/light_glow02_add_noz sprites/light_glow additive
 sprites/light_ignorez sprites/light_glow additive
 sprites/physg_glow1 sprites/light_glow additive
 sprites/physg_glow2 sprites/light_glow additive
-sprites/sent_ball sprites/spot
+sprites/glow_test02 sprites/light_glow additive
 sprites/bluelaser1 sprites/beam additive
 sprites/laserbeam sprites/beam additive
 sprites/physbeam sprites/beam additive

@@ -59,10 +59,43 @@ public sealed class SpawnList
 		return weapons.OrderBy( weapon => weapon.Item1 ).ToList();
 	}
 
+	// returns the model that shows what something to spawn is, by its class and whichever list it is on, or nothing if that is not known
+	public static string FindModel( ClientLua lua, string class_name )
+	{
+		foreach ( var kind in new[] { ENTITIES, VEHICLES, NPCS, WEAPONS } )
+		{
+			var key = LuaValue.Nil;
+			var entries = lua.CallLibrary( "list", "Get", kind.list ).Table;
+
+			while ( entries is not null && entries.Next( ref key, out var entry ) )
+			{
+				if ( entry.Table is { } about && key.String is { } name && name.Text.Equals( class_name, StringComparison.OrdinalIgnoreCase ) )
+					return kind.FindModel( lua, name.Text, about );
+			}
+		}
+
+		return "";
+	}
+
+	// returns true if a class is on the list
+	public bool Has( ClientLua lua, string class_name )
+	{
+		return lua.CallLibrary( "list", "Get", list ).Table?[class_name].Table is not null;
+	}
+
+	private string FindModel( ClientLua lua, string name, LuaTable about )
+	{
+		return GetText( about, "Model" ) ?? GetText( GetScript( lua, name ), this == WEAPONS ? "WorldModel" : "Model" ) ?? models.Value.GetValueOrDefault( name.ToLowerInvariant(), "" );
+	}
+
+	private LuaTable GetScript( ClientLua lua, string name )
+	{
+		return this == WEAPONS ? lua.CallLibrary( "weapons", "GetStored", name ).Table : lua.CallLibrary( "scripted_ents", "GetStored", name ).Table?["t"].Table;
+	}
+
 	private SpawnItem MakeItem( ClientLua lua, string name, LuaTable about )
 	{
-		var script = this == WEAPONS ? lua.CallLibrary( "weapons", "GetStored", name ).Table : lua.CallLibrary( "scripted_ents", "GetStored", name ).Table?["t"].Table;
-		var model = GetText( about, "Model" ) ?? GetText( script, this == WEAPONS ? "WorldModel" : "Model" ) ?? models.Value.GetValueOrDefault( name.ToLowerInvariant(), "" );
+		var script = GetScript( lua, name );
 		var author = GetText( about, "Author" ) ?? GetText( script, "Author" );
 		var notes = new[] { "Information", "Purpose", "Instructions" }.Select( field => GetText( about, field ) ?? GetText( script, field ) ).Append( author is null ? null : $"{lua.ReadText( "#entityinfo.author" )} {author}" );
 
@@ -71,7 +104,7 @@ public sealed class SpawnList
 			Class = name,
 			Creator = Creator,
 			Image = GetText( about, "IconOverride" ) ?? $"entities/{name}.png",
-			Model = model,
+			Model = FindModel( lua, name, about ),
 			Notes = string.Join( "\n", notes.Where( note => note is not null ).Select( lua.ReadText ) ),
 			IsAdminOnly = about["AdminOnly"].IsTrue,
 			Weapons = ReadWeapons( about["Weapons"].Table )

@@ -81,6 +81,7 @@ public sealed class LuaPanel : LuaUserdata
 	public string Font { get; set; } = "Default";
 	public Paint Colour { get; set; } = new( FULL, FULL, FULL );
 	public Paint Background { get; set; } = new( 0, 0, 0, 0 );
+	public (float Distance, Paint Colour) Shadow { get; set; }
 	public int Alignment { get; set; } = MIDDLE_LEFT;
 	public float InsetX { get; set; }
 	public float InsetY { get; set; }

@@ -85,7 +85,7 @@ public static class StandInProps
 
 		var target = new GameObject( parent, true, "body" );
 		var creature = StandInBodies.Find( path );
-		var renderer = creature is null ? target.AddComponent<ModelRenderer>() : target.AddComponent<SkinnedModelRenderer>();
+		var renderer = creature is not { Parts.Count: > 1 } ? target.AddComponent<ModelRenderer>() : target.AddComponent<SkinnedModelRenderer>();
 
 		// a piece is a plain block of what the whole is made of
 		if ( IsPiece( path ) && match.Look.EndsWith( ".vmdl" ) )

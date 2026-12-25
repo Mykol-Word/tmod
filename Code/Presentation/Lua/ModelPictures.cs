@@ -5,6 +5,7 @@ public sealed class ModelPictures
 {
 	public const int SIZE = 128;
 	private const string KIND = "model:";
+	private const string SHIPPED = ".vmdl";
 	private const int EACH_FRAME = 4;
 
 	// pictures are taken again, since the engine shows nothing until a material is ready
@@ -58,14 +59,14 @@ public sealed class ModelPictures
 	{
 		foreach ( var (model, takes, due) in waiting.Where( entry => entry.Due ).Take( EACH_FRAME ).ToList() )
 		{
-			var real = content.Models.Find( model );
+			var real = model.EndsWith( SHIPPED ) ? null : content.Models.Find( model );
 			waiting.Remove( (model, takes, due) );
 
 			// the server's own takes a while to be read
 			var is_loading = real is null && content.Models.IsLoading( model );
 
 			if ( !is_loading )
-				Take( model, real?.Model );
+				Take( model, model.EndsWith( SHIPPED ) ? Model.Load( model ) : real?.Model );
 
 			if ( is_loading || takes > 1 )
 				waiting.Add( (model, is_loading ? takes : takes - 1, WAIT) );

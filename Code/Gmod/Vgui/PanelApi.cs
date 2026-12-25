@@ -354,11 +354,12 @@ public static class PanelApi
 		AddGet( api, "GetNumLines", panel => panel.Editor?.Lines.Length ?? panel.Rich?.Wrap( panel.Width, panel.Font, lua.Surface ).Count ?? 1 );
 		AddGet( api, "GetLineHeight", panel => lua.Surface.Measure( "Wg", panel.Font ).Height );
 
-		foreach ( var name in new[] { "SetAllowNonAsciiCharacters", "SetUnderlineFont", "SetExpensiveShadow", "SetVerticalScrollbarEnabled", "SetTextHidden", "SetTextSelectionColors", "Paste" } )
+		foreach ( var name in new[] { "SetAllowNonAsciiCharacters", "SetUnderlineFont", "SetVerticalScrollbarEnabled", "SetTextHidden", "SetTextSelectionColors", "Paste" } )
 		{
 			AddSet( api, name, ( _, _ ) => { } );
 		}
 
+		AddSet( api, "SetExpensiveShadow", ( panel, call ) => panel.Shadow = ((float)call.Number( 2, 0 ), SurfaceApi.ReadColour( call[3].Table )) );
 		AddSet( api, "AppendText", ( panel, call ) => panel.Rich?.Append( call.String( 2 ) ) );
 		AddSet( api, "AppendTextWithURLs", ( panel, call ) => panel.Rich?.Append( call.String( 2 ) ) );
 		AddSet( api, "InsertColorChange", ( panel, call ) =>

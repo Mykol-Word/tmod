@@ -10,6 +10,8 @@ public sealed class LuaImages
 	private const float SOFT_DISTANCE = 8;
 	private const string FRONT_SHAPE_SHADER = "shaders/lua_shape_front.shader";
 	private const string ICONS = "icon16/";
+	private const string THINGS = "entities/";
+	private const string OLD_FOLDER = "vgui/";
 	private const string AVATAR = "avatar:";
 	private const int AVATAR_SIZE = 184;
 	private const int ICON_SIZE = 16;
@@ -44,11 +46,11 @@ public sealed class LuaImages
 
 		var name = Trim( path );
 
-		if ( name.StartsWith( ICONS ) )
-			return icon_names.Value.Contains( name[ICONS.Length..] ) ? (ICON_SIZE, ICON_SIZE) : null;
+		if ( name.StartsWith( ICONS ) && icon_names.Value.Contains( name[ICONS.Length..] ) )
+			return (ICON_SIZE, ICON_SIZE);
 
 		if ( !FileSystem.Mounted.FileExists( $"{OWN}{name}.png" ) )
-			return null;
+			return FindThing( name ) is null ? null : (ModelPictures.SIZE, ModelPictures.SIZE);
 
 		using var image = ReadOwn( name );
 		return (image.Width, image.Height);
@@ -214,7 +216,25 @@ public sealed class LuaImages
 			return texture;
 
 		using var bitmap = Read( image );
-		return bitmap?.ToTexture();
+		return bitmap?.ToTexture() ?? (FindThing( Trim( image.Name ) ) is { } thing ? Pictures.Find( thing ) : null);
+	}
+
+	// returns the model that a picture of something to spawn is taken of when the picture is not here, or null if it is of nothing known
+	private string FindThing( string name )
+	{
+		if ( name.StartsWith( OLD_FOLDER ) )
+			name = name[OLD_FOLDER.Length..];
+
+		if ( !name.StartsWith( THINGS ) )
+			return null;
+
+		var class_name = name[THINGS.Length..];
+		var model = SpawnList.FindModel( Lua, class_name );
+
+		if ( !Content.Files.Contains( model ) && SpawnList.WEAPONS.Has( Lua, class_name ) && StandIn.ForWeapon( class_name, model ) is { } weapon )
+			return weapon.WorldModel.ResourcePath;
+
+		return model.Length > 0 ? model : null;
 	}
 
 	// returns the pixels of an image that is not one of gmod's textures, or null

@@ -227,7 +227,13 @@ public static class PanelText
 		foreach ( var line in lines )
 		{
 			var x = column * (panel.Width - lua.Surface.Measure( line, panel.Font ).Width) / 2;
-			lua.Surface.DrawText( line, panel.Font, MathF.Floor( x + (column == 2 ? -panel.InsetX : panel.InsetX) ), MathF.Floor( y + panel.InsetY ), panel.Colour );
+			var left = MathF.Floor( x + (column == 2 ? -panel.InsetX : panel.InsetX) );
+			var top = MathF.Floor( y + panel.InsetY );
+
+			if ( panel.Shadow.Distance > 0 )
+				lua.Surface.DrawText( line, panel.Font, left + panel.Shadow.Distance, top + panel.Shadow.Distance, panel.Shadow.Colour );
+
+			lua.Surface.DrawText( line, panel.Font, left, top, panel.Colour );
 			y += height;
 		}
 	}
