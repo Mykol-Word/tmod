@@ -103,7 +103,8 @@ Done when: gmod's own `includes/` loads without errors and its `hook`, `net` and
 - [x] `sound.PlayURL`, and web pages as far as the platform allows them
 - [x] Dupe files, saved with a picture and listed in the spawn menu. Saves are kept, in a format not checked against gmod yet
 - [ ] Videos and sentences. They log their names
-- [ ] Trying it on public servers and with trouble in terrorist town. So far sandbox and darkrp were checked, on a local server
+- [x] Sandbox, darkrp and trouble in terrorist town checked on a local server
+- [ ] Trying it on public servers
 
 Done when: sandbox, then trouble in terrorist town, then darkrp are playable on public servers.
 

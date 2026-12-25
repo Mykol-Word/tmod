@@ -103,6 +103,9 @@ Servers send every client side script, gmod's own included, so nothing of it has
 - `Assets/lua` holds what scripts expect the engine to know: constants, convars, ammo, fonts, stock weapons and phrases. `members.txt` lists every engine function of a client, so that those not written yet fail with a log instead of an error
 - `images.txt` there gives gmod's materials that no server sends a picture of our own, drawn by `Tools/material_images.py` and, for what players build with, `Tools/build_images.py`. Maps and models from servers that use one of them get it too
 - `gestures.txt` there says how hands, head and body move for gmod's gestures and taunts, whose animations are not here. `CharacterGesture` plays them on s&box's people. A server only tells others which taunt it is, so a player's own starts with the `act` they typed once `m_fGestureEndTime` moves on
+- `sounds.txt` there gives the names gmod's own sounds go by, with the paths and loudness behind them, written by `Tools/sound_names.py`
+- `PoseApi` asks scripts how each player stands and holds their weapon (`CalcMainActivity`, `UpdateAnimation`, `TranslateActivity`), less often for those far away, and `CharacterView` shows the nearest of s&box's animations
+- `AnimationEvents` does what animations say happens at points in them, like sounds, flashes and shells, unless `FireAnimationEvent` of the script stops it
 - Drawing is recorded into a `PaintList` and replayed when the engine draws, on the screen, on panels, on planes in the world and into render targets. Stencils are kept as pictures of where each number is
 - Panels are gmod's own derma running on `Vgui`. Sandbox mode's interface shows the spawn menu, scoreboard and hud where a gamemode does not replace gmod's, filled from the server's own lists
 - Render views of scripts are cameras of their own (`WorldViews` for the real world, `Studios` for models on panels)
@@ -122,6 +125,8 @@ The server simulates the game, so visuals can be better without breaking anythin
 - **Sky**: a map's own six pictures or gmod's painted sky, in `source_sky.shader`. The miniature skybox room is drawn at its real scale
 - **Sky openings**: maps have rooms behind their sky that source never draws, thanks to its visibility data. `SkyOpenings` draws the sky's sides instead: they hide what is behind them, then become as far away as the sky itself
 - **Overlays and decals** are cut to the faces they cover, each keeping the light of what is under it. `StandInOverlays` gives those whose files are not here a picture of our own
+- **Halos** are the engine's outline of each object with a soft edge, in `halo.shader`. An object has one at most
+- **Held things** that no shipped weapon resembles are put in the hands of a shipped one by `HeldItem`
 - **Entities** are shown slightly in the past to move smoothly. Models from a server keep their own bones; `BorrowedMotion` moves players' ones with s&box's animations, as gmod's are in files servers do not send
 
 ## Base content
