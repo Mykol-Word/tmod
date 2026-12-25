@@ -13,8 +13,8 @@ public sealed class MaterialProxies
 		this.lua = lua;
 	}
 
-	// returns the colour a material has on an entity
-	public Vector GetColour( LuaMaterial material, LuaEntity entity )
+	// lets a material's proxies change its settings for the entity it is drawn on
+	public void Run( LuaMaterial material, LuaEntity entity )
 	{
 		if ( !started.TryGetValue( material, out var names ) )
 			started[material] = names = Start( material );
@@ -23,7 +23,12 @@ public sealed class MaterialProxies
 		{
 			lua.CallLibrary( "matproxy", "Call", name, material, entity );
 		}
+	}
 
+	// returns the colour a material has on an entity
+	public Vector GetColour( LuaMaterial material, LuaEntity entity )
+	{
+		Run( material, entity );
 		var colour = COLOURS.Select( name => material.Values.GetValueOrDefault( name ) ).FirstOrDefault( value => !value.IsNil );
 		return colour.IsNil ? Vector.One : MaterialApi.ReadVector( colour );
 	}

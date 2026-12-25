@@ -179,6 +179,12 @@ public static class ServerSession
 		beam.View = view;
 		beam.Player = player;
 
+		var eyes = new GameObject( target, true, "eyes" ).AddComponent<EyeAdaptation>();
+		eyes.World = world;
+
+		var sky = new GameObject( target, true, "sky" ).AddComponent<SkyView>();
+		sky.World = world;
+
 		var sounds = new GameObject( target, true, "sounds" ).AddComponent<SoundView>();
 		sounds.World = world;
 		view.Sounds = sounds;

@@ -6,13 +6,16 @@ public sealed class SkyRoom : Component
 	private const string SCENE = "scenes/sky_room.scene";
 
 	private static Action<GameObject> fill;
-	private static SkyBox2D backdrop;
+	private static SkyBox2D outside;
+
+	private SkyBox2D backdrop;
+	private SkyBox2D sky;
 
 	// draws a skybox around the map, with what the given function adds to it
 	public static void Show( GameObject root, BspSky sky, Action<GameObject> fill )
 	{
 		SkyRoom.fill = fill;
-		backdrop = root.Scene.Get<SkyBox2D>();
+		outside = root.Scene.Get<SkyBox2D>();
 
 		var target = new GameObject( root, true, "distant skybox" );
 		target.WorldPosition = -(Vector3)sky.Origin * sky.Scale;
@@ -25,9 +28,14 @@ public sealed class SkyRoom : Component
 		fill( GameObject );
 
 		// the engine takes the sky behind the room from the room
-		var sky = AddComponent<SkyBox2D>();
-		sky.SkyMaterial = backdrop.SkyMaterial;
-		sky.Tint = backdrop.Tint;
-		(fill, backdrop) = (null, null);
+		sky = AddComponent<SkyBox2D>();
+		sky.Tint = outside.Tint;
+		(backdrop, fill, outside) = (outside, null, null);
+	}
+
+	protected override void OnUpdate()
+	{
+		if ( backdrop.IsValid() )
+			sky.SkyMaterial = backdrop.SkyMaterial;
 	}
 }

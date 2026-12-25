@@ -14,6 +14,9 @@ public sealed class LuaTexture : LuaUserdata
 	// true if there is no such image
 	public bool IsMissing { get; init; }
 
+	// the path that was asked for, if there is no such image
+	public string Wanted { get; init; } = "";
+
 	// what the game shows this with, made when it is first needed
 	public object Shown { get; set; }
 

@@ -80,7 +80,7 @@ public sealed class MaterialApi
 		if ( textures.TryGetValue( name, out var known ) )
 			return known;
 
-		return textures[name] = FindSize( name ) is { } size ? new LuaTexture { Name = name, Width = size.Width, Height = size.Height, Meta = lua.Api.GetClass( "ITexture" ) } : missing;
+		return textures[name] = FindSize( name ) is { } size ? new LuaTexture { Name = name, Width = size.Width, Height = size.Height, Meta = lua.Api.GetClass( "ITexture" ) } : new LuaTexture { Name = missing.Name, Width = missing.Width, Height = missing.Height, IsMissing = true, Wanted = name, Meta = missing.Meta };
 	}
 
 	// returns a texture lua can draw on, making it the first time
