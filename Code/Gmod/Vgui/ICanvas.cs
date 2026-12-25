@@ -1,4 +1,5 @@
 using System.Numerics;
+using Vector = System.Numerics.Vector3;
 
 // a colour as gmod counts them, from 0 to 255
 public readonly record struct Paint( byte Red, byte Green, byte Blue, byte Alpha = 255 );
@@ -26,6 +27,29 @@ public readonly record struct ScreenRect( float X, float Y, float Width, float H
 // a corner of a polygon, with where in the texture it is
 public readonly record struct PolygonCorner( float X, float Y, float U, float V );
 
+// how what is drawn mixes with what is behind it
+public enum CanvasBlend
+{
+	Usual,
+	Add,
+	Multiply,
+	Premultiplied
+}
+
+// what happens to what is already drawn at a place, where 1 changes nothing for all but the blur
+public readonly record struct CanvasFilter()
+{
+	public float Blur { get; init; }
+	public float Brightness { get; init; } = 1;
+	public float Saturation { get; init; } = 1;
+
+	// what each of red, green and blue is multiplied by
+	public Vector Tint { get; init; } = Vector.One;
+
+	// what is added to red, green and blue
+	public Vector Light { get; init; }
+}
+
 // what gmod's lua draws on, in pixels of the screen or of a texture
 public interface ICanvas
 {
@@ -47,6 +71,21 @@ public interface ICanvas
 	void BeginTarget( LuaTexture target );
 	void EndTarget();
 	void Clear( Paint colour );
+
+	// limits drawing to pixels by their numbers, or not at all, and changes those numbers with it
+	void SetStencil( Stencil? stencil );
+
+	// gives every pixel a number
+	void ClearStencil( int value );
+
+	// mixes everything in one way, or each material in its own
+	void SetBlend( CanvasBlend? blend );
+
+	// changes what is already drawn in a part of the screen
+	void DrawFilter( ScreenRect area, CanvasFilter filter );
+
+	// shows the real world through a camera
+	void DrawView( StageCamera camera );
 
 	// returns an empty world that is seen on this canvas through a camera
 	IStage BeginStage( StageCamera camera );

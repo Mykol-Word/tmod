@@ -1,4 +1,5 @@
 using System;
+using Sandbox.Rendering;
 using Vector = System.Numerics.Vector3;
 
 // the world as it looks right now, for gmod's lua to ask about
@@ -10,10 +11,13 @@ public sealed class ShownWorld : IGameWorld
 	private const int NOT_SOLID_FLAG = 4;
 	private const float NORMAL_PITCH = 100;
 	private const int AUTO_CHANNEL = 0;
+	private const int SKY_FLAGS = 0x2 | 0x4;
+	private const float SKY_DISTANCE = 60000;
 
 	private readonly PlayerControl player;
 	private readonly SoundView sounds;
 	private readonly EffectView effects;
+	private Fog fog;
 	private readonly Dictionary<string, ShownModel> models = new( StringComparer.OrdinalIgnoreCase );
 
 	private WorldView World => player.World;
@@ -35,6 +39,51 @@ public sealed class ShownWorld : IGameWorld
 	{
 		get => player.ViewWeapon.IsHidden;
 		set => player.ViewWeapon.IsHidden = value;
+	}
+
+	public Vector Shade => player.Scene.Get<DirectionalLight>() is { } sun ? ToVector( sun.SkyColor ) : Vector.One;
+	public Vector? SunWay => player.Scene.Get<DirectionalLight>() is { } sun ? sun.WorldRotation.Forward : null;
+
+	public Vector GetLight( Vector point )
+	{
+		if ( player.Scene.Get<DirectionalLight>() is not { } sun )
+			return Shade;
+
+		var sky = point - (Vector)sun.WorldRotation.Forward * SKY_DISTANCE;
+		var trace = Trace( new TraceQuery( point, sky, Vector.Zero, Vector.Zero, SOLID, false, _ => false ) );
+		return Vector.Clamp( Shade + (trace.Fraction == 1 || (trace.SurfaceFlags & SKY_FLAGS) != 0 ? ToVector( sun.LightColor ) : Vector.Zero), Vector.Zero, Vector.One );
+	}
+
+	public void SetFog( WorldFog? fog )
+	{
+		if ( this.fog is null && fog is null )
+			return;
+
+		this.fog ??= MakeFog( player.Scene.Camera.GameObject );
+		this.fog.Enabled = fog is not null;
+
+		if ( fog is not { } air )
+			return;
+
+		this.fog.Color = new Color( air.Colour.X, air.Colour.Y, air.Colour.Z );
+		this.fog.MaximumOpacity = air.Density;
+		this.fog.DistanceRange = new Vector2( air.Start, air.End );
+	}
+
+	// adds fog in one colour that leaves the sky as it is, like gmod's
+	private static Fog MakeFog( GameObject camera )
+	{
+		var fog = camera.AddComponent<Fog>();
+		fog.Mode = FogMode.Distance;
+		fog.ColorSource = FogColorSource.Constant;
+		fog.SunLightingEnabled = false;
+		fog.SkyAffect = 0;
+		return fog;
+	}
+
+	private static Vector ToVector( Color colour )
+	{
+		return new Vector( colour.r, colour.g, colour.b );
 	}
 
 	public (Vector Position, Vector Angles) GetPlace( Entity entity )

@@ -66,10 +66,13 @@ public sealed class StageModels
 		var key = (model.Entity, turns.GetValueOrDefault( model.Entity ));
 		turns[model.Entity] = key.Item2 + 1;
 
-		if ( !shown.TryGetValue( key, out var found ) || found.Path != path )
+		// a server's model takes a while to be read
+		var real = content.Models.Find( path );
+
+		if ( !shown.TryGetValue( key, out var found ) || found.Path != path || found.Real != real )
 		{
 			found?.Holder.Destroy();
-			shown[key] = found = Make( path );
+			shown[key] = found = Make( path, real );
 		}
 
 		found.IsUsed = true;
@@ -81,6 +84,7 @@ public sealed class StageModels
 		renderer.Tint = new Color32( model.Colour.Red, model.Colour.Green, model.Colour.Blue, model.Colour.Alpha );
 		renderer.RenderType = model.Entity.HasShadow ? ModelRenderer.ShadowRenderType.On : ModelRenderer.ShadowRenderType.Off;
 		renderer.MaterialOverride = images.FindSurface( model.Material );
+		ModelCut.Apply( renderer, model.Cut );
 
 		if ( found.Real is not null )
 			Dress( found, model.Entity );
@@ -92,10 +96,9 @@ public sealed class StageModels
 		return entity.RenderMatrix is not { } matrix ? Transform.Zero : new Transform( matrix.Translation, Rotation.From( matrix.Angles.X, matrix.Angles.Y, matrix.Angles.Z ), (Vector3)matrix.Scale );
 	}
 
-	private Shown Make( string path )
+	private Shown Make( string path, ContentModel real )
 	{
 		var holder = new GameObject( root, true, path );
-		var real = content.Models.Find( path );
 
 		if ( real is null )
 			return new Shown { Path = path, Holder = holder, Renderer = StandInProps.Show( holder, path, default ) };
@@ -153,6 +156,12 @@ public sealed class StageModels
 	public Transform? GetAttachment( LuaEntity entity, string name )
 	{
 		return (shown.GetValueOrDefault( (entity, 0) )?.Renderer as SkinnedModelRenderer)?.GetAttachment( name );
+	}
+
+	// returns what holds the model of an entity only this client has, or null if it is not on show
+	public GameObject FindHolder( LuaEntity entity )
+	{
+		return shown.GetValueOrDefault( (entity, 0) )?.Holder;
 	}
 
 	// returns what shows an entity's body, or null if nothing with bones does

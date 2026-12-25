@@ -48,6 +48,9 @@ public sealed class StageApi
 	public IStage Stage { get; private set; }
 	public StageCamera Camera { get; private set; }
 
+	// what everything drawn in the world is covered with
+	public LuaMaterial Material => material;
+
 	public StageApi( ClientLua lua )
 	{
 		this.lua = lua;
@@ -166,12 +169,6 @@ public sealed class StageApi
 		add( "cam.Start", call =>
 		{
 			var view = call.Table( 1 );
-			var eyes = GetEyes();
-
-			float Read( string key, float standard )
-			{
-				return view[key].TryNumber( out var number ) ? (float)number : standard;
-			}
 
 			if ( view["type"].String?.Text == "2D" )
 			{
@@ -180,11 +177,7 @@ public sealed class StageApi
 				return;
 			}
 
-			BeginCamera( new StageCamera(
-				view["origin"].Reference is LuaVector origin ? origin.Value : eyes.Position,
-				view["angles"].Reference is LuaVector angles ? angles.Value : eyes.Angles,
-				Read( "fov", eyes.FieldOfView ),
-				new ScreenRect( Read( "x", 0 ), Read( "y", 0 ), Read( "w", lua.Surface.Whole.Width ), Read( "h", lua.Surface.Whole.Height ) ) ) );
+			BeginCamera( ReadCamera( view, lua.Surface.Whole ) );
 			endings.Push( End );
 		} );
 
@@ -287,6 +280,23 @@ public sealed class StageApi
 		}
 	}
 
+	// returns the camera a table describes, which is the player's in all that it leaves out
+	public StageCamera ReadCamera( LuaTable view, ScreenRect whole )
+	{
+		var eyes = GetEyes();
+
+		float Read( string key, float standard )
+		{
+			return view[key].TryNumber( out var number ) ? (float)number : standard;
+		}
+
+		return new StageCamera(
+			view["origin"].Reference is LuaVector origin ? origin.Value : eyes.Position,
+			view["angles"].Reference is LuaVector angles ? angles.Value : eyes.Angles,
+			Read( "fov", eyes.FieldOfView ),
+			new ScreenRect( Read( "x", 0 ), Read( "y", 0 ), Read( "w", whole.Width ), Read( "h", whole.Height ) ) );
+	}
+
 	// draws in a world until its end, as seen from where the player looks
 	public void Draw( IStage stage, Action draw )
 	{
@@ -312,7 +322,7 @@ public sealed class StageApi
 	// draws an entity's model where it is, in the look lua chose
 	public void DrawModel( LuaEntity entity )
 	{
-		if ( Stage is null )
+		if ( Stage is null || !IsSeen() )
 			return;
 
 		var (position, angles) = lua.GetPlace( entity );
@@ -325,11 +335,34 @@ public sealed class StageApi
 
 		var paint = new Paint( Mix( 0, tint.X ), Mix( 8, tint.Y ), Mix( 16, tint.Z ), Mix( 24, blend ) );
 		var look = override_material ?? (EntityApi.GetMaterial( lua, entity ) is { Length: > 0 } name ? lua.Materials.Find( name ) : null);
-		Stage.DrawModel( new StageModel( entity, position, angles, (float)EntityApi.GetNumber( entity, "m_flModelScale", false, 1 ), paint, look ) );
+		Stage.DrawModel( new StageModel( entity, position, angles, (float)EntityApi.GetNumber( entity, "m_flModelScale", false, 1 ), paint, look )
+		{
+			Cut = lua.Render.Cuts.Count > 0 ? lua.Render.Cuts[^1] : entity.IsCut ? entity.Cut : null
+		} );
+	}
+
+	// returns false if stencils keep what is drawn now from being seen, of which only that is known in the world
+	private bool IsSeen()
+	{
+		if ( lua.Surface.HidesColour || lua.Surface.Stencil is { Test: StencilTest.Never } )
+			return false;
+
+		if ( lua.Surface.Stencil is not null )
+			lua.Api.ReportMissing( "stencils in the world" );
+
+		return true;
+	}
+
+	// returns how many pixels wide a ball looks
+	public float GetPixels( Vector middle, float radius )
+	{
+		var eyes = GetEyes();
+		var depth = Vector.Dot( middle - eyes.Position, SourceMath.GetAxes( eyes.Angles ).Forward );
+		return depth <= 0 ? 0 : radius / (depth * MathF.Tan( SourceMath.ToRadians( eyes.FieldOfView ) / 2 )) * eyes.Area.Width;
 	}
 
 	// returns where the player looks from right now, which lua can change for a while
-	private StageCamera GetEyes()
+	public StageCamera GetEyes()
 	{
 		if ( Stage is not null )
 			return Camera;
@@ -582,7 +615,7 @@ public sealed class StageApi
 	{
 		drawn_corners += shape.Count;
 
-		if ( Stage is not null && shape.Count > 0 && drawn_corners < MAX_CORNERS )
+		if ( Stage is not null && shape.Count > 0 && drawn_corners < MAX_CORNERS && IsSeen() )
 		{
 			var transform = lua.Surface.Transform;
 			var corners = shape.ToArray();
@@ -595,10 +628,59 @@ public sealed class StageApi
 				}
 			}
 
-			Stage.DrawTriangles( material == plain ? null : material, corners, ignores_depth || material.IgnoresDepth );
+			foreach ( var cut in lua.Render.Cuts )
+			{
+				corners = CutOff( corners, cut );
+			}
+
+			if ( corners.Length > 0 )
+				Stage.DrawTriangles( material == plain ? null : material, corners, ignores_depth || material.IgnoresDepth );
 		}
 
 		shape.Clear();
+	}
+
+	// returns the triangles that are left of others on the side of a plane that is seen
+	private static StageCorner[] CutOff( StageCorner[] corners, StageCut cut )
+	{
+		var result = new List<StageCorner>( corners.Length );
+		var left = new List<StageCorner>( 4 );
+
+		for ( var i = 0; i + 2 < corners.Length; i += 3 )
+		{
+			left.Clear();
+
+			for ( var side = 0; side < 3; side++ )
+			{
+				var (from, to) = (corners[i + side], corners[i + (side + 1) % 3]);
+				var before = Vector.Dot( from.Position, cut.Normal ) - cut.Distance;
+				var after = Vector.Dot( to.Position, cut.Normal ) - cut.Distance;
+
+				if ( before >= 0 )
+					left.Add( from );
+
+				if ( before >= 0 != after >= 0 )
+					left.Add( Mix( from, to, before / (before - after) ) );
+			}
+
+			for ( var corner = 1; corner + 1 < left.Count; corner++ )
+			{
+				result.AddRange( [left[0], left[corner], left[corner + 1]] );
+			}
+		}
+
+		return result.ToArray();
+	}
+
+	private static StageCorner Mix( StageCorner from, StageCorner to, float share )
+	{
+		byte Between( byte a, byte b )
+		{
+			return (byte)(a + (b - a) * share);
+		}
+
+		var (a, b) = (from.Colour, to.Colour);
+		return new StageCorner( Vector.Lerp( from.Position, to.Position, share ), from.U + (to.U - from.U) * share, from.V + (to.V - from.V) * share, new Paint( Between( a.Red, b.Red ), Between( a.Green, b.Green ), Between( a.Blue, b.Blue ), Between( a.Alpha, b.Alpha ) ) );
 	}
 
 	// draws triangles of the game's own making with one of lua's materials

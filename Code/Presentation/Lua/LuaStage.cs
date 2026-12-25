@@ -14,6 +14,7 @@ public sealed class LuaStage : IStage
 	private readonly StageShapes front_shapes;
 	private readonly StageModels models;
 	private readonly StageLights lights;
+	private readonly StageOutlines outlines;
 	private readonly List<StagePlane> planes = new();
 	private readonly HashSet<EntityView> changed = new();
 	private int used_planes;
@@ -35,6 +36,7 @@ public sealed class LuaStage : IStage
 		front_shapes = new StageShapes( scene.SceneWorld ) { RenderLayer = SceneRenderLayer.OverlayWithoutDepth };
 		models = new StageModels( root, images );
 		lights = new StageLights( root, images );
+		outlines = new StageOutlines( root );
 	}
 
 	// forgets the last frame
@@ -44,6 +46,7 @@ public sealed class LuaStage : IStage
 		front_shapes.Reset();
 		models.Reset();
 		lights.Reset();
+		outlines.Reset();
 		used_planes = 0;
 	}
 
@@ -52,6 +55,7 @@ public sealed class LuaStage : IStage
 	{
 		models.Finish();
 		lights.Finish();
+		outlines.Finish();
 		ViewWeapon?.FinishLua();
 
 		foreach ( var view in changed.Where( view => view.IsValid() ) )
@@ -118,13 +122,21 @@ public sealed class LuaStage : IStage
 			return;
 		}
 
-		view.ShowByLua( true, model.Colour, images.FindSurface( model.Material ) );
+		view.ShowByLua( true, model.Colour, images.FindSurface( model.Material ), model.Cut );
 		changed.Add( view );
 	}
 
 	public void AddLight( in StageLight light )
 	{
 		lights.Add( light );
+	}
+
+	public void OutlineModel( LuaEntity entity, Paint colour, float width, bool ignores_depth )
+	{
+		var target = World?.FindIndex( entity.Index )?.GameObject ?? models.FindHolder( entity );
+
+		if ( target.IsValid() )
+			outlines.Add( target, new Color32( colour.Red, colour.Green, colour.Blue, colour.Alpha ), width, ignores_depth );
 	}
 
 	public void HideModel( LuaEntity entity )
@@ -138,7 +150,7 @@ public sealed class LuaStage : IStage
 		if ( World?.FindIndex( entity.Index ) is not { } view )
 			return;
 
-		view.ShowByLua( false, default, null );
+		view.ShowByLua( false, default, null, null );
 		changed.Add( view );
 	}
 }

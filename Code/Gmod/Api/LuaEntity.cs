@@ -48,6 +48,10 @@ public sealed class LuaEntity : LuaUserdata
 	// what its model is moved, turned and stretched by when drawn, or null
 	public LuaMatrix RenderMatrix { get; set; }
 
+	// what cuts a part of the model off while that is on
+	public StageCut? Cut { get; set; }
+	public bool IsCut { get; set; }
+
 	// what lua wants called when something happens to it, by what happens and then the number of the function
 	public Dictionary<string, SortedList<int, LuaValue>> Callbacks { get; } = new();
 

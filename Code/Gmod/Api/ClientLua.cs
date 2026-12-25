@@ -32,6 +32,8 @@ public sealed class ClientLua
 	public ParticleApi Particles { get; }
 	public ParticleSystemApi ParticleSystems { get; }
 	public LightApi Lights { get; }
+	public RenderApi Render { get; }
+	public FogApi Fog { get; }
 	public BeamApi Beams { get; }
 	public EngineEntities EngineEntities { get; }
 	public OverlayApi Overlay { get; }
@@ -123,6 +125,8 @@ public sealed class ClientLua
 		Materials = new MaterialApi( this );
 		Surface = new SurfaceApi( this );
 		Stage = new StageApi( this );
+		Render = new RenderApi( this );
+		Fog = new FogApi( this );
 		painter = new WorldPainter( this );
 		Panels = new PanelTree( this );
 		Ammo = new AmmoTypes( this );
@@ -338,6 +342,8 @@ public sealed class ClientLua
 	// draws what scripts put in the world, and what they put on the screen meanwhile
 	public void DrawWorld( IStage stage, ICanvas canvas )
 	{
+		Fog.Update();
+		RunHook( "PreRender" );
 		Surface.Draw( canvas, () => Stage.Draw( stage, () => painter.Draw( stage ) ) );
 	}
 
@@ -346,6 +352,8 @@ public sealed class ClientLua
 	{
 		Surface.Draw( canvas, () =>
 		{
+			RunHook( "RenderScreenspaceEffects" );
+			RunHook( "PreDrawHUD" );
 			RunHook( "HUDPaintBackground" );
 			Weapon.Call( "DrawHUDBackground" );
 			RunHook( "HUDPaint" );
@@ -353,6 +361,7 @@ public sealed class ClientLua
 			Weapon.DrawCrosshair();
 			RunHook( "HUDDrawScoreBoard" );
 			Panels.PaintHud();
+			RunHook( "PostDrawHUD" );
 		} );
 	}
 
@@ -365,6 +374,7 @@ public sealed class ClientLua
 			Overlay.DrawScreen();
 			RunHook( "PostRenderVGUI" );
 			RunHook( "DrawOverlay" );
+			RunHook( "PostRender" );
 		} );
 	}
 

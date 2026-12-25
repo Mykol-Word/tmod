@@ -41,6 +41,15 @@ public struct SourceSurface : ISurface
 	// how much the colour glows where its alpha is white
 	[Group( "Glow" )] float3 GlowTint = 0;
 
+	// the plane nothing is seen behind: where its front points, and how far along that it is
+	[Attribute( "CutPlane" )] float4 CutPlane = float4( 0, 0, 0, 0 );
+
+	// flattens what is behind the plane onto it, which every pass agrees on
+	public void Vertex( inout WorldVertexInput v, inout Varyings values )
+	{
+		v.Position -= CutPlane.xyz * min( dot( v.Position, CutPlane.xyz ) - CutPlane.w, 0 );
+	}
+
 	public void Evaluate( SurfaceInput<Varyings> i, inout SurfaceOutput o )
 	{
 		float4 color = i.Sample( Color, i.Uv, g_SourceSampler );

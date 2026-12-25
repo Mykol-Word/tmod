@@ -30,6 +30,9 @@ public sealed class SurfaceApi
 	private float alpha = 1;
 	private bool is_unclipped;
 	private ScreenRect? scissor;
+	private Stencil? stencil;
+	private CanvasBlend? blend;
+	private ScreenRect? view;
 
 	// what to go back to after drawing somewhere else for a while
 	private readonly record struct Frame( ICanvas Canvas, (float X, float Y) Origin, ScreenRect Area, float Alpha, bool IsUnclipped, ScreenRect? Scissor, Stack<Matrix4x4> Transforms );
@@ -42,8 +45,48 @@ public sealed class SurfaceApi
 	public ScreenRect Area { get; private set; }
 
 	// the size of the texture being drawn on, or else of the screen
-	public ScreenRect Whole => targets.TryPeek( out var target ) ? new ScreenRect( 0, 0, target.Width, target.Height ) : new ScreenRect( 0, 0, lua.Screen.Width, lua.Screen.Height );
+	public ScreenRect Whole => View is { } view ? view with { X = 0, Y = 0 } : targets.TryPeek( out var target ) ? new ScreenRect( 0, 0, target.Width, target.Height ) : new ScreenRect( 0, 0, lua.Screen.Width, lua.Screen.Height );
 	public bool HasTarget => targets.Count > 0;
+	public LuaTexture Target => targets.TryPeek( out var target ) ? target : null;
+
+	// which pixels everything drawn reaches, or null for all
+	public Stencil? Stencil
+	{
+		get => stencil;
+		set
+		{
+			if ( stencil == value )
+				return;
+
+			stencil = value;
+			Canvas?.SetStencil( value );
+		}
+	}
+
+	// how everything drawn mixes with what is behind it, or null for each material's own way
+	public CanvasBlend? Blend
+	{
+		get => blend;
+		set
+		{
+			blend = value;
+			Canvas?.SetBlend( value );
+		}
+	}
+
+	// the part of the screen or texture that counts as all of it, or null for everything
+	public ScreenRect? View
+	{
+		get => view;
+		set
+		{
+			view = value;
+			Move( value is { } area ? (area.X, area.Y) : (0, 0), value ?? Whole, alpha );
+		}
+	}
+
+	// true while drawing only leaves numbers for stencils
+	public bool HidesColour { get; set; }
 
 	// what everything drawn is moved by
 	public Matrix4x4 Transform => transforms.TryPeek( out var transform ) ? transform : Matrix4x4.Identity;
@@ -186,25 +229,15 @@ public sealed class SurfaceApi
 
 		add( "render.PushRenderTarget", call =>
 		{
-			var target = call[1].Reference as LuaTexture ?? throw call.Expected( 1, "ITexture" );
-			targets.Push( target );
-			Canvas?.BeginTarget( target );
+			BeginTarget( call.Object<LuaTexture>( 1, "ITexture" ) );
 		} );
-		add( "render.PopRenderTarget", _ =>
-		{
-			if ( targets.TryPop( out var _ ) )
-				Canvas?.EndTarget();
-		} );
+		add( "render.PopRenderTarget", _ => EndTarget() );
 		add( "render.SetRenderTarget", call =>
 		{
-			if ( targets.TryPop( out var _ ) )
-				Canvas?.EndTarget();
+			EndTarget();
 
-			if ( call[1].Reference is not LuaTexture target )
-				return;
-
-			targets.Push( target );
-			Canvas?.BeginTarget( target );
+			if ( call[1].Reference is LuaTexture target )
+				BeginTarget( target );
 		} );
 		api.Add( "render.GetRenderTarget", call => call.Return( targets.TryPeek( out var target ) ? target : LuaValue.Nil ) );
 		add( "render.Clear", call =>
@@ -221,6 +254,8 @@ public sealed class SurfaceApi
 		var depth = outer.Count;
 		Begin( canvas, Whole );
 		draw();
+		lua.Render.Reset();
+		view = null;
 
 		// scripts that fail leave things on
 		while ( targets.TryPop( out var _ ) )
@@ -237,6 +272,7 @@ public sealed class SurfaceApi
 	// starts drawing somewhere else until the matching end, limited to an area if there is one
 	public void Begin( ICanvas canvas, ScreenRect? area )
 	{
+		var is_other = Canvas != canvas;
 		outer.Push( new Frame( Canvas, Origin, Area, alpha, is_unclipped, scissor, transforms ) );
 		Canvas = canvas;
 		transforms = new Stack<Matrix4x4>();
@@ -244,14 +280,44 @@ public sealed class SurfaceApi
 		scissor = null;
 		Move( (0, 0), area ?? default );
 		Canvas?.SetTransform( Transform );
+
+		if ( is_other )
+			TellState();
 	}
 
 	// goes back to where drawing went before
 	public void End()
 	{
+		var before = Canvas;
 		(Canvas, var origin, var area, var alpha, is_unclipped, scissor, transforms) = outer.Pop();
 		Move( origin, area, alpha );
 		Canvas?.SetTransform( Transform );
+
+		if ( Canvas != before )
+			TellState();
+	}
+
+	// tells what is drawn on now how everything on it is drawn
+	private void TellState()
+	{
+		Canvas?.SetStencil( stencil );
+		Canvas?.SetBlend( blend );
+	}
+
+	// draws on a texture until the matching end
+	public void BeginTarget( LuaTexture target )
+	{
+		view = null;
+		targets.Push( target );
+		Canvas?.BeginTarget( target );
+	}
+
+	public void EndTarget()
+	{
+		view = null;
+
+		if ( targets.TryPop( out var _ ) )
+			Canvas?.EndTarget();
 	}
 
 	// moves where positions start from and what may be covered
@@ -390,6 +456,8 @@ public sealed class SurfaceApi
 	{
 		if ( material is null )
 			DrawTurned( area, degrees );
+		else if ( ScreenFilterApi.Read( material ) is { } filter )
+			Canvas.DrawFilter( area, filter );
 		else
 			Canvas.DrawTexture( material, area, u0, v0, u1, v1, degrees, Fade( colour ) );
 	}
@@ -455,7 +523,7 @@ public sealed class SurfaceApi
 
 	private Paint Fade( Paint colour )
 	{
-		return alpha == 1 ? colour : colour with { Alpha = (byte)(colour.Alpha * alpha) };
+		return HidesColour ? default : alpha == 1 ? colour : colour with { Alpha = (byte)(colour.Alpha * alpha) };
 	}
 
 	// returns gmod's matrix, whose rows are columns here
@@ -465,7 +533,7 @@ public sealed class SurfaceApi
 		return Matrix4x4.Transpose( new Matrix4x4( cells[0], cells[1], cells[2], cells[3], cells[4], cells[5], cells[6], cells[7], cells[8], cells[9], cells[10], cells[11], cells[12], cells[13], cells[14], cells[15] ) );
 	}
 
-	private static LuaMatrix ToMatrix( LuaApi api, Matrix4x4 transform )
+	public static LuaMatrix ToMatrix( LuaApi api, Matrix4x4 transform )
 	{
 		var cells = Matrix4x4.Transpose( transform );
 		return new LuaMatrix { Meta = api.GetClass( "VMatrix" ), Cells = [cells.M11, cells.M12, cells.M13, cells.M14, cells.M21, cells.M22, cells.M23, cells.M24, cells.M31, cells.M32, cells.M33, cells.M34, cells.M41, cells.M42, cells.M43, cells.M44] };

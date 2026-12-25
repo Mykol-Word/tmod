@@ -100,6 +100,34 @@ public sealed class LuaImages
 		return bitmap is not null && x < bitmap.Width && y < bitmap.Height ? bitmap.GetPixel( x, y ).ToColor32() : default;
 	}
 
+	// has the pixels of an image read again when they are needed next
+	public void Forget( LuaTexture image )
+	{
+		if ( bitmaps.Remove( image, out var bitmap ) )
+			bitmap?.Dispose();
+	}
+
+	// returns a part of an image as a file, or null if it cannot be one of a kind
+	public byte[] Capture( LuaTexture image, Rect area, string kind, int quality )
+	{
+		using var bitmap = Find( image )?.GetBitmap( 0 );
+		area = PaintList.Limit( area, new Rect( 0, 0, image.Width, image.Height ) );
+
+		if ( bitmap is null || area.Width < 1 || area.Height < 1 )
+			return null;
+
+		using var part = bitmap.Crop( area );
+		return kind switch
+		{
+			"jpeg" or "jpg" => part.ToJpg( Math.Clamp( quality, 0, 100 ) ),
+			"png" => part.ToPng(),
+			"rgba" => part.GetPixels32().SelectMany( pixel => new[] { pixel.r, pixel.g, pixel.b, pixel.a } ).ToArray(),
+			"bgra" => part.GetPixels32().SelectMany( pixel => new[] { pixel.b, pixel.g, pixel.r, pixel.a } ).ToArray(),
+			"rgb" => part.GetPixels32().SelectMany( pixel => new[] { pixel.r, pixel.g, pixel.b } ).ToArray(),
+			_ => null
+		};
+	}
+
 	private Texture Load( LuaTexture image )
 	{
 		if ( image.IsTarget )

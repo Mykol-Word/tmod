@@ -33,6 +33,7 @@ public sealed class EntityView : Component
 	private bool is_kept_hidden;
 	private Color? lua_tint;
 	private Material lua_material;
+	private StageCut? lua_cut;
 
 	public Entity Entity { get; set; }
 	public WorldView World { get; set; }
@@ -181,13 +182,14 @@ public sealed class EntityView : Component
 		return model.StartsWith( '*' ) && int.TryParse( model.AsSpan( 1 ), out var index ) && World.Map.GetBrushModel( index ) is not null ? index : null;
 	}
 
-	// shows or hides the entity's model for this frame, in lua's own colour and material
-	public void ShowByLua( bool is_shown, Paint colour, Material material )
+	// shows or hides the entity's model for this frame, in lua's own colour and material and with what lua cuts off
+	public void ShowByLua( bool is_shown, Paint colour, Material material, StageCut? cut )
 	{
 		lua_frame = World.Lua.FrameNumber;
 		is_kept_hidden = !is_shown;
 		lua_tint = is_shown ? new Color32( colour.Red, colour.Green, colour.Blue, colour.Alpha ) : null;
 		lua_material = material;
+		lua_cut = cut;
 	}
 
 	// takes in what lua decided about the entity's model, once it is done with the frame
@@ -413,5 +415,6 @@ public sealed class EntityView : Component
 		target.Tint = is_recent && lua_tint is { } tint ? tint : ScreenEffects.Unpack( EntityApi.GetColour( Lua ) );
 		target.RenderType = Lua.HasShadow ? ModelRenderer.ShadowRenderType.On : ModelRenderer.ShadowRenderType.Off;
 		target.MaterialOverride = is_recent ? lua_material : World.Images.FindSurface( Lua );
+		ModelCut.Apply( target, is_recent ? lua_cut : Lua.IsCut ? Lua.Cut : null );
 	}
 }

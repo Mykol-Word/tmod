@@ -45,6 +45,18 @@ public interface IGameWorld
 	bool IsPlayerShown { get; }
 	bool HidesViewModel { get; set; }
 
+	// the light where the sun does not reach, where 1 is as bright as can be shown
+	Vector Shade { get; }
+
+	// where the sun's light goes, or null if there is no sun
+	Vector? SunWay { get; }
+
+	// returns about how much light falls on a point
+	Vector GetLight( Vector point );
+
+	// fills the air, or clears it
+	void SetFog( WorldFog? fog );
+
 	(Vector Position, Vector Angles) GetPlace( Entity entity );
 	Vector GetVelocity( Entity entity );
 	(Vector Position, Vector Angles)? GetBone( LuaEntity entity, string bone );
@@ -94,6 +106,17 @@ public sealed class BareWorld : IGameWorld
 
 	public bool IsPlayerShown => false;
 	public bool HidesViewModel { get; set; }
+	public Vector Shade => Vector.One;
+	public Vector? SunWay => null;
+
+	public Vector GetLight( Vector point )
+	{
+		return Shade;
+	}
+
+	public void SetFog( WorldFog? fog )
+	{
+	}
 
 	public (Vector Position, Vector Angles) GetPlace( Entity entity )
 	{

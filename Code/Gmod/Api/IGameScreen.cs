@@ -34,6 +34,12 @@ public interface IGameScreen
 	// returns the colour of an image at a pixel
 	Paint GetPixel( LuaTexture image, int x, int y );
 
+	// takes in what was drawn on a texture since its pixels were read last
+	void Refresh( LuaTexture image );
+
+	// returns a part of a texture as a file of a kind like "png", or null if there is no such kind
+	byte[] Capture( LuaTexture image, ScreenRect area, string kind, int quality );
+
 	void AddChat( IReadOnlyList<ChatPiece> pieces );
 	void OpenUrl( string url );
 	void Fade( in ScreenFade fade );
@@ -79,6 +85,15 @@ public sealed class BareScreen : IGameScreen
 	public Paint GetPixel( LuaTexture image, int x, int y )
 	{
 		return new Paint( 255, 255, 255 );
+	}
+
+	public void Refresh( LuaTexture image )
+	{
+	}
+
+	public byte[] Capture( LuaTexture image, ScreenRect area, string kind, int quality )
+	{
+		return null;
 	}
 
 	public void AddChat( IReadOnlyList<ChatPiece> pieces )

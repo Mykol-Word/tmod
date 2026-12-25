@@ -38,6 +38,7 @@ public sealed class LuaView : Component, IHudEvents
 	private readonly Dictionary<string, int> last_calls = new();
 	private readonly HashSet<string> open = new();
 	private Studios studios;
+	private WorldViews views;
 	private LuaStage stage;
 	private PaintList behind;
 	private PaintList front;
@@ -75,6 +76,7 @@ public sealed class LuaView : Component, IHudEvents
 		Lua.OnPrint += text => Log.Info( LuaText.FromBytes( text ) );
 		Lua.OnWarning += text => Log.Warning( LuaText.FromBytes( text ) );
 		studios = new Studios( images );
+		views = new WorldViews( GameObject );
 		behind = AddLayer( images, LAYER_BEHIND, false );
 		front = AddLayer( images, LAYER_FRONT, true );
 
@@ -116,6 +118,9 @@ public sealed class LuaView : Component, IHudEvents
 		Lua.Stop();
 		stage?.Delete();
 		studios.Delete();
+		views.Delete();
+		behind.Delete();
+		front.Delete();
 	}
 
 	protected override void OnUpdate()
@@ -155,12 +160,14 @@ public sealed class LuaView : Component, IHudEvents
 		behind.Reset();
 		front.Reset();
 		studios.Reset();
+		views.Reset();
 		stage.Reset();
 		Lua.DrawWorld( stage, behind );
 		Lua.DrawHud( behind );
 		Lua.DrawPanels( front );
 		stage.Finish();
 		studios.Render();
+		views.Render();
 		behind.PaintTargets();
 		front.PaintTargets();
 	}
@@ -348,7 +355,7 @@ public sealed class LuaView : Component, IHudEvents
 		screen.Scale = 1;
 		screen.ZIndex = order;
 
-		var list = new PaintList( images, studios );
+		var list = new PaintList( images, studios, views );
 		var layer = target.AddComponent<LuaLayer>();
 		layer.Panels = takes_input ? Lua.Panels : null;
 		layer.List = list;

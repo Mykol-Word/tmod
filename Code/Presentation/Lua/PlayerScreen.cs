@@ -110,7 +110,13 @@ public sealed class PlayerScreen : IGameScreen
 
 	public (float Width, float Height) Measure( string text, LuaFont font )
 	{
-		return (new TextRendering.Scope( text, Color.White, GetSize( font ), GetFace( font.Face ), GetWeight( font ) ) { FontItalic = font.IsItalic }.Measure().x, font.Size);
+		return (MeasureText( text, font ).x, font.Size);
+	}
+
+	// returns how large the engine draws text
+	public static Vector2 MeasureText( string text, LuaFont font )
+	{
+		return new TextRendering.Scope( text, Color.White, GetSize( font ), GetFace( font.Face ), GetWeight( font ) ) { FontItalic = font.IsItalic }.Measure();
 	}
 
 	public (int Width, int Height)? FindImage( string path )
@@ -132,6 +138,16 @@ public sealed class PlayerScreen : IGameScreen
 	{
 		var colour = images.GetPixel( image, x, y );
 		return new Paint( colour.r, colour.g, colour.b, colour.a );
+	}
+
+	public void Refresh( LuaTexture image )
+	{
+		images.Forget( image );
+	}
+
+	public byte[] Capture( LuaTexture image, ScreenRect area, string kind, int quality )
+	{
+		return images.Capture( image, new Rect( area.X, area.Y, area.Width, area.Height ), kind, quality );
 	}
 
 	public void AddChat( IReadOnlyList<ChatPiece> pieces )

@@ -71,3 +71,7 @@ vgui/notices/cleanup icon16/bin_closed
 gui/info icon16/information
 gui/point.png icon16/cursor
 gui/tool.png icon16/wrench
+pp/blurscreen vgui/white blurs
+pp/colour vgui/white recolours
+pp/copy vgui/white
+pp/add vgui/white additive

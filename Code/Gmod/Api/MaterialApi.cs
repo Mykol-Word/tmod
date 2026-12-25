@@ -305,8 +305,14 @@ public sealed class MaterialApi
 		AddSetter( "SetString", call => call.String( 3 ) );
 		AddSetter( "SetTexture", call => call[3].Reference is LuaTexture ? call[3] : FindTexture( call.String( 3 ) ) );
 		AddSetter( "SetVector", call => VectorApi.Make( api, call.Vector( 3 ) ) );
+		AddSetter( "SetVector4D", call => $"[{LuaNumber.Format( call.Number( 3 ) )} {LuaNumber.Format( call.Number( 4 ) )} {LuaNumber.Format( call.Number( 5 ) )} {LuaNumber.Format( call.Number( 6 ) )}]" );
 		AddSetter( "SetMatrix", call => call.Matrix( 3 ) );
 		AddSetter( "SetUndefined", _ => default );
+		api.Add( "IMaterial:GetVector4D", call =>
+		{
+			var numbers = ReadNumbers( call.Object<LuaMaterial>( 1, "IMaterial" ).Values.GetValueOrDefault( call.String( 2 ).ToLowerInvariant() ).String?.Text ?? "" );
+			return numbers.Length < 4 ? call.Return() : call.Return( [numbers[0], numbers[1], numbers[2], numbers[3]] );
+		} );
 		api.Add( "IMaterial:GetColor", call =>
 		{
 			var texture = call.Object<LuaMaterial>( 1, "IMaterial" ).Texture ?? missing;
@@ -345,13 +351,14 @@ public sealed class MaterialApi
 		return GlobalApi.MakeColour( lua, (colour.Red, colour.Green, colour.Blue, colour.Alpha) );
 	}
 
-	private static Vector ReadVector( LuaValue value )
+	// returns the numbers of a setting, which a file may write as [1 1 1] or {255 255 255}
+	public static Vector ReadVector( LuaValue value )
 	{
 		if ( value.Reference is LuaVector vector )
 			return vector.Value;
 
 		var text = value.IsNumber ? LuaNumber.Format( value.Number ) : value.String?.Text ?? "";
-		var numbers = text.Split( [' ', '\t', '[', ']', '{', '}'], StringSplitOptions.RemoveEmptyEntries ).Select( part => float.TryParse( part, NumberStyles.Float, CultureInfo.InvariantCulture, out var number ) ? number : 0 ).ToArray();
+		var numbers = ReadNumbers( text );
 		var scale = text.TrimStart().StartsWith( '{' ) ? 1 / 255f : 1;
 		return numbers.Length switch
 		{
@@ -359,5 +366,10 @@ public sealed class MaterialApi
 			< 3 => new Vector( numbers[0] * scale ),
 			_ => new Vector( numbers[0], numbers[1], numbers[2] ) * scale
 		};
+	}
+
+	private static float[] ReadNumbers( string text )
+	{
+		return text.Split( [' ', '\t', '[', ']', '{', '}'], StringSplitOptions.RemoveEmptyEntries ).Select( part => float.TryParse( part, NumberStyles.Float, CultureInfo.InvariantCulture, out var number ) ? number : 0 ).ToArray();
 	}
 }

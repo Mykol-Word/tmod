@@ -1,3 +1,6 @@
+using System;
+using Vector = System.Numerics.Vector3;
+
 // an image lua draws with, which may also be one it draws on
 public sealed class LuaTexture : LuaUserdata
 {
@@ -28,6 +31,17 @@ public sealed class LuaMaterial : LuaUserdata
 	public Dictionary<string, LuaValue> Values { get; } = new();
 	public LuaTexture Texture => Values.GetValueOrDefault( "$basetexture" ).Reference as LuaTexture;
 	public bool IsAdditive => Is( "$additive" );
+
+	// what the material itself multiplies its image by
+	public Paint Colour
+	{
+		get
+		{
+			var colour = Vector.Clamp( MaterialApi.ReadVector( Values.GetValueOrDefault( "$color", 1 ) ), Vector.Zero, Vector.One ) * byte.MaxValue;
+			var alpha = Values.GetValueOrDefault( "$alpha" ).TryNumber( out var number ) ? Math.Clamp( number, 0, 1 ) : 1;
+			return new Paint( (byte)colour.X, (byte)colour.Y, (byte)colour.Z, (byte)(alpha * byte.MaxValue) );
+		}
+	}
 
 	// true if this shows through what is in front of it
 	public bool IgnoresDepth => Is( "$ignorez" );

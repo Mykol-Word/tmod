@@ -1,63 +1,49 @@
 using System;
 using System.Numerics;
-using Sandbox.Rendering;
-using Sandbox.UI;
 
 // remembers what lua draws in a frame until the engine asks for it
 public sealed class PaintList : ICanvas
 {
-	private const float DEGREES = 180 / MathF.PI;
-	private const float OUTLINE = 1;
 	private const float SMALL = 0.0001f;
-
-	private enum Shape
-	{
-		Clip,
-		Transform,
-		Rect,
-		Texture,
-		Polygon,
-		Line,
-		Text,
-		Clear
-	}
-
-	private readonly record struct Step( Shape Shape )
-	{
-		public Rect Area { get; init; }
-		public Vector4 Place { get; init; }
-		public Color Colour { get; init; }
-		public float Degrees { get; init; }
-		public Texture Texture { get; init; }
-		public bool IsAdditive { get; init; }
-		public Vector2[] Corners { get; init; }
-		public string Text { get; init; }
-		public LuaFont Font { get; init; }
-		public Matrix4x4 Transform { get; init; }
-	}
+	private const int MAX_SIZE = 4096;
 
 	private readonly LuaImages images;
 	private readonly Studios studios;
-	private readonly List<Step> screen = new();
-	private readonly List<(Texture Texture, List<Step> Steps)> targets = new();
-	private readonly Stack<List<Step>> outer = new();
-	private List<Step> steps;
+	private readonly WorldViews views;
+	private readonly StencilMasks masks = new();
+	private readonly List<(Texture Texture, List<PaintStep> Steps)> targets = new();
+	private readonly Stack<(Texture Texture, List<PaintStep> Steps)> outer = new();
+	private List<PaintStep> screen = new();
+	private List<PaintStep> steps;
 
-	// makes an empty list, with the scenes that worlds shown on it are made in, or null if there can be none
-	public PaintList( LuaImages images, Studios studios )
+	// the texture being drawn on, or null for the screen
+	private Texture target;
+
+	// how drawing goes right now
+	private Rect clip = PaintStep.UNLIMITED;
+	private Matrix4x4 transform = Matrix4x4.Identity;
+	private Stencil? stencil;
+	private CanvasBlend? blend;
+
+	// makes an empty list, with what shows other worlds and this one from elsewhere on it, or null for nothing
+	public PaintList( LuaImages images, Studios studios = null, WorldViews views = null )
 	{
-		this.studios = studios;
 		this.images = images;
+		this.studios = studios;
+		this.views = views;
 		steps = screen;
 	}
 
 	// forgets the last frame
 	public void Reset()
 	{
-		screen.Clear();
+		screen = new List<PaintStep>();
+		steps = screen;
+		target = null;
 		targets.Clear();
 		outer.Clear();
-		steps = screen;
+		masks.Reset();
+		(clip, transform, stencil, blend) = (PaintStep.UNLIMITED, Matrix4x4.Identity, null, null);
 	}
 
 	// draws what goes into textures, which has to happen before they are shown
@@ -65,90 +51,121 @@ public sealed class PaintList : ICanvas
 	{
 		foreach ( var (texture, list) in targets )
 		{
+			var ready = masks.Apply( list );
 			using var painter = Painter.Begin( texture );
-			Replay( painter, list );
+			PaintReplay.Replay( painter, ready );
 		}
 
 		targets.Clear();
+		screen = masks.Apply( screen );
 	}
 
 	// draws what goes on the screen
 	public void Paint( Painter painter )
 	{
-		Replay( painter, screen );
+		PaintReplay.Replay( painter, screen );
+	}
+
+	public void Delete()
+	{
+		masks.Delete();
 	}
 
 	public void SetClip( ScreenRect? area )
 	{
-		steps.Add( new Step( Shape.Clip ) { Area = area is { } rect ? ToRect( rect ) : new Rect( 0, 0, -1, -1 ) } );
+		clip = area is { } rect ? ToRect( rect ) : PaintStep.UNLIMITED;
+		steps.Add( PaintStep.Clip( clip ) );
 	}
 
 	public void SetTransform( Matrix4x4 transform )
 	{
-		steps.Add( new Step( Shape.Transform ) { Transform = transform } );
+		this.transform = transform;
+		steps.Add( PaintStep.Move( transform ) );
+	}
+
+	public void SetStencil( Stencil? stencil )
+	{
+		this.stencil = stencil;
+		steps.Add( new PaintStep( PaintShape.Stencil ) { Stencil = stencil } );
+	}
+
+	public void ClearStencil( int value )
+	{
+		steps.Add( new PaintStep( PaintShape.Mark ) { Number = value } );
+	}
+
+	public void SetBlend( CanvasBlend? blend )
+	{
+		this.blend = blend;
 	}
 
 	public void DrawRect( ScreenRect area, Paint colour )
 	{
-		if ( colour.Alpha > 0 )
-			steps.Add( new Step( Shape.Rect ) { Area = ToRect( area ), Colour = ToColour( colour ) } );
+		Add( new PaintStep( PaintShape.Rect ) { Area = ToRect( area ), Colour = ToColour( colour ), Blend = FindBlend( null ) } );
 	}
 
 	public void DrawTexture( LuaMaterial material, ScreenRect area, float u0, float v0, float u1, float v1, float degrees, Paint colour )
 	{
-		if ( colour.Alpha > 0 && images.Find( material.Texture ) is { } texture )
-			steps.Add( new Step( Shape.Texture ) { Area = ToRect( area ), Place = new Vector4( u0, v0, u1, v1 ), Degrees = degrees, Texture = texture, IsAdditive = material.IsAdditive, Colour = ToColour( colour ) } );
+		var texture = images.Find( material.Texture );
+		Add( new PaintStep( PaintShape.Texture ) { Area = ToRect( area ), Place = new Vector4( u0, v0, u1, v1 ), Degrees = degrees, Texture = texture, Blend = FindBlend( material ), Colour = texture is null ? Color.Transparent : ToColour( colour ) } );
 	}
 
 	public void DrawPolygon( LuaMaterial material, PolygonCorner[] corners, Paint colour )
 	{
-		if ( colour.Alpha == 0 )
+		if ( corners.Length < 3 )
 			return;
 
 		var texture = material is null ? null : images.Find( material.Texture );
-
-		if ( material is not null && texture is null )
-			return;
-
-		steps.Add( new Step( Shape.Polygon )
+		Add( new PaintStep( PaintShape.Polygon )
 		{
 			Corners = Array.ConvertAll( corners, corner => new Vector2( corner.X, corner.Y ) ),
 			Texture = texture,
 			Area = texture is null ? default : FindImage( corners ),
-			IsAdditive = material?.IsAdditive ?? false,
-			Colour = ToColour( colour )
+			Blend = FindBlend( material ),
+			Colour = material is not null && texture is null ? Color.Transparent : ToColour( colour )
 		} );
 	}
 
 	public void DrawLine( float x0, float y0, float x1, float y1, Paint colour )
 	{
-		if ( colour.Alpha > 0 )
-			steps.Add( new Step( Shape.Line ) { Place = new Vector4( x0, y0, x1, y1 ), Colour = ToColour( colour ) } );
+		Add( new PaintStep( PaintShape.Line ) { Place = new Vector4( x0, y0, x1, y1 ), Colour = ToColour( colour ), Blend = FindBlend( null ) } );
 	}
 
 	public void DrawText( string text, LuaFont font, float x, float y, Paint colour )
 	{
-		if ( colour.Alpha > 0 )
-			steps.Add( new Step( Shape.Text ) { Text = text, Font = font, Place = new Vector4( x, y, 0, 0 ), Colour = ToColour( colour ) } );
+		var size = stencil is null ? default : PlayerScreen.MeasureText( text, font );
+		Add( new PaintStep( PaintShape.Text ) { Text = text, Font = font, Area = new Rect( x, y, size.x, size.y ), Colour = ToColour( colour ), Blend = FindBlend( null ) } );
+	}
+
+	public void DrawFilter( ScreenRect area, CanvasFilter filter )
+	{
+		var place = ToRect( area );
+		steps.Add( new PaintStep( PaintShape.Filter ) { Area = transform.IsIdentity ? Limit( place, clip ) : place, Filter = filter } );
 	}
 
 	public void BeginTarget( LuaTexture target )
 	{
-		outer.Push( steps );
-		steps = new List<Step>();
-
-		if ( target.IsTarget && images.Find( target ) is { } texture )
-			targets.Add( (texture, steps) );
+		outer.Push( (this.target, steps) );
+		StartTarget( target.IsTarget ? images.Find( target ) : null );
 	}
 
 	public void EndTarget()
 	{
-		steps = outer.TryPop( out var list ) ? list : screen;
+		if ( !outer.TryPop( out var before ) )
+			return;
+
+		// what was drawn on a texture so far has to stay ahead of what others did with it
+		if ( before.Texture is not null )
+			StartTarget( before.Texture );
+		else
+			(target, steps) = before;
+
+		steps.Add( new PaintStep( PaintShape.Stencil ) { Stencil = stencil } );
 	}
 
 	public void Clear( Paint colour )
 	{
-		steps.Add( new Step( Shape.Clear ) { Colour = ToColour( colour ) } );
+		steps.Add( new PaintStep( PaintShape.Clear ) { Colour = ToColour( colour ) } );
 	}
 
 	public IStage BeginStage( StageCamera camera )
@@ -157,104 +174,57 @@ public sealed class PaintList : ICanvas
 			return null;
 
 		var (stage, texture) = studios.Take( camera );
-		steps.Add( new Step( Shape.Texture ) { Area = ToRect( camera.Area ), Place = new Vector4( 0, 0, 1, 1 ), Texture = texture, Colour = Color.White } );
+		AddPicture( camera, texture );
 		return stage;
 	}
 
-	private static void Replay( Painter painter, List<Step> steps )
+	public void DrawView( StageCamera camera )
 	{
-		var transform = Matrix4x4.Identity;
-		var clip = new Rect( 0, 0, -1, -1 );
-		var i = 0;
-
-		// clips only ever get smaller, so each change starts over from a scope without any
-		while ( i < steps.Count )
-		{
-			using var scope = painter.Scope();
-
-			if ( clip.Width >= 0 )
-				painter.Clip( clip );
-
-			if ( !transform.IsIdentity )
-				painter.Transform = (Matrix)transform * painter.Transform;
-
-			for ( ; i < steps.Count && steps[i].Shape is not (Shape.Clip or Shape.Transform); i++ )
-			{
-				Draw( painter, steps[i] );
-			}
-
-			for ( ; i < steps.Count && steps[i].Shape is Shape.Clip or Shape.Transform; i++ )
-			{
-				if ( steps[i].Shape == Shape.Clip )
-					clip = steps[i].Area;
-				else
-					transform = steps[i].Transform;
-			}
-		}
+		if ( views is not null && camera.Area.Width >= 1 && camera.Area.Height >= 1 && views.Take( camera ) is { } texture )
+			AddPicture( camera, texture );
 	}
 
-	private static void Draw( Painter painter, in Step step )
+	// returns the part two areas share, the second of which may be unlimited
+	public static Rect Limit( Rect area, Rect limit )
 	{
-		painter.Stroke = Stroke.None;
-		painter.BlendMode = step.IsAdditive ? BlendMode.Lighten : BlendMode.Normal;
+		if ( limit.Width < 0 )
+			limit = new Rect( 0, 0, MAX_SIZE, MAX_SIZE );
 
-		switch ( step.Shape )
-		{
-			case Shape.Rect:
-				painter.Fill = step.Colour;
-				painter.Rect( step.Area );
-				break;
-			case Shape.Texture:
-				DrawTexture( painter, step );
-				break;
-			case Shape.Polygon:
-				painter.Fill = step.Texture is null ? step.Colour : Fill.Image( step.Texture, step.Colour, step.Area.Width, step.Area.Height, step.Area.Left, step.Area.Top, BackgroundRepeat.Repeat );
-				painter.Polygon( step.Corners );
-				break;
-			case Shape.Line:
-				painter.Stroke = Stroke.Solid( step.Colour, OUTLINE );
-				painter.Line( new Vector2( step.Place.x + 0.5f, step.Place.y + 0.5f ), new Vector2( step.Place.z + 0.5f, step.Place.w + 0.5f ) );
-				break;
-			case Shape.Text:
-				painter.TextStyle = PlayerScreen.GetStyle( step.Font, step.Colour );
-				painter.BlendMode = step.Font.IsAdditive ? BlendMode.Lighten : BlendMode.Normal;
-				painter.Text( step.Text, new Rect( step.Place.x, step.Place.y, 0, 0 ) );
-				break;
-			case Shape.Clear:
-				painter.Clear( step.Colour );
-				break;
-		}
+		var low = Vector2.Max( area.TopLeft, limit.TopLeft );
+		return new Rect( low, Vector2.Max( Vector2.Min( area.BottomRight, limit.BottomRight ) - low, Vector2.Zero ) );
 	}
 
-	// draws part of a texture, which may also be mirrored, repeated or turned
-	private static void DrawTexture( Painter painter, in Step step )
+	private void AddPicture( in StageCamera camera, Texture texture )
 	{
-		var (u0, v0, u1, v1) = (step.Place.x, step.Place.y, step.Place.z, step.Place.w);
-		var area = step.Area;
+		Add( new PaintStep( PaintShape.Texture ) { Area = ToRect( camera.Area ), Place = new Vector4( 0, 0, 1, 1 ), Texture = texture, Colour = Color.White } );
+	}
 
-		if ( area.Width <= 0 || area.Height <= 0 || MathF.Abs( u1 - u0 ) < SMALL || MathF.Abs( v1 - v0 ) < SMALL )
-			return;
+	// adds what cannot be seen only if it leaves something for stencils
+	private void Add( in PaintStep step )
+	{
+		if ( step.Colour.a > 0 || stencil is not null || steps.Count > 0 && steps[^1].Shape == PaintShape.Stencil )
+			steps.Add( step );
+	}
 
-		using var scope = painter.Scope();
-		painter.Translate( area.Center );
-		painter.Rotate( -step.Degrees );
-		painter.Scale( MathF.Sign( u1 - u0 ), MathF.Sign( v1 - v0 ) );
+	private void StartTarget( Texture texture )
+	{
+		target = texture;
+		steps = [PaintStep.Clip( clip ), PaintStep.Move( transform ), new PaintStep( PaintShape.Stencil ) { Stencil = stencil }];
 
-		var (left, top) = (MathF.Min( u0, u1 ), MathF.Min( v0, v1 ));
-		var width = area.Width / MathF.Abs( u1 - u0 );
-		var height = area.Height / MathF.Abs( v1 - v0 );
-		var is_whole = left == 0 && top == 0 && width == area.Width && height == area.Height;
-		var is_repeated = left < 0 || top < 0 || left + area.Width / width > 1 + SMALL || top + area.Height / height > 1 + SMALL;
-		var target = new Rect( -area.Width / 2, -area.Height / 2, area.Width, area.Height );
+		if ( texture is not null )
+			targets.Add( (texture, steps) );
+	}
 
-		if ( is_whole )
+	private BlendMode FindBlend( LuaMaterial material )
+	{
+		return blend switch
 		{
-			painter.Texture( step.Texture, target, step.Colour );
-			return;
-		}
-
-		painter.Fill = Fill.Image( step.Texture, step.Colour, width, height, -left * width, -top * height, is_repeated ? BackgroundRepeat.Repeat : BackgroundRepeat.Clamp );
-		painter.Rect( target );
+			CanvasBlend.Add => BlendMode.Lighten,
+			CanvasBlend.Multiply => BlendMode.Multiply,
+			CanvasBlend.Premultiplied => BlendMode.PremultipliedAlpha,
+			CanvasBlend.Usual => BlendMode.Normal,
+			_ => material is { IsAdditive: true } ? BlendMode.Lighten : BlendMode.Normal
+		};
 	}
 
 	// returns where the whole texture would be around a polygon, whose texture is not turned

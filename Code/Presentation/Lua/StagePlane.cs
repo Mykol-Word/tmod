@@ -24,7 +24,7 @@ public sealed class StagePlane
 
 	public StagePlane( Scene scene, LuaImages images )
 	{
-		list = new PaintList( images, null );
+		list = new PaintList( images );
 		panel = new Sheet( scene.SceneWorld );
 		panel.AddChild( new LuaSurface { List = list, Offset = REACH } );
 	}
@@ -50,5 +50,6 @@ public sealed class StagePlane
 	public void Delete()
 	{
 		panel.Delete( true );
+		list.Delete();
 	}
 }

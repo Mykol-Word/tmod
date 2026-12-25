@@ -15,16 +15,21 @@ public sealed class WorldPainter
 
 	private readonly ClientLua lua;
 	private readonly List<LuaEntity> painters = new();
+	private IStage stage;
 
 	public WorldPainter( ClientLua lua )
 	{
 		this.lua = lua;
+
+		// gmod outlines entities with stencils, for which the game has a way of its own
+		lua.Replace( "halo.Render", call => Outline( call.Table( 1 ) ) );
 	}
 
 	// draws a frame's world and what scripts put into it
 	public void Draw( IStage stage )
 	{
 		painters.Clear();
+		this.stage = stage;
 
 		foreach ( var entity in lua.Entities.All.ToList() )
 		{
@@ -52,10 +57,25 @@ public sealed class WorldPainter
 		lua.Overlay.DrawWorld();
 		lua.RunHook( "PostDrawTranslucentRenderables", false, false, false );
 		lua.RunHook( "PreDrawEffects" );
-		lua.RunHook( "PreDrawHalos" );
 		lua.RunHook( "PostDrawEffects" );
 		DrawViewModel( stage );
 		lua.Lights.Draw( stage );
+	}
+
+	// outlines the entities of one of the halo library's requests
+	private void Outline( LuaTable request )
+	{
+		if ( request["Ents"].Table is not { } entities || request["Color"].Table is not { } colour )
+			return;
+
+		var width = Math.Max( request["BlurX"].TryNumber( out var across ) ? across : 2, request["BlurY"].TryNumber( out var down ) ? down : 2 );
+		var key = LuaValue.Nil;
+
+		while ( entities.Next( ref key, out var value ) )
+		{
+			if ( value.Reference is LuaEntity { IsValid: true } entity && IsDrawn( entity ) )
+				stage.OutlineModel( entity, SurfaceApi.ReadColour( colour ), (float)width, request["IgnoreZ"].IsTrue );
+		}
 	}
 
 	private void DrawEntities( bool is_translucent )

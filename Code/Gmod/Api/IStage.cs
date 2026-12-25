@@ -4,10 +4,21 @@ using Vector = System.Numerics.Vector3;
 public readonly record struct StageCorner( Vector Position, float U, float V, Paint Colour );
 
 // what a camera of lua's own sees: where it looks from, and which part of the screen it fills
-public readonly record struct StageCamera( Vector Position, Vector Angles, float FieldOfView, ScreenRect Area );
+public readonly record struct StageCamera( Vector Position, Vector Angles, float FieldOfView, ScreenRect Area )
+{
+	// how much of the world fits from top to bottom if everything is seen equally large, or 0 if it is not
+	public float FlatHeight { get; init; }
+}
+
+// the side of a plane that is seen, which is where its normal points
+public readonly record struct StageCut( Vector Normal, float Distance );
 
 // a model where lua wants it drawn
-public readonly record struct StageModel( LuaEntity Entity, Vector Position, Vector Angles, float Scale, Paint Colour, LuaMaterial Material );
+public readonly record struct StageModel( LuaEntity Entity, Vector Position, Vector Angles, float Scale, Paint Colour, LuaMaterial Material )
+{
+	// what cuts a part of it off, if anything does
+	public StageCut? Cut { get; init; }
+}
 
 // a light in the world, with its colour where 1 is as bright as a usual lamp
 public readonly record struct StageLight( Vector Position, Vector Colour, float Reach )
@@ -36,6 +47,9 @@ public interface IStage
 
 	// keeps an entity the server sent from being seen in this frame unless its model is drawn
 	void HideModel( LuaEntity entity );
+
+	// puts a glowing line around an entity's model in this frame, which may show through what is in front
+	void OutlineModel( LuaEntity entity, Paint colour, float width, bool ignores_depth );
 
 	// lights the world in this frame
 	void AddLight( in StageLight light );
