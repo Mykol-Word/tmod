@@ -218,13 +218,7 @@ public sealed class RenderApi
 		} );
 		add( "SetViewPort", call => lua.Surface.View = new ScreenRect( (float)call.Number( 1 ), (float)call.Number( 2 ), (float)call.Number( 3 ), (float)call.Number( 4 ) ) );
 
-		add( "CapturePixels", _ =>
-		{
-			if ( lua.Surface.Target is { } target )
-				lua.Screen.Refresh( target );
-			else
-				api.ReportMissing( "reading the screen's pixels" );
-		} );
+		add( "CapturePixels", _ => lua.Screen.Refresh( lua.Surface.Target ) );
 		api.Add( "render.GetSurfaceColor", call =>
 		{
 			// what covers the map is only known by its light, not by its colour
@@ -233,17 +227,13 @@ public sealed class RenderApi
 		} );
 		api.Add( "render.ReadPixel", call =>
 		{
-			var colour = lua.Surface.Target is { } target ? lua.Screen.GetPixel( target, call.Integer( 1 ), call.Integer( 2 ) ) : default;
+			var colour = lua.Screen.GetPixel( lua.Surface.Target, call.Integer( 1 ), call.Integer( 2 ) );
 			return call.Return( [colour.Red, colour.Green, colour.Blue, colour.Alpha] );
 		} );
 		api.Add( "render.Capture", call =>
 		{
-			if ( lua.Surface.Target is not { } target )
-			{
-				api.ReportMissing( "taking pictures of the screen" );
-				return call.Return( LuaValue.Nil );
-			}
-
+			var target = lua.Surface.Target;
+			var (width, height) = target is null ? (lua.Screen.Width, lua.Screen.Height) : (target.Width, target.Height);
 			var request = call.Table( 1 );
 
 			int Read( string key, int standard )
@@ -251,7 +241,7 @@ public sealed class RenderApi
 				return request[key].TryNumber( out var number ) ? (int)number : standard;
 			}
 
-			var area = new ScreenRect( Read( "x", 0 ), Read( "y", 0 ), Read( "w", target.Width ), Read( "h", target.Height ) );
+			var area = new ScreenRect( Read( "x", 0 ), Read( "y", 0 ), Read( "w", width ), Read( "h", height ) );
 			var picture = lua.Screen.Capture( target, area, request["format"].String?.Text.ToLowerInvariant() ?? "", Read( "quality", DEFAULT_QUALITY ) );
 			return call.Return( picture is null ? LuaValue.Nil : System.Text.Encoding.Latin1.GetString( picture ) );
 		} );

@@ -239,4 +239,28 @@ public class GmodApiTests
 
 		Assert.AreEqual( "old new", output.ToString().Trim() );
 	}
+
+	[TestMethod]
+	public void DupesAreKeptAndFound()
+	{
+		var output = new StringBuilder();
+		var data = new MemoryFolder();
+		var lua = new ClientLua( new GameClient( _ => { }, null, "" ), data, new MemoryFolder() );
+		lua.OnPrint += line => output.Append( line ).Append( ' ' );
+
+		lua.RunText( """
+			local packed = "\x5D\0\0\x01\xFFrest"
+			engine.WriteDupe( packed, "picture" )
+			local name = file.Find( "dupes/*.dupe", "MOD", "datedesc" )[1]
+			print( engine.OpenDupe( "dupes/" .. name ).data == packed )
+			print( engine.OpenDupe( "dupes/../" .. name ), engine.OpenDupe( "dupes/none.dupe" ) )
+			engine.WriteSave( "contents", "../My save" )
+			""", "test.lua" );
+
+		Assert.AreEqual( "true nil\tnil", output.ToString().Trim() );
+		Assert.AreEqual( "my save.gms", data.GetFiles( "saves" ).Single() );
+
+		CreationApi.DeleteDupe( lua, CreationApi.GetDupes( lua ).Single() );
+		Assert.IsFalse( data.GetFiles( "dupes" ).Any() );
+	}
 }

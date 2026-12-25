@@ -67,10 +67,15 @@ public sealed class PlayerScreen : IGameScreen
 	};
 
 	private readonly LuaImages images;
+	private readonly LuaView view;
 
-	public PlayerScreen( LuaImages images )
+	// what was on the screen when scripts last asked to read it
+	private Bitmap pixels;
+
+	public PlayerScreen( LuaImages images, LuaView view )
 	{
 		this.images = images;
+		this.view = view;
 	}
 
 	// what moves and covers the screen, once there is a world
@@ -180,18 +185,28 @@ public sealed class PlayerScreen : IGameScreen
 
 	public Paint GetPixel( LuaTexture image, int x, int y )
 	{
-		var colour = images.GetPixel( image, x, y );
+		var colour = image is not null ? images.GetPixel( image, x, y ) : pixels is not null && x < pixels.Width && y < pixels.Height ? pixels.GetPixel( x, y ).ToColor32() : default;
 		return new Paint( colour.r, colour.g, colour.b, colour.a );
 	}
 
 	public void Refresh( LuaTexture image )
 	{
+		if ( image is null )
+		{
+			pixels?.Dispose();
+			pixels = view.TakePicture().GetBitmap( 0 );
+			return;
+		}
+
+		view.PaintNow();
 		images.Forget( image );
 	}
 
 	public byte[] Capture( LuaTexture image, ScreenRect area, string kind, int quality )
 	{
-		return images.Capture( image, new Rect( area.X, area.Y, area.Width, area.Height ), kind, quality );
+		var picture = image is null ? view.TakePicture() : images.Find( image );
+		view.PaintNow();
+		return LuaImages.Capture( picture, new Rect( area.X, area.Y, area.Width, area.Height ), kind, quality );
 	}
 
 	public void AddChat( IReadOnlyList<ChatPiece> pieces )

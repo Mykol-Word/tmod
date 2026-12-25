@@ -76,6 +76,18 @@
         }
     }
 
+    /// <summary>
+    /// Opens the spawn menu at one of its pages, keeping it up.
+    /// </summary>
+    internal void ShowPage<T>()
+    {
+        stickOpen = true;
+        isContext = false;
+        isAllowed = ServerSession.Lua.OpenMenu( false );
+        Menu.SelectPage( typeof( T ) );
+        StateHasChanged();
+    }
+
     void UpdateSpawnMenuState()
     {
         if ( Input.Pressed( "Menu" ) || Input.Pressed( "ContextMenu" ) )

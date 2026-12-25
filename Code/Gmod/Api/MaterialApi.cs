@@ -235,7 +235,7 @@ public sealed class MaterialApi
 		if ( name.StartsWith( "data/" ) || name.StartsWith( "../data/" ) )
 			return lua.Data.Read( name[(name.IndexOf( "data/" ) + "data/".Length)..] );
 
-		return lua.Files.Read( $"materials/{name}" ) ?? lua.Files.Read( name );
+		return lua.Files.Read( $"materials/{name}" ) ?? FileApi.Read( lua, name, "GAME" );
 	}
 
 	private static (int Width, int Height)? ReadImageSize( ReadOnlySpan<byte> data )

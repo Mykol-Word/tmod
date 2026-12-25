@@ -3,6 +3,7 @@ using System;
 // small scenes of their own for what lua draws through cameras of its own, like models on panels
 public sealed class Studios
 {
+	private const int MAX_STUDIOS = 64;
 	private const int MAX_SIZE = 2048;
 	private const float NEAR = 1;
 	private const float FAR = 30000;
@@ -16,6 +17,7 @@ public sealed class Studios
 	private readonly List<Studio> studios = new();
 	private readonly LuaImages images;
 	private int used;
+	private int rendered;
 
 	public Studios( LuaImages images )
 	{
@@ -25,12 +27,15 @@ public sealed class Studios
 	// forgets the last frame
 	public void Reset()
 	{
-		used = 0;
+		(used, rendered) = (0, 0);
 	}
 
-	// returns an empty scene seen through a camera, and the texture it will be seen on
-	public (IStage Stage, Texture Texture) Take( in StageCamera camera )
+	// returns an empty scene seen through a camera, and the texture it will be seen on, or null if there are too many
+	public (IStage Stage, Texture Texture)? Take( in StageCamera camera )
 	{
+		if ( used == MAX_STUDIOS )
+			return null;
+
 		if ( used == studios.Count )
 			studios.Add( Make() );
 
@@ -51,11 +56,12 @@ public sealed class Studios
 		return (studio.Stage, studio.Texture);
 	}
 
-	// takes the pictures of this frame
+	// takes the pictures of this frame that were not taken yet
 	public void Render()
 	{
-		foreach ( var studio in studios.Take( used ) )
+		for ( ; rendered < used; rendered++ )
 		{
+			var studio = studios[rendered];
 			studio.Stage.Finish();
 
 			using ( studio.Scene.Push() )

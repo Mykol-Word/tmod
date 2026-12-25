@@ -147,3 +147,39 @@ public sealed class VehiclesPage : ItemsPage
 		return SpawnList.VEHICLES.Read( ServerSession.Lua.Lua );
 	}
 }
+
+[Title( "#spawnmenu.tab.dupes" ), Order( 2020 ), Icon( "content_copy" )]
+public sealed class DupesPage : ItemsPage
+{
+	private readonly LuaView view = ServerSession.Lua;
+
+	protected override string Glyph => "content_copy";
+
+	public DupesPage()
+	{
+		view.OnDupesChanged += RebuildOptions;
+	}
+
+	public override void OnDeleted()
+	{
+		base.OnDeleted();
+		view.OnDupesChanged -= RebuildOptions;
+	}
+
+	// returns the player's own duplications, which clicking on puts in the duplicator
+	protected override List<SpawnItem> GetItems()
+	{
+		return CreationApi.GetDupes( view.Lua ).Select( path => new SpawnItem( System.IO.Path.GetFileNameWithoutExtension( path ), "dupe_arm", "" )
+		{
+			Class = path,
+			IsLocal = true,
+			Image = System.IO.Path.ChangeExtension( path, ".jpg" )
+		} ).ToList();
+	}
+
+	protected override void Rebuild()
+	{
+		var items = GetItems();
+		AddOption( "apps", "#spawnmenu.entity.all", () => MakeGrid( items, items ) );
+	}
+}

@@ -12,6 +12,12 @@ public static class SpawnItemMenu
 	// spawns an item at what the player looks at, or gives it to them
 	public static void Spawn( SpawnItem item )
 	{
+		if ( item.IsLocal )
+		{
+			RunLocally( item.Command, item.Class );
+			return;
+		}
+
 		var weapon = item.Creator == SpawnList.NPCS.Creator ? Lua.CallGlobal( "GetConVarString", ANY_WEAPON ).String?.Text : null;
 
 		if ( string.IsNullOrEmpty( weapon ) )
@@ -31,6 +37,14 @@ public static class SpawnItemMenu
 	public static void Open( Panel source, SpawnItem item )
 	{
 		var menu = new Menu();
+
+		if ( item.IsLocal )
+		{
+			menu.AddOption( Lua.ReadText( "#spawnmenu.menu.delete" ), "delete", () => DeleteDupe( item ) );
+			menu.Open( source, Popup.PositionMode.UnderMouse );
+			return;
+		}
+
 		menu.AddOption( Lua.ReadText( "#spawnmenu.menu.copy" ), "content_copy", () => Clipboard.SetText( item.Class ) );
 		menu.AddOption( Lua.ReadText( "#spawnmenu.menu.spawn_with_toolgun" ), "construction", () => PutInToolGun( item ) );
 		var weapons = SpawnList.ReadNpcWeapons( Lua );
@@ -42,6 +56,12 @@ public static class SpawnItemMenu
 			menu.AddOption( Lua.ReadText( "#spawnmenu.menu.use_as_npc_gun" ), "person", () => RunLocally( ANY_WEAPON, item.Class ) );
 
 		menu.Open( source, Popup.PositionMode.UnderMouse );
+	}
+
+	private static void DeleteDupe( SpawnItem item )
+	{
+		CreationApi.DeleteDupe( Lua, item.Class );
+		ServerSession.Lua.ShowDupes();
 	}
 
 	private static void AddWeapons( Menu menu, SpawnItem item, List<(string Title, string Class)> weapons )

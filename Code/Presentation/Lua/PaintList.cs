@@ -51,18 +51,31 @@ public sealed class PaintList : ICanvas
 		(clip, transform, stencil, blend) = (PaintStep.UNLIMITED, Matrix4x4.Identity, null, null);
 	}
 
-	// draws what goes into textures, which has to happen before they are shown
+	// draws what goes into textures so far, which has to happen before they are shown
 	public void PaintTargets()
 	{
 		foreach ( var (texture, list) in targets )
 		{
-			var ready = masks.Apply( list );
-			using var painter = Painter.Begin( texture );
-			PaintReplay.Replay( painter, ready );
+			PaintOn( texture, list );
 		}
 
 		targets.Clear();
+
+		if ( target is not null )
+			StartTarget( target );
+	}
+
+	// draws what goes into textures and gets the rest ready for the screen, once nothing more is added
+	public void Finish()
+	{
+		PaintTargets();
 		screen = masks.Apply( screen );
+	}
+
+	// draws what went on the screen so far on a texture instead
+	public void PaintScreenOn( Texture texture )
+	{
+		PaintOn( texture, screen );
 	}
 
 	// draws what goes on the screen
@@ -184,9 +197,14 @@ public sealed class PaintList : ICanvas
 		if ( studios is null || camera.Area.Width < 1 || camera.Area.Height < 1 )
 			return null;
 
-		var (stage, texture) = studios.Take( camera );
-		AddPicture( camera, texture );
-		return stage;
+		if ( studios.Take( camera ) is not { } studio )
+		{
+			images.Lua.Api.ReportMissing( "this many cameras in a frame" );
+			return null;
+		}
+
+		AddPicture( camera, studio.Texture );
+		return studio.Stage;
 	}
 
 	public void DrawView( StageCamera camera )
@@ -215,6 +233,13 @@ public sealed class PaintList : ICanvas
 	{
 		if ( step.Colour.a > 0 || stencil is not null || steps.Count > 0 && steps[^1].Shape == PaintShape.Stencil )
 			steps.Add( step );
+	}
+
+	private void PaintOn( Texture texture, List<PaintStep> list )
+	{
+		var ready = masks.Apply( list );
+		using var painter = Painter.Begin( texture );
+		PaintReplay.Replay( painter, ready );
 	}
 
 	private void StartTarget( Texture texture )

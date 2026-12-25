@@ -181,12 +181,16 @@ public sealed class LuaImages
 	}
 
 	// returns a part of an image as a file, or null if it cannot be one of a kind
-	public byte[] Capture( LuaTexture image, Rect area, string kind, int quality )
+	public static byte[] Capture( Texture image, Rect area, string kind, int quality )
 	{
-		using var bitmap = Find( image )?.GetBitmap( 0 );
-		area = PaintList.Limit( area, new Rect( 0, 0, image.Width, image.Height ) );
+		using var bitmap = image?.GetBitmap( 0 );
 
-		if ( bitmap is null || area.Width < 1 || area.Height < 1 )
+		if ( bitmap is null )
+			return null;
+
+		area = PaintList.Limit( area, new Rect( 0, 0, bitmap.Width, bitmap.Height ) );
+
+		if ( area.Width < 1 || area.Height < 1 )
 			return null;
 
 		using var part = bitmap.Crop( area );

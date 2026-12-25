@@ -185,6 +185,7 @@ public sealed class ClientLua
 		UtilApi.Add( this );
 		KeyValuesApi.Add( this );
 		FileApi.Add( this );
+		CreationApi.Add( this );
 		GlobalApi.Add( this );
 		EntityApi.Add( this );
 		NetworkVarApi.Add( this );

@@ -197,10 +197,13 @@ public static class FileApi
 		return !parts.Contains( ".." );
 	}
 
-	// returns true if a path is one of lua's own files, making it relative to their folder
+	// returns true if a path is one of lua's own files or something the player made, making it relative to their folder
 	private static bool IsData( string root, ref string path )
 	{
 		if ( root.Equals( DATA, StringComparison.OrdinalIgnoreCase ) )
+			return true;
+
+		if ( path.StartsWith( CreationApi.DUPES ) || path.StartsWith( CreationApi.SAVES ) )
 			return true;
 
 		if ( !path.StartsWith( DATA_FOLDER ) )

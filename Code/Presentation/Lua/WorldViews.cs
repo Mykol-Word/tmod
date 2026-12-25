@@ -15,6 +15,7 @@ public sealed class WorldViews
 	private readonly GameObject root;
 	private readonly List<View> views = new();
 	private int used;
+	private int rendered;
 
 	public WorldViews( GameObject root )
 	{
@@ -24,7 +25,7 @@ public sealed class WorldViews
 	// forgets the last frame
 	public void Reset()
 	{
-		used = 0;
+		(used, rendered) = (0, 0);
 	}
 
 	// returns the texture that what a camera sees will be on, or null if there are too many
@@ -59,12 +60,12 @@ public sealed class WorldViews
 		camera.OrthographicHeight = wanted.FlatHeight;
 	}
 
-	// takes the pictures of this frame
+	// takes the pictures of this frame that were not taken yet
 	public void Render()
 	{
-		foreach ( var view in views.Take( used ) )
+		for ( ; rendered < used; rendered++ )
 		{
-			view.Camera.RenderToTexture( view.Texture );
+			views[rendered].Camera.RenderToTexture( views[rendered].Texture );
 		}
 	}
 

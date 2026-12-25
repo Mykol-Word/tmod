@@ -1,3 +1,4 @@
+@using System;
 @using Sandbox;
 @using Sandbox.UI;
 @namespace Sandbox
@@ -16,12 +17,14 @@
 @code
 {
     TabPanel SpawnTabs;
+    Type WantedPage;
     Button IconSizeButton;
     internal Panel ToolsParent { get; private set; }
 
     protected override void OnAfterTreeRender( bool firstTime )
     {
         BuildTabs();
+        SelectWantedPage();
 
         if ( !IconSizeButton.IsValid() )
         {
@@ -31,6 +34,23 @@
         }
 
         this.Scene?.Get<SpawnMenuHost>()?.MoveToolsMenu();
+    }
+
+    /// <summary>
+    /// Selects the tab of a page, as soon as the tabs are there.
+    /// </summary>
+    internal void SelectPage( Type page )
+    {
+        WantedPage = page;
+        SelectWantedPage();
+    }
+
+    void SelectWantedPage()
+    {
+        if ( WantedPage is null || SpawnTabs?.TabBar.Children.OfType<Tab>().FirstOrDefault( x => x.UserData?.GetType() == WantedPage ) is not { } tab ) return;
+
+        SpawnTabs.TabBar.SelectTab( tab );
+        WantedPage = null;
     }
 
     void OpenIconSizeMenu()

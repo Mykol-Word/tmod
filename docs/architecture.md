@@ -149,7 +149,7 @@ A file the server does provide always wins over a stand-in.
 
 - Web pages may be opened by address, but games cannot make their own html or run scripts in pages. Such panels show the page's text only
 - Binary modules, source's own compiled shaders and recording videos do not work
-- Saves and dupe files are not supported
+- Saves are only kept, since loading them is up to whoever hosts
 
 ## Working on it
 

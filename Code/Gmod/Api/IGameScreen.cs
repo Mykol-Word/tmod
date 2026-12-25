@@ -34,13 +34,13 @@ public interface IGameScreen
 	// returns the size of an image the game itself has under a gmod path, or null if it has none
 	(int Width, int Height)? FindImage( string path );
 
-	// returns the colour of an image at a pixel
+	// returns the colour of an image at a pixel, or of the screen for null
 	Paint GetPixel( LuaTexture image, int x, int y );
 
-	// takes in what was drawn on a texture since its pixels were read last
+	// takes in what was drawn on a texture, or the screen for null, since its pixels were read last
 	void Refresh( LuaTexture image );
 
-	// returns a part of a texture as a file of a kind like "png", or null if there is no such kind
+	// returns a part of a texture, or the screen for null, as a file of a kind like "png", or null if there is no such kind
 	byte[] Capture( LuaTexture image, ScreenRect area, string kind, int quality );
 
 	void AddChat( IReadOnlyList<ChatPiece> pieces );

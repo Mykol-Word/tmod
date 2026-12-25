@@ -10,6 +10,8 @@ public sealed class LuaView : Component, IHudEvents
 	private const float NEAR = 3;
 	private const float FAR = 28378;
 	private const string DATA = "gmod/data";
+	private const string DUPES = "lua/dupes.txt";
+	private const string DUPES_TAB = "#spawnmenu.category.dupes";
 	private const string SETTINGS = "gmod/settings";
 	private const string BASE = "base";
 	private const string SANDBOX = "sandbox";
@@ -46,6 +48,10 @@ public sealed class LuaView : Component, IHudEvents
 	private LuaStage stage;
 	private PaintList behind;
 	private PaintList front;
+
+	// what scripts that read the screen get
+	private Texture picture;
+
 	private RealTimeSince since_save;
 	private bool has_started;
 
@@ -70,13 +76,14 @@ public sealed class LuaView : Component, IHudEvents
 	public event Action OnCloseChat;
 	public event Action<DeathNotice> OnDeath;
 	public event Action<Pickup> OnPickup;
+	public event Action OnDupesChanged;
 
 	// runs every script the server sent
 	public void Begin( GameClient client, ServerContent content, ServerDownloads downloads, string address )
 	{
 		images = new LuaImages { Content = content, Pictures = new ModelPictures( content ) };
 		content.Materials.FindStock = images.FindStock;
-		screen = new PlayerScreen( images );
+		screen = new PlayerScreen( images, this );
 		screen.OnChat += pieces => OnChatText?.Invoke( pieces );
 		screen.OnOpenChat += is_team => OnOpenChat?.Invoke( is_team );
 		screen.OnCloseChat += () => OnCloseChat?.Invoke();
@@ -115,6 +122,14 @@ public sealed class LuaView : Component, IHudEvents
 		ReplaceInterface();
 		Lua.AddData( name => FileSystem.Mounted.ReadAllText( $"lua/{name}" ) );
 		Lua.Start( client.Gamemode );
+		Lua.RunText( FileSystem.Mounted.ReadAllText( DUPES ), DUPES );
+	}
+
+	// opens the spawn menu at the player's duplications, listing them again
+	public void ShowDupes()
+	{
+		OnDupesChanged?.Invoke();
+		Scene.Get<SpawnMenuHost>().ShowPage<DupesPage>();
 	}
 
 	// lets scripts reach the world, once it is there
@@ -148,6 +163,7 @@ public sealed class LuaView : Component, IHudEvents
 		stage?.Delete();
 		studios.Delete();
 		views.Delete();
+		picture?.Dispose();
 		images.Pictures.Delete();
 		behind.Delete();
 		front.Delete();
@@ -211,9 +227,46 @@ public sealed class LuaView : Component, IHudEvents
 		studios.Render();
 		views.Render();
 		images.Pictures.Update();
+		behind.Finish();
+		front.Finish();
+		Controls.Finish();
+	}
+
+	// finishes what lua drew on textures so far, for reading them in the same frame
+	public void PaintNow()
+	{
+		studios.Render();
+		views.Render();
 		behind.PaintTargets();
 		front.PaintTargets();
 		Controls.PaintTargets();
+	}
+
+	// returns the world with what lua drew over it so far
+	public Texture TakePicture()
+	{
+		var area = new Rect( 0, 0, screen.Width, screen.Height );
+
+		if ( picture?.Size != area.Size )
+		{
+			picture?.Dispose();
+			picture = Texture.CreateRenderTarget().WithSize( area.Size ).WithFormat( ImageFormat.RGBA8888 ).Create();
+		}
+
+		var world = views.Take( Lua.Stage.GetEyes() );
+		PaintNow();
+
+		using ( var painter = Painter.Begin( picture ) )
+		{
+			painter.Clear( Color.Black );
+
+			if ( world is not null )
+				painter.Texture( world, area, Color.White );
+		}
+
+		behind.PaintScreenOn( picture );
+		front.PaintScreenOn( picture );
+		return picture;
 	}
 
 	// puts the settings scripts made at a part of the screen, or hides them
@@ -231,7 +284,10 @@ public sealed class LuaView : Component, IHudEvents
 		if ( name is not null && Lua.Materials.Find( name ).Texture is { IsMissing: false } texture )
 			return images.Find( texture );
 
-		return with_model && item.Model != "" ? images.Pictures.Find( item.Model.ToLowerInvariant() ) : null;
+		if ( !with_model )
+			return null;
+
+		return item.Model != "" ? images.Pictures.Find( item.Model.ToLowerInvariant() ) : images.Find( Lua.Materials.Find( item.Image ).Texture );
 	}
 
 	// returns where lua wants the camera, given where it would be
@@ -300,6 +356,11 @@ public sealed class LuaView : Component, IHudEvents
 		Lua.Replace( $"{SANDBOX}:OnSpawnMenuClose", _ => Lua.RunHook( "SpawnMenuClosed" ) );
 		Lua.Replace( $"{SANDBOX}:OnContextMenuOpen", _ => OpenOwn( "ContextMenu" ) );
 		Lua.Replace( $"{SANDBOX}:OnContextMenuClose", _ => Lua.RunHook( "ContextMenuClosed" ) );
+		Lua.Replace( "spawnmenu.SwitchCreationTab", call =>
+		{
+			if ( call.String( 1 ) == DUPES_TAB )
+				ShowDupes();
+		} );
 		Lua.Replace( "notification.AddLegacy", call => Notices.AddNotice( NOTICE_ICONS[Math.Clamp( call.Integer( 2, 0 ), 0, NOTICE_ICONS.Length - 1 )], Lua.ReadText( call.String( 1 ) ), (float)call.Number( 3, 5 ) ) );
 		Lua.Replace( "notification.AddProgress", ShowProgress );
 		Lua.Replace( "notification.Kill", call => FindProgress( call )?.Dismiss() );

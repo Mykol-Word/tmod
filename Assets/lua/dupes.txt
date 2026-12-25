@@ -1,0 +1,62 @@
+local SIZE = 512
+local FIELD = 17
+local FULL = 255
+
+-- draws everything in a duplication where it was, in its own colours
+local function DrawDupe( dupe, camera )
+	local model = ClientsideModel( "models/error.mdl", RENDERGROUP_OTHER )
+	cam.Start( camera )
+
+	for _, part in pairs( dupe.Entities ) do
+		if not isstring( part.Model ) or not isvector( part.Pos ) or not isangle( part.Angle ) then continue end
+
+		local look = istable( part.EntityMods ) and part.EntityMods or {}
+		local colour = istable( look.colour ) and look.colour.Color or color_white
+		local cover = istable( look.material ) and look.material.MaterialOverride or ""
+
+		model:SetModel( part.Model )
+		model:SetPos( part.Pos )
+		model:SetAngles( part.Angle )
+		model:SetSkin( part.Skin or 0 )
+
+		for group, choice in pairs( part.BodyG or {} ) do
+			model:SetBodygroup( group, choice )
+		end
+
+		render.SetColorModulation( colour.r / FULL, colour.g / FULL, colour.b / FULL )
+		render.MaterialOverride( cover != "" and Material( cover ) or nil )
+		model:DrawModel()
+	end
+
+	render.SetColorModulation( 1, 1, 1 )
+	render.MaterialOverride( nil )
+	cam.End()
+	model:Remove()
+end
+
+-- keeps what the server sent to be saved, with a picture; gmod's own hook of this name opens over a hundred cameras
+hook.Add( "PostRender", "RenderDupeIcon", function()
+	local dupe = g_ClientSaveDupe
+	g_ClientSaveDupe = nil
+
+	if not istable( dupe ) or not istable( dupe.Entities ) then return end
+
+	local middle = ( dupe.Mins + dupe.Maxs ) / 2
+	local way = Vector( 1, 0, -0.5 ):GetNormalized()
+	local distance = dupe.Mins:Distance( dupe.Maxs ) / 2 / math.sin( math.rad( FIELD / 2 ) )
+
+	render.SetMaterial( Material( "gui/dupe_bg.png" ) )
+	render.DrawScreenQuadEx( 0, 0, SIZE, SIZE )
+	DrawDupe( dupe, { origin = middle - way * distance, angles = way:Angle(), fov = FIELD, x = 0, y = 0, w = SIZE, h = SIZE } )
+
+	local picture = render.Capture( { format = "jpeg", x = 0, y = 0, w = SIZE, h = SIZE, quality = 95 } )
+	duplicator.FigureOutRequiredAddons( dupe )
+	engine.WriteDupe( util.Compress( util.TableToJSON( dupe ) ), picture )
+	hook.Run( "DupeSaveUnavailable" )
+	hook.Run( "DupeSaved" )
+	spawnmenu.SwitchCreationTab( "#spawnmenu.category.dupes" )
+end )
+
+concommand.Add( "dupe_show", function()
+	spawnmenu.SwitchCreationTab( "#spawnmenu.category.dupes" )
+end )
