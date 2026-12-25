@@ -11,6 +11,15 @@ public sealed class ModelPictures
 	private const int TAKES = 3;
 	private const float WAIT = 0.5f;
 	private const float FIELD_OF_VIEW = 30;
+	private const string EYES = "eyes";
+
+	// where gmod looks at faces from
+	private const float FACE_FIELD_OF_VIEW = 10;
+	private const float FACE_DISTANCE = 60;
+	private const float FACE_DROP = 2;
+	private const float FACE_REACH = 200;
+	private static readonly Rotation FACE_VIEW = Rotation.From( -10, 160, 0 );
+
 	private static readonly Angles VIEW = new( 20, 215, 0 );
 	private static readonly Color SHADE = new( 0.5f, 0.5f, 0.5f );
 
@@ -76,20 +85,36 @@ public sealed class ModelPictures
 		using var scope = scene.Push();
 		var holder = new GameObject( true, "model" );
 
-		if ( model is null )
-			StandInProps.Show( holder, path, default );
-		else
-			holder.AddComponent<ModelRenderer>().Model = model;
+		StandInPerson person = null;
 
-		if ( holder.GetComponentInChildren<ModelRenderer>() is { } renderer )
+		if ( model is not null )
+			holder.AddComponent<ModelRenderer>().Model = model;
+		else if ( StandInSkeleton.Find( path ) is not null )
+			person = new StandInPerson( StandInPerson.AddBody( holder ), path, 0 );
+		else
+			StandInProps.Show( holder, path, default );
+
+		scene.GameTick( Time.Delta );
+		var eyes = person is null ? model?.Attachments.Get( EYES )?.WorldTransform : StandInPerson.FindAttachment( EYES, person.GetBone, Rotation.Identity );
+
+		if ( eyes is { } face )
 		{
+			camera.FieldOfView = FACE_FIELD_OF_VIEW;
+			camera.WorldRotation = face.Rotation * FACE_VIEW;
+			camera.WorldPosition = face.Position - camera.WorldRotation.Forward * FACE_DISTANCE - camera.WorldRotation.Up * FACE_DROP;
+			camera.ZNear = 1;
+			camera.ZFar = FACE_REACH;
+			camera.RenderToTexture( pictures[path] );
+		}
+		else if ( holder.GetComponentInChildren<ModelRenderer>() is { } renderer )
+		{
+			camera.FieldOfView = FIELD_OF_VIEW;
 			var bounds = renderer.Model.Bounds.Transform( renderer.LocalTransform );
 			var distance = bounds.Size.Length / 2 / MathF.Sin( FIELD_OF_VIEW.DegreeToRadian() / 2 );
 			camera.WorldRotation = VIEW;
 			camera.WorldPosition = bounds.Center - camera.WorldRotation.Forward * MathF.Max( distance, 1 );
 			camera.ZNear = MathF.Max( distance / 100, 0.1f );
 			camera.ZFar = distance * 3;
-			scene.GameTick( Time.Delta );
 			camera.RenderToTexture( pictures[path] );
 		}
 
@@ -102,7 +127,6 @@ public sealed class ModelPictures
 		using var scope = made.Push();
 		camera = new GameObject( true, "camera" ).AddComponent<CameraComponent>();
 		camera.BackgroundColor = Color.Transparent;
-		camera.FieldOfView = FIELD_OF_VIEW;
 
 		var sun = new GameObject( true, "light" ).AddComponent<DirectionalLight>();
 		sun.WorldRotation = Rotation.From( 45, 240, 0 );

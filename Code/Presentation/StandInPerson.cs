@@ -8,6 +8,9 @@ public sealed class StandInPerson
 	private const string GRAPH = "animations/sandbox_player.ag";
 	private const string SHIRTS = "/shirt/";
 
+	// how far the eyes are above the bone of the head
+	private const float EYE_HEIGHT = 4;
+
 	private readonly List<SkinnedModelRenderer> shirts;
 
 	// the colours of clothes and the body by themselves
@@ -48,7 +51,8 @@ public sealed class StandInPerson
 	{
 		return name.ToLowerInvariant() switch
 		{
-			"eyes" or "mouth" or "forward" => FaceForward( "ValveBiped.Bip01_Head1" ),
+			"eyes" or "forward" => FaceForward( "ValveBiped.Bip01_Head1" )?.Add( Vector3.Up * EYE_HEIGHT, true ),
+			"mouth" => FaceForward( "ValveBiped.Bip01_Head1" ),
 			"chest" => FaceForward( "ValveBiped.Bip01_Spine2" ),
 			"anim_attachment_rh" => get_bone( "ValveBiped.Bip01_R_Hand" ),
 			"anim_attachment_lh" => get_bone( "ValveBiped.Bip01_L_Hand" ),
