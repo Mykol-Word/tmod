@@ -16,6 +16,13 @@ public sealed class PlayerMovement
 	private const float SINK_SPEED = 60;
 	private const float WATER_SLOWDOWN = 0.8f;
 	private const float SWIM_UP = 100;
+	public const float CLIMB_TIME = 2000;
+	public const float CLIMB_SPEED = 50;
+	private const float CLIMB_UP = 256;
+	private const float CLIMB_REACH = 24;
+	private const float CLIMB_ROOM = 8;
+	private const float CLIMB_DROP = 1024;
+	private const float FALLS_IN = -180;
 	private const float DUCK_TIMER = 1000;
 	private const float NOCLIP_UNIT = 100;
 	private const float NOCLIP_FAST = 3;
@@ -125,9 +132,21 @@ public sealed class PlayerMovement
 		if ( state.WaterLevel < 2 )
 			Fall();
 
+		if ( state.ClimbTime > 0 )
+		{
+			ClimbOut();
+			return;
+		}
+
 		if ( state.WaterLevel >= 2 )
 		{
-			if ( holds_jump )
+			if ( state.WaterLevel == 2 )
+				TryClimbOut();
+
+			if ( velocity.Z < 0 )
+				state.ClimbTime = 0;
+
+			if ( holds_jump && state.ClimbTime == 0 )
 			{
 				state.IsOnGround = false;
 				velocity.Z = SWIM_UP;
@@ -167,6 +186,53 @@ public sealed class PlayerMovement
 
 		if ( state.IsOnGround )
 			velocity.Z = 0;
+	}
+
+	// starts leaving the water if there is an edge ahead that can be stood on
+	private void TryClimbOut()
+	{
+		if ( velocity.Z < FALLS_IN )
+			return;
+
+		var ahead = new Vector( forward.X, forward.Y, 0 );
+		ahead = ahead.LengthSquared() > 0 ? Vector.Normalize( ahead ) : ahead;
+
+		if ( velocity.X * ahead.X + velocity.Y * ahead.Y < 0 )
+			return;
+
+		// source starts this from the middle of the player as if it were the feet
+		var middle = origin + new Vector( 0, 0, Height / 2 );
+		var wall = Trace( middle, middle + ahead * CLIMB_REACH );
+
+		if ( wall.Fraction == 1 )
+			return;
+
+		var eyes = origin + new Vector( 0, 0, (state.IsDucked ? settings.DuckedEyeHeight : settings.EyeHeight) + CLIMB_ROOM );
+		var edge = eyes + ahead * CLIMB_REACH;
+
+		if ( Trace( eyes, edge ).Fraction < 1 )
+			return;
+
+		var floor = Trace( edge, edge - new Vector( 0, 0, CLIMB_DROP ) );
+
+		if ( floor.Fraction == 1 || floor.Normal.Z < WALKABLE )
+			return;
+
+		velocity.Z = CLIMB_UP;
+		state.ClimbTime = CLIMB_TIME;
+		state.Climb = -wall.Normal * CLIMB_SPEED;
+	}
+
+	private void ClimbOut()
+	{
+		state.ClimbTime -= seconds * 1000;
+
+		if ( state.ClimbTime <= 0 || state.WaterLevel == 0 )
+			state.ClimbTime = 0;
+
+		(velocity.X, velocity.Y) = (state.Climb.X, state.Climb.Y);
+		Slide();
+		FindWater();
 	}
 
 	// adds half a tick of gravity, once before and once after moving
@@ -404,7 +470,11 @@ public sealed class PlayerMovement
 		if ( wanted >= 0.1f && wanted > kept )
 			velocity += Vector.Normalize( wish ) * MathF.Min( wanted - kept, settings.WaterAccelerate * wanted * seconds * state.Grip );
 
-		Slide();
+		// steps can be walked up while wading
+		if ( state.IsOnGround && Trace( origin, origin + velocity * seconds ).Fraction < 1 )
+			Step();
+		else
+			Slide();
 	}
 
 	// flies at a fixed speed in the direction of the keys, as gmod does unlike source
@@ -503,7 +573,7 @@ public sealed class PlayerMovement
 	{
 		state.WaterLevel = !is_water( origin + new Vector( 0, 0, 1 ) ) ? 0
 			: !is_water( origin + new Vector( 0, 0, Height / 2 ) ) ? 1
-			: !is_water( origin + new Vector( 0, 0, state.IsDucked ? DUCK_HEIGHT - 8 : settings.EyeHeight ) ) ? 2 : 3;
+			: !is_water( origin + new Vector( 0, 0, state.IsDucked ? settings.DuckedEyeHeight : settings.EyeHeight ) ) ? 2 : 3;
 	}
 
 	// traces the player's own size from where their feet are

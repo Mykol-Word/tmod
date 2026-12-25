@@ -11,6 +11,7 @@ public sealed class PlayerPrediction
 	private const float STAIR_SPEED = 160;
 	private const int DUCKING_FLAG = 2;
 	private const int ON_GROUND_FLAG = 1;
+	private const int CLIMBING_FLAG = 8;
 	private const int FROZEN_FLAG = 64;
 
 	private readonly WorldView world;
@@ -72,15 +73,19 @@ public sealed class PlayerPrediction
 		settings = ReadSettings();
 
 		var done = FindProcessed( Client.Player.GetVector( "m_vecOrigin" ) );
-		var confirmed = ReadState( done < 0 ? current.Buttons : waiting[done].Command.Buttons );
+		var foreseen = done < 0 ? current : waiting[done].Result;
+
+		var confirmed = ReadState( foreseen );
 		Error = done < 0 ? 0 : Vector.Distance( waiting[done].Result.Origin, confirmed.Origin );
-		waiting.RemoveRange( 0, Math.Max( 0, done ) );
+
+		// the one before is kept, as the next answer may include no more than it
+		var old = Math.Max( 0, done - 1 );
+		waiting.RemoveRange( 0, old );
 
 		var before = current;
 		last = current = confirmed;
 
-		// the last processed one is kept, as the next answer may include no more than it
-		for ( var i = done < 0 ? 0 : 1; i < waiting.Count; i++ )
+		for ( var i = done - old + 1; i < waiting.Count; i++ )
 		{
 			last = current;
 			current = movement.Run( current, waiting[i].Command, settings, Client.TickInterval );
@@ -155,10 +160,13 @@ public sealed class PlayerPrediction
 			&& player.GetFloat( "m_flLaggedMovementValue" ) == 1;
 	}
 
-	private MoveState ReadState( PlayerButtons buttons )
+	// returns what the server says of the player, filled in with what was foreseen where it says nothing
+	private MoveState ReadState( MoveState foreseen )
 	{
 		var player = Client.Player;
 		var flags = player.GetInt( "m_fFlags" );
+		var is_climbing = (flags & CLIMBING_FLAG) != 0;
+		var is_known = is_climbing && foreseen.ClimbTime > 0;
 
 		return new MoveState
 		{
@@ -170,7 +178,9 @@ public sealed class PlayerPrediction
 			IsDucking = player.GetInt( "m_bDucking" ) != 0,
 			DuckTime = player.GetFloat( "m_flDucktime" ),
 			Grip = 1,
-			Buttons = buttons
+			ClimbTime = is_known ? foreseen.ClimbTime : is_climbing ? PlayerMovement.CLIMB_TIME : 0,
+			Climb = is_known ? foreseen.Climb : (Vector)Rotation.FromYaw( player.GetFloat( "m_angEyeAngles[1]" ) ).Forward * PlayerMovement.CLIMB_SPEED,
+			Buttons = foreseen.Buttons
 		};
 	}
 
@@ -200,7 +210,8 @@ public sealed class PlayerPrediction
 			JumpPower = player.GetFloat( "m_JumpPower" ),
 			StepSize = player.GetFloat( "m_StepSize" ),
 			GravityScale = gravity == 0 ? 1 : gravity,
-			EyeHeight = player.GetVector( "m_ViewOffset" ).Z
+			EyeHeight = player.GetVector( "m_ViewOffset" ).Z,
+			DuckedEyeHeight = player.GetVector( "m_ViewOffsetDucked" ).Z
 		};
 	}
 

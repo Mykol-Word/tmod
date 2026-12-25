@@ -30,6 +30,10 @@ public record struct MoveState
 	// 0 on land, 1 with feet in water, 2 to the waist and 3 to the eyes
 	public int WaterLevel { get; set; }
 
+	// milliseconds left of climbing out of water, and the level velocity that takes the player onto land
+	public float ClimbTime { get; set; }
+	public Vector Climb { get; set; }
+
 	// what was held during the last command
 	public PlayerButtons Buttons { get; set; }
 }
@@ -57,4 +61,5 @@ public sealed record MoveSettings
 	public float StepSize { get; init; } = 18;
 	public float GravityScale { get; init; } = 1;
 	public float EyeHeight { get; init; } = 64;
+	public float DuckedEyeHeight { get; init; } = 28;
 }

@@ -7,10 +7,14 @@ public sealed class ConvexShape
 {
 	// source keeps things this far apart
 	private const float GAP = 0.03125f;
+	private const float MODEL_MARGIN = 0.25f + GAP;
 
 	private readonly record struct Side( Vector Normal, float Distance, int Surface = MoveTrace.NO_SURFACE );
 
 	private readonly Side[] sides;
+
+	// the only side something can be hit from, or none
+	private Vector front;
 
 	public Vector Low { get; }
 	public Vector High { get; }
@@ -43,7 +47,7 @@ public sealed class ConvexShape
 		return new ConvexShape( sides, low, high );
 	}
 
-	// returns one triangle of terrain with the number of what covers it, or null if it has no area
+	// returns one triangle of terrain, which only stops what comes from its front, with the number of what covers it, or null if it has no area
 	public static ConvexShape FromTriangle( Vector a, Vector b, Vector c, int surface )
 	{
 		var normal = Vector.Cross( b - a, c - a );
@@ -66,7 +70,9 @@ public sealed class ConvexShape
 			}
 		}
 
-		return FromCorners( corners, directions, surface );
+		var shape = FromCorners( corners, directions, surface );
+		shape.front = directions[0];
+		return shape;
 	}
 
 	// returns a solid from its corners and the triangles between them, placed in the world
@@ -89,6 +95,13 @@ public sealed class ConvexShape
 		}
 
 		return FromCorners( placed, directions );
+	}
+
+	// returns the solid inside the box source gives for a model, which it makes a little larger
+	public static ConvexShape FromModelBox( Vector low, Vector high, Vector position, Quaternion rotation )
+	{
+		var middle = (low + high) / 2;
+		return FromBox( Vector.Min( middle, low + new Vector( MODEL_MARGIN ) ), Vector.Max( middle, high - new Vector( MODEL_MARGIN ) ), position, rotation );
 	}
 
 	// returns a box placed in the world
@@ -116,6 +129,9 @@ public sealed class ConvexShape
 	// shortens the path of a box, given by its middle and half its size, if the shape is in the way
 	public void Clip( ref MoveTrace trace, Vector start, Vector end, Vector half )
 	{
+		if ( Vector.Dot( end - start, front ) > 0 )
+			return;
+
 		var enter = float.MinValue;
 		var leave = 1f;
 		var hit = default( Side );

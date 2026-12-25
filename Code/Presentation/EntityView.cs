@@ -11,6 +11,7 @@ public sealed class EntityView : Component
 	private const float SEATED_EYES = 48.5f;
 	private const int MAX_PARENTS = 8;
 	private const int NOT_SOLID_FLAG = 4;
+	private const int PHYSICS_SOLID = 6;
 
 	// what is there without the player's own eyes seeing it
 	public const string DRIVER_EYES = "vehicle_driver_eyes";
@@ -245,7 +246,7 @@ public sealed class EntityView : Component
 
 		return shapes = real is { Hulls.Count: > 0 }
 			? real.Hulls.Select( hull => ConvexShape.FromHull( hull.Corners, hull.Triangles, place.Position, rotation, scale ) ).ToList()
-			: [ConvexShape.FromBox( bounds.Mins, bounds.Maxs, place.Position, rotation )];
+			: [Entity.GetInt( "m_nSolidType" ) == PHYSICS_SOLID ? ConvexShape.FromModelBox( bounds.Mins, bounds.Maxs, place.Position, rotation ) : ConvexShape.FromBox( bounds.Mins, bounds.Maxs, place.Position, rotation )];
 	}
 
 	// returns the number of the map's moving part this is, or null if it is not one
