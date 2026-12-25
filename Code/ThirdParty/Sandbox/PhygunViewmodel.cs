@@ -9,6 +9,12 @@ public sealed class PhygunViewmodel : Component
 
 	[Property] public bool BeamActive { get; set; }
 	public bool PullActive { get; set; }
+
+	/// <summary>
+	/// The colour of the glow while not pulling.
+	/// </summary>
+	public Color BeamColour { get; set; } = Physgun.DefaultBeamColor;
+
 	/// <summary>
 	/// How bright the glow is, while pulling and not. The colour itself comes from the holder's physgun colours, see <see cref="Physgun.Tint(Color, Color, Color)"/>.
 	/// </summary>
@@ -27,7 +33,7 @@ public sealed class PhygunViewmodel : Component
 
 	protected override void OnUpdate()
 	{
-		var physTint = Physgun.Tint( PhysTint, Physgun.DefaultBeamColor );
+		var physTint = Physgun.Tint( PhysTint, BeamColour );
 		var gravTint = Physgun.Tint( GravTint, Physgun.DefaultPullColor, Physgun.DefaultPullColor );
 
 		if ( BeamActive && SparksEffect.IsValid() )

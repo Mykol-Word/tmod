@@ -1,8 +1,10 @@
 // the glowing lines lua puts around models
 public sealed class StageOutlines
 {
-	// how wide the engine's lines are for each pixel gmod blurs its by
-	private const float WIDTH = 0.12f;
+	// how wide the glow is for a pixel of blur
+	private const float WIDTH = 0.14f;
+
+	private static readonly Material GLOW = Material.FromShader( "shaders/halo.shader" );
 
 	private readonly GameObject root;
 	private readonly List<HighlightOutline> outlines = new();
@@ -25,7 +27,9 @@ public sealed class StageOutlines
 		if ( used == outlines.Count )
 			outlines.Add( ObjectHighlight.Create( new GameObject( root, true, "outline" ) ) );
 
-		outlines[used++].Show( target, new HighlightStyle( colour, ignores_depth ? colour : Color.Transparent, width * WIDTH ) );
+		var outline = outlines[used++];
+		outline.Show( target, new HighlightStyle( colour, ignores_depth ? colour : Color.Transparent, width * WIDTH ) );
+		outline.Material = GLOW;
 	}
 
 	// hides the lines that were not asked for in this frame

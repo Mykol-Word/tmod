@@ -307,6 +307,10 @@ public sealed class ViewWeapon : Component
 		screen.IsSpinning = held is not null && Input.Down( "Use" );
 		screen.HeldDistance = held is null ? 0 : held.WorldPosition.Distance( Scene.Camera.WorldPosition );
 		screen.HeldSpeed = held?.Velocity.Length ?? 0;
-		model.GetComponent<PhygunViewmodel>().BeamActive = Player.IsBeamOn;
+		screen.BeamColour = Player.BeamColour;
+
+		var glow = model.GetComponent<PhygunViewmodel>();
+		glow.BeamActive = Player.IsBeamOn;
+		glow.BeamColour = Player.BeamColour;
 	}
 }

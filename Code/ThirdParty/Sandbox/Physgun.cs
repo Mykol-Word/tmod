@@ -11,7 +11,6 @@ public sealed class Physgun : Component
 	const string GrabEffectPrefab = "weapons/physgun/effects/grab.prefab";
 
 	LineRenderer BeamRenderer;
-	HighlightOutline BeamHighlight;
 
 	/// <summary>
 	/// Spring frequency of the beam's middle point. Higher values follow the physgun aim more tightly.
@@ -55,24 +54,30 @@ public sealed class Physgun : Component
 	/// </summary>
 	public static Color Tint( Color original, Color color ) => Tint( original, color, DefaultBeamColor );
 
+	/// <summary>
+	/// The colour a gmod player chose for their physgun, whose glow may count for more than white.
+	/// </summary>
+	public static Color FindColour( Entity player )
+	{
+		var chosen = player.GetVector( "m_WeaponColor" );
+		return new Color( chosen.X, chosen.Y, chosen.Z ) * (1 / MathF.Max( 1, MathF.Max( chosen.X, MathF.Max( chosen.Y, chosen.Z ) ) ));
+	}
+
 	public static float Luminance( Color color ) => 0.2126f * color.r + 0.7152f * color.g + 0.0722f * color.b;
 
 	protected override void OnStart()
 	{
 		BeamRenderer = GameObject.Clone( BeamPrefab, new CloneConfig { Parent = GameObject, StartEnabled = false } ).GetComponent<LineRenderer>( true );
-		BeamHighlight = ObjectHighlight.Create( GameObject );
 	}
 
 	protected override void OnDestroy() => HideBeam();
 
 	/// <summary>
-	/// Shows the beam from the muzzle to a point, holding an object if one is given.
+	/// Shows the beam from the muzzle to a point, which may be on an object it holds.
 	/// </summary>
-	public void UpdateBeam( Transform source, Vector3 aimForward, Vector3 end, Vector3 endNormal, GameObject held )
+	public void UpdateBeam( Transform source, Vector3 aimForward, Vector3 end, Vector3 endNormal, bool grabbed, Color color )
 	{
 		if ( !BeamRenderer.IsValid() ) return;
-
-		var grabbed = held.IsValid();
 
 		var endTx = new Transform( end, Rotation.LookAt( endNormal ) );
 
@@ -116,7 +121,8 @@ public sealed class Physgun : Component
 			}
 		}
 
-		UpdateHighlight( held );
+		PhysgunEffectColor.Apply( BeamRenderer.GameObject, color );
+		PhysgunEffectColor.Apply( grabbed ? _grabEffect : _endPointEffect, color );
 
 		bool justEnabled = !BeamRenderer.GameObject.Enabled;
 
@@ -177,35 +183,10 @@ public sealed class Physgun : Component
 	}
 
 	/// <summary>
-	/// Outlines the object held by the beam, visible only to player holding the physgun
-	/// </summary>
-	GameObject _highlighted;
-	RealTimeSince _sinceHighlighted;
-
-	void UpdateHighlight( GameObject target )
-	{
-		if ( !target.IsValid() )
-		{
-			BeamHighlight.Hide();
-			_highlighted = null;
-			return;
-		}
-
-		// Showing collects the renderers of the whole object, so only when the target changes or now and then for added parts
-		var outlined = ObjectHighlight.GetTarget( target );
-		if ( outlined == _highlighted && _sinceHighlighted < 0.25f && BeamHighlight.IsValid() && BeamHighlight.Enabled ) return;
-
-		_highlighted = outlined;
-		_sinceHighlighted = 0;
-		BeamHighlight.Show( outlined, HighlightStyle.Selected );
-	}
-
-	/// <summary>
 	/// Stops showing the beam.
 	/// </summary>
 	public void CloseBeam()
 	{
-		UpdateHighlight( null );
 		HideBeam();
 	}
 

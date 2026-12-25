@@ -23,6 +23,7 @@ public sealed class PhysgunScreen : ScreenWeapon
 	public float HeldSpeed { get; set; }
 	public bool IsPulling { get; set; }
 	public bool IsSpinning { get; set; }
+	public Color BeamColour { get; set; } = Physgun.DefaultBeamColor;
 
 	protected override void OnUpdate()
 	{
@@ -219,7 +220,7 @@ public sealed class PhysgunScreen : ScreenWeapon
 
 		so.Attributes.Set( "Grid", new Vector4( 16f, 16f, 0.1f, 1.0f ) );
 		so.Attributes.Set( "GraphInfo", new Vector4( GraphSamples, 0f, 0f, 0f ) );
-		so.Attributes.Set( "Ch1Color", ScreenColor( Physgun.DefaultBeamColor ) );
+		so.Attributes.Set( "Ch1Color", ScreenColor( BeamColour ) );
 		so.Attributes.Set( "Ch2Color", ScreenColor( Physgun.DefaultPullColor ) );
 		so.Attributes.Set( "Ch3Color", new Vector4( 1f, 0f, 0f, 0.5f ) );
 		so.Attributes.Set( "Band1", new Vector4( 0.5f, 0.3f, 0f, 0f ) );
