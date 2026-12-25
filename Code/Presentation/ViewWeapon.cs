@@ -1,4 +1,4 @@
-// shows the player's own weapon with sandbox mode's view models, playing what the server says it does
+// shows the weapon in the hands of the player, or of whoever they see through the eyes of, with sandbox mode's view models, playing what the server says it does
 public sealed class ViewWeapon : Component
 {
 	private const string TOOL_SETTING = "gmod_toolmode";
@@ -42,6 +42,7 @@ public sealed class ViewWeapon : Component
 	public ActionView Actions { get; set; }
 
 	private ClientLua Lua => Player.World.Lua;
+	private EntityView Watched => Player.World.Watched is { IsPlayer: true } watched ? watched : null;
 	public ViewModel Model => model;
 
 	// the server's own model, if that is what is seen
@@ -56,7 +57,7 @@ public sealed class ViewWeapon : Component
 	// moves the weapon to where the camera is now and animates what it is doing
 	public void Refresh( Vector3 velocity )
 	{
-		var entity = Player.IsAlive && !Player.IsWatching && !Player.IsSeated && !IsHidden && !Player.World.ShowsPlayer ? Player.Weapon : null;
+		var entity = IsHidden || Player.World.ShowsPlayer ? null : FindWeapon();
 		var name = entity is null ? "" : Player.Client.GetClassName( entity );
 		var path = entity is null ? "" : Lua.GetModel( SequenceApi.GetViewModel( Lua ) );
 		var found = IsScripted( name ) && path.Length > 0 ? Player.World.Content.Models.Find( path ) : null;
@@ -64,7 +65,8 @@ public sealed class ViewWeapon : Component
 		if ( (name, path) != shown || found != real?.Model )
 			Show( name, path, found, entity );
 
-		var player = Player.Client.Player;
+		var player = Watched?.Entity ?? Player.Client.Player;
+		velocity = Watched?.Velocity ?? velocity;
 		var is_on_ground = (player.GetInt( "m_fFlags" ) & FLAG_ON_GROUND) != 0;
 		real?.Refresh( Scene.Camera, motion, velocity, is_on_ground, Player.Eyes.FieldOfView );
 
@@ -73,10 +75,31 @@ public sealed class ViewWeapon : Component
 
 		if ( IsScripted( name ) )
 			AnimateScripted( Lua.Entities.Find( entity ) );
-		else
+		else if ( Watched is null )
 			Animate( entity, velocity );
 
 		model.Refresh( Scene.Camera, motion, velocity, is_on_ground, player.GetInt( "movetype" ) == MOVE_WALK );
+	}
+
+	// plays what the player whose eyes are looked through did
+	public void ShowGesture( PlayerGesture gesture )
+	{
+		if ( !model.IsValid() )
+			return;
+
+		if ( gesture is PlayerGesture.AttackPrimary or PlayerGesture.AttackSecondary )
+			model.OnAttack();
+		else if ( gesture == PlayerGesture.Reload )
+			model.OnReloadStart();
+	}
+
+	// returns what the player seen through the eyes of has in their hands, or null
+	private Entity FindWeapon()
+	{
+		if ( Watched is { } watched )
+			return watched.Entity.GetInt( "m_lifeState" ) == 0 ? Player.Client.Entities.FindHandle( watched.Entity.GetInt( "m_hActiveWeapon" ) ) : null;
+
+		return Player.IsAlive && !Player.IsWatching && !Player.IsSeated ? Player.Weapon : null;
 	}
 
 	// takes the weapon and the arms out of view until lua draws them

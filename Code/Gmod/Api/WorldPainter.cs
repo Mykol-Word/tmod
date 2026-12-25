@@ -150,7 +150,7 @@ public sealed class WorldPainter
 		if ( !view.IsValid || lua.World.IsPlayerShown || lua.World.HidesViewModel )
 			return;
 
-		var player = lua.LocalPlayer;
+		var player = lua.Viewer;
 		var weapon = EntityApi.GetHandle( lua, player, "m_hActiveWeapon" );
 		stage.HideModel( view );
 

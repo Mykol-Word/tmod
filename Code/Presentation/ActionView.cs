@@ -177,6 +177,9 @@ public sealed class ActionView : Component
 
 		var gesture = (PlayerGesture)action.GetInt( "m_iEvent" );
 
+		if ( view == World.Watched )
+			Player.ViewWeapon.ShowGesture( gesture );
+
 		// the gamemode plays all others by itself
 		if ( gesture == PlayerGesture.Jump )
 			character.Play( gesture );
@@ -203,7 +206,7 @@ public sealed class ActionView : Component
 
 	private void ShowBullets( EntityView view, Vector3 origin, Vector3 forward, Shot shot, int seed, bool has_tracers, bool has_impacts )
 	{
-		var weapon = view.IsLocal && !World.ShowsPlayer ? Player.ViewWeapon.Model : view.Character?.Weapon;
+		var weapon = (view.IsLocal || view == World.Watched) && !World.ShowsPlayer ? Player.ViewWeapon.Model : view.Character?.Weapon;
 		var aim = Rotation.LookAt( forward );
 		var random = new Random( seed );
 

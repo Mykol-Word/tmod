@@ -8,6 +8,7 @@ public sealed class ClientLua
 	private const string BASE_GAMEMODE = "base";
 	private const string PHRASE_FOLDER = "resource/localization/en";
 	private const int DUCKING = 2;
+	private const int THROUGH_EYES = 4;
 	private const int FOLLOW_BONE = 128;
 	private const int LAST_BUTTON = 113;
 	private const double DOUBLE_PRESS = 0.3;
@@ -104,6 +105,9 @@ public sealed class ClientLua
 
 	// the player at this computer, or NULL until they exist
 	public LuaEntity LocalPlayer => Entities.Find( Client.Player );
+
+	// the player whose hands are seen, which is someone else while watching through their eyes
+	public LuaEntity Viewer => Client.Player?.GetInt( "m_iObserverMode" ) == THROUGH_EYES && EntityApi.GetHandle( this, LocalPlayer, "m_hObserverTarget" ) is { IsValid: true, Kind: "Player" } watched ? watched : LocalPlayer;
 
 	// the server's time as lua sees it, and the seconds between the last two frames
 	public double Time { get; set; }
@@ -326,7 +330,7 @@ public sealed class ClientLua
 	public (Vector Position, Vector Angles) GetViewModelPlace( Vector eyes, Vector look, Vector position, Vector angles )
 	{
 		var view = SequenceApi.GetViewModel( this );
-		var answer = RunHooks( "CalcViewModelView", EntityApi.GetHandle( this, LocalPlayer, "m_hActiveWeapon" ), view, VectorApi.Make( Api, eyes ), AngleApi.Make( Api, look ), VectorApi.Make( Api, position ), AngleApi.Make( Api, angles ) );
+		var answer = RunHooks( "CalcViewModelView", EntityApi.GetHandle( this, Viewer, "m_hActiveWeapon" ), view, VectorApi.Make( Api, eyes ), AngleApi.Make( Api, look ), VectorApi.Make( Api, position ), AngleApi.Make( Api, angles ) );
 		return (answer?[1].Reference is LuaVector place ? place.Value : position, answer?[2].Reference is LuaVector turn ? turn.Value : angles);
 	}
 

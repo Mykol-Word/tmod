@@ -115,7 +115,7 @@ public static class SequenceApi
 	// returns the hands and weapon the player at this computer sees, or NULL
 	public static LuaEntity GetViewModel( ClientLua lua )
 	{
-		return GetViewModel( lua, lua.LocalPlayer, 0 );
+		return GetViewModel( lua, lua.Viewer, 0 );
 	}
 
 	// returns one of the view models a player has, of which the first is the usual one, or NULL
