@@ -1,6 +1,8 @@
-// a model made from a server's files, with what entities refer to by number, and gmod's number for each of its materials
-public sealed record ContentModel( Model Model, IReadOnlyDictionary<int, SequenceInfo> Sequences, IReadOnlyList<(string Name, int Choices)> BodyGroups, IReadOnlyList<PhyHull> Hulls, MdlDetails Details, IReadOnlyList<int> Textures )
+// a model made from a server's files, with what entities refer to by number, gmod's number for each of its materials, and the ones whose colour depends on the entity
+public sealed record ContentModel( Model Model, IReadOnlyDictionary<int, SequenceInfo> Sequences, IReadOnlyList<(string Name, int Choices)> BodyGroups, IReadOnlyList<PhyHull> Hulls, MdlDetails Details, IReadOnlyList<int> Textures, IReadOnlyList<string> Coloured )
 {
+	private const string TINT = "EntityTint";
+
 	// follows the skin and parts of an entity, with what lua changed
 	public void SetLook( ModelRenderer renderer, LuaImages images, LuaEntity entity )
 	{
@@ -19,6 +21,9 @@ public sealed record ContentModel( Model Model, IReadOnlyDictionary<int, Sequenc
 			var name = EntityApi.GetSubMaterial( images.Lua, entity, Textures[i] );
 			renderer.Materials.SetOverride( i, name.Length > 0 ? images.FindSurface( images.Lua.Materials.Find( name ) ) : null );
 		}
+
+		if ( Coloured.Count > 0 && renderer.SceneObject.IsValid() )
+			renderer.SceneObject.Attributes.Set( TINT, ContentMaterials.ToLinear( images.Lua.MaterialProxies.GetColour( images.Lua.Materials.Find( Coloured[0] ), entity ) ) );
 	}
 
 	// shows an entity's choice of body groups, which are packed into one number

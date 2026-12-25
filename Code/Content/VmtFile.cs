@@ -15,6 +15,9 @@ public sealed class VmtFile
 	// every setting by its name
 	public IReadOnlyDictionary<string, string> Values => values;
 
+	// what changes the material while it is on show, as blocks of settings
+	public IReadOnlyList<KeyValues> Proxies { get; private set; } = [];
+
 	// returns a material by its path without folder or ending, or null if nothing provides it
 	public static VmtFile Load( string name, ContentFiles files )
 	{
@@ -88,6 +91,9 @@ public sealed class VmtFile
 	// takes over a block's settings, including those for the hardware everyone has today
 	private void Take( KeyValues block )
 	{
+		if ( block.Find( "Proxies" ) is { Value: null } proxies )
+			Proxies = proxies.Children.Where( child => child.Value is null ).ToList();
+
 		foreach ( var child in block.Children )
 		{
 			if ( child.Value is not null )

@@ -455,7 +455,7 @@ public sealed class EntityView : Component
 		skeleton = found;
 		body = new GameObject( GameObject, true, "body" );
 		var person = body.AddComponent<SkinnedModelRenderer>();
-		person.Model = Model.Load( CharacterView.MODEL );
+		person.Model = Model.Load( StandInPerson.MODEL );
 		person.UseAnimGraph = false;
 		Dresser.GetOrCreate( person ).Apply( Outfits.Create( path, Entity.Index ) );
 		pose = new BonePose( person ) { Map = BorrowedMotion.CreateMap( found, person.Model ) };

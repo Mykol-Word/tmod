@@ -4,6 +4,7 @@ using System;
 public sealed class ContentMaterials
 {
 	private const string SHADER = "shaders/source_surface.shader";
+	private const float GAMMA = 2.2f;
 	private const float DULL = 0.85f;
 	private const float SHINIEST = 0.15f;
 	private const float REFLECTIVE = 0.3f;
@@ -13,6 +14,7 @@ public sealed class ContentMaterials
 	private readonly ContentFiles files;
 	private readonly Dictionary<string, Material> materials = new();
 	private readonly Dictionary<string, Texture> textures = new();
+	private readonly HashSet<string> coloured = new();
 	private readonly HashSet<string> logged = new();
 
 	public ContentMaterials( ContentFiles files )
@@ -41,6 +43,12 @@ public sealed class ContentMaterials
 		return texture;
 	}
 
+	// returns true if a material's colour depends on the entity it is on
+	public bool IsColoured( string name )
+	{
+		return coloured.Contains( name );
+	}
+
 	private Material Make( string name )
 	{
 		if ( VmtFile.Load( name, files ) is not { } source || FindTexture( source.GetTexture( "$basetexture" ) ) is not { } color )
@@ -50,6 +58,14 @@ public sealed class ContentMaterials
 		material.Set( "g_tColor", color );
 		material.Set( "g_tNormal", FindTexture( source.GetTexture( "$bumpmap" ) ?? source.GetTexture( "$normalmap" ) ) ?? Texture.Load( "materials/default/default_normal.tga" ) );
 		material.Set( "g_vTint", ReadTint( source ) );
+		material.Set( "g_flTintFromAlpha", source.Is( "$blendtintbybasealpha" ) ? 1f : 0f );
+
+		if ( MaterialProxies.HasColour( source ) )
+		{
+			coloured.Add( name );
+			material.Set( "g_flTintFromEntity", 1f );
+		}
+
 		SetLook( material, source );
 		SetShine( material, source );
 
@@ -112,7 +128,18 @@ public sealed class ContentMaterials
 	private static Vector3 ReadTint( VmtFile source )
 	{
 		var numbers = source.GetNumbers( source.Get( "$color2" ) != "" ? "$color2" : "$color" );
-		return numbers.Length < 3 ? Vector3.One : new Vector3( numbers[0], numbers[1], numbers[2] );
+		return numbers.Length < 3 ? Vector3.One : ToLinear( new Vector3( numbers[0], numbers[1], numbers[2] ) );
+	}
+
+	// returns a colour the way light adds up, as source does with the ones in materials
+	public static Vector3 ToLinear( Vector3 colour )
+	{
+		return new Vector3( ToLinear( colour.x ), ToLinear( colour.y ), ToLinear( colour.z ) );
+	}
+
+	private static float ToLinear( float value )
+	{
+		return value is > 0 and < 1 ? MathF.Pow( value, GAMMA ) : value;
 	}
 
 	private Texture MakeTexture( string name )

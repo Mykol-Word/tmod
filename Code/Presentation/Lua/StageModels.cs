@@ -10,7 +10,11 @@ public sealed class StageModels
 	{
 		public string Path { get; init; }
 		public GameObject Holder { get; init; }
-		public ModelRenderer Renderer { get; init; }
+
+		// everything the model is made of, where the first is what the rest is worn on
+		public IReadOnlyList<ModelRenderer> Parts { get; init; } = [];
+		public ModelRenderer Renderer => Parts.FirstOrDefault();
+		public StandInPerson Person { get; init; }
 		public ContentModel Real { get; init; }
 		public BonePose Pose { get; init; }
 		public bool IsUsed { get; set; }
@@ -78,16 +82,21 @@ public sealed class StageModels
 		found.IsUsed = true;
 		found.Holder.WorldTransform = new Transform( model.Position, Rotation.From( model.Angles.X, model.Angles.Y, model.Angles.Z ), model.Scale ).ToWorld( GetRenderPlace( model.Entity ) );
 
-		if ( found.Renderer is not { } renderer )
-			return;
+		if ( lua.Entities.CallScript( model.Entity, "GetPlayerColor" ).Reference is LuaVector chosen )
+			found.Person?.SetColour( chosen.Value );
 
-		renderer.Tint = new Color32( model.Colour.Red, model.Colour.Green, model.Colour.Blue, model.Colour.Alpha );
-		renderer.RenderType = model.Entity.HasShadow ? ModelRenderer.ShadowRenderType.On : ModelRenderer.ShadowRenderType.Off;
-		renderer.MaterialOverride = images.FindSurface( model.Material );
-		ModelCut.Apply( renderer, model.Cut );
+		foreach ( var renderer in found.Parts )
+		{
+			renderer.Tint = (found.Person?.GetTint( renderer ) ?? Color.White) * new Color32( model.Colour.Red, model.Colour.Green, model.Colour.Blue, model.Colour.Alpha );
+			renderer.RenderType = model.Entity.HasShadow ? ModelRenderer.ShadowRenderType.On : ModelRenderer.ShadowRenderType.Off;
+			renderer.MaterialOverride = images.FindSurface( model.Material );
+			ModelCut.Apply( renderer, model.Cut );
+		}
 
 		if ( found.Real is not null )
 			Dress( found, model.Entity );
+		else
+			found.Person?.Pose.Update( lua, model.Entity );
 	}
 
 	// returns what lua moves, turns and stretches an entity's model by
@@ -100,8 +109,16 @@ public sealed class StageModels
 	{
 		var holder = new GameObject( root, true, path );
 
+		if ( real is null && StandInSkeleton.Find( path ) is not null )
+		{
+			var body = StandInPerson.AddBody( holder );
+			body.Animation.Parameters.TrySet( "b_grounded", true );
+			var person = new StandInPerson( body, path, 0 );
+			return new Shown { Path = path, Holder = holder, Parts = holder.GetComponentsInChildren<ModelRenderer>().ToList(), Person = person };
+		}
+
 		if ( real is null )
-			return new Shown { Path = path, Holder = holder, Renderer = StandInProps.Show( holder, path, default ) };
+			return new Shown { Path = path, Holder = holder, Parts = StandInProps.Show( holder, path, default ) is { } shape ? [shape] : [] };
 
 		var renderer = real.Model.BoneCount > 0 ? holder.AddComponent<SkinnedModelRenderer>() : holder.AddComponent<ModelRenderer>();
 		renderer.Model = real.Model;
@@ -109,7 +126,7 @@ public sealed class StageModels
 		if ( renderer is SkinnedModelRenderer skinned )
 			skinned.UseAnimGraph = false;
 
-		return new Shown { Path = path, Holder = holder, Renderer = renderer, Real = real, Pose = renderer is SkinnedModelRenderer posed ? new BonePose( posed ) : null };
+		return new Shown { Path = path, Holder = holder, Parts = [renderer], Real = real, Pose = renderer is SkinnedModelRenderer posed ? new BonePose( posed ) : null };
 	}
 
 	// follows the skin, parts and animation lua chose
@@ -147,15 +164,39 @@ public sealed class StageModels
 		skinned.Sequence.TimeNormalized = (float)EntityApi.GetNumber( entity, "m_flCycle", false );
 	}
 
-	// returns where a bone of an entity only this client has is, or null if it is not on show
+	// returns where a bone of an entity only this client has is, which is where it rests while the model is not on show, or null
 	public Transform? GetBone( LuaEntity entity, string name )
 	{
-		return shown.GetValueOrDefault( (entity, 0) )?.Pose?.GetPlace( name );
+		var model = shown.GetValueOrDefault( (entity, 0) );
+
+		if ( model?.Person is { } person )
+			return person.GetBone( name );
+
+		return model?.Pose is { } pose ? pose.GetPlace( name ) : FindRest( entity, name );
 	}
 
 	public Transform? GetAttachment( LuaEntity entity, string name )
 	{
-		return (shown.GetValueOrDefault( (entity, 0) )?.Renderer as SkinnedModelRenderer)?.GetAttachment( name );
+		if ( content.Models.Find( lua.GetModel( entity ) ) is not null )
+			return (shown.GetValueOrDefault( (entity, 0) )?.Renderer as SkinnedModelRenderer)?.GetAttachment( name );
+
+		return StandInPerson.FindAttachment( name, bone => GetBone( entity, bone ), FindPlace( entity ).Rotation );
+	}
+
+	private Transform? FindRest( LuaEntity entity, string name )
+	{
+		var path = lua.GetModel( entity );
+		var rest = content.Models.Find( path ) is { } real ? real.Model.Bones.GetBone( name )?.LocalTransform
+			: StandInSkeleton.Find( path ) is { } skeleton ? StandInPerson.FindRest( skeleton, name )
+			: null;
+
+		return rest is { } local ? FindPlace( entity ).ToWorld( local ) : null;
+	}
+
+	private Transform FindPlace( LuaEntity entity )
+	{
+		var (position, angles) = lua.GetPlace( entity );
+		return new Transform( position, Rotation.From( angles.X, angles.Y, angles.Z ) );
 	}
 
 	// returns what holds the model of an entity only this client has, or null if it is not on show

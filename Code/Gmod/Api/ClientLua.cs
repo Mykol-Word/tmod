@@ -68,6 +68,7 @@ public sealed class ClientLua
 	// the player's screen, mouse and keyboard
 	public IGameScreen Screen { get; set; } = new BareScreen();
 	public MaterialApi Materials { get; }
+	public MaterialProxies MaterialProxies { get; }
 	public SurfaceApi Surface { get; }
 	public StageApi Stage { get; }
 	public PanelTree Panels { get; }
@@ -131,6 +132,7 @@ public sealed class ClientLua
 		World = new BareWorld( client );
 		Entities = new LuaEntities( this );
 		Materials = new MaterialApi( this );
+		MaterialProxies = new MaterialProxies( this );
 		Surface = new SurfaceApi( this );
 		Stage = new StageApi( this );
 		Render = new RenderApi( this );

@@ -4,13 +4,10 @@ using Sandbox.Animation;
 // shows a player or human npc as one of s&box's people
 public sealed class CharacterView
 {
-	public const string MODEL = "models/citizen_human/human.vmdl";
-	private const string GRAPH = "animations/sandbox_player.ag";
 	private const string HAND = "hold_R";
 	private const float NAME_HEIGHT = 82f;
 	private const int FLAG_ON_GROUND = 1;
 	private const int FLAG_DUCKING = 2;
-	private const string SHIRTS = "/shirt/";
 
 	private readonly WorldView world;
 	private readonly SkinnedModelRenderer renderer;
@@ -18,10 +15,7 @@ public sealed class CharacterView
 	private Physgun beam;
 	private readonly BorrowedMotion motion;
 
-	// what gmod calls the bones of the person this stands in for, and where they are
-	private readonly StandInSkeleton skeleton;
-	private readonly BonePose pose;
-	private readonly List<SkinnedModelRenderer> shirts = new();
+	private readonly StandInPerson person;
 	private (string Name, ContentModel Model) held = ("", null);
 	private HeldWeapon weapon;
 	private string hold_type = "none";
@@ -37,21 +31,12 @@ public sealed class CharacterView
 	{
 		this.world = world;
 		this.body = body;
-		renderer = body.AddComponent<SkinnedModelRenderer>();
-		renderer.Model = Model.Load( MODEL );
-		renderer.Animation.Graph = Graph.Load( GRAPH );
+		renderer = StandInPerson.AddBody( body );
 
 		if ( real is not null )
-		{
 			motion = BorrowedMotion.Create( renderer, real );
-		}
 		else
-		{
-			Dresser.GetOrCreate( renderer ).Apply( Outfits.Create( model, index ) );
-			shirts.AddRange( body.GetComponentsInChildren<SkinnedModelRenderer>().Where( part => part.Model.ResourcePath.Contains( SHIRTS ) ) );
-			skeleton = StandInSkeleton.FindOrUsual( model );
-			pose = new BonePose( renderer ) { Map = BorrowedMotion.CreateMap( skeleton, renderer.Model ) };
-		}
+			person = new StandInPerson( renderer, model, index );
 
 		if ( world.Client.GetPlayer( index ) is { } player )
 			AddName( body, player );
@@ -72,29 +57,13 @@ public sealed class CharacterView
 	// returns where one of gmod's bones is in the world, or null if a person has none like it
 	public Transform? GetBone( string name )
 	{
-		if ( motion is not null )
-			return motion.GetBone( name );
-
-		return pose.GetPlace( name, skeleton );
+		return motion is not null ? motion.GetBone( name ) : person.GetBone( name );
 	}
 
 	// returns where one of the attachments gmod's players have is in the world, or null if a person has none like it
 	public Transform? GetAttachment( string name )
 	{
-		return name.ToLowerInvariant() switch
-		{
-			"eyes" or "mouth" or "forward" => FaceForward( GetBone( "ValveBiped.Bip01_Head1" ) ),
-			"chest" => FaceForward( GetBone( "ValveBiped.Bip01_Spine2" ) ),
-			"anim_attachment_rh" => GetBone( "ValveBiped.Bip01_R_Hand" ),
-			"anim_attachment_lh" => GetBone( "ValveBiped.Bip01_L_Hand" ),
-			_ => null
-		};
-	}
-
-	// returns a place turned the way the whole person is, unlike bones
-	private Transform? FaceForward( Transform? place )
-	{
-		return place is { } found ? found.WithRotation( body.WorldRotation ) : null;
+		return StandInPerson.FindAttachment( name, GetBone, body.WorldRotation );
 	}
 
 	// poses the character the way its entity is moving
@@ -120,12 +89,10 @@ public sealed class CharacterView
 
 		var lua = world.Lua.Entities.Find( entity );
 		motion?.Update( world.Lua, lua );
-		pose?.Update( world.Lua, lua );
+		person?.Pose.Update( world.Lua, lua );
 
-		foreach ( var shirt in shirts )
-		{
-			shirt.Tint = GetColour( entity );
-		}
+		if ( entity.Class.FindSlot( "m_PlayerColor" ) >= 0 )
+			person?.SetColour( entity.GetVector( "m_PlayerColor" ) );
 
 		var weapon = world.Client.Entities.FindHandle( entity.GetInt( "m_hActiveWeapon" ) );
 		ShowWeapon( weapon );
@@ -157,9 +124,9 @@ public sealed class CharacterView
 	// tells everything that moves like the character what it does
 	private void Tell( Action<GraphParameters> tell )
 	{
-		foreach ( var person in pose?.Renderers ?? [renderer] )
+		foreach ( var mover in person?.Pose.Renderers ?? [renderer] )
 		{
-			tell( person.Animation.Parameters );
+			tell( mover.Animation.Parameters );
 		}
 	}
 
@@ -236,17 +203,6 @@ public sealed class CharacterView
 			"normal" or "passive" or "fist" or "magic" or "camera" => "none",
 			_ => stand_in?.HoldType ?? "none"
 		};
-	}
-
-	// returns the colour a player chose, brightened as it only tints clothes that are not white here
-	private static Color GetColour( Entity entity )
-	{
-		if ( entity.Class.FindSlot( "m_PlayerColor" ) < 0 )
-			return Color.White;
-
-		var colour = entity.GetVector( "m_PlayerColor" );
-		var most = MathF.Max( colour.X, MathF.Max( colour.Y, colour.Z ) );
-		return most <= 0 ? Color.White : new Color( colour.X / most, colour.Y / most, colour.Z / most );
 	}
 
 	// draws a physgun's beam while it holds something, as servers do not say when it only reaches

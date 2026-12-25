@@ -27,6 +27,12 @@ public struct SourceSurface : ISurface
 	Texture2D Normal;
 
 	[Group( "Color" )] float3 Tint = 1;
+
+	// whether the entity chooses the tint instead, and whether the colour's alpha says where any tint shows
+	[Group( "Color" )] float TintFromEntity = 0;
+	[Group( "Color" )] float TintFromAlpha = 0;
+	[Attribute( "EntityTint" )] float3 EntityTint = float3( 1, 1, 1 );
+
 	[Group( "Color" )] float OpacityScale = 1;
 	[Group( "Color" )] float AlphaTestReference = 0.5;
 
@@ -61,7 +67,10 @@ public struct SourceSurface : ISurface
 		float3 bump = normalize( normal.xyz * 2.0 - 1.0 );
 		float shine = ShineSource > 1.5 ? color.a : ShineSource > 0.5 ? normal.a : 1.0;
 
-		o.Albedo = color.rgb * Tint * i.VertexTint.rgb;
+		float3 tint = TintFromEntity > 0.5 ? EntityTint : Tint;
+		tint = lerp( float3( 1, 1, 1 ), tint, TintFromAlpha > 0.5 ? color.a : 1.0 );
+
+		o.Albedo = color.rgb * tint * i.VertexTint.rgb;
 		o.Normal = TransformNormal( bump, i.Normal, i.TangentU, i.TangentV );
 		o.Roughness = lerp( RoughnessDull, RoughnessShiny, shine );
 		o.Metalness = Metalness * shine;

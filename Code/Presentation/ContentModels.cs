@@ -141,7 +141,7 @@ public sealed class ContentModels
 		var groups = file.BodyGroups.Select( ( name, i ) => (name, meshes.Where( mesh => mesh.BodyGroup == i ).Select( mesh => mesh.Choice + 1 ).DefaultIfEmpty( 1 ).Max()) ).ToList();
 		var model = builder.Create();
 		var textures = model.Materials.Select( material => FindTexture( file, meshes.Find( mesh => FindMaterial( file, file.Skins.FirstOrDefault(), mesh.Material ) == material )?.Material ?? 0 ) ).ToList();
-		return new ContentModel( model, sequences, groups, hulls, details, textures );
+		return new ContentModel( model, sequences, groups, hulls, details, textures, details.Materials.Where( materials.IsColoured ).ToList() );
 	}
 
 	private static SequenceInfo Describe( MdlSequence sequence )

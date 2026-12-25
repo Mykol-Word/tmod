@@ -132,7 +132,7 @@ public sealed class MaterialApi
 
 		if ( ReadVmt( name ) is { } file )
 		{
-			var loaded = new LuaMaterial { Name = name, Shader = file.Shader, Meta = meta };
+			var loaded = new LuaMaterial { Name = name, Shader = file.Shader, Proxies = file.Proxies, Meta = meta };
 
 			foreach ( var (key, value) in file.Values )
 			{

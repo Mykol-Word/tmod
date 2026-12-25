@@ -29,6 +29,9 @@ public sealed class LuaMaterial : LuaUserdata
 
 	// settings by their lowercase name, like $basetexture
 	public Dictionary<string, LuaValue> Values { get; } = new();
+
+	// what changes the settings for each entity the material is drawn on
+	public IReadOnlyList<KeyValues> Proxies { get; init; } = [];
 	public LuaTexture Texture => Values.GetValueOrDefault( "$basetexture" ).Reference as LuaTexture;
 	public bool IsAdditive => Is( "$additive" );
 
