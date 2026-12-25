@@ -218,7 +218,7 @@ public sealed class CharacterView
 			var stand_in = StandIn.ForWeapon( name, model );
 			held = (name, real);
 			weapon?.Delete();
-			weapon = real is not null ? new HeldWeapon( body, real ) : stand_in is not null ? new HeldWeapon( body, stand_in ) : null;
+			weapon = real is not null ? new HeldWeapon( body, real ) : stand_in is not null ? new HeldWeapon( body, stand_in ) : HeldItem.IsItem( "", model ) ? new HeldWeapon( body, model ) : null;
 			beam = name == PlayerControl.PHYSGUN ? Weapon.AddComponent<Physgun>() : null;
 			usual_hold_type = stand_in?.HoldType ?? "none";
 			gmod_hold_type = null;

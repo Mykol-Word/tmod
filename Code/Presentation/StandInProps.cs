@@ -9,6 +9,7 @@ public static class StandInProps
 	private const string SIZES = "stand_ins/sizes.txt";
 	private const string SEATS = "stand_ins/seats.txt";
 	private const string HIDDEN = "none";
+	private const string WEAPON = "/w_";
 	private const float EXACT_YAW = 270f;
 
 	// what the names of broken off pieces have in them
@@ -112,7 +113,13 @@ public static class StandInProps
 		if ( exact.Value.TryGetValue( path, out var model ) )
 			return new Match( path, model, EXACT_YAW );
 
-		return matches.Value.Find( match => path.Contains( match.Word ) ) ?? new Match( "", StandInShapes.BOX, null );
+		if ( matches.Value.Find( match => path.Contains( match.Word ) ) is { } found )
+			return found;
+
+		if ( path.Contains( WEAPON ) && StandIn.ForWeapon( "", path ) is { } weapon )
+			return new Match( path, weapon.WorldModel.ResourcePath, null );
+
+		return new Match( "", StandInShapes.BOX, null );
 	}
 
 	// returns where to put a model so that it fills a box, turned the way that stretches it least

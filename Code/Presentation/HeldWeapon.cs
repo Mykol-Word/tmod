@@ -26,6 +26,13 @@ public sealed class HeldWeapon
 		renderer = StandIn.Renderer;
 	}
 
+	// a thing no shipped weapon resembles, by its world model
+	public HeldWeapon( GameObject parent, string world_model )
+	{
+		body = new GameObject( parent, true, "weapon" );
+		renderer = HeldItem.Show( body, world_model ) ?? body.AddComponent<ModelRenderer>( false );
+	}
+
 	public HeldWeapon( GameObject parent, ContentModel model )
 	{
 		this.model = model;

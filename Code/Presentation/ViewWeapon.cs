@@ -27,6 +27,7 @@ public sealed class ViewWeapon : Component
 	private ViewModel model;
 	private RealViewModel real;
 	private (string Name, string Model) shown = ("", "");
+	private bool is_item;
 	private bool is_drawn_by_lua = true;
 	private bool has_arms;
 	private (Color Colour, Material Material) surface;
@@ -73,9 +74,9 @@ public sealed class ViewWeapon : Component
 		if ( !model.IsValid() )
 			return;
 
-		if ( IsScripted( name ) )
+		if ( !is_item && IsScripted( name ) )
 			AnimateScripted( Lua.Entities.Find( entity ) );
-		else if ( Watched is null )
+		else if ( !is_item && Watched is null )
 			Animate( entity, velocity );
 
 		RefreshScreens();
@@ -86,7 +87,7 @@ public sealed class ViewWeapon : Component
 	// plays what the player whose eyes are looked through did
 	public void ShowGesture( PlayerGesture gesture )
 	{
-		if ( !model.IsValid() )
+		if ( !model.IsValid() || is_item )
 			return;
 
 		if ( gesture is PlayerGesture.AttackPrimary or PlayerGesture.AttackSecondary )
@@ -171,13 +172,24 @@ public sealed class ViewWeapon : Component
 		}
 
 		// scripts without a view model want nothing to be seen, and one that is here only needs to be read
-		if ( IsScripted( name ) && (path.Length == 0 || Player.World.Content.Files.Contains( path )) || StandIn.ForWeapon( name, path ) is not { } stand_in )
+		if ( IsScripted( name ) && (path.Length == 0 || Player.World.Content.Files.Contains( path )) )
+			return;
+
+		var stand_in = StandIn.ForWeapon( name, path );
+		var world_model = entity is null ? "" : Player.Client.GetWorldModelName( entity );
+		is_item = stand_in is null && HeldItem.IsItem( path, world_model );
+
+		if ( stand_in is null && !is_item )
 			return;
 
 		last_restarts = Lua.Entities.Find( entity ).Restarts;
 
-		model = GameObject.Clone( stand_in.ViewPath, new CloneConfig { Parent = GameObject, StartEnabled = true } ).GetComponent<ViewModel>();
+		model = GameObject.Clone( (stand_in ?? HeldItem.Hands).ViewPath, new CloneConfig { Parent = GameObject, StartEnabled = true } ).GetComponent<ViewModel>();
 		model.OnDeploy();
+
+		if ( is_item )
+			HeldItem.Replace( model, world_model );
+
 		last_attack = entity.GetTime( "m_flNextPrimaryAttack" );
 		last_clip = WeaponAmmo.GetClip( entity );
 		is_loading = false;
