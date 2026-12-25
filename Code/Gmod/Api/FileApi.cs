@@ -242,7 +242,7 @@ public static class FileApi
 			return true;
 
 		if ( IsData( root, ref path ) )
-			return lua.Data.GetTime( path ) > 0;
+			return lua.Data.HasFile( path );
 
 		if ( IsLua( root ) )
 			return lua.Scripts.Find( path ) is not null;

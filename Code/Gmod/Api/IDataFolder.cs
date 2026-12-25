@@ -10,6 +10,7 @@ public interface IDataFolder
 	void Delete( string path );
 	void MakeFolder( string path );
 	bool HasFolder( string path );
+	bool HasFile( string path );
 
 	// returns the names of what is directly in a folder
 	IEnumerable<string> GetFiles( string folder );
@@ -35,6 +36,11 @@ public sealed class MemoryFolder : IDataFolder
 {
 	private readonly Dictionary<string, (byte[] Contents, long Time)> files = new();
 	private readonly HashSet<string> folders = new() { "" };
+
+	public bool HasFile( string path )
+	{
+		return files.ContainsKey( path );
+	}
 
 	public byte[] Read( string path )
 	{
