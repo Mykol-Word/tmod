@@ -92,7 +92,7 @@ public sealed class LuaImages
 			return null;
 
 		if ( material.Shown is null )
-			material.Shown = Content.Materials.Find( material.Name ) ?? StandInMaterials.For( material.Name );
+			material.Shown = Content.Materials.Find( material.Name ) ?? (Find( material.Texture ) is { } picture ? StandInMaterials.FromPicture( picture, material ) : StandInMaterials.For( material.Texture?.Wanted ?? material.Name ));
 
 		return material.Shown as Material;
 	}

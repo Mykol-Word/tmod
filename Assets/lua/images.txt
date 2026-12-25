@@ -5,7 +5,7 @@ debug/debugtranslucentvertexcolor vgui/white
 debug/debugvertexcolor vgui/white
 debug/white vgui/white
 models/debug/debugwhite vgui/white
-models/shiny vgui/white
+models/shiny vgui/white envmap
 hud/killicons/default sprites/spot
 effects/select_dot sprites/spot
 effects/select_ring sprites/ring additive
@@ -20,8 +20,6 @@ effects/fire_cloud1 sprites/light_glow additive
 effects/fire_cloud2 sprites/light_glow additive
 particle/particle_glow_04 sprites/light_glow additive
 particle/fire sprites/light_glow additive
-particle/smokestack sprites/light_glow
-particle/smokesprites_0001 sprites/light_glow
 particle/warp1_warp sprites/light_glow
 sprites/glow01 sprites/light_glow additive
 sprites/glow04_noz sprites/light_glow additive
@@ -41,17 +39,7 @@ sprites/physbeama sprites/beam additive
 sprites/physcannon_bluelight1 sprites/light_glow additive
 sprites/tp_beam001 sprites/beam additive
 trails/laser sprites/beam additive
-trails/plasma sprites/beam additive
-trails/electric sprites/beam additive
-trails/smoke sprites/beam
 trails/tube sprites/beam
-cable/cable2 sprites/beam
-cable/rope sprites/beam
-cable/redlaser sprites/beam additive
-cable/blue_elec sprites/beam additive
-cable/physbeam sprites/beam additive
-cable/hydra sprites/beam additive
-cable/xbeam sprites/beam additive
 icon16/bullet_arrow_up_high.png icon16/bullet_arrow_up.png
 icon16/circlecross.png icon16/cancel.png
 icon16/collision_off.png icon16/link_break.png
@@ -97,3 +85,56 @@ pp/bokehblur vgui/white passes
 pp/blury vgui/white passes
 pp/blurx vgui/white passes
 pp/bloom vgui/white passes
+cable/redlaser cable/redlaser additive
+cable/blue_elec cable/blue_elec additive
+cable/physbeam cable/physbeam additive
+cable/hydra cable/hydra additive
+cable/xbeam cable/xbeam additive
+trails/plasma trails/plasma additive
+trails/electric trails/electric additive
+trails/physbeam trails/physbeam additive
+effects/beam001_blu effects/beam001_blu additive
+effects/beam001_red effects/beam001_red additive
+effects/beam001_white effects/beam001_white additive
+effects/beam_generic01 effects/beam_generic01 additive
+effects/repair_claw_trail_blue effects/repair_claw_trail_blue additive
+effects/repair_claw_trail_red effects/repair_claw_trail_red additive
+effects/lamp_beam effects/lamp_beam additive
+models/effects/comball_sphere models/effects/comball_sphere translucent selfillum nocull
+models/effects/comball_tape models/effects/comball_tape translucent selfillum nocull
+models/effects/splodearc_sheet models/effects/splodearc_sheet translucent selfillum nocull
+models/props_combine/com_shield001a models/props_combine/com_shield001a translucent selfillum nocull
+models/props_combine/portalball001_sheet models/props_combine/portalball001_sheet translucent selfillum nocull
+models/props_combine/stasisshield_sheet models/props_combine/stasisshield_sheet translucent selfillum nocull
+models/props_combine/tprings_globe models/props_combine/tprings_globe translucent selfillum nocull
+models/spawn_effect models/spawn_effect translucent selfillum nocull
+models/effects/vol_light001 models/effects/vol_light001 translucent envmap nocull
+models/props_c17/fisheyelens models/props_c17/fisheyelens translucent envmap nocull
+models/props_c17/frostedglass_01a models/props_c17/frostedglass_01a translucent envmap nocull
+models/props_lab/tank_glass001 models/props_lab/tank_glass001 translucent envmap nocull
+models/shadertest/shader3 models/shadertest/shader3 translucent envmap nocull
+models/shadertest/shader4 models/shadertest/shader4 translucent envmap nocull
+models/shadertest/shader5 models/shadertest/shader5 translucent envmap nocull
+models/overlay_rendertarget models/overlay_rendertarget translucent envmap nocull
+models/wireframe models/wireframe alphatest nocull selfillum
+models/player/shared/gold_player models/player/shared/gold_player envmap
+models/player/shared/ice_player models/player/shared/ice_player envmap
+models/props_c17/furnituremetal001a models/props_c17/furnituremetal001a envmap
+models/props_pipes/guttermetal01a models/props_pipes/guttermetal01a envmap
+models/props_pipes/pipesystem01a_skin3 models/props_pipes/pipesystem01a_skin3 envmap
+phoenix_storms/bluemetal phoenix_storms/bluemetal envmap
+phoenix_storms/dome phoenix_storms/dome envmap
+phoenix_storms/gear phoenix_storms/gear envmap
+phoenix_storms/metalfloor_2-3 phoenix_storms/metalfloor_2-3 envmap
+phoenix_storms/metalset_1-2 phoenix_storms/metalset_1-2 envmap
+debug/env_cubemap_model debug/env_cubemap_model envmap
+decals/cross decals/cross decalscale=0.25
+decals/nought decals/nought decalscale=0.25
+decals/noughtsncrosses decals/noughtsncrosses decalscale=0.25
+decals/smile decals/smile decalscale=0.25
+decals/eye decals/eye decalscale=0.25
+decals/dark decals/dark decalscale=0.25
+decals/light decals/light decalscale=0.25
+sprites/gmdm_pickups/light sprites/light_glow additive
+effects/spark_inflator sprites/light_glow additive
+vgui/white_additive vgui/white additive

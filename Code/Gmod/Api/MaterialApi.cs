@@ -15,7 +15,7 @@ public sealed class MaterialApi
 	private const int MAX_TARGET = 4096;
 	private const int PNG_SIZE_OFFSET = 16;
 
-	private static readonly string[] IMAGE_TYPES = [".png", ".jpg", ".jpeg", ".gif", ".tga"];
+	private static readonly string[] IMAGE_TYPES = [".png", ".jpg", ".jpeg", ".gif", ".tga", ".cache"];
 	private static readonly string[] SCREEN_TARGETS = ["ScreenEffectTexture", "SuperFPTex", "SuperFPTex2", "BloomTex0", "BloomTex1", "MoBlurTex0", "MoBlurTex1", "MorphTex0", "MorphTex1", "PowerOfTwoTexture", "RefractTexture", "SmallTex0", "SmallTex1", "FullScreenDepthTexture", "ResolvedFullFrameDepth"];
 
 	private readonly ClientLua lua;
@@ -51,7 +51,7 @@ public sealed class MaterialApi
 		AddTextureClass( api );
 	}
 
-	// takes in which of our images stand for gmod's own, from lines of a material, an image and settings that are on
+	// takes in which of our images stand for gmod's own, from lines of a material, an image and settings, which are on without a number
 	public void AddStock( string text )
 	{
 		foreach ( var line in text.Split( '\n', StringSplitOptions.RemoveEmptyEntries ) )
@@ -151,7 +151,8 @@ public sealed class MaterialApi
 
 		foreach ( var setting in known.Settings ?? [] )
 		{
-			material.Values[$"${setting}"] = 1;
+			var parts = setting.Split( '=' );
+			material.Values[$"${parts[0]}"] = parts.Length > 1 ? double.Parse( parts[1], CultureInfo.InvariantCulture ) : 1;
 		}
 
 		if ( texture.IsMissing && name.Length > 0 )

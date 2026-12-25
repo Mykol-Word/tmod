@@ -57,7 +57,8 @@ public sealed class LuaMaterial : LuaUserdata
 
 	public override string Kind => "IMaterial";
 
-	private bool Is( string name )
+	// returns true for settings that are on
+	public bool Is( string name )
 	{
 		return Values.GetValueOrDefault( name ).TryNumber( out var number ) && number != 0;
 	}

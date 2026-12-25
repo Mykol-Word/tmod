@@ -143,7 +143,7 @@ public sealed class BeamApi
 		var last = Math.Clamp( source.GetInt( "m_nNumBeamEnts" ) - 1, 0, 9 );
 		var from = type == ENDS && FindEnd( source, 0 ) is { } start ? start : lua.GetPlace( entity ).Position;
 		var to = type is not (POINTS or HOSE) && FindEnd( source, last ) is { } end ? end : source.GetVector( "m_vecEndPos" );
-		var colour = Unpack( EntityApi.GetColour( entity ) );
+		var colour = Paint.Unpack( EntityApi.GetColour( entity ) );
 		DrawLine( FindMaterial( source ), from, to, source.GetFloat( "m_fWidth" ), source.GetFloat( "m_fEndWidth" ), source.GetFloat( "m_fAmplitude" ), colour );
 	}
 
@@ -163,7 +163,7 @@ public sealed class BeamApi
 		if ( source.GetInt( "m_nRenderMode" ) == GLOW )
 			size *= Vector.Distance( position, lua.Stage.Camera.Position ) / GLOW_DISTANCE;
 
-		var colour = Unpack( EntityApi.GetColour( entity ) ) with { Alpha = (byte)Math.Clamp( source.GetInt( "m_nBrightness" ), 0, FULL ) };
+		var colour = Paint.Unpack( EntityApi.GetColour( entity ) ) with { Alpha = (byte)Math.Clamp( source.GetInt( "m_nBrightness" ), 0, FULL ) };
 		lua.Stage.DrawSprite( material, position, texture.Width * size, texture.Height * size, colour );
 	}
 
@@ -183,7 +183,7 @@ public sealed class BeamApi
 			trail.Points.Add( (place, lua.Time) );
 
 		var (wide, narrow) = (source.GetFloat( "m_flStartWidth" ), source.GetFloat( "m_flEndWidth" ));
-		var colour = Unpack( EntityApi.GetColour( entity ) ) with { Alpha = (byte)Math.Clamp( source.GetInt( "m_nBrightness" ), 0, FULL ) };
+		var colour = Paint.Unpack( EntityApi.GetColour( entity ) ) with { Alpha = (byte)Math.Clamp( source.GetInt( "m_nBrightness" ), 0, FULL ) };
 		corners.Clear();
 		var length = 0f;
 
@@ -294,10 +294,5 @@ public sealed class BeamApi
 	private Func<Vector> On( int number, Vector place )
 	{
 		return () => lua.Client.Entities.Find( number & 0xFFF ) is { } entity && (number & 0xFFF) > 0 ? lua.GetAttachmentPlace( lua.Entities.Find( entity ), number >> 12 & 0xF ).Position : place;
-	}
-
-	private static Paint Unpack( uint colour )
-	{
-		return new Paint( (byte)colour, (byte)(colour >> 8), (byte)(colour >> 16), (byte)(colour >> 24) );
 	}
 }

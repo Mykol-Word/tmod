@@ -2,7 +2,14 @@ using System.Numerics;
 using Vector = System.Numerics.Vector3;
 
 // a colour as gmod counts them, from 0 to 255
-public readonly record struct Paint( byte Red, byte Green, byte Blue, byte Alpha = 255 );
+public readonly record struct Paint( byte Red, byte Green, byte Blue, byte Alpha = 255 )
+{
+	// returns a colour the server packed into one number
+	public static Paint Unpack( uint colour )
+	{
+		return new Paint( (byte)colour, (byte)(colour >> 8), (byte)(colour >> 16), (byte)(colour >> 24) );
+	}
+}
 
 // a rectangle on the screen
 public readonly record struct ScreenRect( float X, float Y, float Width, float Height )

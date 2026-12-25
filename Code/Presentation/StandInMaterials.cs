@@ -7,7 +7,10 @@ public static class StandInMaterials
 	private const string PLAIN = "materials/default/white.vmat";
 	private const string GLASS = "materials/sbox/glass/glass_a.vmat";
 	private const string WATER = "materials/water/water_clear.vmat";
+	private const string FLAT = "materials/default/default_normal.tga";
 	private const float DULL = 0.85f;
+	private const float SHINY = 0.3f;
+	private const float SHINY_METALNESS = 0.35f;
 	private const int SMALL = 32;
 	private const float BRIGHTEST = 4;
 
@@ -118,6 +121,35 @@ public static class StandInMaterials
 			return Material.Load( clear );
 
 		return Find( SURFACES, name ) is { } look ? Get( look, null, null ) : Material.Load( PLAIN );
+	}
+
+	// returns a surface with one of our own pictures on it, with the look its material asks for
+	public static Material FromPicture( Texture picture, LuaMaterial source )
+	{
+		var key = ($"picture {source.Name}", (Color32?)null);
+
+		if ( materials.TryGetValue( key, out var material ) )
+			return material;
+
+		materials[key] = material = Material.Create( $"picture {source.Name}", SHADER );
+		material.Set( "g_tColor", picture );
+		material.Set( "g_tNormal", Texture.Load( FLAT ) );
+		material.Set( "g_flRoughnessDull", source.Is( "$envmap" ) ? SHINY : DULL );
+		material.Set( "g_flRoughnessShiny", source.Is( "$envmap" ) ? SHINY : DULL );
+		material.Set( "g_flMetalness", source.Is( "$envmap" ) && !source.Is( "$translucent" ) ? SHINY_METALNESS : 0 );
+		material.SetFeature( "F_RENDER_BACKFACES", source.Is( "$nocull" ) ? 1 : 0 );
+
+		if ( source.Is( "$selfillum" ) )
+			material.Set( "g_vGlowTint", Vector3.One );
+
+		if ( source.IsAdditive )
+			material.SetFeature( "F_USE_ADDITIVE_BLEND", 1 );
+		else if ( source.Is( "$translucent" ) )
+			material.SetFeature( "F_USE_TRANSLUCENT", 1 );
+		else if ( source.Is( "$alphatest" ) )
+			material.SetFeature( "F_USE_ALPHA_TEST", 1 );
+
+		return material;
 	}
 
 	// returns a surface of one colour
