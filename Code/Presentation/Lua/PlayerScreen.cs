@@ -43,7 +43,25 @@ public sealed class PlayerScreen : IGameScreen
 		["slot3"] = "Slot3",
 		["slot4"] = "Slot4",
 		["slot5"] = "Slot5",
-		["slot6"] = "Slot6"
+		["slot6"] = "Slot6",
+		["slot7"] = "Slot7",
+		["slot8"] = "Slot8",
+		["slot9"] = "Slot9",
+		["slot0"] = "Slot0",
+		["invprev"] = "SlotPrev",
+		["invnext"] = "SlotNext",
+		["+zoom"] = "Zoom",
+		["gm_showhelp"] = "ShowHelp",
+		["gm_showteam"] = "ShowTeam",
+		["gm_showspare1"] = "ShowSpare1",
+		["gm_showspare2"] = "ShowSpare2"
+	};
+
+	// what the mouse wheel does, which the engine has no name for
+	private static readonly Dictionary<string, string> WHEEL = new( StringComparer.OrdinalIgnoreCase )
+	{
+		["invprev"] = "mwheelup",
+		["invnext"] = "mwheeldown"
 	};
 
 	private readonly LuaImages images;
@@ -104,6 +122,9 @@ public sealed class PlayerScreen : IGameScreen
 
 	public string FindBinding( string command )
 	{
+		if ( WHEEL.TryGetValue( command, out var turn ) )
+			return turn;
+
 		return ACTIONS.TryGetValue( command, out var action ) ? Input.GetButtonOrigin( action, true )?.ToLowerInvariant() : null;
 	}
 

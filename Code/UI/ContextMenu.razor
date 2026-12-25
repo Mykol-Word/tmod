@@ -15,6 +15,7 @@
 
 	private HighlightOutline outline;
 	private EntityView hovered;
+	private bool is_pressed;
 
 	public Panel ToolsParent { get; private set; }
 
@@ -27,6 +28,12 @@
 	{
 		base.Tick();
 		hovered = SpawnMenuHost.IsContextOpen && HasHovered ? FindHovered() : null;
+		var can_point = SpawnMenuHost.IsContextOpen && (HasHovered || is_pressed);
+		is_pressed &= can_point;
+
+		if ( ServerSession.Player is { } player )
+			player.Cursor = can_point ? (this.Scene.Camera.ScreenPixelToRay( Mouse.Position ).Forward, is_pressed) : null;
+
 		Style.Cursor = hovered.IsValid() ? "pointer" : null;
 
 		if ( !outline.IsValid() )
@@ -52,6 +59,14 @@
 
 		if ( e.MouseButton == MouseButtons.Right && hovered.IsValid() )
 			Open( hovered );
+		else if ( e.MouseButton == MouseButtons.Left )
+			is_pressed = true;
+	}
+
+	protected override void OnMouseUp( MousePanelEvent e )
+	{
+		if ( e.MouseButton == MouseButtons.Left )
+			is_pressed = false;
 	}
 
 	// returns the entity under the mouse if something can be done to it, or null

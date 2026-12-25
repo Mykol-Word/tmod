@@ -28,10 +28,13 @@ public sealed class PlayerControl : Component
 		("Use", PlayerButtons.Use),
 		("Reload", PlayerButtons.Reload),
 		("Run", PlayerButtons.Speed),
-		("Walk", PlayerButtons.Walk)
+		("Walk", PlayerButtons.Walk),
+		("Zoom", PlayerButtons.Zoom)
 	};
 
 	// what opens part of the interface, which asks lua itself
+	// actions that are up to the server, which gamemodes open their menus with
+	private static readonly string[] SERVER_ACTIONS = ["Undo", "ShowHelp", "ShowTeam", "ShowSpare1", "ShowSpare2"];
 	private static readonly string[] MENU_ACTIONS = ["Menu", "ContextMenu", "Chat", "TeamChat", "Score"];
 
 	private readonly Dictionary<string, int> slots = new();
@@ -49,6 +52,9 @@ public sealed class PlayerControl : Component
 
 	// where the player looks from, with the horizontal field of view a 4:3 screen would have
 	public (Vector3 Position, Angles Angles, float FieldOfView) Eyes { get; private set; }
+
+	// where the cursor points while a menu lets it reach the world, and whether it is pressed there
+	public (Vector3 Way, bool IsPressed)? Cursor { get; set; }
 
 	// the weapon in hand, or null
 	public Entity Weapon => Client.Entities.FindHandle( Client.Player.GetInt( "m_hActiveWeapon" ) );
@@ -197,13 +203,19 @@ public sealed class PlayerControl : Component
 				buttons |= button;
 		}
 
+		if ( Cursor is { IsPressed: true } && !Lua.Lua.RunHook( "PreventScreenClicks" ).IsTrue )
+			buttons |= PlayerButtons.Attack;
+
 		Client.Commands.Input = Client.Commands.Input with
 		{
 			Pitch = look.pitch,
 			Yaw = look.yaw,
 			Forward = Input.AnalogMove.x * MOVE_SPEED,
 			Side = -Input.AnalogMove.y * MOVE_SPEED,
-			Buttons = buttons
+			Buttons = buttons,
+			Keys = Lua.Lua.GetHeldKeys(),
+			IsTyping = Sandbox.UI.ChatBox.IsTyping,
+			Pointing = Cursor?.Way
 		};
 	}
 
@@ -244,8 +256,10 @@ public sealed class PlayerControl : Component
 				PickNext( GetWeapons().Where( weapon => GetSlot( weapon ) == i ).ToList(), 1 );
 		}
 
-		if ( wheel != 0 )
-			PickNext( GetWeapons(), -wheel );
+		if ( wheel > 0 && !Lua.Blocks( "SlotPrev" ) || Input.Pressed( "SlotPrev" ) )
+			PickNext( GetWeapons(), -1 );
+		else if ( wheel < 0 && !Lua.Blocks( "SlotNext" ) || Input.Pressed( "SlotNext" ) )
+			PickNext( GetWeapons(), 1 );
 	}
 
 	// switches to a carried weapon by its class
@@ -276,8 +290,10 @@ public sealed class PlayerControl : Component
 		if ( Input.Pressed( "Noclip" ) )
 			Client.Commands.Input = Client.Commands.Input with { Impulse = NOCLIP_IMPULSE };
 
-		if ( Input.Pressed( "Undo" ) )
-			Client.SendCommand( "undo" );
+		foreach ( var action in SERVER_ACTIONS.Where( Input.Pressed ) )
+		{
+			Client.SendCommand( PlayerScreen.FindCommand( action ) );
+		}
 	}
 
 	// returns one axis of how far the eyes are from the player's feet

@@ -73,6 +73,9 @@
 			Open( action == TEAM );
 	}
 
+	// true while the player types into the chat
+	public static bool IsTyping { get; private set; }
+
 	// starts typing, unless lua has a chat of its own
 	private void Open( bool is_team )
 	{
@@ -81,6 +84,7 @@
 
 		this.is_team = is_team;
 		is_open = true;
+		IsTyping = true;
 		Chat.FocusInput();
 	}
 
@@ -91,6 +95,7 @@
 			return;
 
 		is_open = false;
+		IsTyping = false;
 		typed = "";
 		Chat.BlurInput();
 		ServerSession.Lua?.Lua.RunHook( "FinishChat" );

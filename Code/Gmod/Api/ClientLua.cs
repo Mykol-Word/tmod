@@ -20,6 +20,9 @@ public sealed class ClientLua
 	private HashSet<int> down = new();
 	private HashSet<int> last_down = new();
 
+	// the buttons whose last hook said that they went down
+	private readonly HashSet<int> told = new();
+
 	// the buttons that went down twice in a row in this frame, and when each was last pressed
 	private readonly HashSet<int> twice = new();
 	private readonly Dictionary<int, double> presses = new();
@@ -641,8 +644,41 @@ public sealed class ClientLua
 		LastButtons = Buttons;
 		Buttons = command.Buttons;
 		Predicted = command;
+		TellButtons();
 		Weapon.Run( command );
 		Predicted = null;
+	}
+
+	// runs the hooks for what the player pressed and let go of since the last command
+	private void TellButtons()
+	{
+		for ( var button = 1; button != 0; button <<= 1 )
+		{
+			if ( ((int)(Buttons ^ LastButtons) & button) != 0 )
+				RunHook( ((int)Buttons & button) != 0 ? "KeyPress" : "KeyRelease", LocalPlayer, button );
+		}
+
+		foreach ( var button in told.Except( down ).ToList() )
+		{
+			told.Remove( button );
+			RunHook( "PlayerButtonUp", LocalPlayer, button );
+		}
+
+		// keys typed into a panel are not for the player
+		if ( Panels.WantsKeyboard )
+			return;
+
+		foreach ( var button in down.Except( told ).ToList() )
+		{
+			told.Add( button );
+			RunHook( "PlayerButtonDown", LocalPlayer, button );
+		}
+	}
+
+	// returns the keys the player holds as commands tell them, which leaves out what is typed into a panel
+	public ulong GetHeldKeys()
+	{
+		return Panels.WantsKeyboard ? 0 : down.Order().Take( UserCommand.MAX_KEYS ).Select( ( button, i ) => (ulong)button << i * 8 ).Aggregate( 0ul, ( all, key ) => all | key );
 	}
 
 	private void ReplaceLibraries()

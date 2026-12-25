@@ -52,7 +52,7 @@ public static class PlayerActionApi
 		api.AddGet( "Player:VoiceVolume", _ => 0 );
 		api.AddGet( "Player:IsMuted", player => EntityApi.GetNumber( player, MUTED ) != 0 );
 		api.AddGet( "Player:GetFlashlightColor", player => player.Variables.TryGetValue( FLASHLIGHT, out var colour ) ? colour : GlobalApi.MakeColour( lua, (255, 255, 255, 255) ) );
-		api.AddGet( "Player:IsWorldClicking", player => player == lua.LocalPlayer && lua.Panels.IsClickerOn );
+		api.AddGet( "Player:IsWorldClicking", player => player == lua.LocalPlayer && lua.Client.Commands.Input.Pointing is not null );
 		api.AddGet( "Player:GetUseEntity", player => FindUsed( lua, player ) );
 		api.AddGet( "Player:MotionSensorPos", _ => VectorApi.Make( api, Vector.Zero ) );
 		api.Add( "Player:TranslateWeaponActivity", call => call.Return( Translate( lua, call.Entity( 1 ), call.Integer( 2 ) ) ) );

@@ -142,7 +142,7 @@ public static class PlayerApi
 		} );
 
 		Get( "GetShootPos", player => VectorApi.Make( api, lua.GetEyes( player ).Position ) );
-		Get( "GetAimVector", player => VectorApi.Make( api, SourceMath.GetAxes( lua.GetEyes( player ).Angles ).Forward ) );
+		Get( "GetAimVector", player => VectorApi.Make( api, player == lua.LocalPlayer && lua.Client.Commands.Input.Pointing is { } way ? way : SourceMath.GetAxes( lua.GetEyes( player ).Angles ).Forward ) );
 		Get( "LocalEyeAngles", player => AngleApi.Make( api, lua.GetEyes( player ).Angles ) );
 		Get( "GetRenderAngles", player => AngleApi.Make( api, lua.GetPlace( player ).Angles ) );
 		Get( "GetFOV", player => player == lua.LocalPlayer ? lua.World.Eyes.FieldOfView : EntityApi.GetNumber( player, "m_iFOV", false ) );

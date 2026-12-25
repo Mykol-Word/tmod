@@ -142,7 +142,7 @@ public sealed class LuaView : Component, IHudEvents
 			Lua.RunHook( "InitPostEntity" );
 		}
 
-		if ( Input.Pressed( "Score" ) )
+		if ( Input.Pressed( "Score" ) && !Blocks( "Score" ) )
 			Lua.RunHook( "ScoreboardShow" );
 		else if ( Input.Released( "Score" ) )
 			Lua.RunHook( "ScoreboardHide" );
@@ -198,7 +198,7 @@ public sealed class LuaView : Component, IHudEvents
 	// returns true if lua keeps one of the game's inputs from doing anything
 	public bool Blocks( string action )
 	{
-		return PlayerScreen.FindCommand( action ) is { } command && Lua.RunHook( "PlayerBindPress", Lua.LocalPlayer, command, true, 0 ).IsTrue;
+		return PlayerScreen.FindCommand( action ) is { } command && Lua.RunHook( "PlayerBindPress", Lua.LocalPlayer, command, true, PlayerScreen.FindButton( screen.FindBinding( command ) ?? "" ) ).IsTrue;
 	}
 
 	// tells lua a menu key went down, returning true if it is the game's own menu that should open
@@ -206,6 +206,10 @@ public sealed class LuaView : Component, IHudEvents
 	{
 		var name = is_context ? "ContextMenu" : "SpawnMenu";
 		open.Remove( name );
+
+		if ( Blocks( is_context ? "ContextMenu" : "Menu" ) )
+			return false;
+
 		Lua.ConVars.Run( is_context ? "+menu_context" : "+menu" );
 		return open.Contains( name );
 	}
