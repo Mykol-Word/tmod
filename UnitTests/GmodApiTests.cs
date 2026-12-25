@@ -221,4 +221,22 @@ public class GmodApiTests
 	{
 		StringAssert.Contains( Run( "while true do end" ), "ERROR" );
 	}
+
+	[TestMethod]
+	public void ChangedScriptsRunAgain()
+	{
+		var output = new StringBuilder();
+		var client = new GameClient( _ => { }, null, "" );
+		client.Lua.Set( "lua/used.lua", "print( 'old' )"u8.ToArray() );
+		client.Lua.Set( "lua/unused.lua", "print( 'unused' )"u8.ToArray() );
+		var lua = new ClientLua( client, new MemoryFolder(), new MemoryFolder() );
+		lua.OnPrint += line => output.Append( line ).Append( ' ' );
+
+		lua.Include( "used.lua" );
+		client.Lua.Set( "lua/used.lua", "print( 'new' )"u8.ToArray() );
+		lua.Reload( "lua/used.lua" );
+		lua.Reload( "lua/unused.lua" );
+
+		Assert.AreEqual( "old new", output.ToString().Trim() );
+	}
 }

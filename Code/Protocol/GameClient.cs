@@ -25,6 +25,7 @@ public sealed class GameClient
 	private const double RETRY_SECONDS = 1;
 	private const double TIMEOUT_SECONDS = 30;
 	private const string LUA_TABLE = "client_lua_files";
+	private const int LENGTH_BITS = 32;
 	private const string PLAYER_TABLE = "userinfo";
 	private const string VOICE_CODEC = "steam";
 	private const int VOICE_BAN_WORDS = 4;
@@ -147,6 +148,9 @@ public sealed class GameClient
 
 	// raised with lua the server wants run right away
 	public event Action<string> OnLuaCommand;
+
+	// invoked with a script the server sent again because it changed
+	public event Action<string> OnLuaRefresh;
 
 	// raised with what the server types into the player's console
 	public event Action<string> OnConsoleCommand;
@@ -1101,6 +1105,12 @@ public sealed class GameClient
 				break;
 			case GmodMessage.LuaCommand:
 				OnLuaCommand?.Invoke( reader.ReadString() );
+				break;
+			case GmodMessage.LuaRefresh:
+				var changed = reader.ReadString();
+				reader.Skip( LENGTH_BITS );
+				Lua.Add( changed, reader.ReadBytes( reader.Remaining / 8 ) );
+				OnLuaRefresh?.Invoke( changed );
 				break;
 			case GmodMessage.RequestLuaFiles:
 				break;

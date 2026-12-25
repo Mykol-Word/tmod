@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading.Tasks;
 using Vector = System.Numerics.Vector3;
 
@@ -16,8 +17,12 @@ public sealed class ClientLua
 	private const double DOUBLE_PRESS = 0.3;
 	private const float SOURCE_ASPECT = 4f / 3f;
 
+	// the folders of what is made of scripts, the global their scripts fill in and the library that keeps them
+	private static readonly (string Folder, string Global, string Library)[] SCRIPTED = [("weapons", "SWEP", "weapons"), ("entities", "ENT", "scripted_ents"), ("effects", "EFFECT", "effects")];
+
 	private readonly WorldPainter painter;
 	private readonly Stack<string> loading = new();
+	private readonly HashSet<string> used_scripts = new( StringComparer.OrdinalIgnoreCase );
 	private readonly Queue<Action> waiting = new();
 	private readonly Dictionary<string, Action<LuaCall>> replacements = new();
 	private HashSet<int> down = new();
@@ -284,9 +289,11 @@ public sealed class ClientLua
 		LoadGamemode( gamemode );
 		Runtime.Globals["GAMEMODE"] = CallLibrary( "gamemode", "Get", gamemode );
 
-		LoadScripted( "weapons", "SWEP", "weapons" );
-		LoadScripted( "entities", "ENT", "scripted_ents" );
-		LoadScripted( "effects", "EFFECT", "effects" );
+		foreach ( var kind in SCRIPTED )
+		{
+			LoadScripted( kind.Folder, kind.Global, kind.Library );
+		}
+
 		Ammo.AddCustom();
 		RunHook( "OnGamemodeLoaded" );
 		RunHook( "PostGamemodeLoaded" );
@@ -549,13 +556,51 @@ public sealed class ClientLua
 	// runs a file the server sent, throwing its errors
 	private void RunFile( string file )
 	{
-		Runtime.Call( Runtime.Load( Scripts.Read( file ), file ) );
+		Runtime.Call( Load( file ) );
+	}
+
+	// returns a file the server sent, ready to run
+	public LuaClosure Load( string file )
+	{
+		used_scripts.Add( file );
+		return Runtime.Load( Scripts.Read( file ), file );
+	}
+
+	// runs a script the server changed again, with all of the gamemode, weapon, entity or effect it is part of
+	public void Reload( string file )
+	{
+		Scripts.Refresh();
+		var path = LuaScripts.GetPath( file );
+		var folders = path.Split( '/' );
+
+		if ( folders.Length > 1 && SCRIPTED.FirstOrDefault( kind => kind.Folder == folders[0] ) is { Folder: not null } scripted )
+		{
+			foreach ( var (name, script) in FindScripted( scripted.Folder ).Where( found => found.Name == Path.GetFileNameWithoutExtension( folders[1] ) ) )
+			{
+				LoadScripted( scripted.Folder, scripted.Global, scripted.Library, name, script );
+			}
+		}
+		else if ( !used_scripts.Contains( file ) )
+		{
+			return;
+		}
+		else if ( file.StartsWith( "gamemodes/" ) )
+		{
+			var active = Gamemodes[^1];
+			Gamemodes.RemoveAll( name => name != BASE_GAMEMODE || name == folders[0] );
+			LoadGamemode( BASE_GAMEMODE );
+			LoadGamemode( active );
+		}
+		else
+		{
+			TryRun( () => RunFile( file ) );
+		}
 	}
 
 	// loads a gamemode and registers it, unless that was done before
 	public void LoadGamemode( string name )
 	{
-		if ( loading.Contains( name ) || !CallLibrary( "gamemode", "Get", name ).IsNil )
+		if ( loading.Contains( name ) || Gamemodes.Contains( name ) )
 			return;
 
 		if ( Scripts.Find( $"{name}/gamemode/cl_init.lua" ) is not { } file )
@@ -784,34 +829,45 @@ public sealed class ClientLua
 		return call.Return();
 	}
 
-	// loads each weapon, entity or effect, which are either one file or a folder of them
+	// loads each weapon, entity or effect
 	private void LoadScripted( string folder, string global, string library )
 	{
-		var found = Scripts.GetFiles( folder ).Where( file => file.EndsWith( ".lua" ) ).Select( file => (Name: file[..^".lua".Length], Path: $"{folder}/{file}") )
-			.Concat( Scripts.GetFolders( folder ).Select( name => (Name: name, Path: FindScripted( $"{folder}/{name}" )) ) );
-
-		foreach ( var (name, path) in found.Where( found => found.Path is not null ).OrderBy( found => found.Name, StringComparer.OrdinalIgnoreCase ) )
+		foreach ( var (name, path) in FindScripted( folder ).ToList() )
 		{
-			var script = new LuaTable { ["Folder"] = $"{folder}/{name}" };
-
-			if ( global == "SWEP" )
-			{
-				script["Base"] = "weapon_base";
-				script["Primary"] = new LuaTable();
-				script["Secondary"] = new LuaTable();
-			}
-
-			Runtime.Globals[global] = script;
-			Include( path );
-			CallLibrary( library, "Register", Runtime.Globals[global], name.ToLowerInvariant() );
-			Runtime.Globals[global] = default;
+			LoadScripted( folder, global, library, name, path );
 		}
 
 		CallLibrary( library, "OnLoaded" );
 	}
 
+	// runs the script of one weapon, entity or effect and registers what it made
+	private void LoadScripted( string folder, string global, string library, string name, string path )
+	{
+		var script = new LuaTable { ["Folder"] = $"{folder}/{name}" };
+
+		if ( global == "SWEP" )
+		{
+			script["Base"] = "weapon_base";
+			script["Primary"] = new LuaTable();
+			script["Secondary"] = new LuaTable();
+		}
+
+		Runtime.Globals[global] = script;
+		Include( path );
+		CallLibrary( library, "Register", Runtime.Globals[global], name.ToLowerInvariant() );
+		Runtime.Globals[global] = default;
+	}
+
+	// returns the names and scripts of the weapons, entities or effects in a folder, which are either one file or a folder of them
+	private IEnumerable<(string Name, string Path)> FindScripted( string folder )
+	{
+		return Scripts.GetFiles( folder ).Where( file => file.EndsWith( ".lua" ) ).Select( file => (Name: file[..^".lua".Length], Path: $"{folder}/{file}") )
+			.Concat( Scripts.GetFolders( folder ).Select( name => (Name: name, Path: FindMainScript( $"{folder}/{name}" )) ) )
+			.Where( found => found.Path is not null ).OrderBy( found => found.Name, StringComparer.OrdinalIgnoreCase );
+	}
+
 	// returns the file of a scripted thing's folder that clients run, or null if it has none
-	private string FindScripted( string folder )
+	private string FindMainScript( string folder )
 	{
 		return new[] { $"{folder}/cl_init.lua", $"{folder}/shared.lua" }.FirstOrDefault( path => Scripts.Find( path ) is not null );
 	}

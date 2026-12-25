@@ -124,7 +124,7 @@ public static class GlobalApi
 
 		try
 		{
-			script = lua.Runtime.Load( lua.Scripts.Read( file ), file );
+			script = lua.Load( file );
 		}
 		catch ( LuaSyntaxException error )
 		{
@@ -217,7 +217,7 @@ public static class GlobalApi
 
 		try
 		{
-			return call.Return( lua.Runtime.Load( lua.Scripts.Read( file ), file ) );
+			return call.Return( lua.Load( file ) );
 		}
 		catch ( LuaSyntaxException error )
 		{

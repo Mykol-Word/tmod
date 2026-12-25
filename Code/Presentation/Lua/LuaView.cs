@@ -107,6 +107,7 @@ public sealed class LuaView : Component, IHudEvents
 		client.OnChat += TellChat;
 		client.OnNetMessage += ReadNet;
 		client.OnLuaCommand += RunCommand;
+		client.OnLuaRefresh += Lua.Reload;
 		client.OnConsoleCommand += RunConsole;
 		client.OnLuaUserMessage += ReadMessage;
 		client.Events.OnEvent += TellEvent;
@@ -139,6 +140,7 @@ public sealed class LuaView : Component, IHudEvents
 		Client.OnChat -= TellChat;
 		Client.OnNetMessage -= ReadNet;
 		Client.OnLuaCommand -= RunCommand;
+		Client.OnLuaRefresh -= Lua.Reload;
 		Client.OnConsoleCommand -= RunConsole;
 		Client.OnLuaUserMessage -= ReadMessage;
 		Client.Events.OnEvent -= TellEvent;

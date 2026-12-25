@@ -86,7 +86,7 @@ Can start any time, only its last step needs milestone 1.
 - [x] Compiler and vm for lua 5.1: metatables, coroutines, varargs, `setfenv`, pcall, instruction budget. Its output is compared with what a real server printed, see `UnitTests/lua`
 - [x] Standard library, `bit`, `jit` stubs
 - [x] `include`, `AddCSLuaFile`, `require`, file realms
-- [ ] Reloading scripts a server changes while playing
+- [x] Reloading scripts a server changes while playing
 - [x] Receive the server's client lua, gmod's own included
 
 Done when: gmod's own `includes/` loads without errors and its `hook`, `net` and `table` libraries pass tests.

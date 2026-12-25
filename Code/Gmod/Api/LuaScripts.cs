@@ -16,6 +16,13 @@ public sealed class LuaScripts
 	public LuaScripts( IReadOnlyDictionary<string, byte[]> files )
 	{
 		this.files = files;
+		Refresh();
+	}
+
+	// takes in files that came since
+	public void Refresh()
+	{
+		places.Clear();
 
 		// what comes later replaces what has the same path
 		foreach ( var file in files.Keys.OrderBy( GetPriority ).ThenBy( file => file, StringComparer.OrdinalIgnoreCase ) )
@@ -52,7 +59,7 @@ public sealed class LuaScripts
 	}
 
 	// returns the path a file has in the merged folder
-	private static string GetPath( string file )
+	public static string GetPath( string file )
 	{
 		var path = file;
 
