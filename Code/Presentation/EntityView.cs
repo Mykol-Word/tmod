@@ -101,7 +101,7 @@ public sealed class EntityView : Component
 	// lua draws after this is refreshed, so what it did last frame still stands
 	private bool WasDrawnByLua => World.Lua.FrameNumber - lua_frame <= 1;
 	private bool IsKeptHidden => WasDrawnByLua && is_kept_hidden;
-	private bool IsCharacter => IsPlayer || Entity.Class.FindSlot( "m_bPerformAvoidance" ) >= 0 && GetBounds().Size.z >= CHARACTER_HEIGHT;
+	private bool IsCharacter => IsPlayer || Entity.Class.FindSlot( "m_bPerformAvoidance" ) >= 0 && GetBounds().Size.z >= CHARACTER_HEIGHT && StandInBodies.Find( ModelName ) is null;
 
 	// takes in the latest snapshot, which describes a point in server time
 	public void AddSnapshot( double time )
