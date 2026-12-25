@@ -111,6 +111,9 @@ entedit.enabled Enabled
 entedit.general General
 entityflame Fire
 entityinfo.author Author:
+entityinfo.contact Contact:
+entityinfo.purpose Purpose:
+entityinfo.instructions Instructions:
 env_explosion Explosion
 env_fire Fire
 extinguish Extinguish
@@ -1053,3 +1056,36 @@ weapon_smg1 SMG
 weapon_striderbuster Strider Buster
 weapon_stunstick Stunstick
 worldspawn World
+GMOD_Physgun Physics Gun
+HL1_357 .357 Handgun
+HL1_Crossbow Crossbow
+HL1_Crowbar Crowbar
+HL1_Glock Glock
+HL1_GluonGun Gluon Gun
+HL1_HandGrenade Hand Grenade
+HL1_HornetGun Hivehand
+HL1_MP5 MP5
+HL1_RPGLauncher RPG Launcher
+HL1_Satchel Satchel
+HL1_Shotgun Shotgun
+HL1_Snarks Snarks
+HL1_TauCannon Tau Cannon
+HL1_Tripmines Tripmines
+HL2_357Handgun .357 Magnum
+HL2_AlyxGun Alyx's Gun
+HL2_Annabelle Annabelle
+HL2_Bugbait Bugbait
+HL2_Crossbow Crossbow
+HL2_Crowbar Crowbar
+HL2_Cubemap Cubemap
+HL2_GravityGun Gravity Gun
+HL2_Grenade Grenade
+HL2_Package Package
+HL2_Pistol 9mm Pistol
+HL2_Pulse_Rifle Pulse Rifle
+HL2_RPG RPG
+HL2_Shotgun Shotgun
+HL2_SLAM S.L.A.M
+HL2_SMG1 SMG
+HL2_StunBaton Stunstick
+HL2_Suitcase Suitcase

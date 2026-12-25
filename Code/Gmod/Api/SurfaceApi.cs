@@ -435,6 +435,12 @@ public sealed class SurfaceApi
 		};
 	}
 
+	// returns true if there is a picture for the number a script got for a texture
+	public bool HasTexture( int id )
+	{
+		return texture_names.ElementAtOrDefault( id ) is { } name && !lua.Materials.Find( name ).IsMissing;
+	}
+
 	private int GetTextureId( string name )
 	{
 		var id = texture_names.IndexOf( name );

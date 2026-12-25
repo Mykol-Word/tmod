@@ -75,7 +75,7 @@
     {
         return pickup.Kind switch
         {
-            PickupKind.Weapon => WeaponNames.Find( pickup.Name, ServerSession.Client.Lua ),
+            PickupKind.Weapon => WeaponApi.GetTitle( ServerSession.Lua.Lua, pickup.Name ),
             PickupKind.Ammo => $"{pickup.Name.Replace( '_', ' ' )} ammo",
             _ => pickup.Name.Replace( "item_", "" ).Replace( '_', ' ' )
         };

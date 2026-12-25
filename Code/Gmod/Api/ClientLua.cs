@@ -467,6 +467,7 @@ public sealed class ClientLua
 	{
 		Surface.Draw( canvas, () =>
 		{
+			Weapon.DrawSelection();
 			Panels.Paint();
 			Overlay.DrawScreen();
 			RunHook( "PostRenderVGUI" );

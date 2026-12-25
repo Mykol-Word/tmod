@@ -10,6 +10,12 @@ public static class WeaponApi
 	private const int NO_AMMO = 511;
 	private const int NONE = -1;
 	private const string MUZZLE_FLASH = "MuzzleFlash";
+	private const string PREFIX = "weapon_";
+	private const string BASE = "weapon_base";
+	public const string SELECTION = "DrawWeaponSelection";
+
+	// how many numbered slots weapons are picked from
+	public const int SLOTS = 6;
 
 	public static void Add( ClientLua lua )
 	{
@@ -126,6 +132,39 @@ public static class WeaponApi
 		} );
 		api.AddGet( "Vehicle:IsValidVehicle", _ => LuaValue.True );
 		api.Add( "Vehicle:GetAmmo", call => call.Return( NONE, NONE, NONE ) );
+	}
+
+	// returns the numbered slot a weapon is picked from, counting from zero, and its place in that
+	public static (int Slot, double Position) GetPlace( ClientLua lua, LuaEntity weapon )
+	{
+		if ( lua.StockWeapons.TryGetValue( weapon.ClassName, out var facts ) )
+			return (Math.Clamp( facts.Slot, 0, SLOTS - 1 ), facts.SlotPosition);
+
+		var slot = weapon.Table["Slot"].TryNumber( out var number ) ? (int)Math.Clamp( number, 0, SLOTS - 1 ) : 0;
+		return (slot, weapon.Table["SlotPos"].TryNumber( out var position ) ? position : 0);
+	}
+
+	// returns true if a weapon's script has its own way to draw it in the menu, or a picture for that
+	public static bool DrawsSelection( ClientLua lua, LuaEntity weapon )
+	{
+		if ( weapon.Table[SELECTION] is not { IsNil: false } own )
+			return false;
+
+		var usual = lua.CallLibrary( "weapons", "GetStored", BASE ).Table?[SELECTION] ?? default;
+		return own.Reference != usual.Reference || weapon.Table["WepSelectIcon"].TryNumber( out var picture ) && lua.Surface.HasTexture( (int)picture );
+	}
+
+	// returns the name to show for a class of weapons, where the table is that of one of them or null
+	public static string GetTitle( ClientLua lua, string class_name, LuaTable table = null )
+	{
+		var script = table ?? lua.CallLibrary( "weapons", "GetStored", class_name ).Table;
+		var name = lua.StockWeapons.TryGetValue( class_name, out var facts ) ? facts.PrintName : script?["PrintName"].String?.Text ?? "";
+		var title = lua.ReadText( name );
+
+		if ( title.Length > 0 && !title.StartsWith( '#' ) )
+			return title;
+
+		return (class_name.StartsWith( PREFIX ) ? class_name[PREFIX.Length..] : class_name).Replace( '_', ' ' );
 	}
 
 	// returns the facts from lines of a class and its values

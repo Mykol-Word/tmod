@@ -37,8 +37,6 @@ public sealed class PlayerControl : Component
 	// what opens part of the interface, which asks lua itself
 	private static readonly string[] MENU_ACTIONS = ["Menu", "ContextMenu", "Chat", "TeamChat", "Score"];
 
-	private readonly Dictionary<string, int> slots = new();
-	private readonly Dictionary<string, string> titles = new();
 	private PlayerPrediction prediction;
 	private Angles look;
 	private RealTimeSince since_pick;
@@ -142,30 +140,21 @@ public sealed class PlayerControl : Component
 		return Enumerable.Range( 0, MAX_WEAPONS )
 			.Select( i => Client.Entities.FindHandle( Client.Player.GetInt( $"m_hMyWeapons.{i:000}" ) ) )
 			.Where( weapon => weapon is { Index: > 0 } )
-			.OrderBy( GetSlot )
+			.OrderBy( weapon => WeaponApi.GetPlace( Lua.Lua, Lua.Lua.Entities.Find( weapon ) ) )
 			.ToList();
 	}
 
 	// returns the numbered slot a weapon is picked from
 	public int GetSlot( Entity weapon )
 	{
-		var name = Client.GetClassName( weapon );
-
-		if ( !slots.TryGetValue( name, out var slot ) )
-			slots[name] = slot = WeaponSlots.Find( name, Client.Lua );
-
-		return slot;
+		return WeaponApi.GetPlace( Lua.Lua, Lua.Lua.Entities.Find( weapon ) ).Slot;
 	}
 
 	// returns the name to show for a weapon
 	public string GetTitle( Entity weapon )
 	{
-		var name = Client.GetClassName( weapon );
-
-		if ( !titles.TryGetValue( name, out var title ) )
-			titles[name] = title = WeaponNames.Find( name, Client.Lua );
-
-		return title;
+		var entity = Lua.Lua.Entities.Find( weapon );
+		return WeaponApi.GetTitle( Lua.Lua, entity.ClassName, entity.Table );
 	}
 
 	// turns the player to a direction the server or its lua chose
@@ -257,7 +246,7 @@ public sealed class PlayerControl : Component
 			return;
 		}
 
-		for ( var i = 0; i < WeaponSlots.COUNT; i++ )
+		for ( var i = 0; i < WeaponApi.SLOTS; i++ )
 		{
 			if ( Input.Pressed( $"Slot{i + 1}" ) )
 				PickNext( GetWeapons().Where( weapon => GetSlot( weapon ) == i ).ToList(), 1 );

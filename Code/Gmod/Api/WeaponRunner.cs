@@ -14,9 +14,19 @@ public sealed class WeaponRunner
 	// true while the weapon draws the point it aims at by itself
 	public bool HidesCrosshair { get; private set; }
 
+	// the weapon that is chosen in the game's menu and where that shows it, for its script to draw, or null
+	public (LuaEntity Weapon, float X, float Y, float Width, float Height, float Alpha)? Selection { get; set; }
+
 	public WeaponRunner( ClientLua lua )
 	{
 		this.lua = lua;
+	}
+
+	// has the weapon that is chosen in the menu draw its picture and what it says about itself
+	public void DrawSelection()
+	{
+		if ( Selection is { Weapon.IsValid: true } place )
+			lua.Entities.CallScript( place.Weapon, WeaponApi.SELECTION, Math.Round( place.X ), Math.Round( place.Y ), Math.Round( place.Width ), Math.Round( place.Height ), Math.Round( place.Alpha * 255 ) );
 	}
 
 	// lets the weapon act on a command

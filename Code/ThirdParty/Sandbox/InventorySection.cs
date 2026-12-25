@@ -19,6 +19,11 @@ public sealed class InventorySection : HudSection
 	/// </summary>
 	public bool Open { get; set; }
 
+	/// <summary>
+	/// Where the selected weapon was last painted, for scripts to draw it, and how much of it has faded in
+	/// </summary>
+	public (Rect Area, float Alpha) SelectedTile { get; private set; }
+
 	public Color? WarningColor { get; set; }
 
 	static readonly Color DefaultWarningColor = new( 0.9f, 0.26f, 0f );
@@ -74,7 +79,7 @@ public sealed class InventorySection : HudSection
 	Rect _menuRect;
 	float _gap;
 
-	int ColumnCount => Weapons is null ? 0 : WeaponSlots.COUNT;
+	int ColumnCount => Weapons is null ? 0 : WeaponApi.SLOTS;
 
 	public override void Tick()
 	{
@@ -209,6 +214,7 @@ public sealed class InventorySection : HudSection
 
 	public override void Paint( Painter painter )
 	{
+		SelectedTile = default;
 		if ( _menuRect.Width <= 0 ) return;
 
 		var scale = ScaleToScreen;
@@ -309,6 +315,8 @@ public sealed class InventorySection : HudSection
 		}
 
 		if ( weapon is null || contentAlpha <= 0 ) return;
+
+		if ( highlighted ) SelectedTile = (rect, contentAlpha);
 
 		using var _ = painter.Scope();
 		painter.Opacity = contentAlpha;
