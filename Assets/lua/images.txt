@@ -75,3 +75,10 @@ pp/blurscreen vgui/white blurs
 pp/colour vgui/white recolours
 pp/copy vgui/white
 pp/add vgui/white additive
+gui/html/back icon16/arrow_left
+gui/html/forward icon16/arrow_right
+gui/html/refresh icon16/arrow_refresh
+gui/html/home icon16/house
+gui/html/stop icon16/cross
+gui/spawnmenu_toggle icon16/application_side_contract
+gui/spawnmenu_toggle_back icon16/application_side_expand

@@ -5,6 +5,7 @@ public interface IWebPage
 {
 	// where the page is now, which follows the links pressed on it
 	string Address { get; }
+	string Title { get; }
 	bool IsLoading { get; }
 
 	// what the page looks like, for drawing it
@@ -28,6 +29,8 @@ public sealed class WebView
 	private IWebPage page;
 	private int current = -1;
 	private bool was_loading;
+	private string address = "";
+	private string title = "";
 
 	public IWebPage Page => page;
 	public bool IsLoading => page?.IsLoading ?? false;
@@ -66,7 +69,7 @@ public sealed class WebView
 		Show();
 	}
 
-	// keeps the page as large as its panel, and tells scripts when it is there
+	// keeps the page as large as its panel, and tells scripts where it is and when it is there
 	public void Update()
 	{
 		if ( page is null )
@@ -74,20 +77,54 @@ public sealed class WebView
 
 		page.Resize( (int)Math.Max( panel.Width, 1 ), (int)Math.Max( panel.Height, 1 ) );
 
-		if ( was_loading == page.IsLoading )
-			return;
+		if ( page.IsLoading && !was_loading )
+			Tell( "OnBeginLoadingDocument" );
 
-		was_loading = page.IsLoading;
-		var address = page.Address ?? "";
+		if ( (page.Address ?? "") != address )
+			Follow( page.Address ?? "", page.IsLoading || was_loading );
 
-		if ( was_loading )
+		if ( (page.Title ?? "") != title )
 		{
-			lua.Panels.CallMethod( panel, "OnBeginLoadingDocument", address );
-			return;
+			title = page.Title ?? "";
+			Tell( "OnChangeTitle", title );
 		}
 
-		lua.Panels.CallMethod( panel, "OnDocumentReady", address );
-		lua.Panels.CallMethod( panel, "OnFinishLoadingDocument", address );
+		if ( was_loading && !page.IsLoading )
+			TellReady();
+
+		was_loading = page.IsLoading;
+	}
+
+	// notes that the page went somewhere, either sent on from what was opened or by a link pressed on it
+	private void Follow( string next, bool is_opened )
+	{
+		address = next;
+
+		if ( is_opened )
+		{
+			visited[current] = address;
+		}
+		else
+		{
+			visited.RemoveRange( current + 1, visited.Count - current - 1 );
+			visited.Add( address );
+			current++;
+			Tell( "OnBeginLoadingDocument" );
+			TellReady();
+		}
+
+		Tell( "OnChangeAddressBar" );
+	}
+
+	private void TellReady()
+	{
+		Tell( "OnDocumentReady" );
+		Tell( "OnFinishLoadingDocument" );
+	}
+
+	private void Tell( string method, string text = null )
+	{
+		lua.Panels.CallMethod( panel, method, LuaText.ToBytes( text ?? page?.Address ?? "" ) );
 	}
 
 	public void Close()
@@ -100,6 +137,7 @@ public sealed class WebView
 	private void Show()
 	{
 		page ??= lua.Screen.OpenPage();
-		page?.Open( visited[current] );
+		address = visited[current];
+		page?.Open( address );
 	}
 }

@@ -4,13 +4,15 @@ using System;
 public sealed class WebPage : IWebPage
 {
 	private const int WHEEL_STEP = 40;
+	private const uint ENTER = 13;
 
 	private readonly WebSurface surface;
 	private readonly LuaTexture image;
 	private Texture texture;
 	private string opened;
 
-	public string Address => surface.Url ?? opened;
+	public string Address => IsLoading ? opened : surface.Url ?? opened;
+	public string Title => surface.PageTitle;
 	public bool IsLoading { get; private set; }
 	public LuaMaterial Picture { get; }
 
@@ -59,11 +61,16 @@ public sealed class WebPage : IWebPage
 	public void PressKey( uint key, KeyboardModifiers modifiers, bool is_down )
 	{
 		surface.TellKey( key, modifiers, is_down );
+
+		// forms are sent by the letter of the key, which is not typed like others
+		if ( key == ENTER && is_down )
+			surface.TellChar( ENTER, modifiers );
 	}
 
 	public void Type( char letter )
 	{
-		surface.TellChar( letter, KeyboardModifiers.None );
+		if ( !char.IsControl( letter ) )
+			surface.TellChar( letter, KeyboardModifiers.None );
 	}
 
 	public void Close()
