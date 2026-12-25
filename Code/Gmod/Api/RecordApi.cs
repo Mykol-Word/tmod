@@ -112,6 +112,14 @@ public static class RecordApi
 		return record;
 	}
 
+	// lets lua turn the player in its own way when the mouse moves, returning null if it leaves that to the game
+	public static Vector? ApplyMouse( ClientLua lua, UserCommand command, float x, float y )
+	{
+		var record = Describe( lua, command );
+		var angles = AngleApi.Make( lua.Api, record.GetVector( "ViewAngles" ) );
+		return lua.RunHook( "InputMouseApply", record, x, y, angles ).IsTrue ? record.GetVector( "ViewAngles" ) : null;
+	}
+
 	// lets lua change a command before it is sent
 	public static UserCommand Change( ClientLua lua, UserCommand command )
 	{
@@ -120,6 +128,9 @@ public static class RecordApi
 		lua.RunHook( "CreateMove", record );
 
 		var angles = record.GetVector( "ViewAngles" );
+		var selected = lua.SelectedWeapon > 0 ? lua.SelectedWeapon : command.Weapon;
+		lua.SelectedWeapon = 0;
+
 		return command with
 		{
 			Buttons = (PlayerButtons)(int)record.GetNumber( "Buttons" ),
@@ -127,7 +138,7 @@ public static class RecordApi
 			Side = (float)record.GetNumber( "SideMove" ),
 			Up = (float)record.GetNumber( "UpMove" ),
 			Impulse = (byte)record.GetNumber( "Impulse" ),
-			Weapon = record.Values.GetValueOrDefault( "Weapon" ).Reference is LuaEntity { IsValid: true, Index: > 0 } weapon ? weapon.Index : command.Weapon,
+			Weapon = record.Values.GetValueOrDefault( "Weapon" ).Reference is LuaEntity { IsValid: true, Index: > 0 } weapon ? weapon.Index : selected,
 			Pitch = angles.X,
 			Yaw = angles.Y
 		};

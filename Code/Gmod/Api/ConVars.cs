@@ -35,6 +35,9 @@ public sealed class ConVars
 	private const string SAVED = "convars.txt";
 	private const int MAX_TEXT = 255;
 
+	// stands before the settings the server is told of and that are kept
+	private const char SENT = '+';
+
 	private readonly ClientLua lua;
 	private readonly Dictionary<string, ConVar> all = new( StringComparer.OrdinalIgnoreCase );
 	private readonly HashSet<string> commands = new( StringComparer.OrdinalIgnoreCase );
@@ -85,8 +88,21 @@ public sealed class ConVars
 		{
 			var parts = line.Split( ' ', 2 );
 			var value = parts.Length > 1 ? parts[1] : "";
-			all[parts[0]] = new ConVar { Name = parts[0], Default = value, Text = value, Meta = lua.Api.GetClass( "ConVar" ) };
+			var is_sent = parts[0][0] == SENT;
+			Declare( new ConVar { Name = parts[0].TrimStart( SENT ), Default = value, Text = value, Flags = is_sent ? ConVarFlags.Archive | ConVarFlags.UserInfo : ConVarFlags.None, Meta = lua.Api.GetClass( "ConVar" ) } );
 		}
+	}
+
+	// makes a setting known, with what the player last chose if it is kept, and tells the server if it is for that
+	private void Declare( ConVar variable )
+	{
+		all[variable.Name] = variable;
+
+		if ( variable.Flags.HasFlag( ConVarFlags.Archive ) && LoadSaved().TryGetValue( variable.Name, out var text ) )
+			variable.Text = text;
+
+		if ( variable.Flags.HasFlag( ConVarFlags.UserInfo ) )
+			lua.Client.SetUserInfo( variable.Name, variable.Text );
 	}
 
 	// makes a console command do something in the game
@@ -284,14 +300,7 @@ public sealed class ConVars
 			Text = call.String( 2 ),
 			Meta = lua.Api.GetClass( "ConVar" )
 		};
-		all[name] = variable;
-
-		if ( flags.HasFlag( ConVarFlags.Archive ) && LoadSaved().TryGetValue( name, out var text ) )
-			variable.Text = text;
-
-		if ( flags.HasFlag( ConVarFlags.UserInfo ) )
-			lua.Client.SetUserInfo( name, variable.Text );
-
+		Declare( variable );
 		return call.Return( variable );
 	}
 

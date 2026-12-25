@@ -711,12 +711,13 @@ public sealed class GameClient
 			return;
 		}
 
+		// scripts make settings the server reads as it spawns the player
+		if ( state == SignonState.Spawn )
+			OnSpawning?.Invoke();
+
 		var writer = new BitWriter();
 		WriteSignonState( writer, state );
 		channel.SendReliable( writer );
-
-		if ( state == SignonState.Spawn )
-			OnSpawning?.Invoke();
 	}
 
 	// appends every setting the server may want to know
