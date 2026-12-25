@@ -1,0 +1,1578 @@
+3rd_Weapon_AK47.Single 1 88 1 100 )weapons/ak47/ak47-1.wav
+AI_BaseNPC.BodyDrop_Heavy 4 75 1 90 physics/flesh/flesh_impact_hard1.wav physics/flesh/flesh_impact_hard2.wav physics/flesh/flesh_impact_hard3.wav physics/flesh/flesh_impact_hard4.wav physics/flesh/flesh_impact_hard5.wav physics/flesh/flesh_impact_hard6.wav
+AI_BaseNPC.BodyDrop_Light 4 75 0.9 105 physics/flesh/flesh_impact_hard1.wav physics/flesh/flesh_impact_hard2.wav physics/flesh/flesh_impact_hard3.wav physics/flesh/flesh_impact_hard4.wav physics/flesh/flesh_impact_hard5.wav physics/flesh/flesh_impact_hard6.wav
+AI_BaseNPC.SentenceStop 2 60 1 100 common/null.wav
+AI_BaseNPC.SwishSound 4 75 1 100 npc/zombie/claw_miss2.wav
+Airboat.FireGunHeavy 6 140 1 100 weapons/airboat/airboat_gun_energy1.wav weapons/airboat/airboat_gun_energy2.wav
+Airboat.FireGunLoop 6 140 1 100 weapons/airboat/airboat_gun_loop2.wav
+Airboat.FireGunRevDown 6 140 1 100 weapons/airboat/airboat_gun_lastshot1.wav weapons/airboat/airboat_gun_lastshot2.wav
+Airboat_engine_fullthrottle 6 75 1 80,130 vehicles/airboat/fan_motor_fullthrottle_loop1.wav
+Airboat_engine_idle 6 75 1 100,160 vehicles/airboat/fan_motor_idle_loop1.wav
+Airboat_engine_start 6 75 0.8 95,105 vehicles/airboat/fan_motor_start1.wav
+Airboat_engine_stop 6 75 0.8 95,105 vehicles/airboat/fan_motor_shut_off1.wav
+Airboat_fan_fullthrottle 6 75 1 100,120 vehicles/airboat/fan_blade_fullthrottle_loop1.wav
+Airboat_fan_idle 6 75 0.9 100,120 vehicles/airboat/fan_blade_idle_loop1.wav
+Airboat_gun_charge 6 90 0.6 100 weapons/airboat/chargeloop.wav
+Airboat_gun_shoot 1 140 1 98,101 weapons/airboat/shoot.wav
+Airboat_headlight_off 3 75 1 100 items/flashlight1.wav
+Airboat_headlight_on 3 75 1 100 items/flashlight1.wav
+Airboat_impact_hard 3 90 1 95,105 vehicles/airboat/pontoon_impact_hard1.wav vehicles/airboat/pontoon_impact_hard2.wav
+Airboat_impact_soft 3 90 1 95,105 vehicles/airboat/pontoon_impact_soft1.wav
+Airboat_impact_splash 6 90 0.6 95,105 vehicles/airboat/pontoon_splash1.wav vehicles/airboat/pontoon_splash2.wav
+Airboat_NoSound 6 75 1 100 common/null.wav
+Airboat_skid_rough 4 90 1 80,120 vehicles/airboat/pontoon_scrape_rough1.wav vehicles/airboat/pontoon_scrape_rough2.wav vehicles/airboat/pontoon_scrape_rough3.wav
+Airboat_skid_smooth 4 90 1 80,120 vehicles/airboat/pontoon_scrape_smooth1.wav vehicles/airboat/pontoon_scrape_smooth2.wav vehicles/airboat/pontoon_scrape_smooth3.wav
+Airboat_water_fast 6 90 0.6 100 vehicles/airboat/pontoon_fast_water_loop2.wav
+Airboat_water_stopped 6 90 0.5 100 vehicles/airboat/pontoon_stopped_water_loop1.wav
+AlienGrunt.Alert 2 80 1 100 agrunt/ag_alert1.wav agrunt/ag_alert2.wav agrunt/ag_alert3.wav agrunt/ag_alert4.wav
+AlienGrunt.Attack 2 80 1 100 agrunt/ag_attack1.wav agrunt/ag_attack2.wav agrunt/ag_attack3.wav
+AlienGrunt.AttackHit 1 75 1 95,105 zombie/claw_strike1.wav zombie/claw_strike2.wav zombie/claw_strike3.wav
+AlienGrunt.AttackMiss 1 75 1 95,105 zombie/claw_miss1.wav zombie/claw_miss2.wav
+AlienGrunt.Die 2 90 1 100 agrunt/ag_die1.wav agrunt/ag_die4.wav agrunt/ag_die5.wav
+AlienGrunt.Idle 2 75 1 100 agrunt/ag_idle1.wav agrunt/ag_idle2.wav agrunt/ag_idle3.wav agrunt/ag_idle4.wav
+AlienGrunt.LeftFoot 4 75 1 70 player/pl_ladder2.wav player/pl_ladder4.wav
+AlienGrunt.Pain 2 85 1 100 agrunt/ag_pain1.wav agrunt/ag_pain2.wav agrunt/ag_pain3.wav agrunt/ag_pain4.wav agrunt/ag_pain5.wav
+AlienGrunt.RightFoot 4 75 1 70 player/pl_ladder1.wav player/pl_ladder3.wav
+AlyxEMP.Charge 1 90 0.65 100,120 )weapons/stunstick/alyx_stunner2.wav
+AlyxEMP.Discharge 1 90 0.65 100,120 )weapons/stunstick/alyx_stunner1.wav )weapons/stunstick/alyx_stunner2.wav
+AlyxEMP.Stop 1 75 0.8 100 common/null.wav
+Ambience.AlienMindDrill 0 90 0.8 100 ambience/alien_minddrill.wav
+Ambience.BigWarning 0 85 1 100 ambience/bigwarning.wav
+Ambience.Breather 0 75 0.8 100 ambience/breather.wav
+Ambience.CompuTalk2 0 75 0.75 100 ambience/computalk2.wav
+Ambience.DeadSignal2 0 75 0.7 100 ambience/deadsignal2.wav
+Ambience.Drips 0 80 0.3 100 ambience/drips.wav
+Ambience.DroneMachine1 0 75 0.8 100 ambience/dronemachine1.wav
+Ambience.Industrial1 0 80 0.8 100 ambience/industrial1.wav
+Ambience.LabDrone1 0 75 0.7 100 ambience/labdrone1.wav
+Ambience.LabDrone2 0 75 0.7 100 ambience/labdrone2.wav
+Ambience.MechWhine 0 80 0.8 100 ambience/mechwhine.wav
+Ambience.ParticleSuck1 0 100 1 100 ambience/particle_suck1.wav
+Ambience.ParticleSuck2 0 100 1 100 ambience/particle_suck2.wav
+Ambience.PulseMachine 0 80 0.8 100 ambience/pulsemachine.wav
+Ambience.RocketFlame1 0 110 1 100 ambience/rocketflame1.wav
+Ambience.RocketGroan1 0 90 1 100 ambience/rocket_groan1.wav
+Ambience.RocketGroan2 0 90 1 100 ambience/rocket_groan2.wav
+Ambience.RocketSteam1 0 80 1 100 ambience/rocket_steam1.wav
+Ambience.Siren 0 85 1 100 ambience/siren.wav
+Ambience.SteamBurst1 0 75 0.7 100 ambience/steamburst1.wav
+Ambience.Techamb1 0 75 0.7 100 ambience/techamb1.wav
+Ambience.Techamb2 0 75 0.7 100 ambience/techamb2.wav
+Ambience.WaterFall1 0 80 0.6 100 ambience/waterfall1.wav
+Ambience.Wind1 0 80 0.8 100 ambience/wind1.wav
+ambient.electrical_random_zap_1 6 100 1 100 ambient/energy/zap1.wav ambient/energy/zap2.wav ambient/energy/zap3.wav
+ambient.electrical_random_zap_2 6 100 1 100 ambient/energy/zap5.wav ambient/energy/zap6.wav ambient/energy/zap7.wav ambient/energy/zap8.wav ambient/energy/zap9.wav
+ambient.electrical_zap_1 6 100 1 100 ambient/energy/zap1.wav
+ambient.electrical_zap_2 6 100 1 100 ambient/energy/zap2.wav
+ambient.electrical_zap_3 6 100 1 100 ambient/energy/zap3.wav
+ambient.electrical_zap_4 6 100 1 100 ambient/energy/zap4.wav
+ambient.electrical_zap_5 6 100 1 100 ambient/energy/zap5.wav
+ambient.electrical_zap_6 6 100 1 100 ambient/energy/zap6.wav
+ambient.electrical_zap_7 6 100 1 100 ambient/energy/zap7.wav
+ambient.electrical_zap_8 6 100 1 100 ambient/energy/zap8.wav
+ambient.electrical_zap_9 6 100 1 100 ambient/energy/zap9.wav
+ambient.rock_slide1 6 100 1 100 ambient/materials/rock1.wav
+ambient.rock_slide2 6 100 1 100 ambient/materials/rock2.wav
+ambient.rock_slide3 6 100 1 100 ambient/materials/rock3.wav
+ambient.rock_slide4 6 100 1 100 ambient/materials/rock4.wav
+ambient.rock_slide5 6 100 1 100 ambient/materials/rock5.wav
+ambient.steam01 6 70 0.4 100 ambient/gas/steam_loop1.wav
+ambient.whoosh_huge_incoming1 6 100 1 100 physics/nearmiss/whoosh_huge1.wav
+ambient.whoosh_huge_incoming2 6 100 1 100 physics/nearmiss/whoosh_huge2.wav
+ambient.whoosh_huge_incoming3 6 100 1 100 physics/nearmiss/whoosh_huge3.wav
+ambient.whoosh_huge_incoming4 6 100 1 100 physics/nearmiss/whoosh_huge4.wav
+ambient.whoosh_huge_incoming5 6 100 1 100 physics/nearmiss/whoosh_huge5.wav
+ambient.whoosh_large_incoming1 6 100 1 100 physics/nearmiss/whoosh_large1.wav
+ambient.whoosh_large_incoming2 6 100 1 100 physics/nearmiss/whoosh_large2.wav
+ambient.whoosh_large_incoming3 6 100 1 100 physics/nearmiss/whoosh_large3.wav
+ambient.whoosh_large_incoming4 6 100 1 100 physics/nearmiss/whoosh_large4.wav
+ambient.whoosh_medium_incoming1 6 100 1 100 physics/nearmiss/whoosh_medium1.wav
+ambient.whoosh_medium_incoming2 6 100 1 100 physics/nearmiss/whoosh_medium2.wav
+ambient.whoosh_medium_incoming3 6 100 1 100 physics/nearmiss/whoosh_medium3.wav
+ambient.whoosh_medium_incoming4 6 100 1 100 physics/nearmiss/whoosh_medium4.wav
+ambient.whoosh_medium_incoming5 6 100 1 100 physics/nearmiss/whoosh_medium5.wav
+ambient.whoosh_medium_incoming6 6 100 1 100 physics/nearmiss/whoosh_medium6.wav
+AmmoCrate.Close 6 75 0.45 100 items/ammocrate_close.wav
+AmmoCrate.Open 6 75 0.45 100 items/ammocrate_open.wav
+Apache.FireGun 1 130 0.9 100 turret/tu_fire1.wav
+Apache.Rotor 6 120 1 100 apache/ap_rotor2.wav
+Apache.RotorSpinup 6 120 1 100 apache/ap_rotor4.wav
+Apache.RPG 1 105 1 100 weapons/stinger_fire1.wav
+ApacheHVR.Ignite 2 90 1 100 weapons/rocket1.wav
+apc_engine_idle 6 75 0.7 100 vehicles/apc/apc_idle1.wav
+apc_engine_start 6 95 0.85 100 vehicles/apc/apc_start_loop3.wav
+apc_engine_stop 6 95 0.85 100 vehicles/apc/apc_shutdown.wav
+apc_firstgear 6 95 0.85 100 vehicles/apc/apc_firstgear_loop1.wav
+apc_firstgear_resume 6 95 0.85 100 vehicles/apc/apc_cruise_loop3.wav
+apc_reverse 6 95 0.45 50,60 vehicles/apc/apc_firstgear_loop1.wav
+apc_throttleoff_fastspeed 6 95 0.68 100 vehicles/apc/apc_slowdown_fast_loop5.wav
+apc_throttleoff_slowspeed 6 95 0.85 100 vehicles/apc/apc_idle1.wav
+APC_turbo_on 3 80 1 90,110 vehicles/apc/apc_turbo_on_loop1.wav
+ArmorFlesh.BulletImpact 0 75 0.7 100 physics/metal/metal_sheet_impact_bullet1.wav physics/metal/metal_sheet_impact_bullet2.wav
+ATV_downshift_to_1st 6 80 1 90,105 vehicles/v8/first_rev.wav
+ATV_downshift_to_2nd 6 80 1 90,105 vehicles/v8/first_rev.wav
+ATV_engine_idle 6 80 1 100 vehicles/v8/v8_idle_loop1.wav
+ATV_engine_null 6 80 1 100 common/null.wav
+ATV_engine_start 6 80 1 100 vehicles/v8/v8_start_loop1.wav
+ATV_engine_stop 6 80 1 100 vehicles/v8/v8_stop1.wav
+ATV_firstgear 6 80 1 100 vehicles/v8/first.wav
+ATV_firstgear_noshift 6 80 1 105 vehicles/v8/first.wav
+ATV_fourthgear 6 80 1 105 vehicles/v8/fourth_cruise_loop2.wav
+ATV_fourthgear_noshift 6 80 1 105 vehicles/v8/fourth_cruise_loop2.wav
+ATV_impact_heavy 6 80 1 95,110 vehicles/v8/vehicle_impact_heavy1.wav vehicles/v8/vehicle_impact_heavy2.wav vehicles/v8/vehicle_impact_heavy3.wav vehicles/v8/vehicle_impact_heavy4.wav
+ATV_impact_medium 6 80 1 95,110 vehicles/v8/vehicle_impact_medium1.wav vehicles/v8/vehicle_impact_medium2.wav vehicles/v8/vehicle_impact_medium3.wav vehicles/v8/vehicle_impact_medium4.wav
+ATV_rev 6 80 0.9 98,105 vehicles/v8/v8_rev_short_loop1.wav
+ATV_reverse 6 80 1 100 vehicles/v8/v8_firstgear_rev_loop1.wav
+ATV_rollover 6 80 1 95,110 vehicles/v8/vehicle_rollover1.wav vehicles/v8/vehicle_rollover2.wav
+ATV_secondgear 6 80 1 90,105 vehicles/v8/second.wav
+ATV_secondgear_noshift 6 80 1 105 vehicles/v8/first.wav
+ATV_skid_highfriction 4 80 1 90,110 vehicles/v8/skid_highfriction.wav
+ATV_skid_lowfriction 4 80 1 90,110 vehicles/v8/skid_lowfriction.wav
+ATV_skid_normalfriction 4 80 1 90,110 vehicles/v8/skid_normalfriction.wav
+ATV_stall_in_water 2 80 1 100 vehicles/jetski/jetski_off.wav
+ATV_start_in_water 2 80 1 100 vehicles/jetski/jetski_no_gas_start.wav
+ATV_thirdgear 6 80 1 90,105 vehicles/v8/third.wav
+ATV_thirdgear_noshift 6 80 1 105 vehicles/v8/first.wav
+ATV_throttleoff_fastspeed 6 80 1 90,105 vehicles/v8/v8_throttle_off_fast_loop1.wav
+ATV_throttleoff_slowspeed 6 80 1 90,105 vehicles/v8/v8_throttle_off_slow_loop2.wav
+ATV_turbo_off 3 80 1 90,110 vehicles/v8/v8_turbo_off.wav
+ATV_turbo_on 3 80 1 90,110 vehicles/v8/v8_turbo_on_loop1.wav
+AutoShotgun.BoltBack 3 75 1 100 weapons/auto_shotgun/gunother/autoshotgun_boltback.wav
+AutoShotgun.BoltForward 3 75 1 100 weapons/auto_shotgun/gunother/autoshotgun_boltforward.wav
+AutoShotgun.Deploy 3 75 1 100 weapons/auto_shotgun/gunother/autoshotgun_deploy_1.wav
+AutoShotgun.Fire 1 150 1 100 ^weapons/auto_shotgun/gunfire/auto_shotgun_fire_1.wav
+AutoShotgun.HelpingHandExtend 3 75 0.5 100 weapons/auto_shotgun/gunother/autoshotgun_helpinghandextend.wav
+AutoShotgun.HelpingHandRetract 3 75 0.2 100 weapons/auto_shotgun/gunother/autoshotgun_helpinghandretract.wav
+AutoShotgun.ItemPickupExtend 3 75 0.5 100 weapons/auto_shotgun/gunother/autoshotgun_helpinghandextend.wav
+AutoShotgun.ItemPickupRetract 3 75 0.2 100 weapons/auto_shotgun/gunother/autoshotgun_helpinghandretract.wav
+Barnacle.Alert 1 75 1 100 barnacle/bcl_alert2.wav
+Barnacle.Bite 1 75 1 100 barnacle/bcl_bite3.wav
+Barnacle.Chew 1 75 1 100 barnacle/bcl_chew1.wav barnacle/bcl_chew2.wav barnacle/bcl_chew3.wav
+Barnacle.Die 1 75 1 100 barnacle/bcl_die1.wav barnacle/bcl_die3.wav
+Barney.Close 2 80 1 100 barney/ba_close.wav
+Barney.Die 2 80 1 100 barney/ba_die1.wav barney/ba_die2.wav barney/ba_die3.wav
+Barney.FirePistol 1 105 1 100 barney/ba_attack2.wav
+Barney.Pain 2 80 1 100 barney/ba_pain1.wav barney/ba_pain2.wav barney/ba_pain3.wav
+BaseCombatCharacter.AmmoPickup 3 75 1 100 items/ammo_pickup.wav
+BaseCombatCharacter.CorpseGib 1 75 1 100 physics/flesh/flesh_squishy_impact_hard2.wav
+BaseCombatCharacter.StopWeaponSounds 1 75 1 100 common/null.wav
+BaseCombatWeapon.WeaponDrop 2 75 0.8 95,110 physics/metal/weapon_impact_hard1.wav physics/metal/weapon_impact_hard2.wav physics/metal/weapon_impact_hard3.wav
+BaseCombatWeapon.WeaponMaterialize 1 75 1 150 items/suitchargeok1.wav
+BaseEntity.EnterWater 0 70 0.35 90,120 player/footsteps/wade5.wav
+BaseEntity.ExitWater 0 70 0.3 90,120 player/footsteps/wade2.wav
+BaseExplosionEffect.Sound 6 140 1 100 ^weapons/explode3.wav ^weapons/explode4.wav ^weapons/explode5.wav
+BaseGrenade.BounceSound 2 75 0.7 100 )weapons/slam/bounce1.wav
+BaseGrenade.Explode 2 75 0.45 100 weapons/debris1.wav weapons/debris2.wav weapons/debris3.wav
+BaseGrenade.StopSounds 1 75 0.7 100 common/null.wav
+BaseSmokeEffect.Sound 1 150 0.75 100 ^weapons/explode_smoke.wav
+BigMomma.Alert 4 80 1 100 gonarch/gon_alert1.wav gonarch/gon_alert2.wav gonarch/gon_alert3.wav
+BigMomma.Attack 4 80 1 100 gonarch/gon_attack1.wav gonarch/gon_attack2.wav gonarch/gon_attack3.wav
+BigMomma.AttackHit 4 75 1 95,105 zombie/claw_strike1.wav zombie/claw_strike2.wav zombie/claw_strike3.wav
+BigMomma.AttackMiss 4 75 1 95,105 zombie/claw_miss1.wav zombie/claw_miss2.wav
+BigMomma.Birth 4 75 1 100 gonarch/gon_birth1.wav gonarch/gon_birth2.wav gonarch/gon_birth3.wav
+BigMomma.ChildDie 1 85 1 100 gonarch/gon_childdie1.wav gonarch/gon_childdie2.wav gonarch/gon_childdie3.wav
+BigMomma.Die 4 90 1 100 gonarch/gon_die1.wav
+BigMomma.FootstepLeft 3 80 1 100 gonarch/gon_step1.wav gonarch/gon_step2.wav gonarch/gon_step3.wav
+BigMomma.FootstepRight 4 80 1 100 gonarch/gon_step1.wav gonarch/gon_step2.wav gonarch/gon_step3.wav
+BigMomma.LaunchMortar 1 90 1 95,105 gonarch/gon_sack1.wav gonarch/gon_sack2.wav gonarch/gon_sack3.wav
+BigMomma.LayHeadcrab 1 75 1 95,105 gonarch/gon_birth1.wav gonarch/gon_birth2.wav gonarch/gon_birth3.wav
+BigMomma.Pain 2 90 1 100 gonarch/gon_pain2.wav gonarch/gon_pain4.wav gonarch/gon_pain5.wav
+BigMomma.Sack 4 75 1 100 gonarch/gon_sack1.wav gonarch/gon_sack2.wav gonarch/gon_sack3.wav
+BlindingFlash 1 150 1 100 weapons/flash/flash01.wav
+Boulder.ImpactHard 0 75 0.85 100 physics/concrete/boulder_impact_hard1.wav physics/concrete/boulder_impact_hard2.wav physics/concrete/boulder_impact_hard3.wav physics/concrete/boulder_impact_hard4.wav
+Boulder.ImpactSoft 0 75 0.3 90 physics/concrete/rock_impact_hard1.wav physics/concrete/rock_impact_hard2.wav physics/concrete/rock_impact_hard3.wav
+Boulder.ScrapeRough 0 70 0.6 95 physics/concrete/concrete_block_scrape_rough_loop1.wav
+Boulder.ScrapeSmooth 0 70 0.4 80 physics/concrete/rock_scrape_rough_loop1.wav
+Bounce.Concrete 6 75 0.7 90,124 physics/concrete/concrete_break2.wav
+Bounce.Flesh 6 75 0.6 90,124 physics/flesh/flesh_squishy_impact_hard1.wav physics/flesh/flesh_squishy_impact_hard2.wav physics/flesh/flesh_squishy_impact_hard3.wav physics/flesh/flesh_squishy_impact_hard4.wav
+Bounce.Glass 6 75 0.7 90,124 physics/glass/glass_impact_hard1.wav physics/glass/glass_impact_hard2.wav physics/glass/glass_impact_hard3.wav
+Bounce.Metal 6 75 0.7 90,124 physics/metal/metal_box_impact_hard1.wav physics/metal/metal_box_impact_hard2.wav physics/metal/metal_box_impact_hard3.wav
+Bounce.PistolShell 0 70 0.8 100 player/pl_shell1.wav player/pl_shell2.wav player/pl_shell3.wav
+Bounce.RifleShell 0 70 0.8 100 player/pl_shell1.wav player/pl_shell2.wav player/pl_shell3.wav
+Bounce.Shell 6 75 0.5 100 player/pl_shell1.wav player/pl_shell2.wav player/pl_shell3.wav
+Bounce.ShotgunShell 6 75 0.5 100 weapons/fx/tink/shotgun_shell1.wav weapons/fx/tink/shotgun_shell2.wav weapons/fx/tink/shotgun_shell3.wav
+Bounce.Shrapnel 6 75 0.7 90,124 weapons/fx/rics/ric1.wav weapons/fx/rics/ric2.wav weapons/fx/rics/ric3.wav weapons/fx/rics/ric4.wav weapons/fx/rics/ric5.wav
+Bounce.Wood 6 75 0.7 90,124 physics/wood/wood_plank_impact_hard1.wav physics/wood/wood_plank_impact_hard2.wav physics/wood/wood_plank_impact_hard3.wav
+BrassBell.C 6 80 1 100 ambient/misc/brass_bell_c.wav
+BrassBell.D 6 80 1 100 ambient/misc/brass_bell_d.wav
+BrassBell.E 6 80 1 100 ambient/misc/brass_bell_e.wav
+BrassBell.F 6 80 1 100 ambient/misc/brass_bell_f.wav
+Breakable.Ceiling 2 75 0.7 100 physics/plaster/ceilingtile_break1.wav physics/plaster/ceilingtile_break2.wav
+Breakable.Computer 2 75 0.7,1 100 ambient/energy/spark5.wav ambient/energy/spark6.wav
+Breakable.Concrete 2 75 0.7 100 physics/concrete/concrete_break2.wav physics/concrete/concrete_break3.wav
+Breakable.Crate 2 75 0.7 100 physics/wood/wood_crate_break1.wav physics/wood/wood_crate_break2.wav physics/wood/wood_crate_break3.wav physics/wood/wood_crate_break4.wav
+Breakable.Flesh 2 75 0.7 100 physics/flesh/flesh_bloody_break.wav
+Breakable.Glass 2 75 0.7 100 physics/glass/glass_largesheet_break1.wav physics/glass/glass_largesheet_break2.wav physics/glass/glass_largesheet_break3.wav
+Breakable.MatConcrete 4 75 0.7 100 physics/concrete/concrete_break2.wav
+Breakable.MatFlesh 4 75 0.4 100 physics/body/body_medium_break2.wav physics/body/body_medium_break3.wav physics/body/body_medium_break4.wav
+Breakable.MatGlass 4 75 0.7 100 physics/glass/glass_cup_break1.wav physics/glass/glass_cup_break2.wav physics/glass/glass_bottle_break2.wav
+Breakable.MatMetal 4 75 0.7 100 physics/metal/metal_box_break1.wav physics/metal/metal_box_break2.wav
+Breakable.MatWood 4 75 0.7 100 physics/wood/wood_plank_break1.wav physics/wood/wood_plank_break2.wav physics/wood/wood_plank_break3.wav physics/wood/wood_plank_break4.wav
+Breakable.Metal 2 75 0.7 100 physics/metal/metal_box_break1.wav physics/metal/metal_box_break2.wav
+Breakable.Spark 2 75 0.7 100 ambient/energy/spark5.wav ambient/energy/spark6.wav
+Bullets.DefaultNearmiss 6 140 0.7 100 >weapons/fx/nearmiss/bulletltor03.wav >weapons/fx/nearmiss/bulletltor04.wav >weapons/fx/nearmiss/bulletltor06.wav >weapons/fx/nearmiss/bulletltor07.wav >weapons/fx/nearmiss/bulletltor09.wav >weapons/fx/nearmiss/bulletltor10.wav >weapons/fx/nearmiss/bulletltor13.wav >weapons/fx/nearmiss/bulletltor14.wav
+Bullets.GunshipNearmiss 6 140 0.7 50 >weapons/fx/nearmiss/bulletltor03.wav >weapons/fx/nearmiss/bulletltor04.wav >weapons/fx/nearmiss/bulletltor05.wav >weapons/fx/nearmiss/bulletltor06.wav >weapons/fx/nearmiss/bulletltor11.wav >weapons/fx/nearmiss/bulletltor12.wav
+Bullets.StriderNearmiss 6 120 0.7 75 >weapons/fx/nearmiss/bulletltor11.wav >weapons/fx/nearmiss/bulletltor13.wav >weapons/fx/nearmiss/bulletltor14.wav
+Bullsquid.Alert 2 85 1 100 bullchicken/bc_idle1.wav bullchicken/bc_idle2.wav
+Bullsquid.Attack 2 100 1 100 bullchicken/bc_attack2.wav bullchicken/bc_attack3.wav
+Bullsquid.Bite 2 85 1 100 bullchicken/bc_bite2.wav bullchicken/bc_bite3.wav
+Bullsquid.Die 2 85 1 100 bullchicken/bc_die1.wav bullchicken/bc_die2.wav bullchicken/bc_die3.wav
+Bullsquid.Growl 2 80 1 100 bullchicken/bc_attackgrowl.wav bullchicken/bc_attackgrowl2.wav bullchicken/bc_attackgrowl3.wav
+Bullsquid.Idle 2 75 1 100 bullchicken/bc_idle1.wav bullchicken/bc_idle2.wav bullchicken/bc_idle3.wav bullchicken/bc_idle4.wav bullchicken/bc_idle5.wav
+Bullsquid.Pain 2 85 1 100 bullchicken/bc_pain1.wav bullchicken/bc_pain2.wav bullchicken/bc_pain3.wav bullchicken/bc_pain4.wav
+Buttons.LatchLocked1 3 75 0.7 100 buttons/latchlocked1.wav
+Buttons.LatchUnlocked1 3 75 0.7 100 buttons/latchunlocked1.wav
+Buttons.snd0 3 75 0.7 100 common/null.wav
+Buttons.snd1 3 75 0.7 100 buttons/button1.wav
+Buttons.snd10 3 75 0.7 100 buttons/button10.wav
+Buttons.snd11 3 75 0.7 100 buttons/button11.wav
+Buttons.snd12 3 75 0.7 100 doors/latchlocked2.wav
+Buttons.snd13 3 75 0.7 100 doors/latchunlocked1.wav
+Buttons.snd14 3 75 0.7 100 buttons/lightswitch2.wav
+Buttons.snd15 3 75 0.7 100 buttons/button15.wav
+Buttons.snd16 3 75 0.7 100 buttons/button16.wav
+Buttons.snd17 3 75 0.7 100 buttons/button17.wav
+Buttons.snd18 3 75 0.7 100 buttons/button18.wav
+Buttons.snd19 3 75 0.7 100 buttons/button19.wav
+Buttons.snd2 3 75 0.7 100 buttons/button2.wav
+Buttons.snd20 3 75 0.7 100 buttons/button20.wav
+Buttons.snd21 3 75 0.7 100 buttons/lever1.wav
+Buttons.snd22 3 75 0.7 100 buttons/lever2.wav
+Buttons.snd23 3 75 0.7 100 buttons/lever3.wav
+Buttons.snd24 3 75 0.7 100 buttons/lever4.wav
+Buttons.snd25 3 75 0.7 100 buttons/lever5.wav
+Buttons.snd26 6 75 0.7 100 buttons/lever6.wav
+Buttons.snd27 6 75 0.7 100 buttons/lever7.wav
+Buttons.snd28 6 75 0.7 100 buttons/lever8.wav
+Buttons.snd3 3 75 0.7 100 buttons/button3.wav
+Buttons.snd31 3 75 0.7 100 buttons/button21.wav
+Buttons.snd32 3 75 0.7 100 buttons/button22.wav
+Buttons.snd33 3 75 0.7 100 buttons/button23.wav
+Buttons.snd34 3 75 0.7 100 buttons/button24.wav
+Buttons.snd35 3 75 0.7 100 buttons/button12.wav
+Buttons.snd36 3 75 0.7 100 buttons/button13.wav
+Buttons.snd37 3 75 0.7 100 buttons/button14.wav
+Buttons.snd4 3 75 0.7 100 buttons/button4.wav
+Buttons.snd40 3 75 0.7 100 buttons/combine_button_locked.wav
+Buttons.snd41 3 75 0.7 100 buttons/combine_button1.wav
+Buttons.snd42 3 75 0.7 100 buttons/combine_button2.wav
+Buttons.snd43 3 75 0.7 100 buttons/combine_button3.wav
+Buttons.snd44 3 75 0.7 100 buttons/combine_button4.wav
+Buttons.snd45 3 75 0.7 100 buttons/combine_button5.wav
+Buttons.snd46 3 75 0.7 100 buttons/combine_button6.wav
+Buttons.snd47 3 75 0.7 100 buttons/combine_button7.wav
+Buttons.snd5 3 75 0.7 100 buttons/button5.wav
+Buttons.snd6 3 75 0.7 100 buttons/button6.wav
+Buttons.snd7 3 75 0.7 100 buttons/button7.wav
+Buttons.snd8 3 75 0.7 100 buttons/button8.wav
+Buttons.snd9 3 75 0.7 100 buttons/button9.wav
+c4.click 1 70 1 100 weapons/c4/c4_click.wav
+c4.disarmfinish 3 70 1 100 weapons/c4/c4_disarm.wav
+c4.disarmstart 2 70 1 100 weapons/c4/c4_disarm.wav
+c4.explode 2 140 1 100 )weapons/c4/c4_explode1.wav
+c4.plant 2 70 1 100 weapons/c4/c4_plant.wav
+C4.PlantSound 2 70 1 100 weapons/c4/c4_beep1.wav
+Canister.ImpactHard 0 75 0.6 98,100 physics/metal/metal_canister_impact_hard1.wav physics/metal/metal_canister_impact_hard2.wav physics/metal/metal_canister_impact_hard3.wav
+Canister.ImpactSoft 0 75 0.45 98,100 physics/metal/metal_canister_impact_soft1.wav physics/metal/metal_canister_impact_soft2.wav physics/metal/metal_canister_impact_soft3.wav
+Canister.Roll 0 75 0.5 100 physics/metal/canister_roll_loop1.wav
+Canister.ScrapeRough 0 75 0.5 100 physics/metal/canister_scrape_rough_loop1.wav
+Canister.ScrapeSmooth 0 75 0.45 100 physics/metal/canister_scrape_smooth_loop1.wav
+Cardboard.Break 4 75 0.8 100 physics/cardboard/cardboard_box_break1.wav physics/cardboard/cardboard_box_break2.wav physics/cardboard/cardboard_box_break3.wav
+Cardboard.BulletImpact 4 90 1 100 physics/cardboard/cardboard_box_impact_bullet1.wav physics/cardboard/cardboard_box_impact_bullet2.wav physics/cardboard/cardboard_box_impact_bullet3.wav physics/cardboard/cardboard_box_impact_bullet4.wav physics/cardboard/cardboard_box_impact_bullet5.wav
+Cardboard.ImpactHard 4 75 0.8 100 physics/cardboard/cardboard_box_impact_hard1.wav physics/cardboard/cardboard_box_impact_hard2.wav physics/cardboard/cardboard_box_impact_hard3.wav physics/cardboard/cardboard_box_impact_hard4.wav physics/cardboard/cardboard_box_impact_hard5.wav physics/cardboard/cardboard_box_impact_hard6.wav physics/cardboard/cardboard_box_impact_hard7.wav
+Cardboard.ImpactSoft 4 75 0.6 100 physics/cardboard/cardboard_box_impact_soft1.wav physics/cardboard/cardboard_box_impact_soft2.wav physics/cardboard/cardboard_box_impact_soft3.wav physics/cardboard/cardboard_box_impact_soft4.wav physics/cardboard/cardboard_box_impact_soft5.wav physics/cardboard/cardboard_box_impact_soft6.wav physics/cardboard/cardboard_box_impact_soft7.wav
+Cardboard.ScrapeRough 4 75 0.35 96,104 physics/cardboard/cardboard_box_scrape_rough_loop1.wav
+Cardboard.ScrapeSmooth 4 75 0.55 96,104 physics/cardboard/cardboard_box_scrape_smooth_loop1.wav
+Cardboard.Shake 4 75 0.6 100 physics/cardboard/cardboard_box_shake1.wav physics/cardboard/cardboard_box_shake2.wav physics/cardboard/cardboard_box_shake3.wav
+Cardboard.StepLeft 0 75 0.5 100 physics/cardboard/cardboard_box_impact_soft1.wav physics/cardboard/cardboard_box_impact_soft2.wav
+Cardboard.StepRight 0 75 0.5 100 physics/cardboard/cardboard_box_impact_soft3.wav physics/cardboard/cardboard_box_impact_soft4.wav
+Cardboard.Strain 4 75 0.8 100 physics/cardboard/cardboard_box_strain1.wav physics/cardboard/cardboard_box_strain2.wav physics/cardboard/cardboard_box_strain3.wav
+Carpet.BulletImpact 0 75 0.7 100 physics/surfaces/sand_impact_bullet1.wav physics/surfaces/sand_impact_bullet2.wav physics/surfaces/sand_impact_bullet3.wav physics/surfaces/sand_impact_bullet4.wav
+Carpet.Impact 0 75 0.6 100 player/footsteps/sand1.wav player/footsteps/sand2.wav player/footsteps/sand3.wav player/footsteps/sand4.wav
+Carpet.Scrape 0 70 0.5 100 physics/flesh/flesh_scrape_rough_loop.wav
+ceiling_tile.Break 0 85 0.8 98,100 physics/plaster/ceilingtile_break1.wav physics/plaster/ceilingtile_break2.wav
+ceiling_tile.BulletImpact 0 75 1 100 physics/plaster/ceiling_tile_impact_bullet1.wav physics/plaster/ceiling_tile_impact_bullet2.wav physics/plaster/ceiling_tile_impact_bullet3.wav
+ceiling_tile.ImpactHard 0 75 0.7 98,100 physics/plaster/ceiling_tile_impact_hard1.wav physics/plaster/ceiling_tile_impact_hard2.wav physics/plaster/ceiling_tile_impact_hard3.wav
+ceiling_tile.ImpactSoft 0 75 0.6 98,100 physics/plaster/ceiling_tile_impact_soft1.wav physics/plaster/ceiling_tile_impact_soft2.wav physics/plaster/ceiling_tile_impact_soft3.wav
+ceiling_tile.ScrapeRough 0 70 0.5 96,104 physics/plaster/ceiling_tile_scrape_smooth_loop1.wav
+ceiling_tile.ScrapeSmooth 0 70 0.5 96,104 physics/plaster/ceiling_tile_scrape_smooth_loop1.wav
+ceiling_tile.StepLeft 0 75 1 100 physics/plaster/ceiling_tile_step1.wav physics/plaster/ceiling_tile_step3.wav
+ceiling_tile.StepRight 0 75 1 100 physics/plaster/ceiling_tile_step2.wav physics/plaster/ceiling_tile_step4.wav
+Chain.BulletImpact 0 75 0.7 100 physics/metal/chain_impact_hard1.wav physics/metal/chain_impact_hard2.wav
+Chain.ImpactHard 0 75 0.6 95,100 physics/metal/chain_impact_hard1.wav physics/metal/chain_impact_hard2.wav
+Chain.ImpactSoft 0 75 0.6 95,100 physics/metal/chain_impact_soft1.wav physics/metal/chain_impact_soft2.wav physics/metal/chain_impact_soft3.wav
+Chain.ScrapeRough 0 70 0.5 95,100 physics/metal/chain_scrape_rough_loop1.wav
+Chain.ScrapeSmooth 0 70 0.2 95,100 physics/metal/chain_scrape_rough_loop1.wav
+ChainLink.BulletImpact 0 75 0.7 100 player/footsteps/chainlink1.wav physics/metal/metal_chainlink_impact_hard2.wav player/footsteps/chainlink3.wav physics/metal/metal_chainlink_impact_hard3.wav
+ChainLink.ImpactHard 0 75 0.6 95,100 physics/metal/metal_chainlink_impact_hard1.wav physics/metal/metal_chainlink_impact_hard2.wav physics/metal/metal_chainlink_impact_hard3.wav
+ChainLink.ImpactSoft 0 75 0.6 95,100 physics/metal/metal_chainlink_impact_soft1.wav physics/metal/metal_chainlink_impact_soft2.wav physics/metal/metal_chainlink_impact_soft3.wav
+ChainLink.ScrapeRough 0 70 0.5 95,100 physics/metal/metal_chainlink_scrape_rough_loop1.wav
+ChainLink.ScrapeSmooth 0 70 0.2 95,100 physics/metal/metal_chainlink_scrape_rough_loop1.wav
+ChainLink.StepLeft 0 40 1 100 player/footsteps/chainlink1.wav player/footsteps/chainlink3.wav
+ChainLink.StepRight 0 40 1 100 player/footsteps/chainlink2.wav player/footsteps/chainlink4.wav
+Combine_Console.Detach 6 105 1 95,105 physics/metal/metal_box_break1.wav physics/metal/metal_box_break2.wav
+Computer.BulletImpact 0 75 0.7 100 physics/glass/glass_impact_bullet1.wav physics/glass/glass_impact_bullet2.wav physics/metal/metal_computer_impact_bullet1.wav physics/metal/metal_computer_impact_bullet2.wav physics/metal/metal_computer_impact_bullet3.wav physics/plastic/plastic_box_impact_bullet1.wav physics/plastic/plastic_box_impact_bullet2.wav physics/plastic/plastic_box_impact_bullet3.wav
+Computer.ImpactHard 0 75 0.5 100 physics/metal/metal_computer_impact_hard1.wav physics/metal/metal_computer_impact_hard2.wav physics/metal/metal_computer_impact_hard3.wav
+Computer.ImpactSoft 0 75 0.4 100 physics/metal/metal_computer_impact_soft1.wav physics/metal/metal_computer_impact_soft2.wav physics/metal/metal_computer_impact_soft3.wav
+Concrete.BulletImpact 0 75 0.7 100 physics/concrete/concrete_impact_bullet1.wav physics/concrete/concrete_impact_bullet2.wav physics/concrete/concrete_impact_bullet3.wav physics/concrete/concrete_impact_bullet4.wav
+Concrete.ImpactHard 0 75 0.6 100 physics/concrete/concrete_impact_hard1.wav physics/concrete/concrete_impact_hard2.wav physics/concrete/concrete_impact_hard3.wav
+Concrete.ImpactSoft 0 75 0.5 100 physics/concrete/concrete_impact_soft1.wav physics/concrete/concrete_impact_soft2.wav physics/concrete/concrete_impact_soft3.wav
+Concrete.ScrapeRough 0 70 0.5 100 physics/concrete/rock_scrape_rough_loop1.wav
+Concrete.ScrapeSmooth 0 70 0.5 100 physics/concrete/concrete_scrape_smooth_loop1.wav
+Concrete.StepLeft 0 75 1 100 player/footsteps/concrete1.wav player/footsteps/concrete3.wav
+Concrete.StepRight 0 75 1 100 player/footsteps/concrete2.wav player/footsteps/concrete4.wav
+Concrete_Block.ImpactHard 0 75 0.6 100 physics/concrete/concrete_block_impact_hard1.wav physics/concrete/concrete_block_impact_hard2.wav physics/concrete/concrete_block_impact_hard3.wav
+Controller.Alert 2 85 1 100 controller/con_alert1.wav controller/con_alert2.wav controller/con_alert3.wav
+Controller.Attack 2 80 1 100 controller/con_attack1.wav controller/con_attack2.wav controller/con_attack3.wav
+Controller.Die 2 85 1 100 controller/con_die1.wav controller/con_die2.wav
+Controller.ElectroSound 0 75 1 100 weapons/electro4.wav
+Controller.Idle 2 75 1 100 controller/con_idle1.wav controller/con_idle2.wav controller/con_idle3.wav controller/con_idle4.wav controller/con_idle5.wav
+Controller.Pain 2 85 1 100 controller/con_pain1.wav controller/con_pain2.wav controller/con_pain3.wav
+Crane_engine_idle 6 90 1 100 vehicles/crane/crane_idle_loop3.wav
+Crane_engine_start 6 90 1 100 vehicles/crane/crane_startengine1.wav
+Crane_engine_stop 6 90 1 100 common/null.wav
+Crane_extend_start 6 90 1 100 vehicles/crane/crane_extend_loop1.wav
+Crane_extend_stop 6 90 1 100 vehicles/crane/crane_extend_stop.wav
+Crane_firstgear 6 90 1 90,120 vehicles/crane/crane_turn_loop2.wav
+Crane_magnet_creak 6 90 1 90,110 vehicles/crane/crane_creak1.wav vehicles/crane/crane_creak2.wav vehicles/crane/crane_creak3.wav vehicles/crane/crane_creak4.wav
+Crane_magnet_reelin 6 90 1 100 vehicles/crane/crane_magnet_grab.wav
+Crane_magnet_release 6 90 1 100 vehicles/crane/crane_magnet_release.wav
+Crane_magnet_toggle 6 75 1 100 vehicles/crane/crane_magnet_switchon.wav
+Crane_throttleoff_slowspeed 6 90 1 100 vehicles/crane/crane_slow_to_idle_loop4.wav
+Debris.BeamStart1 0 80 1 100 debris/beamstart1.wav
+Debris.BeamStart15 0 80 1 100 debris/beamstart15.wav
+Debris.BeamStart2 0 80 1 100 debris/beamstart2.wav
+Debris.BeamStart3 0 80 1 100 debris/beamstart3.wav
+Debris.BeamStart4 0 80 1 100 debris/beamstart4.wav
+Debris.BeamStart5 0 80 1 100 debris/beamstart5.wav
+Debris.BeamStart6 0 80 1 100 debris/beamstart6.wav
+Debris.BeamStart7 0 80 1 100 debris/beamstart7.wav
+Debris.Bustflesh2 4 75 1 100 debris/bustflesh2.wav
+Debris.Bustmetal1 4 75 1 100 debris/bustmetal1.wav
+Debris.Metal6 4 75 1 100 debris/metal6.wav
+Default.BulletImpact 0 75 0.7 100 physics/plastic/plastic_box_impact_hard1.wav physics/plastic/plastic_box_impact_hard2.wav physics/plastic/plastic_box_impact_hard3.wav
+Default.ClipEmpty_Pistol 1 75 1 100 weapons/clipempty_pistol.wav
+Default.ClipEmpty_Rifle 1 75 1 100 weapons/clipempty_rifle.wav
+Default.ImpactHard 0 75 0.6 95,100 physics/plastic/plastic_box_impact_hard1.wav physics/plastic/plastic_box_impact_hard2.wav physics/plastic/plastic_box_impact_hard3.wav
+Default.ImpactSoft 0 75 0.6 95,100 physics/plastic/plastic_box_impact_soft2.wav physics/plastic/plastic_box_impact_soft3.wav physics/plastic/plastic_box_impact_soft4.wav
+Default.PullPin_Grenade 1 70 1 100 weapons/pinpull.wav
+Default.ScrapeRough 0 70 0.5 96,104 physics/plastic/plastic_box_scrape_smooth_loop1.wav
+Default.ScrapeSmooth 0 70 0.4 96,104 physics/plastic/plastic_box_scrape_smooth_loop2.wav
+Default.StepLeft 0 75 1 100 player/footsteps/concrete1.wav player/footsteps/concrete3.wav
+Default.StepRight 0 75 1 100 player/footsteps/concrete2.wav player/footsteps/concrete4.wav
+Default.Zoom 3 75 0.75 96,104 )weapons/hunting_rifle/gunother/hunting_rifle_zoom.wav
+defuser.equip 1 70 1 100 items/defuser_equip.wav
+Dirt.BulletImpact 0 75 0.7 100 physics/surfaces/sand_impact_bullet1.wav physics/surfaces/sand_impact_bullet2.wav physics/surfaces/sand_impact_bullet3.wav physics/surfaces/sand_impact_bullet4.wav
+Dirt.Impact 0 75 0.6 98,100 physics/surfaces/sand_impact_bullet2.wav
+Dirt.Scrape 0 70 0.5 95,100 physics/cardboard/cardboard_box_scrape_rough_loop1.wav
+Dirt.StepLeft 0 75 1 100 player/footsteps/dirt1.wav player/footsteps/dirt3.wav
+Dirt.StepRight 0 75 1 100 player/footsteps/dirt2.wav player/footsteps/dirt4.wav
+Doll.Squeak 6 75 0.5 100 ambient/creatures/teddy.wav
+Door.GateInferno 4 75 1 90,110 doors/door_metal_gate_move2.wav
+Door.Locked1 2 75 1 100 doors/door_locked1.wav
+Door.Locked2 2 75 1 100 doors/door_locked2.wav
+DoorHandles.Locked1 3 75 0.7 90,110 doors/latchlocked2.wav
+DoorHandles.Locked2 3 75 0.7 90,110 doors/handle_pushbar_locked1.wav
+DoorHandles.Locked3 3 75 0.7 90,110 doors/handle_knob_locked2.wav
+DoorHandles.Locked4 3 75 0.7 90,110 doors/handle_locker_locked1.wav
+DoorHandles.Unlocked1 3 75 0.7 90,110 doors/latchunlocked1.wav doors/door_latch3.wav
+DoorHandles.Unlocked2 3 75 0.7 90,110 doors/handle_pushbar_open1.wav
+DoorHandles.Unlocked3 3 75 0.7 90,110 doors/latchunlocked1.wav
+DoorHandles.Unlocked4 3 75 0.7 90,110 doors/latchunlocked2.wav
+Doors.CombineGate_citizen_move1 4 70 0.65 100 plats/hall_elev_move.wav
+Doors.CombineGate_citizen_stop1 6 70 0.7 100 plats/elevator_stop1.wav
+Doors.CombineGate_citizen_stop2 6 70 0.7 100 plats/elevator_stop2.wav
+Doors.CombineGate_citizen_unlock1 6 70 0.65 100 plats/hall_elev_door.wav
+Doors.FullClose1 4 75 0.7 90,110 doors/door_metal_medium_close1.wav doors/default_stop.wav
+Doors.FullClose10 4 100 0.7 70,80 plats/hall_elev_stop.wav
+Doors.FullClose11 4 100 0.7 90,110 doors/garage_stop1.wav
+Doors.FullClose12 4 85 0.9 100 doors/doorstop6.wav
+Doors.FullClose13 4 85 0.9 100 doors/doorstop2.wav
+Doors.FullClose14 4 75 0.4 100 doors/doorstop1.wav
+Doors.FullClose15 4 75 0.4 100 doors/doorstop4.wav
+Doors.FullClose16 4 100 1 100 plats/bigstop1.wav
+Doors.FullClose17 4 100 1 100 plats/platstop1.wav
+Doors.FullClose18 4 90 0.8 100 plats/platstop1.wav
+Doors.FullClose2 4 75 0.7 90,110 doors/door_metal_large_close2.wav doors/metal_stop1.wav
+Doors.FullClose3 4 75 0.7 90,110 doors/door_wood_close1.wav doors/wood_stop1.wav
+Doors.FullClose4 4 75 0.7 90,110 doors/door_wood_close1.wav doors/wood_stop1.wav
+Doors.FullClose5 4 75 0.7 90,110 doors/door_screen_close1.wav
+Doors.FullClose6 4 75 0.7 90,110 doors/door_chainlink_close2.wav
+Doors.FullClose7 4 75 0.7 90,110 doors/door_metal_large_close2.wav
+Doors.FullClose8 4 75 0.7 90,110 doors/door_metal_thin_close2.wav
+Doors.FullClose9 4 85 0.9 90,110 doors/door_metal_large_chamber_close1.wav
+Doors.FullOpen1 4 75 0.5 90,110 doors/door_metal_medium_open1.wav
+Doors.FullOpen10 4 100 1 70,80 plats/hall_elev_stop.wav
+Doors.FullOpen11 4 100 0.7 90,110 doors/garage_stop1.wav
+Doors.FullOpen12 4 85 0.9 100 doors/doorstop6.wav
+Doors.FullOpen13 4 85 0.9 100 doors/doorstop2.wav
+Doors.FullOpen14 4 75 0.7 100 doors/doorstop1.wav
+Doors.FullOpen15 4 75 0.4 100 doors/doorstop4.wav
+Doors.FullOpen16 4 100 1 100 plats/bigstop1.wav
+Doors.FullOpen17 4 100 1 100 plats/platstop1.wav
+Doors.FullOpen18 4 90 0.8 120 plats/platstop1.wav
+Doors.FullOpen2 4 75 0.7 90,110 doors/door_metal_large_open1.wav
+Doors.FullOpen3 4 75 0.7 90,110 doors/door1_stop.wav
+Doors.FullOpen4 4 75 0.7 90,110 doors/door1_stop.wav
+Doors.FullOpen5 4 75 0.7 90,110 doors/door_screen_open1.wav
+Doors.FullOpen6 4 75 0.7 90,110 doors/door_chainlink_close1.wav
+Doors.FullOpen7 4 75 0.7 90,110 doors/door_metal_gate_close1.wav
+Doors.FullOpen8 4 75 0.7 90,110 doors/door_metal_thin_open1.wav
+Doors.FullOpen9 4 85 0.9 90,110 doors/door_metal_large_close2.wav
+doors.locker_shut 6 75 0.15,0.25 120,135 doors/vent_open2.wav doors/vent_open3.wav
+Doors.Move1 4 75 0.2 90,110 doors/door_metal_rusty_move1.wav doors/door_squeek1.wav
+Doors.Move10 4 100 0.8 100 plats/hall_elev_move.wav
+Doors.Move11 4 100 0.65 90,110 doors/garage_move1.wav
+Doors.Move12 4 85 0.9 100 doors/doormove1.wav
+Doors.Move13 4 85 0.9 100 doors/doormove7.wav
+Doors.Move14 4 75 0.7 100 doors/doormove2.wav
+Doors.Move15 4 75 0.7 100 doors/doormove4.wav
+Doors.Move16 4 100 1 100 ambient/machines/wall_move4.wav
+Doors.Move17 4 100 1 100 ambient/machines/wall_ambient1.wav
+Doors.Move18 4 90 0.8 120 ambient/machines/wall_move5.wav
+Doors.Move2 4 75 0.5 90,110 doors/door_metal_rusty_move1.wav doors/metal_move1.wav
+Doors.Move3 4 75 0.5 90,110 doors/door1_move.wav doors/wood_move1.wav
+Doors.Move4 4 75 0.5 90,110 doors/door1_move.wav doors/wood_move1.wav
+Doors.Move5 4 75 0.5 90,110 doors/door_screen_move1.wav
+Doors.Move6 4 75 0.6 90,110 doors/door_chainlink_move1.wav
+Doors.Move7 4 75 0.6 90,110 doors/door_metal_gate_move1.wav
+Doors.Move8 4 75 0.5 90,110 doors/door_metal_thin_move1.wav
+Doors.Move9 4 85 0.9 75,85 doors/metal_move1.wav
+DoorSound.DefaultArrive 4 75 0.2 100 common/null.wav
+DoorSound.DefaultLocked 4 75 0.2 100 doors/default_locked.wav
+DoorSound.DefaultMove 4 75 0.2 100 doors/default_move.wav
+DoorSound.DoorMove1 4 75 0.2 100 doors/doormove1.wav
+DoorSound.DoorMove2 4 75 0.2 100 doors/doormove2.wav
+DoorSound.DoorMove3 4 75 0.2 100 doors/doormove3.wav
+DoorSound.DoorMove4 4 75 0.2 100 doors/doormove4.wav
+DoorSound.DoorMove5 4 75 0.2 100 doors/doormove5.wav
+DoorSound.DoorMove6 4 75 0.2 100 doors/doormove6.wav
+DoorSound.DoorMove7 4 75 0.2 100 doors/doormove7.wav
+DoorSound.DoorStop1 4 75 0.2 100 doors/doorstop1.wav
+DoorSound.DoorStop2 4 75 0.2 100 doors/doorstop2.wav
+DoorSound.DoorStop3 4 75 0.2 100 doors/doorstop3.wav
+DoorSound.DoorStop4 4 75 0.2 100 doors/doorstop4.wav
+DoorSound.DoorStop5 4 75 0.2 100 doors/doorstop5.wav
+DoorSound.DoorStop6 4 75 0.2 100 doors/doorstop6.wav
+DoorSound.DoorStop7 4 75 0.2 100 doors/doorstop7.wav
+DoorSound.DoorStop8 4 75 0.2 100 doors/doorstop8.wav
+DoorSound.Null 4 75 1 100 common/null.wav
+DoSpark 2 75 0.1,0.5 100 ambient/energy/spark1.wav ambient/energy/spark2.wav ambient/energy/spark3.wav ambient/energy/spark4.wav
+drywall.ImpactHard 0 75 0.7 98,100 physics/plaster/drywall_impact_hard1.wav physics/plaster/drywall_impact_hard2.wav physics/plaster/drywall_impact_hard3.wav
+drywall.ImpactSoft 0 75 0.6 98,100 physics/plaster/drywall_impact_soft1.wav physics/plaster/drywall_impact_soft2.wav physics/plaster/drywall_impact_soft3.wav
+drywall.StepLeft 0 75 1 100 physics/plaster/drywall_footstep1.wav physics/plaster/drywall_footstep3.wav
+drywall.StepRight 0 75 1 100 physics/plaster/drywall_footstep2.wav physics/plaster/drywall_footstep4.wav
+DualPistol.ClipIn 3 75 1 100 weapons/dual_pistol/gunother/dualpistol_clip_in_1.wav
+DualPistol.ClipOut 6 75 1 100 weapons/dual_pistol/gunother/dualpistol_clip_out_1.wav
+DualPistol.Deploy 3 75 1 100 weapons/dual_pistol/gunother/dualpistol_deploy_1.wav
+DualPistol.HelpingHandExtend 3 75 0.5 100 weapons/dual_pistol/gunother/dualpistol_helpinghandextend.wav
+DualPistol.HelpingHandRetract 3 75 0.2 100 weapons/dual_pistol/gunother/dualpistol_helpinghandretract.wav
+DualPistol.ItemPickupExtend 3 75 0.5 100 weapons/dual_pistol/gunother/dualpistol_helpinghandextend.wav
+DualPistol.ItemPickupRetract 3 75 0.2 100 weapons/dual_pistol/gunother/dualpistol_helpinghandretract.wav
+DualPistol.Ready 3 75 1 100 weapons/dual_pistol/gunother/dualpistol_deploy_1.wav
+DualPistol.SlideBack 3 75 1 100 weapons/dual_pistol/gunother/dualpistol_slideback_1.wav
+DualPistol.SlideForward 6 75 1 100 weapons/dual_pistol/gunother/dualpistol_slideforward_1.wav
+explode_1 6 140 1 95,105 ambient/explosions/explode_1.wav
+explode_2 6 140 1 95,105 ambient/explosions/explode_2.wav
+explode_3 6 140 1 95,105 ambient/explosions/explode_3.wav
+explode_4 6 140 1 95,105 ambient/explosions/explode_4.wav
+explode_5 6 140 1 95,105 ambient/explosions/explode_5.wav
+explode_6 6 140 1 95,105 ambient/explosions/explode_6.wav
+explode_7 6 140 1 95,105 ambient/explosions/explode_7.wav
+explode_8 6 140 1 95,105 ambient/explosions/explode_8.wav
+explode_9 6 140 1 95,105 ambient/explosions/explode_9.wav
+ExtinguisherCharger.Use 3 75 1 100 items/medshot4.wav
+ExtinguisherJet.TurnOff 1 75 1 100 weapons/extinguisher/release1.wav
+ExtinguisherJet.TurnOn 1 75 1 100 weapons/extinguisher/fire1.wav
+Fire.Plasma 2 60 1 100 ambient/fire/firebig.wav
+fire_large 6 75 1 100 ambient/fire/fire_big_loop1.wav
+fire_medium 6 75 0.5 100 ambient/fire/fire_med_loop1.wav
+Flare.Touch 2 75 1 100 weapons/flaregun/impact.wav
+Flashbang.Bounce 2 75 1 100 weapons/flashbang/grenade_hit1.wav
+Flashbang.Explode 2 85 1 70,130 ^weapons/flashbang/flashbang_explode1.wav ^weapons/flashbang/flashbang_explode2.wav
+Flesh.Break 0 75 0.4 100 physics/body/body_medium_break2.wav physics/body/body_medium_break3.wav physics/body/body_medium_break4.wav
+Flesh.BulletImpact 0 75 0.7 100 physics/flesh/flesh_impact_bullet1.wav physics/flesh/flesh_impact_bullet2.wav physics/flesh/flesh_impact_bullet3.wav physics/flesh/flesh_impact_bullet4.wav physics/flesh/flesh_impact_bullet5.wav
+Flesh.ImpactHard 0 75 0.8 100 physics/body/body_medium_impact_hard1.wav physics/body/body_medium_impact_hard2.wav physics/body/body_medium_impact_hard3.wav physics/body/body_medium_impact_hard4.wav physics/body/body_medium_impact_hard5.wav physics/body/body_medium_impact_hard6.wav
+Flesh.ImpactSoft 0 75 0.6 100 physics/body/body_medium_impact_soft1.wav physics/body/body_medium_impact_soft2.wav physics/body/body_medium_impact_soft5.wav physics/body/body_medium_impact_soft6.wav physics/body/body_medium_impact_soft7.wav
+Flesh.ScrapeRough 0 70 0.5 100 physics/body/body_medium_scrape_rough_loop1.wav
+Flesh.ScrapeSmooth 0 70 0.35 100 physics/body/body_medium_scrape_smooth_loop1.wav
+Flesh.StepLeft 0 75 0.3 100 physics/flesh/flesh_impact_hard1.wav physics/body/body_medium_impact_soft3.wav
+Flesh.StepRight 0 75 0.3 100 physics/flesh/flesh_impact_hard2.wav physics/body/body_medium_impact_soft4.wav
+Flesh.Strain 0 75 0.3 100 physics/body/body_medium_strain1.wav physics/body/body_medium_strain2.wav physics/body/body_medium_strain3.wav
+Flesh_Bloody.ImpactHard 0 75 0.5 100 physics/flesh/flesh_squishy_impact_hard1.wav physics/flesh/flesh_squishy_impact_hard2.wav physics/flesh/flesh_squishy_impact_hard3.wav physics/flesh/flesh_squishy_impact_hard4.wav
+FlockingFlyer.Alert 1 75 1 100 boid/boid_alert1.wav boid/boid_alert2.wav
+FlockingFlyer.Idle 1 75 1 100 boid/boid_idle1.wav boid/boid_idle2.wav
+Func_Tank.BeginUse 3 75 0.7 100 )weapons/shotgun/shotgun_cock.wav
+FuncTank.Fire 6 130 1 100,120 )weapons/ar1/ar1_1.wav )weapons/ar1/ar1_2.wav
+FuncTrackChange.Blocking 2 75 1 100 buttons/button11.wav
+FX_RicochetSound.Ricochet 6 80 0.5,0.6 90,110 weapons/fx/rics/ric1.wav weapons/fx/rics/ric2.wav weapons/fx/rics/ric3.wav weapons/fx/rics/ric4.wav weapons/fx/rics/ric5.wav
+Garg.Attack 4 90 1 100 garg/gar_attack1.wav garg/gar_attack2.wav garg/gar_attack3.wav
+Garg.AttackHit 1 90 1 50,65 zombie/claw_strike1.wav zombie/claw_strike2.wav zombie/claw_strike3.wav
+Garg.AttackMiss 1 90 1 50,65 zombie/claw_miss1.wav zombie/claw_miss2.wav
+Garg.BeamAttackOff 1 140 1 100 garg/gar_flameoff1.wav
+Garg.BeamAttackOn 4 140 1 100 garg/gar_flameon1.wav
+Garg.BeamAttackRun 1 140 1 100 garg/gar_flamerun1.wav
+Garg.Breath 2 80 1 90,110 garg/gar_breathe1.wav garg/gar_breathe2.wav garg/gar_breathe3.wav
+Garg.Footstep 4 90 1 90,110 garg/gar_step1.wav garg/gar_step2.wav
+Garg.Pain 2 90 1 100 garg/gar_pain1.wav garg/gar_pain2.wav garg/gar_pain3.wav
+Garg.Stomp 2 105 1 100 weapons/mine_charge.wav
+Garg.StompSound 2 140 1 90,110 garg/gar_stomp1.wav
+Geiger.BeepHigh 3 0 1 100 player/geiger2.wav player/geiger3.wav
+Geiger.BeepLow 3 0 1 100 player/geiger1.wav player/geiger2.wav
+General.BurningFlesh 1 75 1 100 npc/headcrab/headcrab_burning_loop2.wav
+General.BurningObject 1 75 1 100 ambient/fire/fire_small_loop2.wav
+General.StopBurning 1 75 1 100 common/null.wav
+GenericNPC.GunSound 1 75 1 95,105 ^weapons/ar1/ar1_dist1.wav ^weapons/ar1/ar1_dist1.wav ^weapons/ar1/ar1_dist2.wav
+Glass.Break 0 75 0.7 100 physics/glass/glass_sheet_break1.wav physics/glass/glass_sheet_break2.wav physics/glass/glass_sheet_break3.wav
+Glass.BulletImpact 0 75 0.7 100 physics/glass/glass_impact_bullet1.wav physics/glass/glass_impact_bullet2.wav physics/glass/glass_impact_bullet3.wav physics/glass/glass_impact_bullet4.wav
+Glass.ImpactHard 0 75 0.5 100 physics/glass/glass_sheet_impact_hard1.wav physics/glass/glass_sheet_impact_hard2.wav physics/glass/glass_sheet_impact_hard3.wav
+Glass.ImpactSoft 0 75 0.4 100 physics/glass/glass_sheet_impact_soft1.wav physics/glass/glass_sheet_impact_soft2.wav physics/glass/glass_sheet_impact_soft3.wav
+Glass.ScrapeRough 0 70 0.3 100 physics/glass/glass_sheet_impact_hard1.wav physics/glass/glass_sheet_impact_hard2.wav physics/glass/glass_sheet_impact_hard3.wav
+Glass.ScrapeSmooth 0 70 0.2 100 physics/glass/glass_sheet_impact_soft1.wav physics/glass/glass_sheet_impact_soft2.wav physics/glass/glass_sheet_impact_soft3.wav
+Glass.StepLeft 0 75 1 100 physics/glass/glass_sheet_step1.wav physics/glass/glass_sheet_step2.wav
+Glass.StepRight 0 75 1 100 physics/glass/glass_sheet_step3.wav physics/glass/glass_sheet_step4.wav
+Glass.Strain 0 75 0.4 100 physics/glass/glass_strain1.wav physics/glass/glass_strain2.wav physics/glass/glass_strain3.wav physics/glass/glass_strain4.wav
+GlassBottle.Break 0 75 0.7 100 physics/glass/glass_bottle_break1.wav physics/glass/glass_bottle_break2.wav
+GlassBottle.BulletImpact 0 75 0.7 100 physics/glass/glass_bottle_break1.wav physics/glass/glass_bottle_break2.wav
+GlassBottle.ImpactHard 0 75 0.6 95,100 physics/glass/glass_bottle_impact_hard1.wav physics/glass/glass_bottle_impact_hard2.wav physics/glass/glass_bottle_impact_hard3.wav
+GlassBottle.ImpactSoft 0 75 0.5 95,100 physics/glass/glass_impact_soft1.wav physics/glass/glass_impact_soft2.wav physics/glass/glass_impact_soft3.wav
+GlassBottle.ScrapeRough 0 70 0.3 98,100 physics/glass/glass_bottle_impact_hard1.wav physics/glass/glass_bottle_impact_hard2.wav physics/glass/glass_bottle_impact_hard3.wav
+GlassBottle.ScrapeSmooth 0 70 0.3 98,100 physics/glass/glass_impact_soft1.wav physics/glass/glass_impact_soft2.wav physics/glass/glass_impact_soft3.wav
+GlassBottle.StepLeft 0 70 0.2 100 physics/glass/glass_impact_soft1.wav physics/glass/glass_impact_soft2.wav
+GlassBottle.StepRight 0 70 0.2 100 physics/glass/glass_impact_soft2.wav physics/glass/glass_impact_soft3.wav
+Grass.StepLeft 0 75 1 100 player/footsteps/grass1.wav player/footsteps/grass3.wav
+Grass.StepRight 0 75 1 100 player/footsteps/grass2.wav player/footsteps/grass4.wav
+Gravel.StepLeft 0 75 1 100 player/footsteps/gravel1.wav player/footsteps/gravel3.wav
+Gravel.StepRight 0 75 1 100 player/footsteps/gravel2.wav player/footsteps/gravel4.wav
+Grenade.Blip 1 70 0.95 100 )weapons/grenade/tick1.wav
+Grenade.ImpactHard 0 75 0.6 98,100 physics/metal/metal_grenade_impact_hard1.wav physics/metal/metal_grenade_impact_hard2.wav physics/metal/metal_grenade_impact_hard3.wav
+Grenade.ImpactSoft 0 75 0.6 98,100 physics/metal/metal_grenade_impact_soft1.wav physics/metal/metal_grenade_impact_soft2.wav physics/metal/metal_grenade_impact_soft3.wav
+Grenade.Roll 0 75 0.4 100 physics/metal/metal_grenade_roll_loop1.wav
+Grenade.ScrapeRough 0 70 0.4 96,104 physics/metal/metal_grenade_scrape_rough_loop1.wav
+Grenade.ScrapeSmooth 0 70 0.3 96,104 physics/metal/metal_grenade_scrape_smooth_loop1.wav
+Grenade.StepLeft 0 75 0.3 100 physics/metal/metal_grenade_impact_soft2.wav physics/metal/metal_grenade_impact_soft3.wav
+Grenade.StepRight 0 75 0.3 100 physics/metal/metal_grenade_impact_soft1.wav physics/metal/metal_grenade_impact_soft2.wav
+Grenade_Molotov.Detonate 2 75 1 100 physics/glass/glass_bottle_break2.wav
+GrenadeBeam.HitSound 2 75 0.7 100 )weapons/airboat/airboat_gun_energy1.wav )weapons/airboat/airboat_gun_energy2.wav
+GrenadeBottle.Detonate 2 75 1 100 physics/glass/glass_bottle_break2.wav
+GrenadeBugBait.Splat 1 80 0.9 95,105 )weapons/bugbait/bugbait_impact1.wav )weapons/bugbait/bugbait_impact3.wav
+GrenadeHomer.StopSounds 1 75 0.7 100 common/null.wav
+GrenadeMP5.Detonate 2 80 0.55 100 weapons/debris1.wav weapons/debris2.wav weapons/debris3.wav
+GrenadePathfollower.StopSounds 1 75 0.7 100 common/null.wav
+GrenadeScanner.StopSound 1 75 0.7 100 common/null.wav
+Gunship.Impact 0 75 1 100 physics/metal/metal_solid_impact_hard1.wav
+Gunship.Scrape 0 70 1 100 physics/metal/metal_solid_impact_hard1.wav
+HAssassin.Beamsound 4 140 0.2 100 debris/beamstart1.wav
+HAssassin.Footstep 4 75 0.5 100 player/pl_step1.wav player/pl_step2.wav player/pl_step3.wav player/pl_step4.wav
+HAssassin.Shot 1 140 0.6,0.8 100 weapons/pl_gun1.wav weapons/pl_gun2.wav
+Headcrab.Alert 2 80 1 100 headcrab/hc_alert1.wav
+Headcrab.Attack 2 80 1 100 headcrab/hc_attack1.wav headcrab/hc_attack2.wav headcrab/hc_attack3.wav
+Headcrab.Bite 1 80 1 100 headcrab/hc_headbite.wav
+Headcrab.Die 2 80 1 100 headcrab/hc_die1.wav headcrab/hc_die2.wav
+Headcrab.Idle 2 80 1 100 headcrab/hc_idle1.wav headcrab/hc_idle2.wav headcrab/hc_idle3.wav headcrab/hc_idle4.wav headcrab/hc_idle5.wav
+Headcrab.Pain 2 80 1 100 headcrab/hc_pain1.wav headcrab/hc_pain2.wav headcrab/hc_pain3.wav
+HealthKit.Touch 3 75 1 100 items/smallmedkit1.wav
+HealthVial.Touch 3 75 1 100 items/smallmedkit1.wav
+HEGrenade.Bounce 2 75 1 100 weapons/hegrenade/he_bounce-1.wav
+HGrunt.9MM 1 140 1 100 hgrunt/gr_mgun1.wav hgrunt/gr_mgun2.wav
+HGrunt.Die 2 80 1 100 hgrunt/gr_die1.wav hgrunt/gr_die2.wav hgrunt/gr_die3.wav
+HGrunt.GrenadeLaunch 1 75 0.8 100 weapons/glauncher.wav
+HGrunt.Pain 2 80 1 100 hgrunt/gr_pain1.wav hgrunt/gr_pain2.wav hgrunt/gr_pain3.wav hgrunt/gr_pain4.wav hgrunt/gr_pain5.wav
+HGrunt.Reload 1 80 1 100 hgrunt/gr_reload1.wav
+HGrunt.Shotgun 1 140 1 100 weapons/sbarrel1.wav
+HL1Sentry.Die 4 80 0.65 100 turret/tu_die.wav turret/tu_die2.wav turret/tu_die3.wav
+HL1Sentry.Shoot 1 140 0.9 100 weapons/hks1.wav weapons/hks2.wav weapons/hks3.wav
+HL1Weapon_357.Reload 3 75 1 100 weapons/357_reload1.wav
+HL1Weapon_357.Single 1 105 1 95,105 weapons/357_shot1.wav weapons/357_shot2.wav
+HL1Weapon_Crossbow.BoltHitBody 4 95 1 100 weapons/xbow_hitbod1.wav weapons/xbow_hitbod2.wav
+HL1Weapon_Crossbow.BoltHitWorld 4 95 0.95,1 98,105 weapons/xbow_hit1.wav
+HL1Weapon_Crossbow.Reload 3 75 0.95,1 93,108 weapons/xbow_reload1.wav
+HL1Weapon_Crossbow.Single 1 105 1 93,108 weapons/xbow_fire1.wav
+HL1Weapon_Crowbar.Melee_Hit 1 105 1 98,102 weapons/cbar_hitbod1.wav weapons/cbar_hitbod2.wav weapons/cbar_hitbod3.wav
+HL1Weapon_Crowbar.Melee_HitWorld 1 105 1 98,102 weapons/cbar_hit1.wav weapons/cbar_hit2.wav
+HL1Weapon_Crowbar.Single 1 105 1 95,100 weapons/cbar_miss1.wav
+HL1Weapon_Glock.Single 1 105 1 95,105 weapons/pl_gun3.wav
+HL1Weapon_MP5.Double 1 105 1 94,110 weapons/glauncher.wav weapons/glauncher2.wav
+HL1Weapon_MP5.Single 1 105 1 94,110 weapons/hks1.wav weapons/hks2.wav
+HL1Weapon_RPG.RocketAccelerate 1 90 1 100 weapons/rocket1.wav
+HL1Weapon_RPG.RocketIgnite 1 90 1 100 weapons/rocket1.wav
+HL1Weapon_RPG.Single 1 105 0.9 100 weapons/rocketfire1.wav
+HL1Weapon_Shotgun.Double 1 105 1 85,115 weapons/dbarrel1.wav
+HL1Weapon_Shotgun.Reload 3 75 1 85,124 weapons/reload1.wav weapons/reload3.wav
+HL1Weapon_Shotgun.Single 1 105 1 93,124 weapons/sbarrel1.wav
+HL1Weapon_Shotgun.Special1 3 75 1 100 weapons/scock1.wav
+HL1Weapons.BulletHit1 4 75 1 100 weapons/bullet_hit1.wav
+HL1Weapons.BulletHit2 4 75 1 100 weapons/bullet_hit2.wav
+HL1Weapons.Empty 1 80 1 95,100 weapons/357_cock1.wav
+HL1Zombie.Alert 2 80 1 95,104 zombie/zo_alert10.wav zombie/zo_alert20.wav zombie/zo_alert30.wav
+HL1Zombie.Attack 2 80 1 95,105 zombie/zo_attack1.wav zombie/zo_attack2.wav
+HL1Zombie.AttackHit 1 80 1 95,105 zombie/claw_strike1.wav zombie/claw_strike2.wav zombie/claw_strike3.wav
+HL1Zombie.AttackMiss 1 80 1 95,105 zombie/claw_miss1.wav zombie/claw_miss2.wav
+HL1Zombie.Idle 2 75 1 95,105 zombie/zo_idle1.wav zombie/zo_idle2.wav zombie/zo_idle3.wav zombie/zo_idle4.wav
+HL1Zombie.Pain 2 90 1 95,104 zombie/zo_pain1.wav zombie/zo_pain2.wav
+HL2Player.BurnPain 2 75 0.5 100 player/pl_burnpain1.wav player/pl_burnpain2.wav player/pl_burnpain3.wav
+HL2Player.FlashLightOff 0 75 0.8 100 items/flashlight1.wav
+HL2Player.FlashLightOn 0 75 0.8 100 items/flashlight1.wav
+HL2Player.PickupWeapon 3 75 0.8 100 items/ammo_pickup.wav
+HL2Player.SprintNoPower 2 60 0.8 100 player/suit_denydevice.wav
+HL2Player.SprintStart 2 60 0.9 100 player/suit_sprint.wav
+HL2Player.TrainUse 3 75 0.8 100 plats/train_use1.wav
+HL2Player.Use 3 75 0.4 100 common/wpn_select.wav
+HL2Player.UseDeny 3 75 0.4 100 common/wpn_denyselect.wav
+HL2Player.UseNPC 3 75 0.4 100 common/wpn_select.wav
+Hornet.Buzz 2 75 0.8 100 hornet/ag_buzz1.wav hornet/ag_buzz2.wav hornet/ag_buzz3.wav
+Hornet.Die 2 75 1 100 hornet/ag_hornethit1.wav hornet/ag_hornethit2.wav hornet/ag_hornethit3.wav
+HoundEye.Alert 2 85 1 100 houndeye/he_alert1.wav houndeye/he_alert2.wav houndeye/he_alert3.wav
+HoundEye.Anger1 2 90 1 100 houndeye/he_pain3.wav
+HoundEye.Anger2 2 90 1 100 houndeye/he_pain1.wav
+HoundEye.Die 2 85 1 100 houndeye/he_die1.wav houndeye/he_die2.wav houndeye/he_die3.wav
+HoundEye.Hunt 2 80 1 100 houndeye/he_hunt1.wav houndeye/he_hunt2.wav houndeye/he_hunt3.wav
+HoundEye.Idle 2 75 1 100 houndeye/he_idle1.wav houndeye/he_idle2.wav houndeye/he_idle3.wav
+HoundEye.Pain 2 80 1 100 houndeye/he_pain3.wav houndeye/he_pain4.wav houndeye/he_pain5.wav
+HoundEye.Sonic 1 140 1 100 houndeye/he_blast1.wav houndeye/he_blast2.wav houndeye/he_blast3.wav
+HoundEye.Warn 1 80 0.7 100 houndeye/he_attack1.wav houndeye/he_attack3.wav
+HudChat.Message 3 0 0.8 100 common/talk.wav
+HUDQuickInfo.LowAmmo 3 0 0.8 100 common/warning.wav
+HUDQuickInfo.LowHealth 3 0 0.8 100 common/warning.wav
+HuntingRifle.Boltback 3 75 1 100 weapons/hunting_rifle/gunother/hunting_rifle_boltback.wav
+HuntingRifle.BoltForward 6 75 1 100 weapons/hunting_rifle/gunother/hunting_rifle_boltforward.wav
+HuntingRifle.ClipIn 3 75 1 100 weapons/hunting_rifle/gunother/hunting_rifle_clipin.wav
+HuntingRifle.ClipLocked 3 75 1 100 weapons/hunting_rifle/gunother/hunting_rifle_cliplocked.wav
+HuntingRifle.ClipOut 3 75 1 100 weapons/hunting_rifle/gunother/hunting_rifle_clipout.wav
+HuntingRifle.Deploy 3 75 1 100 weapons/hunting_rifle/gunother/hunting_rifle_deploy_1.wav
+HuntingRifle.Fire 1 150 1 100 ^weapons/hunting_rifle/gunfire/hunting_rifle_fire_1.wav
+HuntingRifle.HelpingHandExtend 3 75 0.5 100 weapons/hunting_rifle/gunother/hunting_rifle_helpinghandextend.wav
+HuntingRifle.HelpingHandRetract 3 75 0.2 100 weapons/hunting_rifle/gunother/hunting_rifle_helpinghandretract.wav
+HuntingRifle.ItemPickupExtend 3 75 0.5 100 weapons/hunting_rifle/gunother/hunting_rifle_helpinghandextend.wav
+HuntingRifle.ItemPickupRetract 3 75 0.2 100 weapons/hunting_rifle/gunother/hunting_rifle_helpinghandretract.wav
+HuntingRifle.PushButton 3 75 0.5 100 weapons/hunting_rifle/gunother/hunting_rifle_push_button_1.wav
+HuntingRifle.Zoom 3 75 0.75 100 weapons/hunting_rifle/gunother/hunting_rifle_zoom.wav
+Ichthyosaur.Alert 2 80 1 100 ichy/ichy_alert1.wav ichy/ichy_alert2.wav ichy/ichy_alert3.wav
+Ichthyosaur.Attack 2 75 1 100 ichy/ichy_attack1.wav ichy/ichy_attack2.wav
+Ichthyosaur.Bite 2 75 1 100 ichy/ichy_bite1.wav ichy/ichy_bite2.wav
+Ichthyosaur.Die 2 90 1 100 ichy/ichy_die1.wav ichy/ichy_die2.wav ichy/ichy_die3.wav ichy/ichy_die4.wav
+Ichthyosaur.Idle 2 70 1 100 ichy/ichy_idle1.wav ichy/ichy_idle2.wav ichy/ichy_idle3.wav ichy/ichy_idle4.wav
+Ichthyosaur.Pain 2 80 1 100 ichy/ichy_pain1.wav ichy/ichy_pain2.wav ichy/ichy_pain3.wav ichy/ichy_pain5.wav
+Inferno.Fire.Ignite 4 85 1 100 weapons/molotov/fire_ignite_1.wav weapons/molotov/fire_ignite_4.wav weapons/molotov/fire_ignite_5.wav
+Inferno.Loop 4 75 1 100 weapons/molotov/fire_loop_1.wav
+Inferno.Start 1 95 1 100 )weapons/molotov/molotov_detonate_3.wav
+Item.Materialize 1 75 1 150 items/suitchargeok1.wav
+Item.Pickup 3 75 1 100 items/gunpickup2.wav
+ItemBattery.Touch 3 75 1 100 items/battery_pickup.wav
+ItemSoda.Bounce 1 75 0.5 100 physics/metal/metal_popcan_impact_hard1.wav physics/metal/metal_popcan_impact_hard2.wav physics/metal/metal_popcan_impact_hard3.wav
+Jeep.GaussCharge 6 75 1 100 weapons/gauss/chargeloop.wav
+JNK_engine_idle 6 80 1 100 vehicles/junker/jnk_idle_loop1.wav
+JNK_engine_start 6 80 1 100 vehicles/junker/jnk_start_loop1.wav
+JNK_engine_stop 6 80 1 100 vehicles/junker/jnk_stop1.wav
+JNK_firstgear 6 80 1 95 vehicles/junker/jnk_first.wav
+JNK_firstgear_noshift 6 80 1 95 vehicles/junker/jnk_first.wav
+JNK_fourthgear 6 80 1 95 vehicles/junker/jnk_fourth_cruise_loop2.wav
+JNK_fourthgear_noshift 6 80 1 95 vehicles/junker/jnk_fourth_cruise_loop2.wav
+JNK_Radar_Ping_Enemy 1 100 1 100 vehicles/junker/radar_ping_enemy1.wav
+JNK_Radar_Ping_Friendly 1 100 1 100 vehicles/junker/radar_ping_friendly1.wav
+JNK_rev 6 80 0.9 85,95 vehicles/junker/jnk_rev_short_loop1.wav
+JNK_reverse 6 80 1 95 vehicles/junker/jnk_firstgear_rev_loop1.wav
+JNK_secondgear 6 80 1 85,95 vehicles/junker/jnk_second.wav
+JNK_secondgear_noshift 6 80 1 95 vehicles/junker/jnk_first.wav
+JNK_skid_highfriction 4 80 0.8 90,110 vehicles/junker/skid_normalfriction_nostartdelay.wav
+JNK_skid_highfriction_short 6 80 0.8 90,110 vehicles/junker/skid_highfriction_short1.wav vehicles/junker/skid_highfriction_short2.wav vehicles/junker/skid_highfriction_short3.wav vehicles/junker/skid_highfriction_short4.wav vehicles/junker/skid_highfriction_short5.wav
+JNK_skid_lowfriction 4 80 0.8 90,110 vehicles/junker/skid_lowfriction_nostartdelay.wav
+JNK_skid_lowfriction_short 6 80 0.6 90,110 vehicles/junker/skid_lowfriction_short1.wav vehicles/junker/skid_lowfriction_short2.wav vehicles/junker/skid_lowfriction_short3.wav
+JNK_skid_normalfriction 4 80 0.5 90,110 vehicles/junker/skid_lowfriction_nostartdelay.wav
+JNK_skid_normalfriction_short 6 80 0.6 90,110 vehicles/junker/skid_lowfriction_short1.wav vehicles/junker/skid_lowfriction_short2.wav vehicles/junker/skid_lowfriction_short3.wav
+JNK_suspension 6 80 0.25 90,110 vehicles/junker/suspension1.wav vehicles/junker/suspension2.wav vehicles/junker/suspension3.wav vehicles/junker/suspension4.wav vehicles/junker/suspension5.wav vehicles/junker/suspension6.wav vehicles/junker/suspension7.wav
+JNK_thirdgear 6 80 1 85,95 vehicles/junker/jnk_third.wav
+JNK_thirdgear_noshift 6 80 1 95 vehicles/junker/jnk_first.wav
+JNK_throttleoff_fastspeed 6 80 1 85,95 vehicles/junker/jnk_throttle_off_fast_loop1.wav
+JNK_throttleoff_slowspeed 6 80 1 85,95 vehicles/junker/jnk_throttle_off_slow_loop2.wav
+JNK_turbo_on 3 80 1 85,95 vehicles/junker/jnk_turbo_on_loop1.wav
+Knife.BreakTongue 1 150 1 100 weapons/knife/knife_hitwall1.wav
+Knife.StabHunter 1 150 1 100 weapons/knife/knife_hitwall1.wav
+Ladder.StepLeft 0 75 1 100 player/footsteps/ladder1.wav player/footsteps/ladder3.wav
+Ladder.StepRight 0 75 1 100 player/footsteps/ladder2.wav player/footsteps/ladder4.wav
+Ladder.WoodStepLeft 0 75 1 100 player/footsteps/wood1.wav player/footsteps/wood3.wav
+Ladder.WoodStepRight 0 75 1 100 player/footsteps/wood2.wav player/footsteps/wood4.wav
+Leech.Alert 2 100 1 100 leech/leech_alert1.wav leech/leech_alert2.wav
+Leech.Attack 2 75 1 100 leech/leech_bite1.wav leech/leech_bite2.wav leech/leech_bite3.wav
+Loader.Hydra1 4 85 1 100 ambience/loader_hydra1.wav
+Loader.Step1 4 85 1 100 ambience/loader_step1.wav
+LoudSpark 2 80 0.8,1 100,120 ambient/energy/zap1.wav ambient/energy/zap2.wav ambient/energy/zap3.wav ambient/energy/zap7.wav ambient/energy/zap8.wav
+MenuMusic.Intro 3 0 0.4 100 #music/hl2_song7.mp3
+Metal.SawbladeStick 0 75 1 98,104 physics/metal/sawblade_stick1.wav physics/metal/sawblade_stick2.wav physics/metal/sawblade_stick3.wav
+Metal_Barrel.BulletImpact 0 75 0.7 100 physics/metal/metal_sheet_impact_bullet1.wav physics/metal/metal_sheet_impact_bullet2.wav physics/metal/metal_solid_impact_bullet2.wav physics/metal/metal_solid_impact_bullet3.wav
+metal_barrel.impact 2 75 1 100 items/null.wav
+Metal_Barrel.ImpactHard 0 75 0.6 98,100 physics/metal/metal_barrel_impact_hard1.wav physics/metal/metal_barrel_impact_hard2.wav physics/metal/metal_barrel_impact_hard3.wav
+Metal_Barrel.ImpactSoft 0 75 0.5 98,100 physics/metal/metal_barrel_impact_soft1.wav physics/metal/metal_barrel_impact_soft2.wav physics/metal/metal_barrel_impact_soft3.wav physics/metal/metal_barrel_impact_hard7.wav
+Metal_Barrel.Roll 0 75 0.2 100 physics/metal/canister_roll_loop1.wav
+metal_barrel.scrape 2 75 1 100 items/null.wav
+Metal_Box.Break 0 85 0.8 98,100 physics/metal/metal_box_break1.wav physics/metal/metal_box_break2.wav
+Metal_Box.BulletImpact 0 75 0.7 100 physics/metal/metal_box_impact_bullet1.wav physics/metal/metal_box_impact_bullet2.wav physics/metal/metal_box_impact_bullet3.wav
+Metal_Box.ImpactHard 0 75 0.6 98,100 physics/metal/metal_box_impact_hard1.wav physics/metal/metal_box_impact_hard2.wav physics/metal/metal_box_impact_hard3.wav
+Metal_Box.ImpactSoft 0 75 0.6 98,100 physics/metal/metal_box_impact_soft1.wav physics/metal/metal_box_impact_soft2.wav physics/metal/metal_box_impact_soft3.wav
+Metal_Box.ScrapeRough 0 70 0.5 96,104 physics/metal/metal_box_scrape_rough_loop1.wav
+Metal_Box.ScrapeSmooth 0 70 0.5 96,104 physics/metal/metal_box_scrape_smooth_loop1.wav
+Metal_Box.StepLeft 0 75 1 100 physics/metal/metal_box_footstep1.wav physics/metal/metal_box_footstep3.wav
+Metal_Box.StepRight 0 75 1 100 physics/metal/metal_box_footstep2.wav physics/metal/metal_box_footstep4.wav
+Metal_Box.Strain 0 85 0.6 98,100 physics/metal/metal_box_strain1.wav physics/metal/metal_box_strain2.wav physics/metal/metal_box_strain3.wav physics/metal/metal_box_strain4.wav
+Metal_SeafloorCar.BulletImpact 0 75 0.7 100 doors/heavy_metal_stop1.wav
+MetalGrate.BulletImpact 0 75 0.5 100 physics/metal/metal_sheet_impact_bullet1.wav physics/metal/metal_sheet_impact_bullet2.wav physics/metal/metal_solid_impact_bullet2.wav
+MetalGrate.ImpactHard 0 75 0.6 95,100 physics/metal/metal_grate_impact_hard1.wav physics/metal/metal_grate_impact_hard2.wav physics/metal/metal_grate_impact_hard3.wav
+MetalGrate.ImpactSoft 0 75 0.5 95,100 physics/metal/metal_grate_impact_soft1.wav physics/metal/metal_grate_impact_soft2.wav physics/metal/metal_grate_impact_soft3.wav
+MetalGrate.ScrapeRough 0 70 0.5 95,100 physics/metal/metal_box_scrape_rough_loop1.wav
+MetalGrate.ScrapeSmooth 0 70 0.5 95,100 physics/metal/metal_box_scrape_smooth_loop1.wav
+MetalGrate.StepLeft 0 75 1 100 player/footsteps/metalgrate1.wav player/footsteps/metalgrate3.wav
+MetalGrate.StepRight 0 75 1 100 player/footsteps/metalgrate2.wav player/footsteps/metalgrate4.wav
+MetalVehicle.ImpactHard 0 110 0.9 80,110 vehicles/v8/vehicle_impact_heavy1.wav vehicles/v8/vehicle_impact_heavy2.wav vehicles/v8/vehicle_impact_heavy3.wav vehicles/v8/vehicle_impact_heavy4.wav
+MetalVehicle.ImpactSoft 0 90 0.5 80,110 vehicles/v8/vehicle_impact_medium1.wav vehicles/v8/vehicle_impact_medium2.wav vehicles/v8/vehicle_impact_medium3.wav vehicles/v8/vehicle_impact_medium4.wav
+MetalVehicle.ScrapeRough 0 90 0.5 110,130 vehicles/v8/vehicle_rollover1.wav vehicles/v8/vehicle_rollover2.wav
+MetalVehicle.ScrapeSmooth 0 90 0.3 110,130 vehicles/v8/vehicle_rollover1.wav vehicles/v8/vehicle_rollover2.wav
+MetalVent.ImpactHard 0 75 0.6 98,100 physics/metal/metal_sheet_impact_hard6.wav physics/metal/metal_sheet_impact_hard7.wav physics/metal/metal_sheet_impact_hard8.wav
+MetalVent.StepLeft 0 75 1 100 player/footsteps/duct2.wav player/footsteps/duct4.wav
+MetalVent.StepRight 0 75 1 100 player/footsteps/duct1.wav player/footsteps/duct3.wav
+Minigun.Fire 1 94 1 100 )weapons/minigun/gunfire/minigun_fire.wav
+Minigun.SpinDown 1 94 1 100 )weapons/minigun/gunother/minigun_wind_down.wav
+Minigun.SpinUp 1 94 1 100 )weapons/minigun/gunother/minigun_wind_up.wav
+Missile.Accelerate 1 75 1 100 weapons/rpg/rocket1.wav
+Missile.Ignite 1 90 1 100 weapons/rpg/rocket1.wav
+Missile.ShotDown 2 90 1 100 weapons/rpg/shotdown.wav
+Molotov.HelpingHandExtend 3 75 0.5 100 weapons/molotov/molotov_helpinghandextend.wav
+Molotov.HelpingHandRetract 3 75 0.2 100 weapons/molotov/molotov_helpinghandretract.wav
+Molotov.IdleLoop 6 75 1 100 )weapons/molotov/fire_idle_loop_1.wav
+Molotov.ItemPickupExtend 3 75 0.5 100 weapons/molotov/molotov_helpinghandextend.wav
+Molotov.ItemPickupRetract 3 75 0.2 100 weapons/molotov/molotov_helpinghandretract.wav
+Molotov.Loop 4 75 1 100 weapons/molotov/fire_loop_1.wav
+Molotov.Throw 3 75 1 95,105 weapons/molotov/fire_ignite_2.wav
+MortarField.Trigger 2 0 1 95,124 weapons/mortar.wav
+Mud.StepLeft 0 75 0.6 90,105 player/footsteps/mud1.wav player/footsteps/mud3.wav
+Mud.StepRight 0 75 0.6 90,105 player/footsteps/mud2.wav player/footsteps/mud4.wav
+Nihilanth.Attack 2 140 1 100 x/x_attack1.wav x/x_attack2.wav x/x_attack3.wav
+Nihilanth.BallAttack 1 140 1 100 x/x_ballattack1.wav
+Nihilanth.Die 2 150 1 100 x/x_die1.wav
+Nihilanth.FriendBeam 1 110 1 100 debris/beamstart7.wav
+Nihilanth.Pain 2 140 1 100 x/x_pain1.wav x/x_pain2.wav
+Nihilanth.PainLaugh 2 140 1 100 x/x_laugh1.wav x/x_laugh2.wav
+Nihilanth.Recharge 2 140 1 100 x/x_recharge1.wav x/x_recharge2.wav x/x_recharge3.wav
+NihilanthHVR.TeleAttack 1 140 1 100 x/x_teleattack1.wav
+NihilanthHVR.Zap 1 110 1 100 debris/zap4.wav
+NPC.BustCrate1 4 85 1 100 debris/bustcrate1.wav
+NPC.BustFlesh1 4 85 1 100 debris/bustflesh1.wav
+NPC.ButtonBlip1 4 75 1 100 buttons/blip1.wav
+NPC.ButtonBlip2 4 75 1 100 buttons/blip2.wav
+NPC.ButtonLatchLocked1 4 75 1 100 buttons/latchlocked1.wav
+NPC.ButtonLatchLocked2 4 75 1 100 buttons/latchlocked2.wav
+NPC.ButtonLatchUnlocked1 4 75 1 100 buttons/latchunlocked1.wav
+NPC.ButtonLatchUnlocked2 4 75 1 100 buttons/latchunlocked2.wav
+NPC.Electro4 4 75 1 100 weapons/electro4.wav
+NPC.StepLeftRun 4 75 0.7,0.8 95,105 common/npc_step2.wav
+NPC.StepLeftWalk 4 75 0.6,0.7 95,105 common/npc_step1.wav
+NPC.StepRightRun 4 75 0.7,0.8 95,105 common/npc_step4.wav
+NPC.StepRightWalk 4 75 0.6,0.7 95,105 common/npc_step3.wav
+NPC_Agrunt.Alert1 2 85 1 100 agrunt/ag_alert1.wav
+NPC_Agrunt.Alert3 2 85 1 100 agrunt/ag_alert3.wav
+NPC_Barney.Pain1 2 80 1 100 barney/ba_pain1.wav
+NPC_Barney.Pain2 2 80 1 100 barney/ba_pain2.wav
+NPC_BigMomma.SpitHit1 1 80 1 100 bullchicken/bc_spithit1.wav
+NPC_BigMomma.SpitHit2 1 80 1 100 bullchicken/bc_spithit2.wav
+NPC_BigMomma.SpitTouch1 2 80 1 100 bullchicken/bc_acid1.wav
+NPC_Garg.Attack1 2 140 1 100 garg/gar_attack1.wav
+NPC_Garg.Attack3 2 140 1 100 garg/gar_attack3.wav
+NPC_MissileDefense.Attack 1 100 1 85,90 weapons/ar1/ar1_dist1.wav weapons/ar1/ar1_dist2.wav
+NPC_MissileDefense.Reload 3 140 1 95,105 weapons/ak47/ak47_boltpull.wav
+NPC_MissileDefense.Turn 0 140 1 95,105 npc/turret_wall/turret_loop1.wav
+NPC_Scientist.CatScream 2 80 1 100 scientist/c1a0_sci_catscream.wav
+NPC_Scientist.CheckTie 2 75 1 100 scientist/weartie.wav
+NPC_Scientist.Dangling 2 80 1 100 scientist/c1a2_sci_dangling.wav
+NPC_Scientist.DarkRoom 2 80 1 100 scientist/c1a2_sci_darkroom.wav
+NPC_Scientist.DragOff 4 80 1 100 scientist/sci_dragoff.wav
+NPC_Scientist.Pain3 2 80 1 100 scientist/sci_pain3.wav
+NPC_Scientist.Pain4 2 80 1 100 scientist/sci_pain4.wav
+NPC_Scientist.Rocket 2 80 1 100 scientist/c1a4_sci_rocket.wav
+NPC_Scientist.Scream02 2 85 1 100 scientist/scream02.wav
+NPC_Scientist.Scream3 2 85 1 100 scientist/scream3.wav
+NPC_Scientist.StayBack 2 90 1 100 scientist/c1a0_sci_stayback.wav
+NPC_Scientist.Tentacle 2 90 1 100 scientist/c1a4_sci_tent.wav
+NPC_Scientist.VentPull1 4 85 1 100 player/pl_metal1.wav
+NPC_Scientist.VentPull2 4 85 1 100 player/pl_metal2.wav
+NPC_Scientist.VentPull3 4 85 1 100 player/pl_metal4.wav
+NPC_Vortigaunt.Word3 2 75 1 100 aslave/slv_word3.wav
+NPC_Vortigaunt.Word4 2 75 1 100 aslave/slv_word4.wav
+NPC_Vortigaunt.Word5 2 75 1 100 aslave/slv_word5.wav
+NPC_Vortigaunt.Word7 2 75 1 100 aslave/slv_word7.wav
+Paintcan.ImpactHard 0 75 0.6 98,100 physics/metal/paintcan_impact_hard1.wav physics/metal/paintcan_impact_hard2.wav physics/metal/paintcan_impact_hard3.wav
+Paintcan.ImpactSoft 0 75 0.4 98,100 physics/metal/paintcan_impact_soft1.wav physics/metal/paintcan_impact_soft2.wav physics/metal/paintcan_impact_soft3.wav
+Paintcan.Roll 0 75 0.4 98,100 physics/metal/paintcan_roll_loop1.wav
+Papercup.Impact 0 75 0.6 98,100 physics/cardboard/cardboard_cup_impact_hard1.wav physics/cardboard/cardboard_cup_impact_hard2.wav physics/cardboard/cardboard_cup_impact_hard3.wav
+Papercup.Scrape 0 70 0.5 100 physics/cardboard/cardboard_cup_impact_hard1.wav physics/cardboard/cardboard_cup_impact_hard2.wav physics/cardboard/cardboard_cup_impact_hard3.wav
+Physics.WaterSplash 2 75 0.8,1 85,115 ambient/water/water_splash1.wav ambient/water/water_splash2.wav ambient/water/water_splash3.wav
+PhysicsCannister.ThrusterLoop 6 100 1 100 ambient/gas/cannister_loop.wav
+PipeBomb.Bounce 2 75 1 100 weapons/hegrenade/he_bounce-1.wav
+PipeBomb.HelpingHandExtend 3 75 0.5 100 weapons/hegrenade/pipebomb_helpinghandextend.wav
+PipeBomb.HelpingHandRetract 3 75 0.2 100 weapons/hegrenade/pipebomb_helpinghandretract.wav
+PipeBomb.ItemPickupExtend 3 75 0.5 100 weapons/hegrenade/pipebomb_helpinghandextend.wav
+PipeBomb.ItemPickupRetract 3 75 0.2 100 weapons/hegrenade/pipebomb_helpinghandretract.wav
+PipeBomb.TimerBeep 6 90 0.75 100 weapons/hegrenade/beep.wav
+Pistol.ClipIn 3 75 1 100 weapons/pistol/gunother/pistol_clip_in_1.wav
+Pistol.ClipLocked 3 75 1 100 weapons/pistol/gunother/pistol_clip_locked_1.wav
+Pistol.ClipOut 3 75 1 100 weapons/pistol/gunother/pistol_clip_out_1.wav
+Pistol.Deploy 3 75 1 100 weapons/pistol/gunother/pistol_deploy_1.wav
+Pistol.Fire 1 150 0.75 100 ^weapons/pistol/gunfire/pistol_fire.wav
+Pistol.HelpingHandExtend 3 75 0.5 100 weapons/pistol/gunother/pistol_helpinghandextend.wav
+Pistol.HelpingHandRetract 3 75 0.2 100 weapons/pistol/gunother/pistol_helpinghandretract.wav
+Pistol.ItemPickupExtend 3 75 0.5 100 weapons/pistol/gunother/pistol_helpinghandextend.wav
+Pistol.ItemPickupRetract 3 75 0.2 100 weapons/pistol/gunother/pistol_helpinghandretract.wav
+Pistol.Slideback 3 75 1 100 weapons/pistol/gunother/pistol_slideback_1.wav
+Pistol.SlideForward 3 75 1 100 weapons/pistol/gunother/pistol_slideforward_1.wav
+Plastic_Barrel.Break 4 75 1 96,104 physics/plastic/plastic_barrel_break1.wav physics/plastic/plastic_barrel_break2.wav
+Plastic_Barrel.BulletImpact 4 90 1 96,104 physics/plastic/plastic_barrel_impact_bullet1.wav physics/plastic/plastic_barrel_impact_bullet2.wav physics/plastic/plastic_barrel_impact_bullet3.wav
+Plastic_Barrel.ImpactHard 4 75 0.8 96,104 physics/plastic/plastic_barrel_impact_hard1.wav physics/plastic/plastic_barrel_impact_hard2.wav physics/plastic/plastic_barrel_impact_hard3.wav physics/plastic/plastic_barrel_impact_hard4.wav
+Plastic_Barrel.ImpactSoft 4 75 0.6 96,104 physics/plastic/plastic_barrel_impact_soft1.wav physics/plastic/plastic_barrel_impact_soft2.wav physics/plastic/plastic_barrel_impact_soft3.wav physics/plastic/plastic_barrel_impact_soft4.wav physics/plastic/plastic_barrel_impact_soft5.wav physics/plastic/plastic_barrel_impact_soft6.wav
+Plastic_Barrel.Roll 4 75 0.4 100 physics/plastic/plastic_barrel_roll_loop1.wav
+Plastic_Barrel.ScrapeRough 4 75 0.35 96,104 physics/plastic/plastic_barrel_scrape_rough_loop1.wav
+Plastic_Barrel.ScrapeSmooth 4 75 0.55 96,104 physics/plastic/plastic_barrel_scrape_smooth_loop1.wav
+Plastic_Barrel.StepLeft 0 75 0.5 100 physics/plastic/plastic_barrel_impact_soft1.wav physics/plastic/plastic_barrel_impact_soft2.wav
+Plastic_Barrel.StepRight 0 75 0.5 100 physics/plastic/plastic_barrel_impact_soft3.wav physics/plastic/plastic_barrel_impact_soft4.wav
+Plastic_Barrel.Strain 4 75 0.8 100 physics/plastic/plastic_barrel_strain1.wav physics/plastic/plastic_barrel_strain2.wav physics/plastic/plastic_barrel_strain3.wav
+Plastic_Box.Break 4 75 1 96,104 physics/plastic/plastic_box_break1.wav physics/plastic/plastic_box_break2.wav
+Plastic_Box.BulletImpact 4 90 1 96,104 physics/plastic/plastic_box_impact_bullet1.wav physics/plastic/plastic_box_impact_bullet2.wav physics/plastic/plastic_box_impact_bullet3.wav physics/plastic/plastic_box_impact_bullet4.wav physics/plastic/plastic_box_impact_bullet5.wav
+Plastic_Box.ImpactHard 4 75 0.8 96,104 physics/plastic/plastic_box_impact_hard1.wav physics/plastic/plastic_box_impact_hard2.wav physics/plastic/plastic_box_impact_hard3.wav physics/plastic/plastic_box_impact_hard4.wav
+Plastic_Box.ImpactSoft 4 75 0.6 96,104 physics/plastic/plastic_box_impact_soft1.wav physics/plastic/plastic_box_impact_soft2.wav physics/plastic/plastic_box_impact_soft3.wav physics/plastic/plastic_box_impact_soft4.wav
+Plastic_Box.ScrapeRough 4 75 0.35 96,104 physics/plastic/plastic_box_scrape_rough_loop1.wav
+Plastic_Box.ScrapeSmooth 4 75 0.55 96,104 physics/plastic/plastic_box_scrape_smooth_loop2.wav
+Plastic_Box.StepLeft 0 75 0.3 100 physics/plastic/plastic_box_impact_soft1.wav physics/plastic/plastic_box_impact_soft2.wav
+Plastic_Box.StepRight 0 75 0.3 100 physics/plastic/plastic_box_impact_soft3.wav physics/plastic/plastic_box_impact_soft4.wav
+Plastic_Box.Strain 4 75 0.8 100 physics/plastic/plastic_box_strain1.wav physics/plastic/plastic_box_strain2.wav physics/plastic/plastic_box_strain3.wav
+Plat.BigElev1 0 75 1 100 plats/bigmove1.wav
+Plat.BigElev2 0 75 1 100 plats/bigmove2.wav
+Plat.BigElevStop1 0 75 1 100 plats/bigstop1.wav
+Plat.BigElevStop2 0 75 1 100 plats/bigstop2.wav
+Plat.DefaultArrive 0 75 1 100 common/null.wav
+Plat.DefaultMoving 0 75 1 100 common/null.wav
+Plat.FreightElev1 0 75 1 100 plats/freightmove1.wav
+Plat.FreightElev2 0 75 1 100 plats/freightmove2.wav
+Plat.FreightElevStop 0 75 1 100 plats/freightstop1.wav
+Plat.HeavyElev 0 75 1 100 plats/heavymove1.wav
+Plat.HeavyElevStop 0 75 1 100 plats/heavystop2.wav
+Plat.OddElev1 0 75 1 100 plats/talkmove1.wav
+Plat.OddElev2 0 75 1 100 plats/talkmove2.wav
+Plat.QuickStop 0 75 1 100 plats/talkstop1.wav
+Plat.RackElev 0 75 1 100 plats/rackmove1.wav
+Plat.RackStop 0 75 1 100 plats/rackstop1.wav
+Plat.RailElev 0 75 1 100 plats/railmove1.wav
+Plat.RailStop 0 75 1 100 plats/railstop1.wav
+Plat.SqueakElev 0 75 1 100 plats/squeekmove1.wav
+Plat.SqueakStop 0 75 1 100 plats/squeekstop1.wav
+Plat.TechElev1 0 75 1 100 plats/elevmove1.wav
+Plat.TechElev2 0 75 1 100 plats/elevmove2.wav
+Plat.TechElev3 0 75 1 100 plats/elevmove1.wav
+Plat.Train1 0 75 1 100 plats/train1.wav
+Plat.Train2 0 75 1 100 plats/train2.wav
+Plat.TrainUse1 0 75 1 100 plats/train_use1.wav
+Plat.TTrain1 0 75 1 100 plats/ttrain1.wav
+Plat.TTrain2 0 75 1 100 plats/ttrain2.wav
+Plat.TTrain3 0 75 1 100 plats/ttrain3.wav
+Plat.TTrain4 0 75 1 100 plats/ttrain4.wav
+Plat.TTrain5 0 75 1 100 plats/ttrain5.wav
+Plat.TTrain6 0 75 1 100 plats/ttrain6.wav
+Plat.TTrain7 0 75 1 100 plats/ttrain7.wav
+Plat.TTrainBrake1 0 75 1 100 plats/ttrain_brake1.wav
+Plat.TTrainStart1 0 75 1 100 plats/ttrain_start1.wav
+Player.AmbientUnderWater 6 75 0.3 100 ambient/water/underwater.wav
+Player.Death 2 75 1 100 player/pl_pain5.wav player/pl_pain6.wav player/pl_pain7.wav
+Player.DenyWeaponSelection 3 0 0.5 100 common/wpn_denyselect.wav
+Player.DrownContinue 2 75 1 100 player/pl_swim1.wav player/pl_swim2.wav player/pl_swim3.wav player/pl_swim4.wav
+Player.DrownStart 2 75 1 100 player/pl_wade1.wav
+Player.FallDamage 2 75 1 100 player/pl_fallpain3.wav
+Player.FallGib 3 75 1 100 physics/flesh/flesh_break1.wav
+Player.FlashlightOff 2 75 1 100 items/flashlight1.wav
+Player.FlashlightOn 2 75 1 100 items/flashlight1.wav
+Player.PickupWeapon 3 75 1 100 items/ammo_pickup.wav
+Player.PlasmaDamage 4 75 1 100 player/general/flesh_burn.wav
+Player.SonicDamage 4 75 1 100 player/general/sonic_damage.wav
+Player.Swim 6 75 1 100 player/pl_wade1.wav player/pl_wade2.wav player/pl_wade3.wav player/pl_wade4.wav
+Player.UseDeny 3 75 0.4 100 common/wpn_denyselect.wav
+Player.UseTrain 6 75 0.3 100 plats/train_use1.wav
+Player.Wade 4 75 0.2 100 player/footsteps/wade1.wav player/footsteps/wade2.wav player/footsteps/wade3.wav player/footsteps/wade4.wav
+Player.WeaponSelected 3 0 0.5 100 common/wpn_select.wav
+Player.WeaponSelectionClose 3 0 0.5 100 common/wpn_hudoff.wav
+Player.WeaponSelectionMoveSlot 3 0 0.5 100 common/wpn_moveselect.wav
+Player.WeaponSelectionOpen 3 0 0.5 100 common/wpn_hudon.wav
+Popcan.BulletImpact 0 75 0.7 100 physics/metal/soda_can_impact_hard1.wav physics/metal/soda_can_impact_hard2.wav physics/metal/soda_can_impact_hard3.wav
+Popcan.ImpactHard 0 75 0.6 98,100 physics/metal/soda_can_impact_hard1.wav physics/metal/soda_can_impact_hard2.wav physics/metal/soda_can_impact_hard3.wav
+Popcan.ImpactSoft 0 75 0.4 98,100 physics/metal/soda_can_impact_soft1.wav physics/metal/soda_can_impact_soft2.wav physics/metal/soda_can_impact_soft3.wav
+Popcan.ScrapeRough 0 75 0.4 98,100 physics/metal/soda_can_scrape_rough_loop1.wav
+Popcan.ScrapeSmooth 0 75 0.3 130,140 physics/plastic/plastic_box_scrape_smooth_loop2.wav
+PortableThumper.ThumpSound 1 75 1 100 ambient/machines/thumper_dust.wav
+Pottery.Break 0 75 0.7 100 physics/glass/glass_pottery_break1.wav physics/glass/glass_pottery_break2.wav physics/glass/glass_pottery_break3.wav
+Pottery.BulletImpact 0 75 0.7 100 physics/glass/glass_pottery_break1.wav physics/glass/glass_pottery_break2.wav physics/glass/glass_pottery_break3.wav
+Pottery.ImpactHard 0 75 0.5 100 physics/glass/glass_impact_hard1.wav physics/glass/glass_impact_hard2.wav physics/glass/glass_impact_hard3.wav
+Pottery.ImpactSoft 0 75 0.4 100 physics/glass/glass_impact_soft1.wav physics/glass/glass_impact_soft2.wav physics/glass/glass_impact_soft3.wav
+PrisonerPod.NoSound 6 75 1 100 common/null.wav
+PropaneTank.Burst 1 90 1 95,105 ambient/fire/gascan_ignite1.wav
+PropAPC.FireCannon 1 130 1 100 weapons/stinger_fire1.wav
+PropAPC.FireRocket 1 130 1 100 weapons/stinger_fire1.wav
+PropAPC.ReloadRocket 3 130 1 100 vehicles/tank_readyfire1.wav
+PropJeep.AmmoClose 3 80 1 90,110 vehicles/atv_ammo_close.wav
+PropJeep.AmmoOpen 3 80 1 90,110 vehicles/atv_ammo_open.wav
+PropJeep.FireCannon 0 75 0.75,1 95,105 weapons/gauss/fire1.wav
+PropJeep.FireChargedCannon 0 75 0.75,1 95,105 weapons/gauss/fire1.wav
+RagdollBoogie.Zap 4 75 0.7 98,102 weapons/stunstick/spark1.wav weapons/stunstick/spark2.wav weapons/stunstick/spark3.wav
+ReallyLoudSpark 2 130 0.8,1 100,120 ambient/energy/zap1.wav ambient/energy/zap2.wav ambient/energy/zap3.wav ambient/energy/zap7.wav ambient/energy/zap8.wav
+Rifle.ClipIn 3 75 1 100 weapons/rifle/gunother/rifle_clip_in_1.wav
+Rifle.ClipLocked 3 75 1 100 weapons/rifle/gunother/rifle_clip_locked_1.wav
+Rifle.ClipOut 3 75 1 100 weapons/rifle/gunother/rifle_clip_out_1.wav
+Rifle.Deploy 3 75 1 100 weapons/rifle/gunother/rifle_deploy_1.wav
+Rifle.Fire 1 150 1 100 ^weapons/rifle/gunfire/rifle_fire_1.wav
+Rifle.FullAutoButton 3 75 1 100 weapons/rifle/gunother/rifle_fullautobutton_1.wav
+Rifle.HelpingHandExtend 3 75 0.5 100 weapons/rifle/gunother/rifle_helpinghandextend.wav
+Rifle.HelpingHandRetract 3 75 0.2 100 weapons/rifle/gunother/rifle_helpinghandretract.wav
+Rifle.ItemPickupExtend 3 75 0.5 100 weapons/rifle/gunother/rifle_helpinghandextend.wav
+Rifle.ItemPickupRetract 3 75 0.2 100 weapons/rifle/gunother/rifle_helpinghandretract.wav
+Rifle.PushButton 3 75 0.5 90,110 weapons/rifle/gunother/rifle_ready_1.wav
+Rifle.SlideBack 6 75 1 100 weapons/rifle/gunother/rifle_slideback_1.wav
+Rifle.SlideForward 3 75 1 100 weapons/rifle/gunother/rifle_slideforward_1.wav
+Roach.Die 2 75 0.8 80,119 roach/rch_die.wav
+Roach.Smash 4 75 0.7 80,119 roach/rch_smash.wav
+Roach.Walk 4 75 1 80,119 roach/rch_walk.wav
+Rock.ImpactHard 0 75 0.6 100 physics/concrete/rock_impact_hard4.wav physics/concrete/rock_impact_hard5.wav physics/concrete/rock_impact_hard6.wav
+Rock.ImpactSoft 0 75 0.5 100 physics/concrete/rock_impact_soft1.wav physics/concrete/rock_impact_soft2.wav physics/concrete/rock_impact_soft3.wav
+Roller.Impact 0 75 0.6 98,100 physics/metal/metal_solid_impact_bullet1.wav physics/metal/metal_solid_impact_bullet2.wav physics/metal/metal_solid_impact_bullet3.wav physics/metal/metal_solid_impact_bullet4.wav
+Rot.ZapMachine 0 80 1 100 ambience/zapmachine.wav
+RotDoorSound.DefaultArrive 4 75 0.2 100 common/null.wav
+RotDoorSound.DefaultLocked 4 75 0.2 100 doors/default_locked.wav
+RotDoorSound.DefaultMove 4 75 0.2 100 doors/default_move.wav
+Rubber.BulletImpact 4 90 0.7 90,96 physics/rubber/rubber_tire_impact_bullet1.wav
+Rubber.ImpactHard 4 75 0.5 100 physics/rubber/rubber_tire_impact_hard3.wav
+Rubber.ImpactSoft 4 75 0.4 100 physics/rubber/rubber_tire_impact_soft1.wav
+Rubber.StepLeft 0 75 1 98,102 player/footsteps/rubber.wav
+Rubber.StepRight 0 75 1 98,102 player/footsteps/rubber.wav
+Rubber_Tire.BulletImpact 4 90 1 96,104 physics/rubber/rubber_tire_impact_bullet1.wav physics/rubber/rubber_tire_impact_bullet2.wav physics/rubber/rubber_tire_impact_bullet3.wav
+Rubber_Tire.ImpactHard 4 75 0.8 100 physics/rubber/rubber_tire_impact_hard1.wav physics/rubber/rubber_tire_impact_hard2.wav physics/rubber/rubber_tire_impact_hard3.wav
+Rubber_Tire.ImpactSoft 4 75 0.6 100 physics/rubber/rubber_tire_impact_soft1.wav physics/rubber/rubber_tire_impact_soft2.wav physics/rubber/rubber_tire_impact_soft3.wav
+Rubber_Tire.Strain 4 75 0.8 100 physics/rubber/rubber_tire_strain1.wav physics/rubber/rubber_tire_strain2.wav physics/rubber/rubber_tire_strain3.wav
+Sand.BulletImpact 0 75 0.7 100 physics/surfaces/sand_impact_bullet1.wav physics/surfaces/sand_impact_bullet2.wav physics/surfaces/sand_impact_bullet3.wav physics/surfaces/sand_impact_bullet4.wav
+Sand.StepLeft 0 75 1 100 player/footsteps/sand1.wav player/footsteps/sand3.wav
+Sand.StepRight 0 75 1 100 player/footsteps/sand2.wav player/footsteps/sand4.wav
+SatchelCharge.Bounce 2 75 1 100 weapons/g_bounce1.wav weapons/g_bounce2.wav weapons/g_bounce3.wav
+Scientist.Pain 2 75 1 100 scientist/sci_pain1.wav scientist/sci_pain2.wav scientist/sci_pain3.wav scientist/sci_pain4.wav scientist/sci_pain5.wav
+Scientist.Scream01 0 90 1 100 scientist/scream01.wav
+Scientist.Scream02 0 90 1 100 scientist/scream02.wav
+Scientist.Scream10 0 90 1 100 scientist/scream10.wav
+Scientist.Scream25 0 90 1 100 scientist/scream25.wav
+Shotgun.Deploy 3 75 1 100 weapons/shotgun/gunother/shotgun_deploy_1.wav
+Shotgun.Fire 1 150 1 100 ^weapons/shotgun/gunfire/shotgun_fire_1.wav
+Shotgun.HelpingHandExtend 3 75 0.5 100 weapons/shotgun/gunother/shotgun_helpinghandextend.wav
+Shotgun.HelpingHandRetract 3 75 0.2 100 weapons/shotgun/gunother/shotgun_helpinghandretract.wav
+Shotgun.ItemPickupExtend 3 75 0.5 100 weapons/shotgun/gunother/shotgun_helpinghandextend.wav
+Shotgun.ItemPickupRetract 3 75 0.2 100 weapons/shotgun/gunother/shotgun_helpinghandretract.wav
+Shotgun.Pump 3 75 1 100 weapons/shotgun/gunother/shotgun_pump_1.wav
+SlipperySlime.StepLeft 0 75 0.6 90,105 player/footsteps/mud1.wav player/footsteps/mud3.wav
+SlipperySlime.StepRight 0 75 0.6 90,105 player/footsteps/mud2.wav player/footsteps/mud4.wav
+SMG.ClipIn 3 75 1 100 weapons/smg/gunother/smg_clip_in_1.wav
+SMG.ClipLocked 3 75 1 100 weapons/smg/gunother/smg_clip_locked_1.wav
+SMG.ClipOut 3 75 1 100 weapons/smg/gunother/smg_clip_out_1.wav
+SMG.Deploy 3 75 1 100 weapons/smg/gunother/smg_deploy_1.wav
+SMG.Fire 1 150 1 100 ^weapons/smg/gunfire/smg_fire_1.wav
+SMG.FullAutoButton 3 75 1 100 weapons/smg/gunother/smg_fullautobutton_1.wav
+SMG.HelpingHandExtend 3 75 0.5 100 weapons/smg/gunother/smg_helpinghandextend.wav
+SMG.HelpingHandRetract 3 75 0.2 100 weapons/smg/gunother/smg_helpinghandretract.wav
+SMG.ItemPickupExtend 3 75 0.5 100 weapons/smg/gunother/smg_helpinghandextend.wav
+SMG.ItemPickupRetract 3 75 0.2 100 weapons/smg/gunother/smg_helpinghandretract.wav
+SMG.SlideBack 6 75 1 100 weapons/smg/gunother/smg_slideback_1.wav
+SMG.SlideForward 3 75 1 100 weapons/smg/gunother/smg_slideforward_1.wav
+SmokeGrenade.Bounce 3 35 1 100 common/null.wav
+Snark.Bounce 2 75 1 100 squeek/sqk_hunt1.wav squeek/sqk_hunt2.wav squeek/sqk_hunt3.wav
+Snark.Deploy 1 75 1 100 squeek/sqk_deploy1.wav
+Snark.Die 3 75 0.5 100 squeek/sqk_blast1.wav
+Snark.Gibbed 2 75 0.75 200 common/bodysplat.wav
+Snark.Squeak 2 75 1 100,63 squeek/sqk_die1.wav
+Snow.StepLeft 0 70 1 100 player/footsteps/snow1.wav player/footsteps/snow2.wav player/footsteps/snow3.wav
+Snow.StepRight 0 70 1 100 player/footsteps/snow4.wav player/footsteps/snow5.wav player/footsteps/snow6.wav
+SolidMetal.BulletImpact 0 75 0.7 100 physics/metal/metal_solid_impact_bullet1.wav physics/metal/metal_solid_impact_bullet2.wav physics/metal/metal_solid_impact_bullet3.wav physics/metal/metal_solid_impact_bullet4.wav
+SolidMetal.ImpactHard 0 70 0.4 95,100 physics/metal/metal_solid_impact_hard1.wav physics/metal/metal_solid_impact_hard4.wav physics/metal/metal_solid_impact_hard5.wav
+SolidMetal.ImpactSoft 0 75 0.6 95,100 physics/metal/metal_solid_impact_soft1.wav physics/metal/metal_solid_impact_soft2.wav physics/metal/metal_solid_impact_soft3.wav
+SolidMetal.ScrapeRough 0 70 0.5 95,105 physics/metal/metal_box_scrape_rough_loop1.wav
+SolidMetal.ScrapeSmooth 0 70 0.5 95,105 physics/metal/metal_box_scrape_smooth_loop1.wav
+SolidMetal.StepLeft 0 75 1 100 player/footsteps/metal1.wav player/footsteps/metal3.wav
+SolidMetal.StepRight 0 75 1 100 player/footsteps/metal2.wav player/footsteps/metal4.wav
+SolidMetal.Strain 0 75 0.7 100 physics/metal/metal_solid_strain1.wav physics/metal/metal_solid_strain4.wav physics/metal/metal_solid_strain5.wav
+Splash.SplashSound 0 75 0.75 90,100 ambient/water/water_spray1.wav ambient/water/water_spray2.wav ambient/water/water_spray3.wav
+SprayCan.Paint 2 75 1 100 player/sprayer.wav
+Strider.Impact 0 75 1 100 physics/flesh/flesh_strider_impact_bullet1.wav physics/flesh/flesh_strider_impact_bullet2.wav physics/flesh/flesh_strider_impact_bullet3.wav
+Strider.Scrape 0 70 1 100 physics/flesh/flesh_strider_impact_bullet1.wav physics/flesh/flesh_strider_impact_bullet2.wav physics/flesh/flesh_strider_impact_bullet3.wav
+SuitRecharge.ChargingLoop 6 75 0.85 100 items/suitcharge1.wav
+SuitRecharge.Deny 3 75 0.85 100 items/suitchargeno1.wav
+SuitRecharge.Start 3 75 0.85 100 items/suitchargeok1.wav
+Tentacle.Alert 2 90 0.7 100 tentacle/te_alert1.wav tentacle/te_alert2.wav
+Tentacle.Death 0 140 0.98 100 tentacle/te_death2.wav
+Tentacle.Flies 4 75 0.5 100 ambience/flies.wav
+Tentacle.HitDirt 1 80 0.4,0.5 100 player/pl_dirt1.wav player/pl_dirt2.wav player/pl_dirt3.wav player/pl_dirt4.wav
+Tentacle.HitSilo 1 80 0.5,0.7 100 tentacle/te_strike1.wav tentacle/te_strike2.wav
+Tentacle.HitWater 1 80 0.4,0.5 100 player/pl_slosh1.wav player/pl_slosh2.wav player/pl_slosh3.wav player/pl_slosh4.wav
+Tentacle.Roar 0 90 0.7 100 tentacle/te_roar1.wav tentacle/te_roar2.wav
+Tentacle.Search 0 90 0.7 100 tentacle/te_search1.wav tentacle/te_search2.wav
+Tentacle.Sing 2 90 0.7 100 tentacle/te_sing1.wav tentacle/te_sing2.wav
+Tentacle.Squirm 4 90 0.7 100 ambience/squirm2.wav
+Tentacle.Swing 0 110 0.88 100 tentacle/te_move1.wav tentacle/te_move2.wav
+Tile.BulletImpact 0 75 0.7 100 physics/surfaces/tile_impact_bullet1.wav physics/surfaces/tile_impact_bullet2.wav physics/surfaces/tile_impact_bullet3.wav physics/surfaces/tile_impact_bullet4.wav
+Tile.StepLeft 0 75 1 100 player/footsteps/tile1.wav player/footsteps/tile3.wav
+Tile.StepRight 0 75 1 100 player/footsteps/tile2.wav player/footsteps/tile4.wav
+TriggerSuperArmor.Charging 3 75 0.85 100 items/suitcharge1.wav
+TriggerSuperArmor.DoneCharging 3 75 0.85 100 items/suitchargeno1.wav
+TriggerSuperArmor.StartCharging 3 75 0.85 100 items/suitchargeok1.wav
+TripmineGrenade.Activate 1 70 0.95 100 weapons/tripwire/mine_activate.wav
+TripmineGrenade.ActivateHL1 2 75 0.3 75 weapons/mine_activate.wav
+TripmineGrenade.Charge 4 80 0.2 100 weapons/mine_charge.wav
+TripmineGrenade.Deploy 2 80 1 100 weapons/mine_deploy.wav
+TripmineGrenade.Place 1 70 0.95 100 weapons/tripwire/hook.wav
+TripwireGrenade.ShootRope 4 75 0.7 100 )weapons/tripwire/ropeshoot.wav
+Tst11 0 75 1 100 test/alltypes/sine1116m.wav
+Tst22 0 75 1 100 test/alltypes/sine2216m.wav
+Tst44 0 75 1 100 test/alltypes/sine4416ml.wav
+Tst448 0 75 1 100 test/alltypes/sine448m.wav
+TstADPCM 0 75 1 100 test/alltypes/sine4416sadpcm.wav
+TstMusic 0 75 1 100 *#music/hl2_song1.mp3
+Tstpitch11 0 75 1 101 test/alltypes/sine1116m.wav
+Tstpitch22 0 75 1 101 test/alltypes/sine2216m.wav
+Tstpitch44 0 75 1 250 test/alltypes/sine4416ml.wav
+Tstpitch448 0 75 1 101 test/alltypes/sine448m.wav
+Tstpitch44l 0 75 1 98 test/alltypes/sine448sl.wav
+TstPitchADPCM 0 75 1 102 test/alltypes/sine2216madpcm.wav
+TstPitchADPCMl 0 75 1 98 test/alltypes/sine2216madpcm.wav
+TstPitchMusic 0 75 1 120 *#music/hl2_song1.mp3
+TstPitchMusicl 0 75 1 98 *#music/hl2_song1.mp3
+Turret.Alert 4 80 0.65 100 turret/tu_alert.wav
+Turret.Deploy 4 80 0.65 100 turret/tu_deploy.wav
+Turret.Die 4 80 0.65 100 turret/tu_die.wav turret/tu_die2.wav turret/tu_die3.wav
+Turret.Ping 3 80 0.9 100 turret/tu_ping.wav
+Turret.Shoot 1 140 1 100 turret/tu_fire1.wav
+Turret.SpinDownCall 3 80 0.6 90,110 turret/tu_spindown.wav
+Turret.Spinup 6 80 0.65 100 turret/tu_active2.wav
+Turret.SpinUpCall 4 80 0.6 100 turret/tu_spinup.wav
+Turret.Undeploy 4 80 0.65 120 turret/tu_deploy.wav
+Underwater.BulletImpact 0 95 0.9 95,105 #physics/surfaces/underwater_impact_bullet1.wav #physics/surfaces/underwater_impact_bullet2.wav #physics/surfaces/underwater_impact_bullet3.wav
+Vortigaunt.AttackHit 1 80 1 100 zombie/claw_strike1.wav zombie/claw_strike2.wav zombie/claw_strike3.wav
+Vortigaunt.AttackMiss 1 80 1 100 zombie/claw_miss1.wav zombie/claw_miss2.wav
+Vortigaunt.Die 2 90 1 100 aslave/slv_die1.wav aslave/slv_die2.wav
+Vortigaunt.Pain 2 80 1 100 aslave/slv_pain1.wav aslave/slv_pain2.wav
+Vortigaunt.ZapPowerup 1 140 1 100 debris/zap4.wav
+Vortigaunt.ZapShoot 1 140 1 130,160 hassault/hw_shoot1.wav
+Wade.StepLeft 0 75 0.25 90,110 player/footsteps/wade1.wav player/footsteps/wade3.wav
+Wade.StepRight 0 75 0.25 90,110 player/footsteps/wade2.wav player/footsteps/wade4.wav
+WallHealth.Deny 3 75 1 100 items/medshotno1.wav
+WallHealth.LoopingContinueCharge 6 75 1 100 items/medcharge4.wav
+WallHealth.Recharge 3 75 1 100 items/medshot4.wav
+WallHealth.Start 3 75 1 100 items/medshot4.wav
+Water.BulletImpact 0 75 0.7 100 player/footsteps/slosh1.wav player/footsteps/slosh3.wav player/footsteps/slosh2.wav player/footsteps/slosh4.wav
+Water.StepLeft 0 75 1 100 player/footsteps/slosh2.wav player/footsteps/slosh4.wav
+Water.StepRight 0 75 1 100 player/footsteps/slosh1.wav player/footsteps/slosh3.wav
+WaterExplosionEffect.Sound 6 140 1 80,130 ^weapons/underwater_explode3.wav ^weapons/underwater_explode4.wav
+Watermelon.BulletImpact 0 75 0.7 100 physics/flesh/flesh_squishy_impact_hard1.wav physics/flesh/flesh_squishy_impact_hard2.wav physics/flesh/flesh_squishy_impact_hard3.wav physics/flesh/flesh_squishy_impact_hard4.wav
+Watermelon.Impact 0 75 0.6 100 physics/flesh/flesh_squishy_impact_hard1.wav physics/flesh/flesh_squishy_impact_hard2.wav physics/flesh/flesh_squishy_impact_hard3.wav physics/flesh/flesh_squishy_impact_hard4.wav
+Watermelon.Scrape 0 70 0.5 100 physics/flesh/flesh_squishy_impact_hard4.wav
+weapon.BulletImpact 0 75 0.7 100 physics/plastic/plastic_box_impact_bullet5.wav physics/metal/metal_computer_impact_bullet3.wav physics/metal/metal_computer_impact_bullet1.wav
+weapon.ImpactHard 0 75 0.6 98,100 physics/metal/weapon_impact_hard1.wav physics/metal/weapon_impact_hard2.wav physics/metal/weapon_impact_hard3.wav
+weapon.ImpactSoft 0 75 0.6 98,100 physics/metal/weapon_impact_soft1.wav physics/metal/weapon_impact_soft2.wav physics/metal/weapon_impact_soft3.wav
+weapon.ScrapeRough 0 70 0.4 75,85 physics/metal/soda_can_scrape_rough_loop1.wav
+weapon.ScrapeSmooth 0 70 0.4 96,104 physics/plastic/plastic_box_scrape_smooth_loop2.wav
+Weapon.Shell 3 75 1 100 player/pl_shell1.wav player/pl_shell2.wav player/pl_shell3.wav
+weapon.StepLeft 0 75 1 100 physics/metal/weapon_footstep1.wav
+weapon.StepRight 0 75 1 100 physics/metal/weapon_footstep2.wav
+Weapon_30cal.BoltBack 3 75 1 100 weapons/30cal_boltback.wav
+Weapon_30cal.BoltForward 3 75 1 100 weapons/30cal_boltforward.wav
+Weapon_30cal.BulletChain1 3 75 1 100 weapons/30cal_bulletchain1.wav
+Weapon_30cal.BulletChain2 3 75 1 100 weapons/30cal_bulletchain2.wav
+Weapon_30cal.CoverDown 1 75 1 100 weapons/30cal_coverdown.wav
+Weapon_30cal.CoverUp 3 75 1 100 weapons/30cal_coverup.wav
+Weapon_30cal.Draw 4 75 1 100 weapons/draw_rifle.wav
+Weapon_30cal.Shoot 1 150 1 100 ^weapons/30cal_shoot.wav
+Weapon_30cal.WorldReload 3 65 0.77 100 weapons/30cal_worldreload.wav
+Weapon_357.OpenLoader 3 75 0.7 100 )weapons/357/357_reload1.wav
+Weapon_357.Reload 3 75 1 100 weapons/357_reload1.wav
+Weapon_357.RemoveLoader 3 75 0.7 100 )weapons/357/357_reload4.wav
+Weapon_357.ReplaceLoader 3 75 0.7 100 )weapons/357/357_reload3.wav
+Weapon_357.Single 1 105 0.93 88,93 )weapons/357/357_fire2.wav )weapons/357/357_fire3.wav
+Weapon_357.Spin 3 75 0.7 100 )weapons/357/357_spin1.wav
+Weapon_AK47.BoltPull 3 70 1 95,105 weapons/ak47/ak47_boltpull.wav
+Weapon_AK47.Clipin 3 70 1 95,105 weapons/ak47/ak47_clipin.wav
+Weapon_AK47.Clipout 3 70 1 95,105 weapons/ak47/ak47_clipout.wav
+Weapon_AK47.Single 1 88 1 100 )weapons/ak47/ak47-1.wav
+Weapon_Alyx_Gun.Burst 1 105 0.7 98,105 ^weapons/smg1/smg1_fireburst1.wav
+Weapon_Alyx_Gun.Empty 0 75 0.7 100 weapons/pistol/pistol_empty.wav
+Weapon_Alyx_Gun.NPC_Reload 3 75 0.5 200 weapons/smg1/smg1_reload.wav
+Weapon_Alyx_Gun.NPC_Single 6 105 0.9 98,102 ^weapons/alyx_gun/alyx_gun_fire5.wav ^weapons/alyx_gun/alyx_gun_fire6.wav
+Weapon_Alyx_Gun.Reload 3 75 0.5 200 weapons/pistol/pistol_reload1.wav
+Weapon_Alyx_Gun.Single 1 105 0.7 98,102 weapons/alyx_gun/alyx_gun_fire3.wav weapons/alyx_gun/alyx_gun_fire4.wav
+Weapon_Alyx_Gun.Special1 1 75 0.7 100 weapons/smg1/switch_single.wav
+Weapon_Alyx_Gun.Special2 1 75 0.7 100 weapons/smg1/switch_burst.wav
+Weapon_Alyx_Shotgun.Cock 3 75 0.7 98,102 weapons/alyx_gun/alyx_shotgun_cock1.wav
+Weapon_AR2.Double 1 105 0.7 100 )weapons/ar2/ar2_altfire.wav
+Weapon_AR2.Empty 0 75 0.7 100 )weapons/ar2/ar2_empty.wav
+Weapon_AR2.NPC_Double 1 105 0.7 100 )weapons/ar2/npc_ar2_altfire.wav
+Weapon_AR2.NPC_Reload 3 75 0.7 100 )weapons/ar2/npc_ar2_reload.wav
+Weapon_AR2.NPC_Single 1 105 0.7 95,105 ^weapons/ar1/ar1_dist1.wav
+Weapon_AR2.Reload 3 75 0.7 100 )weapons/ar2/ar2_reload.wav
+Weapon_AR2.Reload_Push 3 75 0.9 100 )weapons/ar2/ar2_reload_push.wav
+Weapon_AR2.Reload_Rotate 3 75 0.9 100 )weapons/ar2/ar2_reload_rotate.wav
+Weapon_AR2.Single 1 105 0.8 85,95 )weapons/ar2/fire1.wav
+Weapon_AR2.Special1 1 75 0.7 100 )weapons/sniper/sniper_zoomin.wav
+Weapon_AR2.Special2 1 75 0.7 100 )weapons/sniper/sniper_zoomout.wav
+Weapon_AUG.Boltpull 3 70 1 100 weapons/aug/aug_boltpull.wav
+Weapon_AUG.Boltslap 3 70 1 100 weapons/aug/aug_boltslap.wav
+Weapon_AUG.Clipin 3 70 1 100 weapons/aug/aug_clipin.wav
+Weapon_AUG.Clipout 3 70 1 100 weapons/aug/aug_clipout.wav
+Weapon_AUG.Forearm 3 70 1 100 weapons/aug/aug_forearm.wav
+Weapon_AUG.Single 1 92 1 100 )weapons/aug/aug-1.wav
+Weapon_AWP.Bolt 3 70 1 95,105 weapons/awp/awp_bolt.wav
+Weapon_AWP.Clipin 3 70 1 95,105 weapons/awp/awp_clipin.wav
+Weapon_AWP.Clipout 3 70 1 95,105 weapons/awp/awp_clipout.wav
+Weapon_AWP.Single 1 121 1 100 )weapons/awp/awp1.wav
+Weapon_Bar.BoltBack 3 75 1 100 weapons/bar_boltback.wav
+Weapon_Bar.BoltForward 3 75 1 100 weapons/bar_boltforward.wav
+Weapon_Bar.ClipIn1 3 75 1 100 weapons/bar_clipin1.wav
+Weapon_Bar.ClipIn2 3 75 1 100 weapons/bar_clipin2.wav
+Weapon_Bar.ClipOut 3 75 1 100 weapons/bar_clipout.wav
+Weapon_Bar.Draw 4 75 1 100 weapons/draw_rifle.wav
+Weapon_Bar.SelectorSwitch 3 75 1 100 weapons/bar_selectorswitch.wav
+Weapon_Bar.Shoot 1 150 1 100 ^weapons/bar_shoot.wav
+Weapon_Bar.WorldReload 3 65 0.77 100 weapons/bar_worldreload.wav
+Weapon_Bazooka.ClipIn 3 75 1 100 weapons/rocket_clipin.wav
+Weapon_Bazooka.Draw 4 75 1 100 weapons/draw_rifle.wav
+Weapon_Bazooka.Shoot 1 150 1 100 ^weapons/rocket1.wav
+Weapon_Bazooka.WorldReload 3 65 0.77 100 weapons/rocket_worldreload.wav
+Weapon_Binoculars.Reload 3 75 0.7 100 )weapons/binoculars/binoculars_zoommax.wav
+Weapon_Binoculars.Special1 1 75 0.7 100 )weapons/binoculars/binoculars_zoomin.wav
+Weapon_Binoculars.Special2 1 75 0.7 100 )weapons/binoculars/binoculars_zoomout.wav
+Weapon_Brickbat.Special1 1 140 1 100 physics/wood/wood_box_impact_hard1.wav
+Weapon_Bugbait.Splat 1 75 0.75 90,115 )weapons/bugbait/bugbait_squeeze1.wav )weapons/bugbait/bugbait_squeeze2.wav )weapons/bugbait/bugbait_squeeze3.wav
+Weapon_C4.Disarm 4 75 1 100 weapons/c4_disarm.wav
+Weapon_C4.Explode 1 150 1 100 ^weapons/c4_explode.wav ^weapons/c4_explode2.wav
+Weapon_C4.Fuse 3 75 1 100 weapons/c4_fuse.wav
+Weapon_C4.PickUp 4 75 1 100 weapons/c4_pickup.wav
+Weapon_C4.Plant 4 75 1 100 weapons/c4_plant.wav
+Weapon_C96.BoltBack 3 75 1 100 weapons/c96_boltback.wav
+Weapon_C96.BoltForward 3 75 1 100 weapons/c96_boltforward.wav
+Weapon_C96.ClipIn1 3 75 1 100 weapons/c96_clipin1.wav
+Weapon_C96.ClipIn2 3 75 1 100 weapons/c96_clipin2.wav
+Weapon_C96.ClipOut 3 75 1 100 weapons/c96_clipout.wav
+Weapon_C96.Draw 4 75 1 100 weapons/draw_pistol.wav
+Weapon_C96.Shoot 1 150 1 100 ^weapons/c96_shoot.wav
+Weapon_C96.WorldReload 3 65 0.77 100 weapons/c96_worldreload.wav
+Weapon_Carbine.BoltBack 3 75 1 100 weapons/m1carbine_boltback.wav
+Weapon_Carbine.BoltForward 3 75 1 100 weapons/m1carbine_boltforward.wav
+Weapon_Carbine.ClipIn1 3 75 1 100 weapons/m1carbine_clipin1.wav
+Weapon_Carbine.ClipIn2 3 75 1 100 weapons/m1carbine_clipin2.wav
+Weapon_Carbine.ClipOut 3 75 1 100 weapons/m1carbine_clipout.wav
+Weapon_Carbine.Draw 4 75 1 100 weapons/draw_rifle.wav
+Weapon_Carbine.Shoot 1 150 1 100 ^weapons/m1carbine_shoot.wav
+Weapon_Carbine.WorldReload 3 65 0.77 100 weapons/m1carbine_worldreload.wav
+Weapon_Colt.BoltBack 3 75 1 100 weapons/colt_boltback.wav
+Weapon_Colt.BoltForward 3 75 1 100 weapons/colt_boltforward.wav
+Weapon_Colt.ClipIn 3 75 1 100 weapons/colt_clipin.wav
+Weapon_Colt.ClipOut 3 75 1 100 weapons/colt_clipout.wav
+Weapon_Colt.Draw 4 75 1 100 weapons/draw_pistol.wav
+Weapon_Colt.Shoot 1 150 1 100 ^weapons/colt_shoot.wav
+Weapon_Colt.WorldReload 3 65 0.77 100 weapons/colt_worldreload.wav
+Weapon_CombineGuard.Special1 1 75 0.7 100 )weapons/cguard/charging.wav
+Weapon_Crossbow.BoltElectrify 1 75 0.6 93,108 )weapons/crossbow/bolt_load1.wav )weapons/crossbow/bolt_load2.wav
+Weapon_Crossbow.BoltFly 2 75 0.6 90,110 )weapons/crossbow/bolt_fly4.wav
+Weapon_Crossbow.BoltHitBody 4 80 0.7 93,108 )weapons/crossbow/hitbod1.wav )weapons/crossbow/hitbod2.wav
+Weapon_Crossbow.BoltHitWorld 4 80 0.95,1 110,130 )weapons/crossbow/hit1.wav
+Weapon_Crossbow.BoltSkewer 6 90 0.9 90,110 )weapons/crossbow/bolt_skewer1.wav
+Weapon_Crossbow.Reload 3 75 0.7 93,108 )weapons/crossbow/reload1.wav
+Weapon_Crossbow.Single 1 75 0.61 93,108 )weapons/crossbow/fire1.wav
+Weapon_Crowbar.Melee_Hit 1 105 1 98,102 physics/flesh/flesh_impact_bullet3.wav physics/flesh/flesh_impact_bullet4.wav physics/flesh/flesh_impact_bullet5.wav
+Weapon_Crowbar.Melee_HitWorld 1 90 0.7 90,120 )weapons/crowbar/crowbar_impact1.wav )weapons/crowbar/crowbar_impact2.wav
+Weapon_Crowbar.Single 1 105 0.55 95,100 )weapons/iceaxe/iceaxe_swing1.wav
+Weapon_DEagle.Clipin 3 70 1 100 weapons/deagle/de_clipin.wav
+Weapon_DEagle.Clipout 3 70 1 100 weapons/deagle/de_clipout.wav
+Weapon_DEagle.Deploy 3 70 1 100 weapons/deagle/de_deploy.wav
+Weapon_DEagle.Single 1 83 1 100 )weapons/deagle/deagle-1.wav
+Weapon_DEagle.Slideback 3 70 1 100 weapons/deagle/de_slideback.wav
+Weapon_ELITE.Clipout 3 70 1 100 weapons/elite/elite_clipout.wav
+Weapon_ELITE.Deploy 3 70 1 100 weapons/elite/elite_deploy.wav
+Weapon_ELITE.Lclipin 3 70 1 100 weapons/elite/elite_leftclipin.wav
+Weapon_ELITE.Rclipin 3 70 1 100 weapons/elite/elite_rightclipin.wav
+Weapon_ELITE.Reloadstart 3 70 1 100 weapons/elite/elite_reloadstart.wav
+Weapon_ELITE.Single 1 75 1 100 )weapons/elite/elite-1.wav
+Weapon_ELITE.Sliderelease 3 70 1 100 weapons/elite/elite_sliderelease.wav
+Weapon_Extinguisher.Double 1 105 0.7 100 )weapons/ar2/ar2_altfire.wav
+Weapon_Extinguisher.Empty 1 75 0.7 100 )weapons/ar2/ar2_empty.wav
+Weapon_Extinguisher.NPC_Double 1 105 0.7 100 )weapons/ar2/npc_ar2_altfire.wav
+Weapon_Extinguisher.NPC_Reload 3 75 0.7 100 )weapons/ar2/npc_ar2_reload.wav
+Weapon_Extinguisher.NPC_Single 1 105 0.7 95,105 )weapons/ar2/npc_ar2_fire1.wav
+Weapon_Extinguisher.Reload 3 75 0.7 100 )weapons/ar2/ar2_reload.wav
+Weapon_Extinguisher.Single 1 105 0.55 100 )weapons/extinguisher/fire1.wav
+Weapon_Extinguisher.Special1 1 105 0.7 100 )weapons/extinguisher/release1.wav
+Weapon_FAMAS.Clipin 3 70 1 100 weapons/famas/famas_clipin.wav
+Weapon_FAMAS.Clipout 3 70 1 100 weapons/famas/famas_clipout.wav
+Weapon_FAMAS.Forearm 3 70 1 100 weapons/famas/famas_forearm.wav
+Weapon_FAMAS.Single 1 92 1 100 )weapons/famas/famas-1.wav
+Weapon_Fg42.BipodDown 3 75 1 100 weapons/tommy_reload_clipin.wav
+Weapon_Fg42.BipodUp 3 75 1 100 weapons/tommy_reload_clipin.wav
+Weapon_Fg42.Bolt 3 75 1 100 weapons/tommy_draw_slideback.wav
+Weapon_Fg42.ClipIn 3 75 1 100 weapons/tommy_reload_clipin.wav
+Weapon_Fg42.ClipOut 3 75 1 100 weapons/tommy_reload_clipout.wav
+Weapon_Fg42.Draw 3 75 1 100 weapons/draw_rifle.wav
+Weapon_Fg42.Shoot 1 150 1 100 ^weapons/fg42_shoot.wav
+Weapon_Fg42Scoped.Bolt 3 75 1 100 weapons/tommy_draw_slideback.wav
+Weapon_Fg42Scoped.ClipIn 3 75 1 100 weapons/tommy_reload_clipin.wav
+Weapon_Fg42Scoped.ClipOut 3 75 1 100 weapons/tommy_reload_clipout.wav
+Weapon_Fg42Scoped.Draw 3 75 1 100 weapons/draw_rifle.wav
+Weapon_Fg42Scoped.Shoot 1 150 1 100 ^weapons/fg42sniper_shoot.wav
+Weapon_FiveSeven.Clipin 3 70 1 100 weapons/fiveseven/fiveseven_clipin.wav
+Weapon_FiveSeven.Clipout 3 70 1 100 weapons/fiveseven/fiveseven_clipout.wav
+Weapon_FiveSeven.Single 1 75 1 100 )weapons/fiveseven/fiveseven-1.wav
+Weapon_FiveSeven.Slideback 3 70 1 100 weapons/fiveseven/fiveseven_slideback.wav
+Weapon_FiveSeven.Slidepull 3 70 1 100 weapons/fiveseven/fiveseven_slidepull.wav
+Weapon_FiveSeven.Sliderelease 3 70 1 100 weapons/fiveseven/fiveseven_sliderelease.wav
+Weapon_FlareGun.Burn 1 75 0.65 100 )weapons/flaregun/burn.wav
+Weapon_FlareGun.Reload 3 75 0.7 100 )weapons/flaregun/reload.wav
+Weapon_FlareGun.Single 1 140 0.55 100 )weapons/flaregun/fire.wav
+weapon_functank.CombineCannon.Single 1 90 0.7 95,105 npc/env_headcrabcanister/launch.wav
+Weapon_functank.Single 1 140 0.7 95,105 ^weapons/ar1/ar1_dist1.wav
+Weapon_G3SG1.Clipin 3 70 1 100 weapons/g3sg1/g3sg1_clipin.wav
+Weapon_G3SG1.Clipout 3 70 1 100 weapons/g3sg1/g3sg1_clipout.wav
+Weapon_G3SG1.Single 1 100 1 100 )weapons/g3sg1/g3sg1-1.wav
+Weapon_G3SG1.Slide 3 70 1 100 weapons/g3sg1/g3sg1_slide.wav
+Weapon_Galil.Boltpull 3 70 1 100 weapons/galil/galil_boltpull.wav
+Weapon_Galil.Clipin 3 70 1 100 weapons/galil/galil_clipin.wav
+Weapon_Galil.Clipout 3 70 1 100 weapons/galil/galil_clipout.wav
+Weapon_Galil.Single 1 92 1 100 )weapons/galil/galil-1.wav
+Weapon_Garand.BoltForward 3 75 1 100 weapons/garand_boltforward.wav
+Weapon_Garand.ClipDing 6 75 1 100 weapons/garand_clipding.wav
+Weapon_Garand.ClipIn1 3 75 1 100 weapons/garand_clipin1.wav
+Weapon_Garand.ClipIn2 3 75 1 100 weapons/garand_clipin2.wav
+Weapon_Garand.Draw 4 75 1 100 weapons/draw_rifle.wav
+Weapon_Garand.Shoot 1 150 1 100 ^weapons/garand_shoot.wav
+Weapon_Garand.WorldReload 3 65 0.77 100 weapons/garand_worldreload.wav
+Weapon_Gauss.ChargeLoop 6 75 1 100 )weapons/gauss/chargeloop.wav
+Weapon_Gauss.Fire 1 105 1 80,111 weapons/gauss2.wav
+Weapon_Gauss.FireUnderWater 1 105 1 80,143 weapons/electro4.wav
+Weapon_Gauss.Spin 1 80 1 110 ambience/pulsemachine.wav
+Weapon_Gauss.StaticDischarge 1 90 0.7,0.8 100 weapons/electro4.wav weapons/electro5.wav weapons/electro6.wav
+Weapon_Gauss.Zap1 1 90 1 80,143 weapons/electro4.wav
+Weapon_Gauss.Zap2 3 90 1 75,138 weapons/electro6.wav
+Weapon_Glock.Clipin 3 70 1 100 weapons/glock/glock_clipin.wav
+Weapon_Glock.Clipout 3 70 1 100 weapons/glock/glock_clipout.wav
+Weapon_Glock.Single 1 75 1 100 )weapons/glock/glock18-1.wav
+Weapon_Glock.Slideback 3 70 1 100 weapons/glock/glock_slideback.wav
+Weapon_Glock.Sliderelease 3 70 1 100 weapons/glock/glock_sliderelease.wav
+Weapon_Glock.Special1 3 75 1 100 items/9mmclip1.wav
+Weapon_Glock.Special2 3 75 1 100 items/9mmclip2.wav
+Weapon_Gluon.Off 1 105 1 98 weapons/egon_off1.wav
+Weapon_Gluon.Run 6 105 1 98 weapons/egon_run3.wav
+Weapon_Gluon.Start 1 105 1 98 weapons/egon_windup2.wav
+Weapon_Greasegun.Bolt 3 75 1 100 weapons/tommy_draw_slideback.wav
+Weapon_Greasegun.ClipIn 3 75 1 100 weapons/tommy_reload_clipin.wav
+Weapon_Greasegun.ClipOut 3 75 1 100 weapons/tommy_reload_clipout.wav
+Weapon_Greasegun.Draw 3 75 1 100 weapons/draw_rifle.wav
+Weapon_Greasegun.Reload 3 75 0.77 100 weapons/greasegun_reload.wav
+Weapon_Greasegun.Shoot 1 150 1 100 ^weapons/greasegun_shoot.wav
+Weapon_Grenade.Draw 4 75 1 100 weapons/draw_grenade.wav
+Weapon_Grenade.PinPull 3 75 0.5 100 weapons/grenade_pinpull.wav
+Weapon_Grenade.ReloadGarand1 3 75 1 100 weapons/grenade_reloadgarand1.wav
+Weapon_Grenade.ReloadGarand2 3 75 1 100 weapons/grenade_reloadgarand2.wav
+Weapon_Grenade.ReloadGarand3 3 75 1 100 weapons/grenade_reloadgarand3.wav
+Weapon_Grenade.ReloadGarand4 3 75 1 100 weapons/grenade_reloadgarand4.wav
+Weapon_Grenade.ReloadK98 3 75 1 100 weapons/grenade_reloadk98.wav
+Weapon_Grenade.Shoot 1 150 1 100 ^weapons/grenade_shoot.wav
+Weapon_Grenade.Spoon 3 75 0.75 100 weapons/grenade_spoon.wav
+Weapon_Grenade.String 3 75 1 100 weapons/grenade_string.wav
+Weapon_Grenade.Throw 1 75 1 100 weapons/grenade_throw.wav
+Weapon_Grenade.WorldReloadGarand 3 65 0.77 100 weapons/grenade_worldreloadgarand.wav
+Weapon_Grenade.WorldReloadK98 3 65 0.77 100 weapons/grenade_worldreloadk98.wav
+Weapon_HandGrenade.GrenadeBounce 2 90 0.25 100 weapons/grenade_hit1.wav weapons/grenade_hit2.wav weapons/grenade_hit3.wav
+Weapon_Hornetgun.Single 1 90 1 100 agrunt/ag_fire1.wav agrunt/ag_fire2.wav agrunt/ag_fire3.wav
+Weapon_IRifle.Empty 0 75 0.7 100 )weapons/ar2/ar2_empty.wav
+Weapon_IRifle.Single 1 140 0.55 100 )weapons/irifle/irifle_fire2.wav
+Weapon_K43.Bolt 3 75 1 100 weapons/tommy_draw_slideback.wav
+Weapon_K43.ClipIn 3 75 1 100 weapons/tommy_reload_clipin.wav
+Weapon_K43.ClipOut 3 75 1 100 weapons/tommy_reload_clipout.wav
+Weapon_K43.Draw 3 75 1 100 weapons/draw_rifle.wav
+Weapon_K43.Reload 3 75 0.77 100 weapons/k43_reload.wav
+Weapon_K43.Shoot 1 150 1 100 ^weapons/k43_shoot.wav
+Weapon_K98.BoltBack1 3 75 1 100 weapons/k98_boltback1.wav
+Weapon_K98.BoltBack2 3 75 1 100 weapons/k98_boltback2.wav
+Weapon_K98.BoltForward1 3 75 1 100 weapons/k98_boltforward1.wav
+Weapon_K98.BoltForward2 3 75 1 100 weapons/k98_boltforward2.wav
+Weapon_K98.ClipIn 3 75 1 100 weapons/k98_clipin.wav
+Weapon_K98.ClipIn2 3 75 0.5 100 weapons/k98_clipin2.wav
+Weapon_K98.ClipOut 6 75 1 100 weapons/k98_clipout.wav
+Weapon_K98.Draw 4 75 1 100 weapons/draw_rifle.wav
+Weapon_K98.SinglShotReload 3 65 0.77 100 weapons/k98_singleshotreload.wav
+Weapon_K98.WorldReload 3 65 0.77 100 weapons/k98_worldreload.wav
+Weapon_Kar.Shoot 1 150 1 100 ^weapons/k98_shoot.wav
+Weapon_KarScoped.Shoot 1 150 1 100 ^weapons/k98scoped_shoot.wav
+Weapon_Knife.Deploy 1 70 1 95,105 weapons/knife/knife_deploy1.wav
+Weapon_Knife.Draw 4 75 1 100 weapons/draw_knife.wav
+Weapon_Knife.Hit 1 75 1 100 player/pz/hit/claw_hit_flesh_1.wav player/pz/hit/claw_hit_flesh_2.wav player/pz/hit/claw_hit_flesh_3.wav player/pz/hit/claw_hit_flesh_4.wav
+Weapon_Knife.HitWall 1 75 1 95,105 weapons/knife/knife_hitwall1.wav
+Weapon_Knife.Slash 1 75 1 100 npc/infected/miss/claw_miss_1.wav npc/infected/miss/claw_miss_2.wav
+Weapon_Knife.SlashPlayer 3 75 1 100 weapons/blade_hit1.wav weapons/blade_hit2.wav weapons/blade_hit3.wav weapons/blade_hit4.wav
+Weapon_Knife.SlashWorld 3 75 1 90,110 weapons/blade_hitworld.wav
+Weapon_Knife.Stab 1 75 1 95,105 player/pz/hit/claw_hit_flesh_1.wav player/pz/hit/claw_hit_flesh_2.wav player/pz/hit/claw_hit_flesh_3.wav player/pz/hit/claw_hit_flesh_4.wav
+Weapon_Knife.Swing 1 75 1 90,110 weapons/blade_swing.wav
+Weapon_Luger.BoltBack 3 75 1 100 weapons/p38_boltback.wav
+Weapon_Luger.BoltForward 3 75 1 100 weapons/p38_boltforward.wav
+Weapon_Luger.ClipIn 3 75 1 100 weapons/p38_clipin.wav
+Weapon_Luger.ClipOut 3 75 1 100 weapons/p38_clipout.wav
+Weapon_Luger.Draw 4 75 1 100 weapons/draw_pistol.wav
+Weapon_Luger.Shoot 1 150 1 100 ^weapons/p38_shoot.wav
+Weapon_Luger.WorldReload 3 65 0.77 100 weapons/p38_worldreload.wav
+Weapon_M249.Boxin 3 70 1 100 weapons/m249/m249_boxin.wav
+Weapon_M249.Boxout 3 70 1 100 weapons/m249/m249_boxout.wav
+Weapon_M249.Chain 3 70 1 100 weapons/m249/m249_chain.wav
+Weapon_M249.Coverdown 3 70 1 100 weapons/m249/m249_coverdown.wav
+Weapon_M249.Coverup 3 70 1 100 weapons/m249/m249_coverup.wav
+Weapon_M249.Single 1 88 1 100 )weapons/m249/m249-1.wav
+Weapon_M3.Insertshell 3 70 1 100 weapons/m3/m3_insertshell.wav
+Weapon_M3.Pump 3 70 1 100 weapons/m3/m3_pump.wav
+Weapon_M3.Single 1 92 1 100 )weapons/m3/m3-1.wav
+Weapon_M4A1.Boltpull 3 70 1 100 weapons/m4a1/m4a1_boltpull.wav
+Weapon_M4A1.Clipin 3 70 1 100 weapons/m4a1/m4a1_clipin.wav
+Weapon_M4A1.Clipout 3 70 1 100 weapons/m4a1/m4a1_clipout.wav
+Weapon_M4A1.Deploy 3 70 1 100 weapons/m4a1/m4a1_deploy.wav
+Weapon_M4A1.Silenced 1 64 1 100 )weapons/m4a1/m4a1-1.wav
+Weapon_M4A1.Silencer_Off 3 70 1 95,105 weapons/m4a1/m4a1_silencer_off.wav
+Weapon_M4A1.Silencer_On 3 70 1 95,105 weapons/m4a1/m4a1_silencer_on.wav
+Weapon_M4A1.Single 1 88 1 100 )weapons/m4a1/m4a1_unsil-1.wav
+Weapon_MAC10.Boltpull 3 70 1 100 weapons/mac10/mac10_boltpull.wav
+Weapon_MAC10.Clipin 3 70 1 100 weapons/mac10/mac10_clipin.wav
+Weapon_MAC10.Clipout 3 70 1 100 weapons/mac10/mac10_clipout.wav
+Weapon_MAC10.Single 1 81 1 100 )weapons/mac10/mac10-1.wav
+Weapon_MegaPhysCannon.Charge 3 75 0.42 70,80 )weapons/physcannon/physcannon_charge.wav
+Weapon_MegaPhysCannon.ChargeZap 2 75 0.1 90,110 )weapons/physcannon/superphys_small_zap1.wav )weapons/physcannon/superphys_small_zap2.wav )weapons/physcannon/superphys_small_zap3.wav )weapons/physcannon/superphys_small_zap4.wav
+Weapon_MegaPhysCannon.Drop 1 105 0.42 50,60 )weapons/physcannon/physcannon_drop.wav
+Weapon_MegaPhysCannon.DryFire 1 75 0.42 70,80 )weapons/physcannon/physcannon_dryfire.wav
+Weapon_MegaPhysCannon.HoldSound 6 75 0.8 100 )weapons/physcannon/superphys_hold_loop.wav
+Weapon_MegaPhysCannon.Launch 1 75 0.6 130,140 )weapons/physcannon/superphys_launch1.wav )weapons/physcannon/superphys_launch2.wav )weapons/physcannon/superphys_launch3.wav )weapons/physcannon/superphys_launch4.wav
+Weapon_MegaPhysCannon.Pickup 1 105 0.42 70,80 )weapons/physcannon/physcannon_pickup.wav
+Weapon_Mg42.BoltBack 3 75 1 100 weapons/mg42_boltback.wav
+Weapon_Mg42.BoltForward 3 75 1 100 weapons/mg42_boltforward.wav
+Weapon_Mg42.BulletChain1 6 75 1 100 weapons/mg42_bulletchain1.wav
+Weapon_Mg42.BulletChain2 6 75 1 100 weapons/mg42_bulletchain2.wav
+Weapon_Mg42.CoverDown 3 75 1 100 weapons/mg42_coverdown.wav
+Weapon_Mg42.CoverUp 3 75 1 100 weapons/mg42_coverup.wav
+Weapon_Mg42.DeployBipod 1 75 1 100 weapons/mg42_deploybipod.wav
+Weapon_Mg42.Draw 4 75 1 100 weapons/draw_rifle.wav
+Weapon_Mg42.OverHeat 6 75 1 100 weapons/mg42_overheat.wav
+Weapon_Mg42.RaiseBipod 1 75 1 100 weapons/mg42_raisebipod.wav
+Weapon_Mg42.Shoot 1 150 1 100 ^weapons/mg42_shoot.wav
+Weapon_Mg42.WorldReload 3 65 0.77 100 weapons/mg42_worldreload.wav
+Weapon_Mortar.Draw 3 75 1 100 weapons/draw_rifle.wav
+Weapon_Mortar.Hit 3 150 1 100 weapons/mortar_hit1.wav weapons/mortar_hit2.wav weapons/mortar_hit3.wav
+Weapon_Mortar.Impact 1 140 1 100 )weapons/mortar/mortar_explode1.wav )weapons/mortar/mortar_explode2.wav )weapons/mortar/mortar_explode3.wav
+Weapon_Mortar.Incoming 3 150 1 100 weapons/mortar_incoming.wav
+Weapon_Mortar.Incomming 1 120 0.7 90,110 )weapons/mortar/mortar_shell_incomming1.wav
+Weapon_Mortar.Load 1 75 1 100 weapons/mortar_load.wav
+Weapon_Mortar.Shoot 1 150 1 100 weapons/mortar_shoot.wav
+Weapon_Mortar.Single 1 140 1 90,110 ^weapons/mortar/mortar_fire1.wav
+Weapon_Mp40.BoltBack 3 75 1 100 weapons/mp40_boltback.wav
+Weapon_Mp40.BoltForward 3 75 1 100 weapons/mp40_boltforward.wav
+Weapon_Mp40.ClipIn 3 75 1 100 weapons/mp40_clipin.wav
+Weapon_Mp40.ClipOut 3 75 1 100 weapons/mp40_clipout.wav
+Weapon_Mp40.Draw 4 75 1 100 weapons/draw_rifle.wav
+Weapon_Mp40.Shoot 1 150 1 100 ^weapons/mp40_shoot.wav
+Weapon_Mp40.WorldReload 3 65 0.77 100 weapons/mp40_worldreload.wav
+Weapon_Mp44.BoltBack 3 75 1 100 weapons/mp44_boltback.wav
+Weapon_Mp44.BoltForward 3 75 1 100 weapons/mp44_boltforward.wav
+Weapon_Mp44.ClipIn1 3 75 1 100 weapons/mp44_clipin1.wav
+Weapon_Mp44.ClipIn2 3 75 1 100 weapons/mp44_clipin2.wav
+Weapon_Mp44.ClipOut 3 75 1 100 weapons/mp44_clipout.wav
+Weapon_Mp44.Draw 4 75 1 100 weapons/draw_rifle.wav
+Weapon_Mp44.SelectorSwitch 3 75 1 100 weapons/mp44_selectorswitch.wav
+Weapon_Mp44.Shoot 1 150 1 100 ^weapons/mp44_shoot.wav
+Weapon_Mp44.WorldReload 3 65 0.77 100 weapons/mp44_worldreload.wav
+Weapon_MP5.Special1 3 75 1 100 items/cliprelease1.wav
+Weapon_MP5.Special2 3 75 1 100 items/clipinsert1.wav
+Weapon_MP5Navy.Clipin 3 70 1 100 weapons/mp5navy/mp5_clipin.wav
+Weapon_MP5Navy.Clipout 3 70 1 100 weapons/mp5navy/mp5_clipout.wav
+Weapon_MP5Navy.Single 1 81 1 100 )weapons/mp5navy/mp5-1.wav
+Weapon_MP5Navy.Slideback 3 70 1 100 weapons/mp5navy/mp5_slideback.wav
+Weapon_P228.Clipin 3 70 1 100 weapons/p228/p228_clipin.wav
+Weapon_P228.Clipout 3 70 1 100 weapons/p228/p228_clipout.wav
+Weapon_P228.Single 1 75 1 100 )weapons/p228/p228-1.wav
+Weapon_P228.Slideback 3 70 1 100 weapons/p228/p228_slideback.wav
+Weapon_P228.Slidepull 3 70 1 100 weapons/p228/p228_slidepull.wav
+Weapon_P228.Sliderelease 3 70 1 100 weapons/p228/p228_sliderelease.wav
+Weapon_P90.Boltpull 3 70 1 100 weapons/p90/p90_boltpull.wav
+Weapon_P90.Clipin 3 70 1 100 weapons/p90/p90_clipin.wav
+Weapon_P90.Clipout 3 70 1 100 weapons/p90/p90_clipout.wav
+Weapon_P90.Cliprelease 3 70 1 100 weapons/p90/p90_cliprelease.wav
+Weapon_P90.Single 1 81 1 100 )weapons/p90/p90-1.wav
+Weapon_Panzerschreck.ClipIn 3 75 1 100 weapons/rocket_clipin.wav
+Weapon_Panzerschreck.Draw 4 75 1 100 weapons/draw_rifle.wav
+Weapon_Panzerschreck.Shoot 1 150 1 100 ^weapons/rocket1.wav
+Weapon_Panzerschreck.WorldReload 3 65 0.77 100 weapons/rocket_worldreload.wav
+Weapon_PhysCannon.Charge 3 75 0.42 100 )weapons/physcannon/physcannon_charge.wav
+Weapon_PhysCannon.CloseClaws 2 75 0.42 100 )weapons/physcannon/physcannon_claws_close.wav
+Weapon_PhysCannon.Drop 1 105 0.42 100 )weapons/physcannon/physcannon_drop.wav
+Weapon_PhysCannon.DryFire 1 75 0.42 100 )weapons/physcannon/physcannon_dryfire.wav
+Weapon_PhysCannon.HoldSound 6 75 1 100 )weapons/physcannon/hold_loop.wav
+Weapon_PhysCannon.Launch 1 75 0.57 110,120 )weapons/physcannon/superphys_launch1.wav )weapons/physcannon/superphys_launch2.wav )weapons/physcannon/superphys_launch4.wav
+Weapon_PhysCannon.OpenClaws 2 75 0.42 100 )weapons/physcannon/physcannon_claws_open.wav
+Weapon_PhysCannon.Pickup 1 105 0.42 100 )weapons/physcannon/physcannon_pickup.wav
+Weapon_PhysCannon.SuperCharge 6 100 0.5 100 weapons/physcannon/superphys_chargeup.wav
+Weapon_PhysCannon.TooHeavy 1 75 0.8 100 )weapons/physcannon/physcannon_tooheavy.wav
+Weapon_Physgun.HeavyObject 6 75 0.1 100 weapons/physgun_loop4.wav
+Weapon_Physgun.LightObject 6 75 0.1 100 weapons/physgun_loop3.wav
+Weapon_Physgun.LockedOn 6 75 0.5 90 weapons/physgun_loop1.wav
+Weapon_Physgun.Off 3 75 0.42 100 weapons/physgun_off.wav
+Weapon_Physgun.On 1 75 0.42 100 weapons/physgun_on.wav
+Weapon_Physgun.Scanning 6 75 0.5 100 weapons/physgun_loop2.wav
+Weapon_Physgun.Special1 1 140 0.42 100 weapons/flaregun/impact.wav
+Weapon_Pistol.Burst 1 105 0.7 98,105 ^weapons/smg1/smg1_fireburst1.wav
+Weapon_Pistol.Empty 0 75 0.7 100 )weapons/pistol/pistol_empty.wav
+Weapon_Pistol.NPC_Reload 3 75 0.7 100 )weapons/smg1/smg1_reload.wav
+Weapon_Pistol.NPC_Single 1 105 0.7 90,120 ^weapons/pistol/pistol_fire3.wav
+Weapon_Pistol.Reload 3 75 0.7 100 )weapons/pistol/pistol_reload1.wav
+Weapon_Pistol.Single 1 105 0.55 98,102 )weapons/pistol/pistol_fire2.wav
+Weapon_Pistol.Special1 1 75 0.7 100 )weapons/smg1/switch_single.wav
+Weapon_Pistol.Special2 1 75 0.7 100 )weapons/smg1/switch_burst.wav
+Weapon_Punch.HitPlayer 3 75 1 100 )weapons/punch_hit_player2.wav )weapons/punch_hit_player3.wav )weapons/punch_hit_player4.wav
+Weapon_Punch.HitWorld 3 75 1 100 )weapons/punch_hit_player2.wav )weapons/punch_hit_player3.wav )weapons/punch_hit_player4.wav
+Weapon_RPG.LaserOff 3 75 0.7 100 )weapons/sniper/sniper_zoomout.wav
+Weapon_RPG.LaserOn 3 75 0.7 100 )weapons/sniper/sniper_zoomin.wav
+Weapon_RPG.NPC_Single 1 105 0.55 100 )weapons/rpg/rocketfire1.wav
+Weapon_RPG.Single 1 105 0.55 100 )weapons/rpg/rocketfire1.wav
+Weapon_Scout.Bolt 3 70 1 100 weapons/scout/scout_bolt.wav
+Weapon_Scout.Clipin 3 70 1 100 weapons/scout/scout_clipin.wav
+Weapon_Scout.Clipout 3 70 1 100 weapons/scout/scout_clipout.wav
+Weapon_Scout.Single 1 62 1 100 )weapons/scout/scout_fire-1.wav
+Weapon_SG550.Boltpull 3 70 1 100 weapons/sg550/sg550_boltpull.wav
+Weapon_SG550.Clipin 3 70 1 100 weapons/sg550/sg550_clipin.wav
+Weapon_SG550.Clipout 3 70 1 100 weapons/sg550/sg550_clipout.wav
+Weapon_SG550.Single 1 100 1 100 )weapons/sg550/sg550-1.wav
+Weapon_SG552.Boltpull 3 70 1 100 weapons/sg552/sg552_boltpull.wav
+Weapon_SG552.Clipin 3 70 1 100 weapons/sg552/sg552_clipin.wav
+Weapon_SG552.Clipout 3 70 1 100 weapons/sg552/sg552_clipout.wav
+Weapon_SG552.Single 1 92 1 100 )weapons/sg552/sg552-1.wav
+Weapon_Shotgun.Double 1 105 1 90,95 )weapons/shotgun/shotgun_dbl_fire7.wav
+Weapon_Shotgun.Empty 0 75 0.7 95,100 )weapons/shotgun/shotgun_empty.wav
+Weapon_Shotgun.NPC_Reload 3 75 0.7 100 )weapons/shotgun/shotgun_reload1.wav )weapons/shotgun/shotgun_reload2.wav )weapons/shotgun/shotgun_reload3.wav
+Weapon_Shotgun.NPC_Single 1 105 0.95 98,101 )weapons/shotgun/shotgun_fire6.wav
+Weapon_Shotgun.Reload 3 75 0.7 100 )weapons/shotgun/shotgun_reload1.wav )weapons/shotgun/shotgun_reload2.wav )weapons/shotgun/shotgun_reload3.wav
+Weapon_Shotgun.Single 1 105 0.86 98,101 )weapons/shotgun/shotgun_fire7.wav
+Weapon_Shotgun.Special1 3 75 0.7 100 )weapons/shotgun/shotgun_cock.wav
+Weapon_SLAM.SatchelDetonate 2 75 0.7 100 weapons/slam/buttonclick.wav
+Weapon_SLAM.SatchelThrow 2 75 0.7 100 weapons/slam/throw.wav
+Weapon_SLAM.TripMineMode 2 75 0.7 100 weapons/slam/mine_mode.wav
+Weapon_SMG1.Burst 1 105 0.7 98,105 ^weapons/smg1/smg1_fire1.wav
+Weapon_SMG1.Double 1 105 0.61 100 )weapons/ar2/ar2_altfire.wav
+Weapon_SMG1.Empty 0 75 0.7 100 )weapons/pistol/pistol_empty.wav
+Weapon_SMG1.NPC_Reload 3 75 0.7 100 )weapons/smg1/smg1_reload.wav
+Weapon_SMG1.NPC_Single 1 105 0.7 95,105 ^weapons/smg1/npc_smg1_fire1.wav
+Weapon_SMG1.Reload 3 75 0.7 100 )weapons/smg1/smg1_reload.wav
+Weapon_SMG1.Single 1 105 0.55 95,105 )weapons/smg1/smg1_fire1.wav
+Weapon_SMG1.Special1 1 75 0.7 100 )weapons/smg1/switch_single.wav
+Weapon_SMG1.Special2 1 75 0.7 100 )weapons/smg1/switch_burst.wav
+Weapon_SniperRifle.NPC_Reload 3 75 0.7 100 )weapons/sniper/sniper_reload.wav
+Weapon_SniperRifle.NPC_Single 1 140 0.7 98,102 )weapons/sniper/sniper_fire.wav
+Weapon_SniperRifle.Reload 3 75 0.7 100 )weapons/sniper/sniper_reload.wav
+Weapon_SniperRifle.Single 1 140 0.7 98,102 )weapons/sniper/sniper_fire.wav
+Weapon_SniperRifle.Special1 1 75 0.7 100 )weapons/sniper/sniper_zoomin.wav
+Weapon_SniperRifle.Special2 1 75 0.7 100 )weapons/sniper/sniper_zoomout.wav
+Weapon_Spade.Draw 4 75 1 100 weapons/draw_spade.wav
+Weapon_Spade.HitPlayer 3 75 1 100 weapons/blade_hit1.wav weapons/blade_hit2.wav weapons/blade_hit3.wav weapons/blade_hit4.wav
+Weapon_Spade.HitWorld 3 75 1 90,110 weapons/blade_hitworld.wav
+Weapon_Springfield.Draw 4 75 1 100 weapons/draw_rifle.wav
+Weapon_Springfield.Shoot 1 150 1 100 ^weapons/spring_shoot.wav
+Weapon_Springfield.SinglShotReload 3 75 0.77 65 weapons/k98_singleshotreload.wav
+Weapon_Springfield.WorldReload 3 65 0.77 100 weapons/k98_worldreload.wav
+Weapon_StriderBuster.Detonate 4 100 0.85 100 weapons/strider_buster/strider_buster_detonate.wav
+Weapon_StriderBuster.Dud_Detonate 4 100 0.4 100 weapons/strider_buster/strider_buster_detonate.wav
+Weapon_StriderBuster.Dud_Detonate2 4 100 0.6 175 ambient/explosions/explode_9.wav
+Weapon_StriderBuster.Ping 4 100 0.85 100 ambient/levels/outland/striderbusterarm02.wav
+Weapon_StriderBuster.StickToEntity 4 0 0.85 100 weapons/strider_buster/strider_buster_stick1.wav
+Weapon_StunStick.Activate 1 75 0.7 98,102 )weapons/stunstick/spark1.wav )weapons/stunstick/spark2.wav )weapons/stunstick/spark3.wav
+Weapon_StunStick.Deactivate 1 75 0.7 98,102 )weapons/stunstick/spark1.wav )weapons/stunstick/spark2.wav )weapons/stunstick/spark3.wav
+Weapon_StunStick.Melee_Hit 1 105 0.7 98,102 )weapons/stunstick/stunstick_fleshhit1.wav )weapons/stunstick/stunstick_fleshhit2.wav
+Weapon_StunStick.Melee_HitWorld 1 105 0.7 98,102 )weapons/stunstick/stunstick_impact1.wav )weapons/stunstick/stunstick_impact2.wav
+Weapon_StunStick.Melee_Miss 1 75 0.7 100 )weapons/stunstick/stunstick_swing1.wav )weapons/stunstick/stunstick_swing2.wav
+Weapon_StunStick.Swing 1 75 0.7 95,102 )weapons/stunstick/stunstick_swing1.wav )weapons/stunstick/stunstick_swing2.wav
+Weapon_Thompson.BoltBack 3 75 1 100 weapons/thompson_boltback.wav
+Weapon_Thompson.BoltForward 3 75 1 100 weapons/thompson_boltforward.wav
+Weapon_Thompson.ClipIn 3 75 1 100 weapons/thompson_clipin.wav
+Weapon_Thompson.ClipOut 3 75 1 100 weapons/thompson_clipout.wav
+Weapon_Thompson.Draw 4 75 1 100 weapons/draw_rifle.wav
+Weapon_Thompson.Shoot 1 150 1 100 ^weapons/thompson_shoot.wav
+Weapon_Thompson.WorldReload 3 65 0.77 100 weapons/thompson_worldreload.wav
+Weapon_TMP.Clipin 3 70 1 100 weapons/tmp/tmp_clipin.wav
+Weapon_TMP.Clipout 3 70 1 100 weapons/tmp/tmp_clipout.wav
+Weapon_TMP.Single 1 62 1 100 )weapons/tmp/tmp-1.wav
+Weapon_UMP45.Boltslap 3 70 1 100 weapons/ump45/ump45_boltslap.wav
+Weapon_UMP45.Clipin 3 70 1 100 weapons/ump45/ump45_clipin.wav
+Weapon_UMP45.Clipout 3 70 1 100 weapons/ump45/ump45_clipout.wav
+Weapon_UMP45.Single 1 81 1 100 )weapons/ump45/ump45-1.wav
+Weapon_USP.AttachSilencer 3 70 1 95,105 weapons/usp/usp_silencer_on.wav
+Weapon_USP.Clipin 3 70 1 95,105 weapons/usp/usp_clipin.wav
+Weapon_USP.Clipout 3 70 1 95,105 weapons/usp/usp_clipout.wav
+Weapon_USP.DetachSilencer 3 70 1 95,105 weapons/usp/usp_silencer_off.wav
+Weapon_USP.SilencedShot 3 75 1 100 )weapons/usp/usp1.wav
+Weapon_USP.Single 1 75 1 100 )weapons/usp/usp_unsil-1.wav
+Weapon_USP.Slideback 3 70 1 95,105 weapons/usp/usp_slideback.wav
+Weapon_USP.Slideback2 3 70 1 95,105 weapons/usp/usp_slideback2.wav
+Weapon_USP.Sliderelease 3 70 1 95,105 weapons/usp/usp_sliderelease.wav
+Weapon_XM1014.InsertShell 3 70 1 100 weapons/xm1014/xm1014_insertshell.wav
+Weapon_XM1014.Single 1 88 1 100 )weapons/xm1014/xm1014-1.wav
+WeaponDissolve.Beam 2 100 0.8 100 ambient/levels/citadel/zapper_loop1.wav ambient/levels/citadel/zapper_loop2.wav
+WeaponDissolve.Charge 3 90 0.45 90,110 ambient/energy/electric_loop.wav
+WeaponDissolve.Dissolve 3 100 0.7 90,110 ambient/levels/citadel/weapon_disintegrate1.wav ambient/levels/citadel/weapon_disintegrate2.wav ambient/levels/citadel/weapon_disintegrate3.wav ambient/levels/citadel/weapon_disintegrate4.wav
+WeaponFrag.Roll 2 75 0.7 100 )weapons/slam/throw.wav
+WeaponFrag.Throw 2 75 0.7 100 )weapons/slam/throw.wav
+Wood.Break 0 85 0.8 98,100 physics/wood/wood_plank_break2.wav physics/wood/wood_plank_break3.wav physics/wood/wood_plank_break4.wav
+Wood.BulletImpact 0 75 0.7 100 physics/wood/wood_solid_impact_bullet1.wav physics/wood/wood_solid_impact_bullet2.wav physics/wood/wood_solid_impact_bullet3.wav physics/wood/wood_solid_impact_bullet4.wav physics/wood/wood_solid_impact_bullet5.wav
+Wood.ImpactHard 0 75 0.6 96,104 physics/wood/wood_box_impact_hard1.wav physics/wood/wood_box_impact_hard2.wav physics/wood/wood_box_impact_hard3.wav
+Wood.ImpactSoft 0 75 0.6 100 physics/wood/wood_plank_impact_soft1.wav physics/wood/wood_box_impact_soft1.wav physics/wood/wood_solid_impact_soft2.wav
+Wood.ScrapeRough 0 70 0.5 96,104 physics/wood/wood_solid_scrape_rough_loop1.wav
+Wood.ScrapeSmooth 0 70 0.5 96,104 physics/wood/wood_plank_scrape_smooth_loop1.wav
+Wood.StepLeft 0 75 1 100 player/footsteps/wood1.wav player/footsteps/wood3.wav
+Wood.StepRight 0 75 1 100 player/footsteps/wood2.wav player/footsteps/wood4.wav
+Wood.Strain 0 85 0.6 98,100 physics/wood/wood_strain5.wav physics/wood/wood_strain6.wav physics/wood/wood_strain7.wav physics/wood/wood_strain8.wav
+Wood_Box.Break 0 85 0.8 98,100 physics/wood/wood_box_break1.wav physics/wood/wood_box_break2.wav
+Wood_Box.BulletImpact 0 75 0.7 100 physics/wood/wood_box_impact_bullet1.wav physics/wood/wood_box_impact_bullet2.wav physics/wood/wood_box_impact_bullet3.wav physics/wood/wood_box_impact_bullet4.wav
+Wood_Box.ImpactHard 0 75 0.6 98,100 physics/wood/wood_box_impact_hard4.wav physics/wood/wood_box_impact_hard5.wav physics/wood/wood_box_impact_hard6.wav
+Wood_Box.ImpactSoft 0 75 0.6 98,100 physics/wood/wood_box_impact_soft1.wav physics/wood/wood_box_impact_soft2.wav physics/wood/wood_box_impact_soft3.wav
+Wood_Box.ScrapeRough 0 70 0.5 96,104 physics/wood/wood_box_scrape_rough_loop1.wav
+Wood_Box.ScrapeSmooth 0 70 0.5 96,104 physics/wood/wood_box_scrape_smooth_loop1.wav
+Wood_Box.StepLeft 0 75 1 100 physics/wood/wood_box_footstep1.wav physics/wood/wood_box_footstep2.wav
+Wood_Box.StepRight 0 75 1 100 physics/wood/wood_box_footstep3.wav physics/wood/wood_box_footstep4.wav
+Wood_Box.Strain 0 85 0.6 98,100 physics/wood/wood_strain1.wav physics/wood/wood_strain6.wav physics/wood/wood_strain7.wav
+Wood_Crate.Break 0 85 0.8 98,100 physics/wood/wood_crate_break1.wav physics/wood/wood_crate_break2.wav physics/wood/wood_crate_break3.wav physics/wood/wood_crate_break4.wav physics/wood/wood_crate_break5.wav
+Wood_Crate.ImpactHard 0 75 0.6 98,100 physics/wood/wood_crate_impact_hard4.wav physics/wood/wood_crate_impact_hard5.wav physics/wood/wood_panel_impact_hard1.wav
+Wood_Crate.ImpactSoft 0 75 0.6 98,100 physics/wood/wood_crate_impact_soft1.wav physics/wood/wood_crate_impact_soft2.wav physics/wood/wood_crate_impact_soft3.wav
+Wood_Crate.ScrapeRough 0 70 0.5 96,104 physics/wood/wood_crate_scrape_rough_loop1.wav
+Wood_Crate.ScrapeSmooth 0 70 0.5 96,104 physics/wood/wood_box_scrape_smooth_loop1.wav
+Wood_Crate.StepLeft 0 75 1 100 physics/wood/wood_box_footstep1.wav physics/wood/wood_box_footstep2.wav
+Wood_Crate.StepRight 0 75 1 100 physics/wood/wood_box_footstep3.wav physics/wood/wood_box_footstep4.wav
+Wood_Crate.Strain 0 85 0.6 94,98 physics/wood/wood_strain3.wav physics/wood/wood_strain6.wav physics/wood/wood_strain8.wav
+Wood_Furniture.Break 0 85 0.8 98,100 physics/wood/wood_furniture_break1.wav physics/wood/wood_furniture_break2.wav
+Wood_Furniture.ImpactSoft 0 75 0.6 98,100 physics/wood/wood_furniture_impact_soft1.wav physics/wood/wood_furniture_impact_soft2.wav physics/wood/wood_furniture_impact_soft3.wav
+Wood_Furniture.Strain 0 85 0.6 100,104 physics/wood/wood_strain4.wav physics/wood/wood_strain5.wav physics/wood/wood_strain6.wav physics/wood/wood_strain7.wav
+Wood_Panel.Break 0 85 0.8 98,100 physics/wood/wood_panel_break1.wav physics/wood/wood_box_break1.wav
+Wood_Panel.BulletImpact 0 75 0.7 100 physics/wood/wood_box_impact_bullet1.wav physics/wood/wood_box_impact_bullet2.wav physics/wood/wood_box_impact_bullet3.wav physics/wood/wood_box_impact_bullet4.wav
+Wood_Panel.ImpactHard 0 75 0.6 98,100 physics/wood/wood_crate_impact_hard2.wav physics/wood/wood_crate_impact_hard3.wav physics/wood/wood_panel_impact_hard1.wav
+Wood_Panel.ImpactSoft 0 75 0.6 98,100 physics/wood/wood_box_impact_soft1.wav physics/wood/wood_crate_impact_soft2.wav physics/wood/wood_box_impact_soft3.wav
+Wood_Panel.ScrapeRough 0 70 0.5 96,104 physics/wood/wood_box_scrape_rough_loop1.wav
+Wood_Panel.ScrapeSmooth 0 70 0.5 96,104 physics/wood/wood_box_scrape_smooth_loop1.wav
+Wood_Panel.StepLeft 0 75 1 100 player/footsteps/woodpanel1.wav player/footsteps/woodpanel3.wav
+Wood_Panel.StepRight 0 75 1 100 player/footsteps/woodpanel2.wav player/footsteps/woodpanel4.wav
+Wood_Panel.Strain 0 85 0.6 98,100 physics/wood/wood_strain1.wav physics/wood/wood_strain2.wav physics/wood/wood_strain3.wav physics/wood/wood_strain4.wav
+Wood_Plank.Break 0 85 0.8 98,100 physics/wood/wood_plank_break1.wav physics/wood/wood_plank_break2.wav physics/wood/wood_plank_break3.wav physics/wood/wood_plank_break4.wav
+Wood_Plank.BulletImpact 0 75 0.7 100 physics/wood/wood_box_impact_bullet1.wav physics/wood/wood_box_impact_bullet2.wav physics/wood/wood_box_impact_bullet3.wav physics/wood/wood_box_impact_bullet4.wav
+Wood_Plank.ImpactHard 0 75 0.6 98,100 physics/wood/wood_plank_impact_hard1.wav physics/wood/wood_plank_impact_hard2.wav physics/wood/wood_plank_impact_hard3.wav physics/wood/wood_plank_impact_hard4.wav physics/wood/wood_plank_impact_hard5.wav
+Wood_Plank.ImpactSoft 0 75 0.6 98,100 physics/wood/wood_plank_impact_soft1.wav physics/wood/wood_plank_impact_soft2.wav physics/wood/wood_plank_impact_soft3.wav
+Wood_Plank.ScrapeRough 0 70 0.5 96,104 physics/wood/wood_plank_scrape_rough_loop1.wav
+Wood_Plank.ScrapeSmooth 0 70 0.5 96,104 physics/wood/wood_plank_scrape_smooth_loop1.wav
+Wood_Plank.Strain 0 85 0.6 98,100 physics/wood/wood_strain1.wav physics/wood/wood_strain2.wav physics/wood/wood_strain4.wav physics/wood/wood_strain7.wav
+Wood_Solid.Break 0 85 0.8 90,98 physics/wood/wood_plank_break1.wav physics/wood/wood_plank_break3.wav
+Wood_Solid.BulletImpact 0 75 0.7 100 physics/wood/wood_solid_impact_bullet1.wav physics/wood/wood_solid_impact_bullet2.wav physics/wood/wood_solid_impact_bullet3.wav physics/wood/wood_solid_impact_bullet4.wav physics/wood/wood_solid_impact_bullet5.wav
+Wood_Solid.ImpactHard 0 75 0.6 98,100 physics/wood/wood_solid_impact_hard1.wav physics/wood/wood_solid_impact_hard2.wav physics/wood/wood_solid_impact_hard3.wav
+Wood_Solid.ImpactSoft 0 75 0.6 98,100 physics/wood/wood_solid_impact_soft1.wav physics/wood/wood_solid_impact_soft2.wav physics/wood/wood_solid_impact_soft3.wav
+Wood_Solid.ScrapeRough 0 70 0.5 96,104 physics/wood/wood_solid_scrape_rough_loop1.wav
+Wood_Solid.ScrapeSmooth 0 70 0.5 96,104 physics/wood/wood_plank_scrape_smooth_loop1.wav
+Wood_Solid.Strain 0 85 0.6 90,98 physics/wood/wood_strain1.wav physics/wood/wood_strain5.wav physics/wood/wood_strain8.wav
+WpnSnark.Deploy 2 75 1 100 squeek/sqk_hunt2.wav squeek/sqk_hunt3.wav
+WpnSnark.PrimaryAttack 2 75 1 105 squeek/sqk_hunt2.wav squeek/sqk_hunt3.wav
+XenTree.AttackHit 1 75 1 100 zombie/claw_strike1.wav zombie/claw_strike2.wav zombie/claw_strike3.wav
+XenTree.AttackMiss 1 75 1 100 zombie/claw_miss1.wav zombie/claw_miss2.wav

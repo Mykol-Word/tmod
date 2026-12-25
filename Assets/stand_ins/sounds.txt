@@ -28,6 +28,7 @@ footsteps/ladder sounds/footsteps/footstep-metal.sound
 footsteps/wade sounds/water/enter_small.sound
 footsteps/slosh sounds/water/enter_small.sound
 footsteps/ sounds/footsteps/footstep-dirt.sound
+footstep sounds/footsteps/footstep-concrete.sound
 player/pl_fallpain sounds/impacts/melee/impact-melee-flesh.sound
 impact_bullet sounds/impacts/bullets/impact-bullet-generic.sound
 physics/metal sounds/impacts/melee/impact-melee-metal.sound

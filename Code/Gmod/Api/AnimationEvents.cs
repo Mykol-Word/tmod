@@ -1,4 +1,5 @@
 using System;
+using Vector = System.Numerics.Vector3;
 
 // does what the animations of one model say happens at points in them, like the sounds of a reload
 public sealed class AnimationEvents
@@ -13,6 +14,13 @@ public sealed class AnimationEvents
 	private const float LOOP = 0.5f;
 
 	// events with numbers of their own, of which there are several for things on attachments
+	private const int LEFT_STEP = 6004;
+	private const int LAST_STEP = 6009;
+	private const int GROUND_STEPS = 6006;
+	private const int LOUD_STEPS = 6008;
+	private const float SOFT = 0.5f;
+	private const float GROUND_REACH = 48;
+	private const string USUAL_FEET = "NPC_CombineS";
 	private const int SPARKS = 5002;
 	private const int SOUND = 5004;
 	private const int EJECT = 6001;
@@ -75,6 +83,9 @@ public sealed class AnimationEvents
 			case "AE_CL_PLAYSOUND":
 				lua.Sounds.Play( new SoundRequest( happening.Options ) { Source = scripted } );
 				return;
+			case "AE_CL_STOPSOUND":
+				lua.World.StopSound( happening.Options, scripted );
+				return;
 			case "AE_CL_CREATE_PARTICLE_EFFECT":
 				AddParticles( lua, entity, words );
 				return;
@@ -98,7 +109,9 @@ public sealed class AnimationEvents
 		var attachment = (happening.Number % 100 / ATTACHMENT_STEP) + 1;
 		var kind = happening.Number - (attachment - 1) * ATTACHMENT_STEP;
 
-		if ( happening.Number == SOUND )
+		if ( happening.Number is >= LEFT_STEP and <= LAST_STEP )
+			Step( lua, entity, happening );
+		else if ( happening.Number == SOUND )
 			lua.Sounds.Play( new SoundRequest( happening.Options ) { Source = scripted } );
 		else if ( kind is FLASH or NPC_FLASH && attachment <= MAX_FLASHES )
 			Show( lua, entity, scripted, MUZZLE_FLASH, attachment );
@@ -110,6 +123,24 @@ public sealed class AnimationEvents
 			Show( lua, entity, scripted, BRASS, BRASS_ATTACHMENT );
 		else
 			lua.Api.ReportMissing( $"animation event {(happening.Name.Length > 0 ? happening.Name : $"{happening.Number}")}" );
+	}
+
+	// makes the sound of a foot, which is that of the ground under it for some
+	private static void Step( ClientLua lua, LuaEntity entity, MdlEvent happening )
+	{
+		var side = (happening.Number - LEFT_STEP) % 2 == 0 ? "Left" : "Right";
+
+		if ( happening.Number < GROUND_STEPS )
+		{
+			lua.Sounds.Play( new SoundRequest( $"{(happening.Options.Length > 0 ? happening.Options : USUAL_FEET)}.Footstep{side}" ) { Source = entity } );
+			return;
+		}
+
+		var place = lua.GetPlace( entity ).Position;
+		var ground = lua.World.Trace( new TraceQuery( place + Vector.UnitZ, place - Vector.UnitZ * GROUND_REACH, default, default, uint.MaxValue, false, null ) );
+
+		if ( ground.IsHit )
+			lua.Sounds.Play( new SoundRequest( ModelApi.GetStepSound( ground.Material, side ) ) { Source = entity }, happening.Number < LOUD_STEPS ? SOFT : 1 );
 	}
 
 	private static void Show( ClientLua lua, LuaEntity entity, LuaEntity scripted, string effect, int attachment )

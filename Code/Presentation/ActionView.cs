@@ -53,22 +53,30 @@ public sealed class ActionView : Component
 	protected override void OnStart()
 	{
 		World.Client.OnWorldEvent += Show;
+		World.Client.OnMarksRemoved += RemoveMarks;
 	}
 
 	protected override void OnDestroy()
 	{
 		World.Client.OnWorldEvent -= Show;
+		World.Client.OnMarksRemoved -= RemoveMarks;
 	}
 
 	protected override void OnUpdate()
 	{
 		PlayerActionApi.FollowTaunt( World.Lua );
 		PlayerActionApi.FollowClasses( World.Lua );
+		WeaponApi.FollowOwners( World.Lua );
 
 		while ( World.Client.MapDecals.TryDequeue( out var mark ) )
 		{
 			ShowDecal( mark.Decal, mark.Place, mark.Entity, true );
 		}
+	}
+
+	private void RemoveMarks( int entity )
+	{
+		World.Lua.World.RemoveDecals( World.Lua.Entities.Find( World.Client.Entities.Find( entity ) ) );
 	}
 
 	// shows an event if its kind is known

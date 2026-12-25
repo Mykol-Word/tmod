@@ -12,6 +12,8 @@ public static class WeaponApi
 	private const string MUZZLE_FLASH = "MuzzleFlash";
 	private const string PREFIX = "weapon_";
 	private const string BASE = "weapon_base";
+	private const string HOLD_TYPE = "hold_type";
+	private const string TOLD_OWNER = "told_owner";
 	public const string SELECTION = "DrawWeaponSelection";
 
 	// how many numbered slots weapons are picked from
@@ -56,19 +58,10 @@ public static class WeaponApi
 		GetFact( "AllowsAutoSwitchTo", _ => LuaValue.True, LuaValue.True, "AutoSwitchTo" );
 		GetFact( "AllowsAutoSwitchFrom", _ => LuaValue.True, LuaValue.True, "AutoSwitchFrom" );
 
-		Get( "GetHoldType", weapon =>
-		{
-			if ( weapon.Variables.TryGetValue( "hold_type", out var changed ) )
-				return changed;
-
-			if ( lua.StockWeapons.TryGetValue( weapon.ClassName, out var facts ) )
-				return facts.HoldType;
-
-			return weapon.Source?.Get( "m_strHoldType" ).Text ?? "";
-		} );
+		Get( "GetHoldType", weapon => lua.StockWeapons.TryGetValue( weapon.ClassName, out var facts ) && !weapon.Variables.ContainsKey( HOLD_TYPE ) ? facts.HoldType : GetHoldType( weapon ) );
 		api.Add( "Weapon:SetHoldType", call =>
 		{
-			call.Entity( 1 ).Set( "hold_type", (LuaValue)call.String( 2 ) );
+			call.Entity( 1 ).Set( HOLD_TYPE, (LuaValue)call.String( 2 ) );
 			lua.Entities.CallScript( call.Entity( 1 ), "SetWeaponHoldType", call.String( 2 ) );
 			return call.Return();
 		} );
@@ -205,6 +198,27 @@ public static class WeaponApi
 			lua.World.PlayGesture( source, PlayerGesture.Reload );
 
 		return true;
+	}
+
+	// returns how a scripted weapon is held, as its script here or else on the server has it
+	public static string GetHoldType( LuaEntity weapon )
+	{
+		return weapon.Variables.TryGetValue( HOLD_TYPE, out var changed ) ? changed.String.Text : weapon.Source?.Get( "m_strHoldType" ).Text ?? "";
+	}
+
+	// tells scripted weapons when someone else has them
+	public static void FollowOwners( ClientLua lua )
+	{
+		foreach ( var weapon in lua.Entities.All.Where( entity => entity.Kind == "Weapon" && !lua.StockWeapons.ContainsKey( entity.ClassName ) ).ToList() )
+		{
+			var owner = EntityApi.GetNumber( weapon, "m_hOwner" );
+
+			if ( owner == EntityApi.GetNumber( weapon, TOLD_OWNER ) )
+				continue;
+
+			weapon.Set( TOLD_OWNER, owner );
+			lua.Entities.CallScript( weapon, "OwnerChanged" );
+		}
 	}
 
 	private static LuaEntity GetOwner( ClientLua lua, LuaEntity weapon )

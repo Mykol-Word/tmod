@@ -12,6 +12,9 @@ public sealed class GameClient
 	private const int TABLE_BITS = 5;
 	private const int GMOD_LENGTH_BITS = 20;
 	private const int USER_LENGTH_BITS = 11;
+
+	// the one thing servers tell an entity itself
+	private const int REMOVE_MARKS = 1;
 	private const int MAX_SETTINGS = 255;
 	private const double SEND_INTERVAL = 1 / 66.0;
 	private const int EVENT_COUNT_BITS = 9;
@@ -173,6 +176,9 @@ public sealed class GameClient
 
 	// raised with something that happened once in the world
 	public event Action<Entity> OnWorldEvent;
+
+	// raised with the number of an entity that loses the marks on it
+	public event Action<int> OnMarksRemoved;
 
 	// raised with a sound that starts, changes or stops
 	public event Action<SoundCue> OnSound;
@@ -524,6 +530,9 @@ public sealed class GameClient
 				break;
 			case ServerMessage.PacketEntities:
 				ReadEntities( reader );
+				break;
+			case ServerMessage.EntityMessage:
+				ReadEntityMessage( reader );
 				break;
 			case ServerMessage.TempEntities:
 				foreach ( var world_event in WorldEvents.Read( reader ) )
@@ -914,6 +923,20 @@ public sealed class GameClient
 		var writer = Begin( ClientMessage.ListenEvents );
 		Events.WriteWanted( writer );
 		channel.SendReliable( writer );
+	}
+
+	// takes in what the server says to a single entity
+	private void ReadEntityMessage( BitReader reader )
+	{
+		var entity = (int)reader.ReadBits( MessageSkipper.EDICT_BITS );
+		reader.Skip( MessageSkipper.CLASS_BITS );
+		var contents = new BitReader( reader.ReadPacked( (int)reader.ReadBits( MessageSkipper.LENGTH_BITS ) ) );
+		var kind = contents.ReadByte();
+
+		if ( kind == REMOVE_MARKS )
+			OnMarksRemoved?.Invoke( entity );
+		else
+			LogOnce( $"entity message not supported: {kind}" );
 	}
 
 	// handles a message from the server's game code, ignoring it if lua sent something else under its number

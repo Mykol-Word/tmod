@@ -239,15 +239,15 @@ public sealed class SoundApi
 		} );
 	}
 
-	// plays a sound, by its file or the name of a script about it
-	public void Play( SoundRequest request )
+	// plays a sound, by its file or the name of a script about it and then as loud as that says times a number
+	public void Play( SoundRequest request, float loudness = 1 )
 	{
 		var script = scripts.GetValueOrDefault( request.Path );
 		var sound = script is null ? request : request with
 		{
 			Path = script.Files[Random.Shared.Next( script.Files.Count )],
 			Level = script.Level,
-			Volume = SoundScript.Pick( script.Volume ),
+			Volume = SoundScript.Pick( script.Volume ) * loudness,
 			Pitch = SoundScript.Pick( script.Pitch ),
 			Channel = script.Channel
 		};
@@ -391,6 +391,16 @@ public sealed class SoundApi
 				lua.Call( callback, audio );
 		} );
 		return call.Return();
+	}
+
+	// takes in gmod's own sound scripts, each as a name, a channel, how far it carries, how loud and high it is, and files
+	public void AddStock( string text )
+	{
+		foreach ( var line in text.Split( '\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries ) )
+		{
+			var part = line.Split( ' ' );
+			scripts[part[0]] = new SoundScript( part[0], part[5..], (int)ReadRange( part[1], 0 ).Low, ReadRange( part[2], SoundScript.NORMAL_LEVEL ).Low, ReadRange( part[3], 1 ), ReadRange( part[4], SoundScript.NORMAL_PITCH ) );
+		}
 	}
 
 	// takes in a sound script from lua

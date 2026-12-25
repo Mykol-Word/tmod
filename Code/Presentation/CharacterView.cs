@@ -225,7 +225,7 @@ public sealed class CharacterView
 		}
 
 		// weapons change this as they are lowered or aimed
-		if ( (entity?.Get( "m_strHoldType" ).Text ?? "") is var wanted && wanted != gmod_hold_type )
+		if ( (entity is null ? "" : WeaponApi.GetHoldType( world.Lua.Entities.Find( entity ) )) is var wanted && wanted != gmod_hold_type )
 		{
 			gmod_hold_type = wanted;
 			hold_type = entity is null ? "none" : FindHoldType( wanted );

@@ -3,10 +3,10 @@ using System.IO;
 // moves past messages that nothing handles yet, since every message must be measured to reach the next
 public static class MessageSkipper
 {
-	private const int EDICT_BITS = 13;
-	private const int CLASS_BITS = 9;
+	public const int EDICT_BITS = 13;
+	public const int CLASS_BITS = 9;
 	private const int SOUND_BITS = 14;
-	private const int LENGTH_BITS = 11;
+	public const int LENGTH_BITS = 11;
 	private const int ANGLE_BITS = 16;
 
 	// moves past the body of a message, throwing if its layout is unknown

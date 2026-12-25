@@ -59,6 +59,12 @@ public static class ModelApi
 		return Math.Max( Array.FindIndex( SURFACES, 1, surface => surface.Letter == letter ), 0 );
 	}
 
+	// returns the name of the sound of a foot on a surface, by the letter gmod has for that
+	public static string GetStepSound( int letter, string side )
+	{
+		return $"{SURFACES[FindSurface( letter )].Sound}.Step{side}";
+	}
+
 	private static bool IsAllowed( string model )
 	{
 		return model.StartsWith( "models", StringComparison.OrdinalIgnoreCase ) && !BAD_PARTS.Any( part => model.Contains( part, StringComparison.OrdinalIgnoreCase ) );

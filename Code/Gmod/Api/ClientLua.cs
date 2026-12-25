@@ -261,6 +261,7 @@ public sealed class ClientLua
 		Ammo.AddStock( read( "ammo.txt" ) );
 		StockWeapons = WeaponApi.ReadStock( read( "weapons.txt" ) );
 		Decals = DecalApi.ReadStock( read( "decals.txt" ) );
+		Sounds.AddStock( read( "sounds.txt" ) );
 		Gestures = Gesture.ReadAll( read( "gestures.txt" ) );
 		Sequences = new PlayerSequences( read( "sequences.txt" ) );
 		Surface.AddFonts( read( "fonts.txt" ) );
