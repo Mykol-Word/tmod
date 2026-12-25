@@ -74,7 +74,12 @@ public sealed class SoundView : Component
 	protected override void OnDestroy()
 	{
 		World.Client.OnSound -= Take;
+		StopAll();
+	}
 
+	// stops everything that is playing
+	public void StopAll()
+	{
 		foreach ( var sound in sounds )
 		{
 			sound.Handle.Stop();

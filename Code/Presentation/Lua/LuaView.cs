@@ -61,6 +61,7 @@ public sealed class LuaView : Component, IHudEvents
 	private PlayerControl player;
 	private PlayerScreen screen;
 	private LuaImages images;
+	private PlayerButtons held;
 
 	// raised with chat that no script shows itself
 	public event Action<ChatLine> OnChat;
@@ -105,6 +106,7 @@ public sealed class LuaView : Component, IHudEvents
 		client.OnChat += TellChat;
 		client.OnNetMessage += ReadNet;
 		client.OnLuaCommand += RunCommand;
+		client.OnConsoleCommand += RunConsole;
 		client.OnLuaUserMessage += ReadMessage;
 		client.Events.OnEvent += TellEvent;
 
@@ -123,6 +125,7 @@ public sealed class LuaView : Component, IHudEvents
 		screen.Effects = player.Effects;
 		stage = new LuaStage( new GameObject( GameObject, true, "lua models" ), images ) { World = player.World, ViewWeapon = player.ViewWeapon };
 		Lua.World = new ShownWorld( player, sounds, effects ) { Models = stage.Models };
+		EngineCommands.Add( Lua.ConVars, sounds, effects, player.AddComponent<Hearing>( false ), Hold );
 	}
 
 	protected override void OnDestroy()
@@ -135,6 +138,7 @@ public sealed class LuaView : Component, IHudEvents
 		Client.OnChat -= TellChat;
 		Client.OnNetMessage -= ReadNet;
 		Client.OnLuaCommand -= RunCommand;
+		Client.OnConsoleCommand -= RunConsole;
 		Client.OnLuaUserMessage -= ReadMessage;
 		Client.Events.OnEvent -= TellEvent;
 		Lua.Stop();
@@ -328,12 +332,18 @@ public sealed class LuaView : Component, IHudEvents
 
 	private UserCommand ChangeCommand( UserCommand command )
 	{
-		var changed = RecordApi.Change( Lua, command );
+		var changed = RecordApi.Change( Lua, command with { Buttons = command.Buttons | held } );
 
 		if ( player is not null && (changed.Pitch != command.Pitch || changed.Yaw != command.Yaw) )
 			player.SetLook( changed.Pitch, changed.Yaw );
 
 		return changed;
+	}
+
+	// keeps a button down for scripts until they let go of it
+	private void Hold( PlayerButtons button, bool is_down )
+	{
+		held = is_down ? held | button : held & ~button;
 	}
 
 	// does something once scripts know the world is there
@@ -353,6 +363,11 @@ public sealed class LuaView : Component, IHudEvents
 	private void RunCommand( string text )
 	{
 		OnceStarted( () => Lua.RunText( LuaText.ToBytes( text ), "LuaCmd" ) );
+	}
+
+	private void RunConsole( string line )
+	{
+		OnceStarted( () => Lua.ConVars.Run( line ) );
 	}
 
 	private void ReadMessage( BitReader message )

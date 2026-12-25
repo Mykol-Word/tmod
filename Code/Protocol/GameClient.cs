@@ -148,6 +148,9 @@ public sealed class GameClient
 	// raised with lua the server wants run right away
 	public event Action<string> OnLuaCommand;
 
+	// raised with what the server types into the player's console
+	public event Action<string> OnConsoleCommand;
+
 	public event Action<ChatLine> OnChat;
 
 	// raised with text the server wants shown somewhere other than the chat
@@ -557,7 +560,7 @@ public sealed class GameClient
 		}
 	}
 
-	// changes a setting the server asks for, which is the only kind of command supported
+	// changes a setting the server asks for, or leaves the command to the console
 	private void RunServerCommand( string command )
 	{
 		var parts = command.Trim().Split( ' ', 2 );
@@ -565,7 +568,7 @@ public sealed class GameClient
 		if ( parts.Length == 2 && UserInfo.ContainsKey( parts[0] ) )
 			SetUserInfo( parts[0], parts[1].Trim( '"' ) );
 		else
-			OnLog?.Invoke( $"server command not supported: {command.Trim()}" );
+			OnConsoleCommand?.Invoke( command );
 	}
 
 	// handles the server refusing a download, or refuses a file it asks for
@@ -973,6 +976,7 @@ public sealed class GameClient
 			case UserMessage.Rumble:
 			case UserMessage.VoiceMask:
 			case UserMessage.AmmoDenied:
+			case UserMessage.Geiger:
 				break;
 			default:
 				LogOnce( $"user message not supported: {message}" );

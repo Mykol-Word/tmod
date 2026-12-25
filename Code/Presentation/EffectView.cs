@@ -124,6 +124,12 @@ public sealed class EffectView : Component
 		return Rotation.LookAt( -normal, MathF.Abs( normal.z ) > FLOOR ? Vector3.Left : Vector3.Up );
 	}
 
+	// takes all pictures away
+	public void RemoveDecals()
+	{
+		Remove( decals.Where( decal => decal.IsValid() ) );
+	}
+
 	// takes the pictures off an entity, returning how many there were
 	public int RemoveDecals( LuaEntity entity )
 	{
