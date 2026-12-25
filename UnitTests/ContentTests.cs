@@ -9,6 +9,20 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 public class ContentTests
 {
 	[TestMethod]
+	public void SoundscapesAreReadInOrder()
+	{
+		var found = Soundscape.ReadAll( "\"town\" { \"dsp\" \"1\" \"playlooping\" { \"volume\" \"0.5\" \"wave\" \"ambient/wind.wav\" \"position\" \"2\" } \"playsoundscape\" { \"name\" \"birds\" \"volume\" \"0.3\" } }\n\"birds\" { \"playrandom\" { \"time\" \"5,20\" \"pitch\" \"90,110\" \"position\" \"random\" \"rndwave\" { \"wave\" \"a.wav\" \"wave\" \"b.wav\" } } }" );
+		Assert.AreEqual( 2, found.Count );
+		Assert.AreEqual( 0.5f, found[0].Layers[0].Volume.Least );
+		Assert.AreEqual( 2, found[0].Layers[0].Place );
+		Assert.AreEqual( ("birds", 0.3f), found[0].Parts[0] );
+		Assert.AreEqual( (5f, 20f), found[1].Layers[0].Wait );
+		Assert.AreEqual( 1.1f, found[1].Layers[0].Pitch.Most, 0.001f );
+		Assert.IsTrue( found[1].Layers[0].IsAnywhere );
+		Assert.AreEqual( 2, found[1].Layers[0].Waves.Count );
+	}
+
+	[TestMethod]
 	public void KeyValuesNest()
 	{
 		var root = KeyValues.Parse( "// note\n\"A\"\n{\n b \"1 2\" [$win32]\n b 3 [$x360]\n c { d e }\n}\nlast one" );

@@ -132,6 +132,7 @@ A server never sends gmod's or half-life 2's own files, since it expects every p
 - `skeletons.txt`: the bones, attachments and solid parts scripts and ragdolls ask for
 - `entities.txt`, `seats.txt`: the models of things to spawn, and where drivers sit
 - `sounds.txt`: words in a sound's path, and the shipped sound to play
+- `soundscapes.txt`: gmod's soundscapes in the order servers number them, and which of the sounds `StandInAmbience` makes is heard in each
 
 Map materials that are missing get a surface picked by the words in their name (`StandInMaterials`), in the average colour the map gives for them. Fronts of houses, doors, windows and pavements are drawn by `Tools/surface_images.py`, leaves and bark by `Tools/plant_images.py`.
 

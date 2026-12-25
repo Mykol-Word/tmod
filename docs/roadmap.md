@@ -72,7 +72,8 @@ Done when: spectating a server shows its map, props and players moving.
 - [x] Creature npcs, breaking props and bubbles
 - [x] Creatures' own movement: legs that step as fast as they go, and wings
 - [x] Sounds the server starts, the player's own steps and shots. Files servers provide are played, gmod's own are substituted by the ones listed in `Assets/stand_ins/sounds.txt`, and unknown ones are logged
-- [ ] Soundscapes, spoken sentences, voice chat
+- [x] Soundscapes, with generated ambience for those of gmod itself
+- [ ] Spoken sentences, voice chat
 
 Done when: walking, jumping and bunny hopping on a server shows no visible corrections at normal ping.
 

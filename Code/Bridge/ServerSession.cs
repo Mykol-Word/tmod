@@ -222,6 +222,8 @@ public static class ServerSession
 		sounds.World = world;
 		view.Sounds = sounds;
 
+		sounds.AddComponent<SoundscapeView>().World = world;
+
 		var steps = sounds.AddComponent<OwnSteps>();
 		steps.Player = player;
 		steps.Sounds = sounds;

@@ -1,0 +1,888 @@
+# the soundscapes gmod has by itself, in the order servers number them, as a map only says which it wants
+# name, then what is heard there and how loud
+construct.outside wind:0.25
+construct.inside wind:0.3
+construct.lake water:0.3 wind:0.2
+construct.garage wind:0.3
+coast_lostcoast.util_headcrab_canister
+coast_lostcoast.util_metalstress
+coast_lostcoast.util_shackmetal
+coast_lostcoast.util_crumblycliff
+coast_lostcoast.util_windgusts
+coast_lostcoast.util_fardrips drip:0.1
+coast_lostcoast.util_birds chirp:0.15
+coast_lostcoast.util_lakeshoreline
+coast_lostcoast.util_shoreline
+coast_lostcoast.util_distant_shoreline
+coast_lostcoast.general_oldwoodbuilding chirp:0.04
+coast_lostcoast.general_oldwoodbuilding_with_windchimes chirp:0.04
+coast_lostcoast.general_shoreline chirp:0.07
+coast_lostcoast.positional_shoreline chirp:0.06
+coast_lostcoast.cliffside chirp:0.04
+coast_lostcoast.generic_ambient_01 chirp:0.07
+coast_lostcoast.distant_shoreline chirp:0.07
+Normal_(off)
+Generic
+Metal_Small
+Metal_Medium
+Metal_Large
+Tunnel_Small
+Tunnel_Medium
+Tunnel_Large
+Chamber_Small
+Chamber_Medium
+Chamber_Large
+Bright_Small
+Bright_Medium
+Bright_Large
+Water_1
+Water_2
+Water_3
+Concrete_Small
+Concrete_Medium
+Concrete_Large
+Big_1
+Big_2
+Big_3
+Cavern_Small
+Cavern_Medium
+Cavern_Large
+Weirdo_1
+Weirdo_2
+Weirdo_3
+automatic
+automatic_dialog
+e3_techdemo_gmanspeaking
+e3_Techdemo_02 machine:0.1
+e3_Techdemo_03
+e3_Techdemo_05 water:0.23
+e3_Techdemo_06 water:0.5
+e3_end
+Nothing
+GenericIndoor room:1
+GenericOutdoor room:0.25 wind:0.15
+cabin room:0.6
+cabin_outdoor wind:1
+test_tvset room:0.15
+cityvoice_level0
+cityvoice_level1
+cityvoice_level2
+cityvoice_level3
+cityvoice_level4
+cityvoice_level5
+city_searching_level1 wind:0.42
+city_searching_level2 wind:0.42
+city_searching_level3 wind:0.42
+d1_canals.util_windgusts
+d1_canals.util_drips drip:0.2
+d1_canals.util_fardrips drip:0.2
+d1_canals.util_headcrab_canister room:0.6
+d1_canals.util_shoreline
+d1_canals_tunnel01 machine:0.3 wind:0.13
+d1_canals_citystart wind:0.17
+d1_canals_citadel room:0.4 wind:0.25
+d1_canals_traincanal wind:0.17
+d1_canals_traintunnel room:0.4 wind:0.13
+d1_canals_watercanal water:0.3 wind:0.13
+d1_canals_junkyard wind:0.17
+d1_canals_copcanals water:0.5 wind:0.27
+d1_truck_pass
+d1_canals_barnacle_tunnel rumble:0.15 wind:0.08
+d1_canals_pipe_chamber rumble:0.05 water:0.15 wind:0.1
+d1_canals_cop_alerted rumble:0.1 water:0.5 wind:0.08
+d1_canals.heli_slide_tunnels drip:0.2 water:0.3 wind:0.04
+d1_canals.heli_attack water:0.05 wind:0.21
+d1_canals.drainroom water:0.2 wind:0.4
+d1_canals.03copsattackthroughboards machine:0.1 wind:0.42
+d1_canals.03entrytunnel drip:0.2 water:0.1 wind:0.25
+d1_canals.steamtunnel rumble:0.5
+d1_canals.waterpuzzleroom drip:0.06 room:0.3 rumble:0.2 water:0.2
+d1_canals.util_birds chirp:0.2
+d1_canals.util_critters
+d1_canals.util_tunnel_windgusts
+d1_canals.util_critters_under_docks room:0.2
+d1_canals.util_toxic_slime water:0.2
+d1_canals.util_industrial room:0.5
+d1_canals.general_dripping_tunnel drip:0.2 water:0.2
+d1_canals.general_windy_tunnel rumble:0.4
+d1_canals.general_watery_tunnel drip:0.2 water:0.2
+d1_canals.general_watery_tunnel_shore drip:0.16 water:0.16
+d1_canals.redbarn_ambience chirp:0.05 room:0.3
+d1_canals.floodgate_base_ambience machine:0.6 rumble:0.32
+d1_canals.floodgate_machineroom rumble:0.3 wind:0.4
+d1_canals.shore_and_reeds chirp:0.2
+d1_canals.spooky_infested_pipe drip:0.14
+d1_canals.water_tunnel_with_frogs room:0.2 water:0.3
+d1_canals.windchimes_and_wind chirp:0.04 wind:0.15
+canals_slime_outside room:0.2 water:0.2
+canals_slime_tunnel room:0.25 water:0.2
+canals_tunnel_dry water:0.2
+canals_tunnel_wet drip:0.2 room:0.2 water:0.2
+canals_canal_nowater chirp:0.06
+canals_canal_water chirp:0.06
+canals_canal_water_industrial room:0.25
+canals_river chirp:0.06
+canals_river_calm chirp:0.06 room:0.1
+d1_canals_05_shanty_approach water:0.2
+d1_canals_05_shanty room:0.42 water:0.2
+d1_canals_07_entry_tunnel drip:0.2 room:0.3
+d1_canals_07a_warehouse wind:0.25
+d1_canals_08a_gun_tunnel_entrance water:0.05
+d1_canals_08a_puzzle_arena chirp:0.02
+d1_canals_08a_gun_scene drip:0.2 room:0.2 water:0.05
+d1_canals_08a_tunnel_exit room:0.4
+canals_canal_water_creaking_wood chirp:0.06
+canals_canal_water_creaking_metal chirp:0.06
+d1_canals_08_entry_tunnel drip:0.2 room:0.3
+d1_canals_08_reservoir chirp:0.06 room:0.05 water:0.7
+d1_canals_08_island chirp:0.06 room:0.05 water:0.7
+d1_canals_08_base_interior rumble:0.36 wind:0.2
+d3_citadel.silence_and_dialog
+d3_citadel.util_hits
+d3_citadel.util_activity
+d3_citadel.util_pods
+d3_citadel.deep_dropoff_inside rumble:0.4
+d3_citadel.pod_vista rumble:0.5
+d3_citadel.generic rumble:0.25
+d3_citadel.generic_moody rumble:0.42
+d3_citadel.generic_moody2 rumble:0.35
+d3_citadel.stasis_room rumble:0.5
+d3_citadel.combine_ball_room rumble:1
+d3_citadel.general_control_room rumble:0.4
+d3_citadel.alyx_teleport_control_room rumble:0.4
+d3_citadel.final_portal_chamber rumble:0.6
+d3_citadel.top_of_teleport_chamber rumble:0.37
+d3_citadel_01.pipe_entrance rumble:0.15 wind:0.2
+d3_citadel_01.cliffside1 rumble:0.5 wind:0.15
+d3_citadel_01.citadel_entrance rumble:0.48 wind:0.02
+d3_citadel.breen_field rumble:0.3
+d3_citadel.breen_hall room:0.25 rumble:0.17
+d3_citadel.breen_office room:0.2 rumble:0.16
+coast.util_headcrab_canister
+coast.util_metalstress
+coast.util_shackmetal
+coast.util_crumblycliff
+coast.util_windgusts
+coast.util_fardrips drip:0.1
+coast.util_birds chirp:0.15
+coast.util_lakeshoreline
+coast.util_shoreline
+coast.util_distant_shoreline
+coast.util_antlion_den
+coast.general_windy_tunnel rumble:0.3
+coast.general_tunnel drip:0.05 rumble:0.4
+coast.zombie_tunnel drip:0.09 rumble:0.57
+coast.general_oldwoodbuilding chirp:0.04
+coast.general_oldwoodbuilding_with_windchimes chirp:0.04
+coast.combine_controlroom_ambience machine:0.25 rumble:0.3
+coast.general_shoreline chirp:0.07
+coast.positional_shoreline chirp:0.06
+coast.shoreline_with_antlion_dens chirp:0.07
+coast.bridge_ambient chirp:0.07 wind:0.35
+coast.bridge_shack chirp:0.04 wind:0.19
+coast.cliffside chirp:0.04
+coast.bridge_concrete_room wind:0.25
+coast.generic_ambient_01 chirp:0.07
+coast.distant_shoreline chirp:0.07
+eli_01_lab_main_1 room:0.15 rumble:0.15 water:0.05
+eli_01_elevator_1 room:0.3
+eli_01_upperhall_2 drip:0.02 rumble:0.3
+eli_01_upperhall_1 room:0.3
+eli_01_lowerlab_hall_1 drip:0.04 machine:0.4 rumble:0.4
+eli_01_lower_corridor_1 room:0.3
+eli_01_lower_ravenhall_1 rumble:0.4
+eli_01_lower_ravenhall_2 rumble:0.8
+eli_02_lowerlab_hall_1 machine:0.4 rumble:0.4
+eli_02_lower_corridor_1 room:0.5
+eli_02_ravenshaft_1 rumble:0.4
+eli_02_ravenshaft_2 rumble:0.4 water:0.4
+eli_02_scrapyard_1 rumble:0.4
+eli_02_scrapyard_2 rumble:0.4 wind:0.3
+K_lab.LabSounds room:0.1
+E3_lab.LabSounds machine:0.3 room:0.5 wind:0.2
+prison.util_distantcombat_verylight
+prison.util_distantcombat_light
+prison.util_distantcombat_heavy
+prison.util_antlion_burrows
+prison.util_fardrips drip:0.1
+prison.util_drips drip:0.2
+prison.util_distant_trains
+prison.util_radio
+prison.util_control_room rumble:0.2
+prison.citizen_camp
+prison.redlight_bunker rumble:0.3
+prison.outdoor_courtyard wind:0.02
+prison.outdoor_courtyard_hvycombat wind:0.02
+prison.trainstation rumble:0.17
+prison.teleport_area room:0.06 rumble:0.3
+prison.control_room rumble:0.16
+prison.control_room_simple room:0.15
+prison.combine_wall room:0.2
+prison.util_quiet_cellblock drip:0.03 wind:0.12
+prison.util_louder_cellblock rumble:0.17
+prison.larger_cellblock_vlightcombat drip:0.03 wind:0.12
+prison.larger_cellblock_hvycombat rumble:0.17
+prison.larger_cellblock_lightcombat drip:0.03 wind:0.12
+prison.general_hallway_lightcombat room:0.14
+prison.general_hallway_vlightcombat room:0.18
+prison.general_dripping_tunnel drip:0.1 rumble:0.25 water:0.2
+prison.hall_with_burrows room:0.1
+prison.electric_water_room drip:0.03 room:0.3 rumble:0.2 water:0.2
+prison.laundry machine:0.45
+prison.watery_hallway water:0.2
+prison.showers machine:0.15 water:0.3
+prison.zombie_infested drip:0.09 room:0.4
+streetwar.util_combine_atmosphere
+streetwar.util_rubble
+streetwar.util_sirens
+streetwar.util_light_sirens
+streetwar.util_zombie_infested
+streetwar.util_light_combat_atmosphere
+streetwar.util_heavy_combat_atmosphere
+streetwar.util_muffled_light_combat
+streetwar.util_light_combat
+streetwar.util_medium_combat
+streetwar.util_heavy_combat
+streetwar.util_drips drip:0.1
+streetwar.util_fardrips drip:0.1
+streetwar.zombie_water_room drip:0.1 room:0.25 water:0.2
+streetwar.car_tunnel rumble:0.25
+streetwar.general_small_tunnel room:0.15
+streetwar.car_tunnel_opensky rumble:0.25 wind:0.23
+streetwar.toxic_car_tunnel rumble:0.2 water:0.2
+streetwar.infested_appartments wind:0.08
+streetwar.general_indoor_light_combat room:0.06
+streetwar.general_indoor_medium_combat room:0.06
+streetwar.general_indoor_heavy_combat room:0.05
+streetwar.general_outdoor_light_combat wind:0.07
+streetwar.general_outdoor_medium_combat wind:0.15
+streetwar.general_outdoor_heavy_combat wind:0.15
+streetwar.destroyed_concrete_building wind:0.15
+streetwar.rooftop_heavy_combat wind:0.2
+streetwar.control_room room:0.02 rumble:0.16
+streetwar.bank_control_room room:0.02 rumble:0.2
+streetwar.bank_machine_room rumble:0.5
+streetwar.bank_general room:0.04 rumble:0.09
+e3_c17_01_battle fire:1 room:0.8 wind:0.85
+c17_02_street_lower_1 machine:0.5 wind:0.03
+c17_02_street_upper_1 wind:0.05
+c17_02_street_upper_2 machine:0.4 wind:0.1
+c17_02_inside_apartments_1 machine:0.4 rumble:0.1
+streetwar.underground_manhack_tunnel drip:0.1 machine:0.3 wind:0.3
+streetwar.vertical_warehouse_arena wind:0.3
+d1_town.ScaredPeopleInside
+d1_town.ScaredPeopleOutside
+d1_town.Start room:0.55
+d1_town.Street wind:0.55
+d1_town.CorpseRoom
+d1_town.WoodBuilding
+d1_town.ConcreteBuilding
+d1_town.Rooftop wind:0.6
+d1_town.MineshaftDown rumble:0.35
+d1_town.WaterCave drip:0.25 rumble:0.2
+d1_town.HeadcrabCave drip:0.15 rumble:0.25
+d1_town.CaveTunnel wind:0.35
+d1_trainstation.util_city
+d1_trainstation.city wind:0.12
+d1_trainstation.Platform wind:0.4
+d1_trainstation.Turnstyle wind:0.22
+combine.computer rumble:0.4
+d1_trainstation.Interrogation machine:0.2 rumble:0.4
+d1_trainstation.TerminalSquare wind:0.35
+d1_trainstation.QuietCourtyard room:0.3
+d1_trainstation.Occupants
+d1_trainstation.AppartmentCourtyard wind:0.1
+d1_trainstation.Appartments room:0.05
+d1_trainstation.RaidCityvoice
+d1_trainstation.RaidOccupants
+d1_trainstation.RaidAppartments room:0.03
+general.concrete_quiet rumble:0.17
+labs_mp machine:0.12 room:0.3 rumble:0.4
+under_boiler machine:0.08 room:0.2 rumble:0.07
+under_tunnels machine:0.08 rumble:0.2
+under_basement1 machine:0.08 room:0.1 rumble:0.2 wind:0.15
+combine_tunnel rumble:0.3
+strike_ware room:0.15 wind:0.1
+strike_outside chirp:0.05 wind:0.25
+ep_01.outside_thunder_hits
+ep_01.outside_wind_hits
+ep_01.outside_battle_hits
+ep1_citadel.util_metalstress
+ep1_citadel.util_alarms
+ep1_citadel.util_sickvoice
+ep1_citadel.util_coresickvoice
+ep1_citadel.util_hits
+ep1_citadel.util_activity
+ep1_citadel.util_pods
+ep1_citadel.util_pods_cit_01
+ep1_citadel.deep_dropoff_inside rumble:0.4
+ep1_citadel.pod_vista rumble:0.5
+ep1_citadel.generic rumble:0.27
+ep1_citadel.generic_moody rumble:0.42
+ep1_citadel.generic_moody2 rumble:0.35
+ep1_citadel.stasis_room rumble:0.5
+ep1_citadel.combine_ball_room rumble:1
+ep1_citadel.general_control_room rumble:0.4
+ep1_citadel.alyx_core_control_room rumble:0.4
+ep1_citadel.destabilized_core rumble:0.4
+ep1_citadel.stabilized_core rumble:0.45
+ep_01.outside_citadel_edge rumble:0.48
+ep_01.inside_scene_01 rumble:0.24
+ep1_citadel_01.citadel_entrance rumble:0.42
+ep1_citadel_04.stalkercar_ambient rumble:0.8
+ep1_citadel.core_transmission rumble:0.45
+ep1_citadel.core_transmission2 rumble:0.45
+ep1.util_fardrips drip:0.1
+ep1_c17_00.util_fardrips drip:0.2
+ep1_c17_00.general_watery_tunnel drip:0.2 water:0.2
+ep1_c17_00_tunnel_wet drip:0.2 room:0.2 water:0.2
+ep1.zombiedark drip:0.06 rumble:0.18
+ep1.outsidestalkertrain drip:0.07 rumble:0.12
+ep1.util_sirens
+ep1.util_light_sirens
+ep1.util_light_combat_atmosphere
+ep1.util_medium_combat_atmosphere
+ep1.util_heavy_wind_and_destruction
+ep1.util_light_wind_and_destruction
+ep1.util_light_combat
+ep1.util_medium_combat
+ep1.util_slow_sky_flashes
+ep1.util_rapid_sky_flashes
+ep1.citadel_unstable_outside rumble:0.2
+ep1.citadel_unstable_inside rumble:0.15
+ep1.citadel_critical_outside rumble:0.29
+ep1.citadel_critical_inside rumble:0.18
+ep1.citadel_predetonation_outside rumble:0.6
+ep1.control_room rumble:0.16
+ep1.general_small_tunnel room:0.15
+ep1.general_large_tunnel rumble:0.2
+ep1.util_rubble
+ep1.general_start_of_evac_outside rumble:0.14
+ep1.general_start_of_evac_inside rumble:0.1
+ep1.general_middle_of_evac_outside rumble:0.2
+ep1.general_middle_of_evac_inside rumble:0.12
+ep1.general_end_of_evac_outside rumble:0.29
+ep1.general_end_of_evac_inside rumble:0.18
+ep1.general_citadel_predetonation rumble:0.6
+ep1.hospital room:0.28 rumble:0.12
+ep1.hospital_water_room drip:0.2 rumble:0.2 water:0.2
+ep1.antlion_parking_garage rumble:0.2 wind:0.2
+ep2_forest.util_windgusts
+ep2_forest.util_shoreline
+ep2_forest.util_small_river water:0.2
+ep2_forest.util_birds chirp:0.25
+ep2_forest.util_critters chirp:0.2
+ep2_forest.frogpond chirp:0.25 wind:0.2
+ep2_forest.small_river chirp:0.35 water:0.14
+ep2_forest.light_forest chirp:0.25
+ep2_traincrash.intro water:0.08
+ep2_traincrash.vista_pre_bridgecrash rumble:0.29
+ep2_traincrash.vista_post_bridgecrash rumble:0.29
+ep2_caves.util_flies
+ep2_caves.util_dist_grubs
+ep2_caves.util_dist_growls chirp:0.3
+ep2_caves.util_dist_rumbles
+ep2_caves.util_tunnel chirp:0.09
+ep2_caves.util_drips drip:0.25
+ep2_caves.main_cavern chirp:0.07 rumble:0.2
+ep2_caves.dropoff chirp:0.02 rumble:0.25
+ep2_caves.quiet_tunnel chirp:0.02 rumble:0.1
+ep2_caves.cricket_tunnel chirp:0.02 rumble:0.1
+ep2_caves.nests_tunnel chirp:0.09 rumble:0.25
+ep2_caves.large_tunnel chirp:0.09 rumble:0.2
+ep2_caves.large_grub_cavern chirp:0.09 rumble:0.2
+ep2_caves.watery_cavern chirp:0.09 drip:0.25 rumble:0.1
+ep2_portalstorm_stage_1 room:1 rumble:0.29
+ep2_portalstorm_stage_1_inside rumble:0.2
+ep2_mines.outside chirp:0.12 rumble:0.06 wind:0.3
+ep2_mines.woodbuilding wind:0.2
+ep2_mines.tunnel rumble:0.35
+ep2_mines.tunnel_dropoff chirp:0.02 rumble:0.24
+ep2_mines.elevator_shaft rumble:0.3
+ep2_mines.chamber rumble:0.25
+ep2_mines.tunnel_nests chirp:0.04 rumble:0.24
+ep2_mines.tunnel_grubs chirp:0.01 rumble:0.24
+ep2_caves.quiet_tunnel_flies chirp:0.02 rumble:0.07
+ep2_caves.watery_cavern_grubs chirp:0.06 drip:0.17 rumble:0.07
+ep2_caves.large_watery_cavern_grubs chirp:0.06 drip:0.17 rumble:0.14
+ep2_caves.watery_cavern_grubs_dropoff chirp:0.06 drip:0.17 rumble:0.17
+ep2_caves.dropoff_grubs chirp:0.02 rumble:0.25
+ep2_factory.on_bridge rumble:0.1 wind:0.25
+ep2_factory.woodenroom wind:0.25
+ep2_factory.concreteroom rumble:0.25
+ep2_factory.slimepit rumble:0.08 water:0.2 wind:0.35
+ep2_factory.vista rumble:0.1
+ep2_util.advisorpod machine:0.05 rumble:0.3
+ep2_farm.advisor_room rumble:0.55
+ep2_farm.courtyard chirp:0.1 machine:0.05 rumble:0.3
+ep2_farm.barn rumble:0.35 wind:0.2
+ep2_farm.barn_crawlspace rumble:0.45 wind:0.2
+ep2_util.hunters
+ep2_radiotower.courtyard_hunters chirp:0.07 room:1 rumble:0.29
+ep2_radiotower.courtyard_no_hunters chirp:0.07 room:1 rumble:0.29
+ep2_radiotower.basement room:0.2
+ep2_radiotower.radioroom_power_on machine:0.05 rumble:0.06
+ep2_radiotower.radioroom_power_off
+ep2_industrial.garage machine:0.25
+ep2_industrial.courtyard_toxic water:0.2
+ep2_industrial.inside_turret_building rumble:0.3
+ep2_industrial.crane_arena water:0.2 wind:0.3
+ep2_industrial.no_slime_crane_arena wind:0.3
+ep2_industrial.traintracks_tunnel rumble:0.5
+ep2_industrial.traintracks_chopper chirp:0.25 wind:0.3
+ep2_industrial.traintracks_chopperarena chirp:0.25 wind:0.3
+ep2_util.rocket machine:0.05
+ep2_silo.concretehall rumble:0.3
+ep2_silo.techroom room:0.07 wind:0.1
+ep2_silo.concreteroom wind:0.1
+ep2_silo.silo_top machine:0.03 room:0.1 wind:0.25
+ep2_silo.silo_middle machine:0.03 wind:0.4
+ep2_silo.silo_bottom machine:0.05 rumble:0.4
+ep2_silobattle.halls wind:0.2
+ep2_silobattle.waterroom drip:0.05 rumble:0.2 water:0.02
+ep2_silobattle.silo_open rumble:0.4
+ep2_silobattle.silo_shut room:0.2
+ep2_whiteforest.training room:0.15
+ep2_whiteforest.pre_battle chirp:0.25
+ep2_whiteforest.battle
+ep2_whiteforest.post_battle
+silo_garage_1 machine:0.4
+silo_indoor_upper_quiet_1 room:0.15
+silo_missle_upper_1 drip:0.05 machine:0.3 rumble:0.2
+silo_missle_labroom_1 room:0.1 rumble:0.15
+Anzio.Pond water:0.15
+Anzio.MainAmbient rumble:0.5 wind:0.9
+Anzio.Sewers water:0.25
+Argentan.MainAmbient water:0.5 wind:1
+Argentan.Windmill wind:1
+Argentan.BlownStation
+Argentan.Indoors room:0.5
+Avalanche.Outdoors rumble:0.5 wind:0.9
+Avalanche.Indoors room:0.5
+colmar.outside rumble:0.7 wind:1
+colmar.inside room:0.5
+color_correction.lobby room:0.06 rumble:0.3
+Salerno.Town rumble:0.5 wind:0.85
+Salerno.Beach rumble:0.5 waves:0.3 wind:0.85
+Salerno.Inside room:0.5 rumble:0.5
+Salerno.Boathouse rumble:0.5 water:0.2
+Donner.MainAmbient wind:0.5
+Donner.AlliedSpawnAmbient wind:0.5
+Donner.AxisSpawnAmbient wind:0.5
+Flash.Street chirp:1 rumble:0.5 wind:0.85
+Flash.Field chirp:1 rumble:0.5 wind:0.85
+Flash.Indoors room:0.5
+Jagd.MainAmbient rumble:0.5 wind:1
+Jagd.Inside room:0.5
+kalt.canal rumble:0.9 water:0.3 wind:0.5
+axis.outside room:1 rumble:0.9 wind:1
+allied.outside room:1 rumble:0.9 wind:0.9
+axis.inside room:0.5
+allied.inside room:0.5
+allied.sewer water:0.55
+axis.sewer water:0.55
+wheelhouse.inside room:0.75
+axis.spawn room:1
+allied.spawn room:1
+wheelhouse.wheel room:0.75
+assault.outside wind:0.6
+assault.inside room:0.3
+assault.vents_distant room:0.5 rumble:0.5
+assault.flies
+assault.steamvent machine:0.08
+assault.industrial1 machine:0.15
+assault.industrial2 machine:0.2
+assault.industrial3 room:0.3
+assault.industrial4 room:0.2
+assault.powerline machine:0.3
+assault.fan machine:0.4
+assault.humminglight room:0.2
+assault.acunit machine:0.3
+assault.acunit_alt
+assault.uppertracks wind:0.6
+assault.rourkestreet machine:0.3 room:0.2 wind:0.6
+assault.stephenst machine:0.3 room:0.4 wind:0.6
+assault.ctalley machine:0.3 wind:0.6
+assault.talley machine:0.08 room:0.3 rumble:0.2 wind:0.6
+assault.building machine:0.2 wind:0.6
+assault.parking room:0.2 rumble:0.3 wind:0.6
+assault.ware room:0.5 rumble:0.5 wind:0.6
+assault.hroom room:0.4
+assault.vents machine:0.4 room:0.5 rumble:0.5
+assault.roof machine:0.3 room:0.5 rumble:0.5 wind:0.6
+aztec.outdoors_e3 chirp:0.1 crickets:0.3 rumble:0.5
+aztec.outdoors chirp:0.1 crickets:0.3 room:0.8 rumble:0.4
+aztec.indoors crickets:0.2 drip:0.1 room:0.45 rumble:0.2
+aztec.indoors_river crickets:0.2 drip:0.1 rumble:0.2 water:1
+aztec.outdoors_river chirp:0.1 crickets:0.3 room:0.8 rumble:0.4 water:1
+cbble.indoors room:0.4 wind:0.4
+cbble.under chirp:0.05 rumble:0.2 wind:0.54
+cbble.outdoors1 chirp:0.05 wind:0.6
+cbble.outdoors2 chirp:0.05 wind:0.6
+chateau.indoor room:0.4 wind:0.3
+chateau.outdoor chirp:0.05 room:0.08 wind:0.6
+chateau.water chirp:0.05 water:0.9 wind:0.6
+chateau.water_enc drip:0.1 rumble:0.15 water:0.9 wind:0.3
+compound.outdoora
+compound.indoora room:0.08 rumble:0.3 wind:0.2
+dust.Indoors rumble:0.49 wind:0.18
+dust.Outdoors1 room:0.11 wind:0.23
+dust.Outdoors2 room:0.25 wind:0.23
+dust2.indoors rumble:0.45 wind:0.15
+dust2.outdoors room:0.14 wind:0.2
+util_windgusts
+util_drips drip:0.2
+util_fardrips drip:0.2
+util_shoreline
+util_critters
+util_flies
+util_rats
+util_birds chirp:0.2
+citystart
+traintunnel room:0.4
+junkyard
+truck_pass
+canal_pipe_chamber rumble:0.05 water:0.15
+drainroom water:0.2 wind:0.4
+steamtunnel rumble:0.5
+util_tunnel_windgusts
+util_critters_under_docks room:0.2
+util_toxic_slime water:0.2
+util_industrial room:0.5
+general_dripping_tunnel drip:0.2 water:0.2
+general_windy_tunnel rumble:0.4
+general_watery_tunnel drip:0.2 water:0.2
+general_watery_tunnel_shore drip:0.16 water:0.16
+redbarn_ambience chirp:0.05 room:0.04
+shore_and_reeds chirp:0.2
+spooky_infested_pipe drip:0.14
+water_tunnel_with_frogs room:0.2 water:0.3
+windchimes_and_wind chirp:0.04 wind:0.15
+slime_outside room:0.2 water:0.2
+slime_tunnel room:0.25 water:0.2
+tunnel_dry water:0.2
+tunnel_wet drip:0.2 room:0.2 water:0.2
+canal_nowater chirp:0.06
+canal_water chirp:0.06
+canal_water_industrial room:0.25
+river chirp:0.06
+river_calm chirp:0.06 room:0.1
+havana.indoors room:0.3 wind:0.2
+havana.outdoors room:0.07 wind:0.6
+wood_scape
+inferno.Outside wind:0.6
+inferno.Inside wind:0.75
+inferno.LightbulbHum machine:0.7
+inferno.RefrigeratorHum
+inferno.CeilingFan machine:0.15
+inferno.AngryDog chirp:0.6
+inferno.Cricket chirp:0.7
+inferno.Birds chirp:0.5
+inferno.Pigeons chirp:0.7
+inferno.TSpawn chirp:0.7 room:0.55 water:0.3 wind:0.6
+inferno.FarBackCorner chirp:0.5 machine:1 wind:0.6
+inferno.BackAlley room:0.5 wind:0.6
+inferno.TSpawnHall chirp:0.7 machine:0.7 rumble:0.5
+inferno.BellTowerArea chirp:0.5 wind:0.6
+inferno.LowerApartment machine:0.7 wind:0.75
+inferno.UpperApartment machine:0.7 wind:0.75
+inferno.BridgeApartment machine:0.15 wind:0.75
+inferno.BackHall machine:0.7 wind:0.75
+inferno.BalconyAlley chirp:0.7 wind:0.6
+inferno.ApartmentHalls chirp:0.6 machine:0.7 wind:0.75
+inferno.SniperBalcony chirp:0.5 machine:1 wind:0.6
+inferno.BackBalcony chirp:0.6 wind:0.6
+inferno.MiddleAlley chirp:0.7 machine:1 wind:0.6
+inferno.CrawlAlley chirp:0.7 rumble:0.5
+inferno.CrawlTunnel rumble:0.5
+inferno.BombsiteB chirp:0.7 wind:0.6
+inferno.CTApartment machine:0.7 wind:0.75
+inferno.BombsiteBTunnel rumble:0.5
+inferno.DogBarkingInside
+inferno.CTTunnel rumble:0.5
+inferno.CTSpawn chirp:0.7 drip:0.5 machine:1 wind:0.6
+inferno.TheRuins rumble:0.4
+inferno.BombsiteA chirp:0.7 room:0.7 water:0.3 wind:0.6
+inferno.ColumnAlley chirp:0.7 room:0.6 wind:0.6
+italy.indoor room:0.3 wind:0.2
+italy.indoor_b rumble:0.2 wind:0.2
+italy.indoor_t rumble:0.2 wind:0.4
+italy.outdoors room:0.3 wind:0.6
+militia.Outside room:0.9
+militia.OutsideOnRoof room:0.9
+militia.TunnelTone rumble:0.4
+militia.Inside wind:1
+militia.LightbulbHum machine:0.7
+militia.FluorescentLightHum machine:0.2
+militia.FluorescentLightHum2 machine:0.2
+militia.RefrigeratorHum
+militia.CeilingFan machine:0.15
+militia.Cricket chirp:0.7
+militia.Rodent
+militia.Birds chirp:0.5
+militia.CTSpawn chirp:0.75 machine:1 room:0.9
+militia.CoveredBridge chirp:0.7 room:0.9 water:1
+militia.CavePassage machine:1 rumble:0.5 water:1
+militia.Stream chirp:0.7 room:0.9 rumble:1 water:1
+militia.Tunnel1 chirp:0.7 machine:0.7 room:0.45 rumble:0.4 water:1
+militia.Tunnel2 machine:0.7 rumble:0.4 water:1
+militia.Tunnel3 machine:0.7 room:0.45 rumble:0.4 water:1
+militia.TunnelBreach chirp:0.7 machine:0.2 rumble:0.4 water:1
+militia.UnderTheShed chirp:0.7 rumble:0.12
+militia.Shed chirp:0.7 room:0.36
+militia.Backyard chirp:1 room:0.9
+militia.SideYard chirp:0.5 room:0.9 rumble:0.4 water:1
+militia.FrontYard chirp:0.5 room:0.9 rumble:0.4
+militia.FirstFloor chirp:0.7 machine:0.7 room:0.8 wind:1
+militia.Kitchen machine:1 wind:1
+militia.Garage chirp:0.7 machine:0.7 room:0.05
+militia.GarageAttic chirp:0.7 room:0.45 wind:1
+militia.Bedroom chirp:0.5 machine:0.2 wind:1
+militia.Bathroom room:1 water:1 wind:1
+militia.Upstairs machine:0.7 room:0.45 wind:1
+militia.FrontRoom chirp:0.5 room:0.68 wind:1
+militia.Roof chirp:0.5 room:0.9 water:1
+nuke.outside room:0.5
+nuke.roof room:0.6
+nuke.inside room:0.5
+nuke.flies
+nuke.tank machine:1
+nuke.light room:0.5
+nuke.ac
+nuke.acloop machine:1
+nuke.cricket chirp:0.7
+nuke.transformer machine:1
+nuke.transformerlrg machine:1
+nuke.birds chirp:0.6
+nuke.pigeons chirp:0.7
+nuke.drips drip:0.2
+nuke.ctspawn chirp:0.6 machine:1 room:0.5 wind:0.8
+nuke.ctcourtyard chirp:0.7 machine:1 room:0.5
+nuke.ctalley chirp:0.7 machine:1 room:0.5
+nuke.middle chirp:0.7 drip:0.2 machine:0.6 room:0.5
+nuke.tentrance machine:1 room:0.5
+nuke.talley chirp:0.7 machine:1 room:0.5
+nuke.tspawn machine:1 room:0.5
+nuke.warehouse chirp:0.7 machine:0.3 room:0.5
+nuke.catwalk machine:1 room:0.6
+nuke.troof machine:1 room:0.6
+nuke.ctinside machine:1 room:0.5
+nuke.ramproom machine:0.3 room:0.5
+nuke.tinside machine:0.3 room:0.5
+nuke.computerroom machine:1 room:0.5
+nuke.abomb room:0.5
+nuke.vents rumble:0.7
+nuke.bbomb machine:0.8 water:0.5
+nuke.tunnelentrance machine:0.3 room:0.5 rumble:0.5
+nuke.generatorroom machine:1 room:0.5
+nuke.tunnel machine:0.6 room:0.5 rumble:1
+office.outdoorsa wind:0.3
+office.garagea room:0.08 rumble:0.3 wind:0.2
+office.indoorsa machine:0.08 room:0.2
+piranesi.indoor room:0.4 rumble:0.15 wind:0.4
+piranesi.outdoor chirp:0.05 room:0.8 water:0.8 wind:0.6
+port.Outside chirp:0.05 wind:0.25
+port.LightHum machine:0.2
+port.LightHum2 machine:0.2
+port.MetalStress
+port.TSpawn chirp:0.7 machine:0.7 wind:0.25
+port.TankFarmRoad chirp:0.05 drip:0.5 machine:0.35 water:0.4 wind:0.25
+port.TankFarm chirp:0.7 machine:0.8 wind:0.25
+port.Pier chirp:0.7 water:0.1 wind:0.25
+port.AroundTheWarehouse chirp:0.7 wind:0.15
+port.Warehouse chirp:0.98 machine:0.8 rumble:0.1 wind:1
+port.TunnelTone rumble:0.4
+port.WarehouseTunnel machine:0.8 rumble:0.4
+port.TunnelA3 machine:1 rumble:0.4
+port.TunnelA2 machine:1 rumble:0.4
+port.TunnelA1 drip:0.5 machine:0.6 rumble:0.4
+port.Docks chirp:0.5 water:0.7 wind:0.25
+port.Ship chirp:0.05 machine:0.4 water:0.5 wind:0.25
+prodigy.computers room:0.12
+prodigy.vents machine:0.15 room:0.5 rumble:0.5
+prodigy.tunnels machine:0.15 room:0.17 rumble:0.23
+prodigy.outside chirp:0.03 wind:0.45
+prodigy.hangar machine:0.2 room:0.3
+tides.tunnel room:0.17 rumble:0.23
+tides.courtyard chirp:0.03 wind:0.25
+train.Outside wind:0.25
+train.Dumpster
+train.Traffic
+train.Tank1 machine:1
+train.Tank2 machine:1
+train.BombTarget machine:1
+train.Birds chirp:0.5
+train.TSpawn chirp:0.5 machine:1 wind:0.25
+train.TWalkway machine:1 room:0.1 wind:0.25
+train.BackAlley machine:1 room:1 wind:0.25
+train.BackCorner machine:1 room:1 wind:0.25
+train.SideAlley machine:1 room:0.15
+train.CourtyardA chirp:0.5 machine:1 wind:0.25
+train.BombsiteA machine:1 rumble:0.25
+train.CTSpawn machine:1 rumble:0.25
+train.BombsiteBCatwalk rumble:0.25
+train.catwalk rumble:0.25
+train.BombsiteB machine:1 rumble:0.25
+train.BackHall machine:1 rumble:0.25
+train.BrickRoom room:0.1
+train.Restroom room:0.1
+train.LockerRoom machine:0.6 room:0.1
+train.BreakRoom room:1
+train.SniperNest machine:1 wind:0.4
+train.Middle chirp:0.5 water:1 wind:0.25
+tf2.respawn_room machine:0.75 rumble:0.6
+tf2.general_ambient wind:0.25
+2fort.Underground machine:0.75 room:0.75 rumble:0.6
+2fort.Underground2 machine:0.75 room:0.85 rumble:0.6
+2fort.OutdoorPond chirp:0.35 machine:0.35 room:0.45 water:0.15 wind:0.35
+2fort.OutdoorFort chirp:0.35 wind:0.35
+2fort.Indoor room:1
+Badlands.Inside machine:1 room:0.6 rumble:0.4
+Badlands.Outside chirp:1 wind:0.75
+Badlands.OutsideInterior wind:0.55
+barnblitz.inside chirp:1 machine:0.2 wind:1
+barnblitz.outside chirp:1 wind:1
+CactusV.RespawnA machine:0.25 rumble:0.5
+CactusV.RespawnB machine:0.25 rumble:0.5
+CactusV.Inside wind:0.7
+CactusV.Outside chirp:0.4 wind:0.35
+stormfront.Underground machine:1 room:0.5 rumble:0.6 wind:0.8
+stormfront.Outside wind:1
+Deathpit.RespawnA machine:0.25 rumble:0.5
+Deathpit.RespawnB machine:0.25 rumble:0.5
+Deathpit.Inside wind:0.7
+Deathpit.Outside chirp:0.4 machine:0.5 wind:0.3
+DoubleCross.Inside machine:0.05 room:0.6
+DoubleCross.Outside chirp:1 machine:0.45 wind:0.45
+Dustbowl.Outdoors chirp:0.5 wind:0.25
+Dustbowl.Indoors wind:0.5
+Egypt.Outdoor wind:1
+Egypt.Indoor room:0.2 rumble:0.2
+Goldrush.DeepInside machine:0.2 room:0.6 rumble:0.4
+Goldrush.Outside chirp:1 wind:0.75
+Goldrush.Inside wind:0.5
+Gorge.Outside chirp:0.75 wind:0.75
+Gorge.Inside machine:0.75 room:1
+Granary.Outside chirp:1 wind:0.75
+Granary.Inside room:1
+GravelPit.Outside chirp:0.75 wind:0.75
+GravelPit.Inside room:1
+Halloween.Outside chirp:0.7 room:1 wind:0.2
+Halloween.Inside rumble:0.3 wind:1
+Halloween.Underworld rumble:1 water:1
+Halloween.hell room:1
+Halloween_sf14.Outside chirp:0.3 room:0.4 wind:0.1
+Halloween_sf14.Inside rumble:0.2 wind:0.6
+harbor.inside_blue_spawn_01 room:1
+harbor.inside_blue_spawn_02 room:0.6
+harbor.inside_blue_spawn_03 room:0.6
+harbor.inside_blue_hq machine:0.9 room:0.8
+harbor.inside_blue_ex_01 machine:0.35 wind:0.35
+harbor.inside_blue_ex_02 machine:0.4 room:0.9
+harbor.inside_blue_ex_03 machine:0.55 room:0.6
+harbor.indoor_blue_fuel machine:0.8 wind:0.4
+harbor.outdoor_blue wind:0.4
+harbor.inside_red_spawn_01 room:1
+harbor.inside_red_spawn_02 room:0.6
+harbor.inside_red_hq machine:0.9 room:0.8
+harbor.inside_red_spawn_03 room:0.6
+harbor.inside_red_ex_01 machine:0.35 wind:0.35
+harbor.inside_red_ex_02 machine:0.4 room:0.9
+harbor.inside_red_ex_03 machine:0.55 room:0.6
+harbor.outdoor_red wind:0.4
+harbor.indoor_red_fuel machine:0.8 wind:0.4
+harbor.outdoor_central wind:0.7
+HighTower.Inside machine:0.05 room:0.6
+HighTower.Outside chirp:1 wind:0.25
+Hydro.Outside chirp:0.75 wind:0.75
+Hydro.Inside room:1
+Lakeside.Outside wind:0.65
+Lakeside.Wood wind:0.5
+Lakeside.Lake water:0.8 wind:0.65
+Lakeside.Inside_blu machine:0.2 wind:0.5
+Lakeside.Inside fire:0.3 wind:0.5
+Lakeside.Temple fire:0.3 water:0.5 wind:0.5
+Lakeside.Cave wind:0.5
+Lumberyard.Inside machine:0.1 room:0.6
+Lumberyard.Outside chirp:1 wind:0.35
+Mannworks.Respawn machine:0.3 rumble:0.6
+Mannworks.InsideWood wind:0.7
+Mannworks.InsideCellars room:0.6 wind:0.5
+Mannworks.Outside chirp:0.3 wind:0.75
+Medieval.Outside wind:1
+Medieval.Inside wind:1
+Moonbase.Outerspace wind:0.8
+Moonbase.Underground room:1
+mountainlab.Inside rain:0.05 room:0.7 wind:0.5
+mountainlab.Outside1 chirp:1 rain:0.1 wind:0.65
+mountainlab.Outside2 chirp:1 rain:0.1 wind:0.2
+mountainlab.Outside3 chirp:1 rain:0.15 wind:0.6
+mountainlab.entrance chirp:1 machine:0.25 rain:0.05 wind:0.3
+mountainlab.Bluspawn rain:0.05 room:0.35 water:0.6 wind:0.15
+mountainlab.Cpoint machine:0.5 wind:0.55
+Nightfall.Outdoors rain:1 water:0.35 wind:0.4
+Nightfall.Indoors room:0.6 water:0.2
+Nightfall.Cavern drip:1 rumble:0.6 water:0.4
+Nucleus.Inside machine:0.25 room:0.5 rumble:0.2 wind:0.1
+Nucleus.Outside machine:0.55 rumble:0.15 wind:0.45
+Chariots.Inside machine:0.05 room:0.6
+Chariots.Outside chirp:1 machine:0.45 wind:0.45
+Powerhouse.Inside machine:0.1 room:0.6 rumble:0.3 water:0.2
+Powerhouse.InsideRed machine:1 room:0.6 rumble:0.3 water:0.2
+Powerhouse.InsideBlue machine:1 room:0.6 rumble:0.3 water:0.2
+Powerhouse.Transition machine:0.1 room:0.6 rumble:0.3 water:0.55
+Powerhouse.Outside water:1 wind:0.35
+Ravine.Inside machine:0.2 room:0.6 rumble:0.4
+Ravine.Outside chirp:1 wind:0.35
+Rottenburg.Town chirp:0.6 room:1 wind:1
+Rottenburg.Alcove chirp:0.3 room:0.4
+Rottenburg.Clearing chirp:0.1 room:0.3
+Rottenburg.Spawn machine:0.3 room:0.7 rumble:0.25
+Sawmill.DeepInside machine:0.1 room:0.6 rumble:0.3
+Sawmill.Inside machine:0.1 room:0.6 water:0.2
+Sawmill.InsideNoLights room:0.6 water:0.2
+Sawmill.InsideWaterfall room:0.6 rumble:0.5 water:0.5
+Sawmill.Outside rain:1 water:0.35 wind:0.35
+soho_generic room:0.2 wind:1
+soho_square room:1 wind:1
+underground_soho machine:1 room:1 water:1
+soho_indoor machine:0.2 wind:1
+ThunderMountain.Inside machine:0.1 room:0.6
+ThunderMountain.Outside chirp:1 wind:0.35
+Upward.Outside wind:1
+Upward.Inside wind:0.5
+viaduct.Inside machine:0.1 room:0.6 wind:1
+Viaduct.Outside chirp:1 wind:1
+warehouse.inside_spawn_int machine:0.15 room:0.75 rumble:0.25
+warehouse.inside_spawn_foyer chirp:0.35 machine:0.15 room:0.4 wind:0.45
+warehouse.outside chirp:0.6 room:0.6 wind:0.6
+warehouse.inside_mainhall chirp:0.5 room:0.5 wind:0.5
+warehouse.inside_boilers room:0.85 wind:0.45
+Well.DeepInside machine:0.75 room:0.85 rumble:0.6
+Well.Inside machine:0.1 room:0.6
+Well.Outside machine:1 wind:1
+Hellfire.Inside machine:0.1 room:0.5 rumble:0.35 water:1
+Hellfire.OutsideCovered machine:1 room:1 rumble:1 wind:0.15
+Hellfire.Outside machine:1 rumble:1 wind:0.25
+portal_testchmb.fixed_portal rumble:1
+portal_testchmb.tight_space room:0.3 rumble:0.7
+portal_testchmb.elevator_shaft room:0.6
+portal_testchmb.get_the_box rumble:0.7
+portal_testchmb.explore_space wind:0.7
+portal_testchmb.cross_the_gap room:0.8
+portal_testchmb.energy_ball room:0.5 rumble:0.7
+portal_testchmb.goo_pit room:0.65 water:0.25
+portal_testchmb.cleanser rumble:0.7
+portal_testchmb.fling room:0.9
+portal_testchmb.turret_danger rumble:0.7
+portal_testchmb.use_your_box room:0.8
+portal_testchmb.track_train room:0.6
+portal_testchmb.fire_pit fire:0.2
+portal_escape.tube room:0.6 wind:0.8
+portal_escape.intro rumble:0.5
+portal_escape.in_shaft_low rumble:0.6
+portal_escape.in_shaft_high rumble:0.7
+portal_escape.nearing_boss rumble:0.7
+portal_escape.final_boss rumble:0.9
+portal_escape.final_boss2
+portal_escape.hazard_liquid_tunnel drip:0.2 water:0.5

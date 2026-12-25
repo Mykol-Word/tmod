@@ -228,7 +228,7 @@ public sealed class SoundView : Component
 	}
 
 	// sets how far a sound carries, where a level of 0 is heard everywhere
-	private static void SetReach( SoundHandle handle, int level )
+	public static void SetReach( SoundHandle handle, int level )
 	{
 		handle.ListenLocal = false;
 		handle.DistanceAttenuation = level > 0;
