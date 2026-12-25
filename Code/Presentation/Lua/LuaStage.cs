@@ -33,7 +33,7 @@ public sealed class LuaStage : IStage
 		scene = root.Scene;
 		this.images = images;
 		shapes = new StageShapes( scene.SceneWorld );
-		front_shapes = new StageShapes( scene.SceneWorld ) { RenderLayer = SceneRenderLayer.OverlayWithoutDepth };
+		front_shapes = new StageShapes( scene.SceneWorld );
 		models = new StageModels( root, images );
 		lights = new StageLights( root, images );
 		outlines = new StageOutlines( root );
@@ -92,10 +92,11 @@ public sealed class LuaStage : IStage
 
 	public void DrawTriangles( LuaMaterial material, StageCorner[] corners, bool ignores_depth )
 	{
-		if ( images.FindShape( material ) is not { } shown )
-			return;
-
-		(ignores_depth ? front_shapes : shapes).Add( shown, Array.ConvertAll( corners, corner => new Vertex( corner.Position, new Vector4( corner.U, corner.V, 0, 0 ), new Color32( corner.Colour.Red, corner.Colour.Green, corner.Colour.Blue, corner.Colour.Alpha ) ) { Normal = Vector3.Up, Tangent = new Vector4( 1, 0, 0, 1 ) } ) );
+		// the engine has a layer for what is in front, but never lets go of what is in it where the world is seen in water
+		if ( ignores_depth && images.FindFrontShape( material ) is { } front )
+			front_shapes.Add( front.Material, corners, front.Attributes );
+		else if ( !ignores_depth && images.FindShape( material ) is { } shown )
+			shapes.Add( shown, corners );
 	}
 
 	public void DrawModel( in StageModel model )

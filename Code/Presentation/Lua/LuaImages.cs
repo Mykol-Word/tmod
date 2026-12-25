@@ -5,6 +5,7 @@ public sealed class LuaImages
 {
 	private const string OWN = "ui/gmod/";
 	private const string SHAPE_SHADER = "shaders/lua_shape.shader";
+	private const string FRONT_SHAPE_SHADER = "shaders/lua_shape_front.shader";
 	private const string ICONS = "icon16/";
 	private const string AVATAR = "avatar:";
 	private const int AVATAR_SIZE = 184;
@@ -16,6 +17,8 @@ public sealed class LuaImages
 	private readonly Lazy<Bitmap> icons = new( () => ReadOwn( "icon16" ) );
 	private readonly HashSet<string> logged = new();
 	private readonly Dictionary<(Texture, bool), Material> shapes = new();
+	private readonly Dictionary<(Texture, bool), RenderAttributes> front_shapes = new();
+	private Material front_material;
 
 	// what lua draws for, set once it exists
 	public ClientLua Lua { get; set; }
@@ -77,6 +80,26 @@ public sealed class LuaImages
 		shape.Set( "g_tColor", texture );
 		shape.SetFeature( "F_USE_ADDITIVE_BLEND", key.Item2 ? 1 : 0 );
 		return shapes[key] = shape;
+	}
+
+	// returns what the same shapes look like when nothing can be in front of them, with what the material takes from each draw
+	public (Material Material, RenderAttributes Attributes)? FindFrontShape( LuaMaterial material )
+	{
+		var texture = material is null ? Texture.White : Find( material.Texture );
+
+		if ( texture is null )
+			return null;
+
+		var key = (texture, material?.IsAdditive ?? false);
+
+		if ( !front_shapes.TryGetValue( key, out var attributes ) )
+		{
+			front_shapes[key] = attributes = new RenderAttributes();
+			attributes.Set( "ShapeImage", texture );
+			attributes.Set( "ShapeCovers", key.Item2 ? 0f : 1f );
+		}
+
+		return (front_material ??= Material.FromShader( FRONT_SHAPE_SHADER ), attributes);
 	}
 
 	// returns what covers an entity's own materials, or null if nothing does
