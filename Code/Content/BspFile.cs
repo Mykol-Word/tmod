@@ -6,6 +6,7 @@ using Vector = System.Numerics.Vector3;
 // a compiled source engine map
 public sealed class BspFile
 {
+	private const float FLAT = 0.7f;
 	private const int MAGIC = 0x50534256;
 	private const int LZMA_MAGIC = 0x414d5a4c;
 	private const int LZMA_HEADER = 17;
@@ -325,7 +326,7 @@ public sealed class BspFile
 	// returns the visible surfaces of a model that are in the skybox room or outside it, where model 0 is the world and the rest belong to entities, with or without those of water
 	public List<BspSurface> GetSurfaces( int model, bool in_sky = false, bool has_water = true )
 	{
-		var surfaces = new Dictionary<BspMaterial, BspSurface>();
+		var surfaces = new Dictionary<(BspMaterial, bool), BspSurface>();
 		var first = BitConverter.ToInt32( models, model * MODEL_SIZE + 40 );
 		var count = BitConverter.ToInt32( models, model * MODEL_SIZE + 44 );
 
@@ -422,7 +423,7 @@ public sealed class BspFile
 	}
 
 	// adds one face to the surface of its material, unless it is on the other side of the skybox
-	private void AddFace( int face, Dictionary<BspMaterial, BspSurface> surfaces, bool in_sky )
+	private void AddFace( int face, Dictionary<(BspMaterial, bool), BspSurface> surfaces, bool in_sky )
 	{
 		var info = BitConverter.ToInt16( faces, face + 10 ) * TEXTURE_INFO_SIZE;
 
@@ -434,8 +435,10 @@ public sealed class BspFile
 
 		var material = materials[BitConverter.ToInt32( texture_info, info + 68 )];
 
-		if ( !surfaces.TryGetValue( material, out var surface ) )
-			surfaces[material] = surface = new BspSurface { Material = material };
+		var is_flat = MathF.Abs( ReadVector( planes, BitConverter.ToUInt16( faces, face ) * PLANE_SIZE ).Z ) > FLAT;
+
+		if ( !surfaces.TryGetValue( (material, is_flat), out var surface ) )
+			surfaces[(material, is_flat)] = surface = new BspSurface { Material = material, IsFlat = is_flat };
 
 		AddTriangles( face, surface );
 	}

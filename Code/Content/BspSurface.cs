@@ -16,10 +16,11 @@ public readonly record struct BspLitTriangle( BspVertex A, BspVertex B, BspVerte
 // a flat side of the map or of one of its moving parts, whose corners go around it
 public sealed record BspFace( BspCover Cover, Vector Normal, float Distance, IReadOnlyList<Vector> Corners );
 
-// the triangles of one map model that share a material
+// the triangles of one map model that share a material and are all walls or all floors and ceilings
 public sealed class BspSurface
 {
 	public BspMaterial Material { get; init; }
+	public bool IsFlat { get; init; }
 	public List<BspVertex> Vertices { get; } = new();
 	public List<int> Indices { get; } = new();
 }

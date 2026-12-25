@@ -209,13 +209,13 @@ public static class StandInMaterials
 		return material;
 	}
 
-	// returns a surface that suits a map's material, with the average colour the map gives for it in linear light
-	public static Material For( BspMaterial source )
+	// returns a surface that suits a map's material on walls or on floors and roofs, with the average colour the map gives for it in linear light
+	public static Material For( BspMaterial source, bool is_flat )
 	{
 		var (name, average) = (source.Name, (Vector3)source.Colour);
 
 		if ( FindOpening( source ) is { } opening )
-			return Get( opening, null, average, GetTiles( opening, source ) );
+			return is_flat ? Get( CONCRETE, null, average ) : Get( opening, null, average, GetTiles( opening, source ) );
 
 		if ( FindClear( name ) is { } clear )
 			return Material.Load( clear );

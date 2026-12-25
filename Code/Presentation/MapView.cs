@@ -173,7 +173,7 @@ public sealed class MapView
 	private Mesh MakeMesh( BspSurface surface )
 	{
 		var vertices = surface.Vertices.Select( vertex => new MapVertex( vertex ) ).ToList();
-		var mesh = new Mesh( MakeMaterial( surface.Material ) );
+		var mesh = new Mesh( MakeMaterial( surface ) );
 		mesh.CreateVertexBuffer( vertices.Count, vertices );
 		mesh.CreateIndexBuffer( surface.Indices.Count, surface.Indices );
 		mesh.Bounds = BBox.FromPoints( vertices.Select( vertex => vertex.position ) );
@@ -181,9 +181,9 @@ public sealed class MapView
 	}
 
 	// returns the map's own material, or a stand-in with its average colour
-	private Material MakeMaterial( BspMaterial source )
+	private Material MakeMaterial( BspSurface surface )
 	{
-		return content.Materials.Find( source.Name ) ?? StandInMaterials.For( source );
+		return content.Materials.Find( surface.Material.Name ) ?? StandInMaterials.For( surface.Material, surface.IsFlat );
 	}
 
 	// adds the sun and the sky's ambient light
