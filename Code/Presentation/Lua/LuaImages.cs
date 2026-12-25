@@ -102,6 +102,12 @@ public sealed class LuaImages
 		return (front_material ??= Material.FromShader( FRONT_SHAPE_SHADER ), attributes);
 	}
 
+	// returns one of our own pictures as a surface for a gmod material whose files are not here, or null if there is none
+	public Material FindStock( string name )
+	{
+		return Lua.Materials.Has( name ) && Lua.Materials.Find( name ) is var material && Find( material.Texture ) is { } picture ? StandInMaterials.FromPicture( picture, material ) : null;
+	}
+
 	// returns what covers an entity's own materials, or null if nothing does
 	public Material FindSurface( LuaEntity entity )
 	{
@@ -115,7 +121,7 @@ public sealed class LuaImages
 			return null;
 
 		if ( material.Shown is null )
-			material.Shown = Content.Materials.Find( material.Name ) ?? (Find( material.Texture ) is { } picture ? StandInMaterials.FromPicture( picture, material ) : StandInMaterials.For( material.Texture?.Wanted ?? material.Name ));
+			material.Shown = Content.Materials.Find( material.Name ) ?? StandInMaterials.For( material.Texture?.Wanted ?? material.Name );
 
 		return material.Shown as Material;
 	}

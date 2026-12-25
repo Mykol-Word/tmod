@@ -18,16 +18,19 @@ public sealed class ContentMaterials
 	private readonly HashSet<string> coloured = new();
 	private readonly HashSet<string> logged = new();
 
+	// finds a picture of our own for a material whose files are not here
+	public Func<string, Material> FindStock { get; set; }
+
 	public ContentMaterials( ContentFiles files )
 	{
 		this.files = files;
 	}
 
-	// returns a material by its path under materials, or null if its files are not here
+	// returns a material by its path under materials, or null if neither its files nor a picture of our own are here
 	public Material Find( string name )
 	{
 		if ( !materials.TryGetValue( name, out var material ) )
-			materials[name] = material = Try( name, () => Make( name ) );
+			materials[name] = material = Try( name, () => Make( name ) ?? FindStock?.Invoke( name ) );
 
 		return material;
 	}

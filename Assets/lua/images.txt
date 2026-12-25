@@ -119,9 +119,95 @@ models/props_pipes/guttermetal01a models/props_pipes/guttermetal01a envmap
 models/props_pipes/pipesystem01a_skin3 models/props_pipes/pipesystem01a_skin3 envmap
 phoenix_storms/bluemetal phoenix_storms/bluemetal envmap
 phoenix_storms/dome phoenix_storms/dome envmap
-phoenix_storms/gear phoenix_storms/gear envmap
 phoenix_storms/metalfloor_2-3 phoenix_storms/metalfloor_2-3 envmap
 phoenix_storms/metalset_1-2 phoenix_storms/metalset_1-2 envmap
+phoenix_storms/black_chrome phoenix_storms/black_chrome envmap
+phoenix_storms/blue_steel phoenix_storms/blue_steel envmap
+phoenix_storms/cube phoenix_storms/cube envmap
+phoenix_storms/fender_white phoenix_storms/fender_white envmap
+phoenix_storms/future_vents phoenix_storms/future_vents envmap
+phoenix_storms/gear phoenix_storms/gear envmap
+phoenix_storms/grey_chrome phoenix_storms/grey_chrome envmap
+phoenix_storms/grey_steel phoenix_storms/grey_steel envmap
+phoenix_storms/iron_rails phoenix_storms/iron_rails envmap
+phoenix_storms/mat/mat_phx_carbonfiber phoenix_storms/mat/mat_phx_carbonfiber envmap
+phoenix_storms/metalbox phoenix_storms/metalbox envmap
+phoenix_storms/officewindow_1-1 phoenix_storms/officewindow_1-1 envmap
+phoenix_storms/pack2/panel phoenix_storms/pack2/panel envmap
+phoenix_storms/red phoenix_storms/red envmap
+phoenix_storms/trains/track_beamtop phoenix_storms/trains/track_beamtop envmap
+phoenix_storms/trains/track_plate phoenix_storms/trains/track_plate envmap
+phoenix_storms/white_chrome phoenix_storms/white_chrome envmap
+phoenix_storms/glass phoenix_storms/glass translucent envmap nocull
+phoenix_storms/window phoenix_storms/window translucent envmap nocull
+phoenix_storms/metalfence004a phoenix_storms/metalfence004a alphatest nocull
+phoenix_storms/car_tire phoenix_storms/mrtire
+phoenix_storms/trucktire phoenix_storms/mrtire
+phoenix_storms/tire_side phoenix_storms/mrtire
+phoenix_storms/smallwheel phoenix_storms/mrtire
+phoenix_storms/smallwheel_side phoenix_storms/mrtire
+phoenix_storms/train_wheel phoenix_storms/mrtire
+phoenix_storms/metal_wheel phoenix_storms/mrtire
+phoenix_storms/barrel phoenix_storms/grey_steel envmap
+phoenix_storms/barrel_fps phoenix_storms/grey_steel envmap
+phoenix_storms/metal phoenix_storms/grey_steel envmap
+phoenix_storms/metal_plate phoenix_storms/grey_steel envmap
+phoenix_storms/middle phoenix_storms/grey_steel envmap
+phoenix_storms/side phoenix_storms/grey_steel envmap
+phoenix_storms/side2 phoenix_storms/grey_steel envmap
+phoenix_storms/top phoenix_storms/grey_steel envmap
+phoenix_storms/simplymetallic1 phoenix_storms/grey_steel envmap
+phoenix_storms/simplymetallic2 phoenix_storms/grey_steel envmap
+phoenix_storms/tray phoenix_storms/grey_steel envmap
+phoenix_storms/camera phoenix_storms/grey_steel envmap
+phoenix_storms/torpedo phoenix_storms/grey_steel envmap
+phoenix_storms/gear_top phoenix_storms/grey_steel envmap
+phoenix_storms/pro_gear_side phoenix_storms/grey_steel envmap
+phoenix_storms/pro_gear_top phoenix_storms/grey_steel envmap
+phoenix_storms/pro_gear_top2 phoenix_storms/grey_steel envmap
+phoenix_storms/output_jack phoenix_storms/grey_steel envmap
+phoenix_storms/thruster phoenix_storms/grey_steel envmap
+phoenix_storms/zc_tank phoenix_storms/grey_steel envmap
+phoenix_storms/zc_tube phoenix_storms/grey_steel envmap
+phoenix_storms/bomb phoenix_storms/grey_steel envmap
+phoenix_storms/trains/track_beamend phoenix_storms/grey_steel envmap
+phoenix_storms/trains/track_beamside phoenix_storms/grey_steel envmap
+phoenix_storms/trains/track_plateside phoenix_storms/grey_steel envmap
+phoenix_storms/chrome phoenix_storms/white_chrome envmap
+phoenix_storms/fender_chrome phoenix_storms/white_chrome envmap
+phoenix_storms/pack2/chrome phoenix_storms/white_chrome envmap
+phoenix_storms/white phoenix_storms/white_fps
+phoenix_storms/mat/mat_phx_plastic phoenix_storms/white_fps
+phoenix_storms/mat/mat_phx_plastic2 phoenix_storms/white_fps
+phoenix_storms/mat/mat_phx_metallic phoenix_storms/white_fps
+phoenix_storms/mat/mat_phx_metallic2 phoenix_storms/white_fps
+phoenix_storms/amraam phoenix_storms/white_fps
+phoenix_storms/airboat phoenix_storms/white_fps
+phoenix_storms/fender phoenix_storms/white_fps
+phoenix_storms/pack2/black phoenix_storms/black_chrome envmap
+phoenix_storms/cannon phoenix_storms/black_chrome envmap
+phoenix_storms/heli phoenix_storms/black_chrome envmap
+phoenix_storms/pack2/darkblue phoenix_storms/blue_steel envmap
+phoenix_storms/pack2/darkgrey phoenix_storms/black_brushes
+phoenix_storms/metalbox2 phoenix_storms/metalbox envmap
+phoenix_storms/pack2/metalbox2 phoenix_storms/metalbox envmap
+phoenix_storms/pack2/interior_sides phoenix_storms/officewindow_1-1 envmap
+phoenix_storms/pack2/interior_top phoenix_storms/officewindow_1-1 envmap
+phoenix_storms/wood_dome_side phoenix_storms/wood_side
+phoenix_storms/woodinside phoenix_storms/wood_side
+phoenix_storms/wood_wire phoenix_storms/wood_side
+phoenix_storms/cigar phoenix_storms/wood_side
+phoenix_storms/explo_barrel phoenix_storms/red envmap
+phoenix_storms/construct/concrete_barrier00 phoenix_storms/concrete1
+phoenix_storms/construct/concrete_barrier2_00 phoenix_storms/concrete1
+phoenix_storms/construct/concrete_pipe_00 phoenix_storms/concrete1
+phoenix_storms/roadside phoenix_storms/concrete0
+phoenix_storms/mat/mat_phx_carbonfiber2 phoenix_storms/mat/mat_phx_carbonfiber envmap
+phoenix_storms/dome_side phoenix_storms/dome envmap
+phoenix_storms/indenttiles2 phoenix_storms/indenttiles_1-2
+phoenix_storms/tiles2 phoenix_storms/indenttiles_1-2
+phoenix_storms/futuristictrackramp_1-2 phoenix_storms/metalset_1-2 envmap
+phoenix_storms/pack2/glass phoenix_storms/glass translucent envmap nocull
 debug/env_cubemap_model debug/env_cubemap_model envmap
 decals/cross decals/cross decalscale=0.11
 decals/nought decals/nought decalscale=0.11

@@ -75,6 +75,7 @@ public sealed class LuaView : Component, IHudEvents
 	public void Begin( GameClient client, ServerContent content, ServerDownloads downloads, string address )
 	{
 		images = new LuaImages { Content = content, Pictures = new ModelPictures( content ) };
+		content.Materials.FindStock = images.FindStock;
 		screen = new PlayerScreen( images );
 		screen.OnChat += pieces => OnChatText?.Invoke( pieces );
 		screen.OnOpenChat += is_team => OnOpenChat?.Invoke( is_team );

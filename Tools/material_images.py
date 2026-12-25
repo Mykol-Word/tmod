@@ -96,64 +96,6 @@ def metal(colour, seed, seams=0, rivets=False):
 	return blend(light, [part * 0.45 for part in colour], [min(part * 1.15 + 20, 255) for part in colour])
 
 
-def wood(colour, seed, planks=4):
-	x, y = grid(SURFACE)
-	plank = (x * planks).astype(int)
-	shade = np.random.default_rng(seed).random(planks)[plank]
-	grain = np.sin((x * 60 + noise(SURFACE, 3, seed, 2) * 9 + shade * 20) * 2) * 0.5 + 0.5
-	light = 0.35 + grain * 0.25 + shade * 0.2 + noise(SURFACE, 8, seed + 9) * 0.2
-	return blend(np.where((x * planks % 1) < 0.02 * planks / 4, 0, light), [part * 0.4 for part in colour], [min(part * 1.25, 255) for part in colour])
-
-
-def brick():
-	x, y = grid(SURFACE)
-	row = (y * 8).astype(int)
-	along = x * 4 + row % 2 * 0.5
-	shade = np.random.default_rng(3).random((8, 4))[row, along.astype(int) % 4]
-	is_mortar = (along % 1 < 0.05) | (y * 8 % 1 < 0.1)
-	return Image.composite(
-		blend(noise(SURFACE, 16, 5), (128, 122, 112), (176, 170, 158)),
-		blend(shade * 0.6 + noise(SURFACE, 16, 4) * 0.4, (104, 44, 32), (176, 86, 62)),
-		Image.fromarray(is_mortar.astype(np.uint8) * 255))
-
-
-def board(colour):
-	def draw(d, w, h):
-		line = tuple(min(int(part * 1.7) + 25, 255) for part in colour)
-		random = np.random.default_rng(11)
-
-		for i in range(16):
-			x, y = (i + 0.5) * w / 16, random.integers(0, 16) * h / 16
-			turn = random.integers(3, 12) * h / 16
-			side = w / 16 * random.choice([-1, 1])
-			d.line([(x, 0), (x, y), (x + side, y + h / 16), (x + side, y + turn), (x, y + turn + h / 16), (x, h)], line, w // 90)
-			d.ellipse([x - w / 70, y - w / 70, x + w / 70, y + w / 70], GOLD)
-
-		for x, y, wide, high in ((0.12, 0.2, 0.25, 0.2), (0.6, 0.12, 0.2, 0.3), (0.35, 0.62, 0.35, 0.22)):
-			d.rectangle([x * w, y * h, (x + wide) * w, (y + high) * h], (28, 30, 32))
-
-			for i in range(8):
-				pin = (x + wide * (i + 0.5) / 8) * w
-				d.line([(pin, (y - 0.03) * h), (pin, y * h)], (200, 202, 206), w // 80)
-				d.line([(pin, (y + high) * h), (pin, (y + high + 0.03) * h)], (200, 202, 206), w // 80)
-
-	return sketch(SURFACE, SURFACE, draw, colour)
-
-
-def stripes():
-	x, y = grid(SURFACE)
-	return blend((((x + y) * 4 % 1) > 0.5) * 0.85 + noise(SURFACE, 8, 2) * 0.15, (28, 28, 30), (236, 188, 40))
-
-
-def plates():
-	x, y = grid(SURFACE)
-	tile = ((x * 8).astype(int) + (y * 8).astype(int)) % 2
-	across, down = x * 8 % 1 - 0.5, y * 8 % 1 - 0.5
-	along, side = np.where(tile, across + down, across - down), np.where(tile, across - down, across + down)
-	bump = np.clip(1.3 - (along / 0.55) ** 2 - (side / 0.14) ** 2, 0, 1)
-	return blend(0.35 + noise(SURFACE, 6, 8) * 0.2 + bump * 0.4, (52, 54, 58), (190, 194, 200))
-
-
 def wires(cells, colour, thick=0.035):
 	x, y = grid(SURFACE)
 	across, down = x * cells % 1, y * cells % 1
@@ -173,12 +115,6 @@ def chrome():
 	return Image.composite(sky, ground, Image.fromarray((y < 0.5 + noise(SURFACE, 4, 6)[0][None, :] * 0.08).astype(np.uint8) * 255))
 
 
-def cloth():
-	x, y = grid(SURFACE)
-	weave = np.sin(x * np.pi * 128) * np.sin(y * np.pi * 128) * 0.15
-	return blend(0.4 + weave + noise(SURFACE, 6, 21) * 0.35, (70, 58, 44), (178, 158, 128))
-
-
 def flat_panel(colour, seed, dots=False):
 	x, y = grid(SURFACE)
 	edge = np.minimum(np.minimum(x, 1 - x), np.minimum(y, 1 - y)) * SURFACE
@@ -190,23 +126,6 @@ def flat_panel(colour, seed, dots=False):
 	return blend(light, [part * 0.5 for part in colour], [min(part * 1.3, 255) for part in colour])
 
 
-def gear():
-	def draw(d, w, h):
-		middle = w / 2
-		points = []
-
-		for i in range(24):
-			for part, away in ((0.15, 0.44), (0.4, 0.44), (0.5, 0.36), (0.95, 0.36)):
-				turn = (i + part) / 24 * 2 * np.pi
-				points.append((middle + np.cos(turn) * away * w, middle + np.sin(turn) * away * w))
-
-		d.polygon(points, (150, 154, 160))
-		d.ellipse([w * 0.2, h * 0.2, w * 0.8, h * 0.8], (118, 122, 128))
-		d.ellipse([w * 0.42, h * 0.42, w * 0.58, h * 0.58], (52, 54, 58))
-
-	return ImageChops.multiply(sketch(SURFACE, SURFACE, draw, (74, 77, 82)), blend(noise(SURFACE, 6, 14), (190, 190, 190), WHITE))
-
-
 # returns a surface with a soft pattern of water light over a colour
 def ripples(first, second, seed, alpha=1.0):
 	hills = noise(SURFACE, 4, seed)
@@ -215,9 +134,7 @@ def ripples(first, second, seed, alpha=1.0):
 
 def draw_surfaces():
 	return {
-		"brick/brick_model": brick(),
 		"debug/env_cubemap_model": chrome(),
-		"hunter/myplastic": flat_panel((196, 200, 206), 1),
 		"models/effects/comball_sphere": energy((60, 110, 190), (236, 246, 255), 31),
 		"models/effects/comball_tape": energy((40, 90, 170), (190, 224, 255), 41, cells=2),
 		"models/effects/splodearc_sheet": energy((230, 120, 20), (255, 244, 190), 51, cells=3),
@@ -227,18 +144,12 @@ def draw_surfaces():
 		"models/player/shared/ice_player": energy((150, 204, 236), (240, 250, 255), 81, 1.0, 3),
 		"models/props_c17/fisheyelens": blend(np.hypot(*(part * 2 - 1 for part in grid(SURFACE))), (232, 240, 248), (90, 110, 130), 0.35),
 		"models/props_c17/frostedglass_01a": blend(noise(SURFACE, 32, 91), (196, 212, 220), (236, 244, 248), 0.6),
-		"models/props_c17/furniturefabric003a": cloth(),
-		"models/props_c17/furnituremetal001a": metal((122, 128, 130), 101),
-		"models/props_c17/paper01": blend(noise(SURFACE, 12, 111), (206, 196, 170), (242, 236, 218)),
 		"models/props_combine/com_shield001a": energy((30, 90, 160), (170, 220, 255), 121, 0.6, 6),
 		"models/props_combine/portalball001_sheet": energy((20, 70, 120), (140, 220, 255), 131, 0.9, 3),
 		"models/props_combine/stasisshield_sheet": energy((120, 160, 190), (240, 250, 255), 141, 0.5, 8),
 		"models/props_combine/tprings_globe": energy((40, 60, 120), (200, 210, 255), 151, 0.8, 2),
 		"models/props_foliage/tree_deciduous_01a_trunk": blend(np.abs(np.sin(grid(SURFACE)[0] * 40 + noise(SURFACE, 4, 161) * 12)) * 0.6 + noise(SURFACE, 16, 162) * 0.4, (52, 42, 32), (134, 114, 92)),
 		"models/props_lab/tank_glass001": blend(noise(SURFACE, 4, 171), (96, 130, 110), (170, 204, 180), 0.45),
-		"models/props_pipes/guttermetal01a": metal((136, 132, 124), 181, 2),
-		"models/props_pipes/pipesystem01a_skin3": metal((158, 72, 48), 191),
-		"models/props_wasteland/wood_fence01a": wood((138, 112, 84), 201),
 		"models/rendertarget": blend(np.zeros((16, 16)), (24, 26, 30), WHITE),
 		"models/screenspace": blend(np.zeros((16, 16)), (90, 94, 100), WHITE),
 		"models/overlay_rendertarget": blend(np.zeros((16, 16)), WHITE, WHITE, 0.0),
@@ -250,18 +161,6 @@ def draw_surfaces():
 		"models/weapons/v_toolgun/screen": blend(grid(SURFACE)[1], (32, 62, 96), (14, 26, 42)),
 		"models/wireframe": wires(8, WHITE),
 		"models/xqm/lightlinesred_tool": Image.alpha_composite(flat_panel((58, 60, 66), 251), blend(np.zeros((SURFACE, SURFACE)), (255, 60, 40), WHITE, np.clip(1.5 - np.abs(grid(SURFACE)[0] * 4 % 1 - 0.5) * 24, 0, 1))),
-		"phoenix_storms/bluemetal": metal((70, 104, 156), 261),
-		"phoenix_storms/cube": flat_panel((170, 172, 176), 271),
-		"phoenix_storms/dome": metal((176, 178, 184), 281, 4),
-		"phoenix_storms/gear": gear(),
-		"phoenix_storms/metalfloor_2-3": plates(),
-		"phoenix_storms/metalset_1-2": metal((140, 144, 150), 291, 2, True),
-		"phoenix_storms/plastic": flat_panel((214, 216, 220), 301, True),
-		"phoenix_storms/stripes": stripes(),
-		"phoenix_storms/wire/pcb_blue": board((22, 52, 120)),
-		"phoenix_storms/wire/pcb_green": board((20, 88, 48)),
-		"phoenix_storms/wire/pcb_red": board((124, 26, 26)),
-		"phoenix_storms/wood": wood((176, 130, 78), 311, 3),
 	}
 
 

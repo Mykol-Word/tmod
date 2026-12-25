@@ -100,7 +100,7 @@ Its `Error` is how far the server disagreed. On `gm_construct` that is 0.000 uni
 Servers send every client side script, gmod's own included, so nothing of it has to be shipped. `ClientLua` runs them in gmod's order. `docs/api-coverage.md` says which engine functions do not work; each logs its name once when used.
 
 - `Assets/lua` holds what scripts expect the engine to know: constants, convars, ammo, fonts, stock weapons and phrases. `members.txt` lists every engine function of a client, so that those not written yet fail with a log instead of an error
-- `images.txt` there gives gmod's materials that no server sends a picture of our own, drawn by `Tools/material_images.py`
+- `images.txt` there gives gmod's materials that no server sends a picture of our own, drawn by `Tools/material_images.py` and, for what players build with, `Tools/build_images.py`. Maps and models from servers that use one of them get it too
 - `gestures.txt` there says how hands, head and body move for gmod's gestures and taunts, whose animations are not here. `CharacterGesture` plays them on s&box's people. A server only tells others which taunt it is, so a player's own starts with the `act` they typed once `m_fGestureEndTime` moves on
 - Drawing is recorded into a `PaintList` and replayed when the engine draws, on the screen, on panels, on planes in the world and into render targets. Stencils are kept as pictures of where each number is
 - Panels are gmod's own derma running on `Vgui`. Sandbox mode's interface shows the spawn menu, scoreboard and hud where a gamemode does not replace gmod's, filled from the server's own lists

@@ -334,10 +334,13 @@ public sealed class EffectView : Component
 	// returns the server's picture for a decal, or one of ours that is like it, or null if there is neither
 	private DecalDefinition FindPicture( in DecalRequest request )
 	{
+		if ( !World.Lua.Materials.Has( request.Name ) && StandInOverlays.Find( request.Name ) is { } overlay )
+			return new DecalDefinition { ColorTexture = overlay.Picture, Width = overlay.Width, Height = overlay.Height };
+
 		var material = World.Lua.Materials.Find( request.Name );
 
 		if ( material.IsMissing || World.Images.Find( material.Texture ) is not { } texture )
-			return StandInOverlays.Find( request.Name ) is { } overlay ? new DecalDefinition { ColorTexture = overlay.Picture, Width = overlay.Width, Height = overlay.Height } : null;
+			return null;
 
 		return new DecalDefinition
 		{

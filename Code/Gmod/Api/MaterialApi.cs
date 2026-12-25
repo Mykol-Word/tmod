@@ -64,6 +64,13 @@ public sealed class MaterialApi
 		}
 	}
 
+	// returns true if a material by gmod's path is the server's or one we have a picture for
+	public bool Has( string path )
+	{
+		var name = Clean( path );
+		return stock.ContainsKey( name ) || lua.Files.Contains( $"materials/{name}.vmt" ) || FindSize( name ) is not null;
+	}
+
 	// returns a material by gmod's path, which is gmod's error material if there is none
 	public LuaMaterial Find( string path )
 	{
