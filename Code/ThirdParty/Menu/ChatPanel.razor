@@ -50,7 +50,7 @@
 				{
 					<span class="channel-label">@InputPrefix</span>
 				}
-				<TextEntry @ref="InputBox" MaxLength="@MaxMessageLength" Placeholder="#spawnmenu.chat.type_a_message" onsubmit="@OnInputSubmit" oncancel=@( () => OnDismiss?.Invoke() ) />
+				<ChatEntry @ref="InputBox" OnTab=@OnTab MaxLength="@MaxMessageLength" Placeholder="#spawnmenu.chat.type_a_message" onsubmit="@OnInputSubmit" oncancel=@( () => OnDismiss?.Invoke() ) />
 		</div>
 	}
 
@@ -61,7 +61,7 @@
 	record ChatLine( string Name, string Message, long SteamId, RealTimeSince TimeSinceAdded, string ExtraClass = "", string Channel = "", string Icon = "", IReadOnlyList<(string Text, Color Colour)> Pieces = null );
 
 	Panel MessageList;
-	TextEntry InputBox;
+	ChatEntry InputBox;
 	readonly List<ChatLine> Entries = new();
 
 	bool WantsFocus;
@@ -82,6 +82,11 @@
 	/// Fired when the input is dismissed (submit with empty text).
 	/// </summary>
 	[Parameter] public Action OnDismiss { get; set; }
+
+	/// <summary>
+	/// Returns what tab turns the text typed so far into.
+	/// </summary>
+	[Parameter] public Func<string, string> OnTab { get; set; }
 
 	/// <summary>
 	/// Whether the text input is currently shown.

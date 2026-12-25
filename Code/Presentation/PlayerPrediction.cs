@@ -287,7 +287,7 @@ public sealed class PlayerPrediction
 
 		foreach ( var view in world.FindSolid( low, high ) )
 		{
-			if ( view != carrier && view.BlocksPlayers )
+			if ( view != carrier && view.BlocksPlayers && world.Lua.MoveHooks.ShouldCollide( view.Entity ) )
 				view.Clip( ref trace, start, end, half, low, high );
 		}
 

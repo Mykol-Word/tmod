@@ -243,14 +243,61 @@ public sealed class SoundApi
 	public void Play( SoundRequest request )
 	{
 		var script = scripts.GetValueOrDefault( request.Path );
-		lua.World.PlaySound( script is null ? request : request with
+		var sound = script is null ? request : request with
 		{
 			Path = script.Files[Random.Shared.Next( script.Files.Count )],
 			Level = script.Level,
 			Volume = SoundScript.Pick( script.Volume ),
 			Pitch = SoundScript.Pick( script.Pitch ),
 			Channel = script.Channel
-		} );
+		};
+
+		if ( request.Source is null || Change( ref sound, request.Path ) )
+			lua.World.PlaySound( sound );
+	}
+
+	// lets scripts change a sound something makes, returning false if they do not want it to be heard
+	private bool Change( ref SoundRequest sound, string name )
+	{
+		var data = new LuaTable
+		{
+			["SoundName"] = sound.Path,
+			["OriginalSoundName"] = name,
+			["SoundTime"] = 0,
+			["DSP"] = 0,
+			["SoundLevel"] = sound.Level,
+			["Pitch"] = sound.Pitch,
+			["Flags"] = 0,
+			["Channel"] = sound.Channel,
+			["Volume"] = sound.Volume,
+			["Entity"] = sound.Source,
+			["Ambient"] = false
+		};
+
+		if ( sound.Position is { } place )
+			data["Pos"] = VectorApi.Make( lua.Api, place );
+
+		var answer = lua.RunHook( "EntityEmitSound", data );
+
+		if ( !answer.IsTrue )
+			return answer.IsNil;
+
+		float Read( string key, float standard )
+		{
+			return data[key].TryNumber( out var number ) ? (float)number : standard;
+		}
+
+		sound = sound with
+		{
+			Path = data["SoundName"].String?.Text ?? sound.Path,
+			Level = Read( "SoundLevel", sound.Level ),
+			Pitch = Read( "Pitch", sound.Pitch ),
+			Volume = Read( "Volume", sound.Volume ),
+			Channel = (int)Read( "Channel", sound.Channel ),
+			Source = data["Entity"].Reference as LuaEntity ?? sound.Source,
+			Position = data["Pos"].Reference is LuaVector moved ? moved.Value : sound.Position
+		};
+		return true;
 	}
 
 	private void EmitAt( LuaCall call, string name )

@@ -63,6 +63,7 @@ public sealed class ActionView : Component
 	protected override void OnUpdate()
 	{
 		PlayerActionApi.FollowTaunt( World.Lua );
+		PlayerActionApi.FollowClasses( World.Lua );
 
 		while ( World.Client.MapDecals.TryDequeue( out var mark ) )
 		{

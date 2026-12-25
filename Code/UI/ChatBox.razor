@@ -2,7 +2,7 @@
 @inherits PanelComponent
 
 <root class="in-game">
-	<ChatPanel @ref="Chat" ShowInput=@is_open InputPrefix=@(!is_open ? "" : is_team ? "say to team" : "say") MaxMessageLength=@MAX_LENGTH OnSubmit=@Send OnDismiss=@Dismiss />
+	<ChatPanel @ref="Chat" ShowInput=@is_open InputPrefix=@(!is_open ? "" : is_team ? "say to team" : "say") MaxMessageLength=@MAX_LENGTH OnTab=@Finish OnSubmit=@Send OnDismiss=@Dismiss />
 </root>
 
 @code
@@ -99,6 +99,12 @@
 		typed = "";
 		Chat.BlurInput();
 		ServerSession.Lua?.Lua.RunHook( "FinishChat" );
+	}
+
+	// returns the text with what lua makes of it, like the rest of a player's name
+	private string Finish( string text )
+	{
+		return ServerSession.Lua?.Lua.RunHook( "OnChatTab", LuaText.ToBytes( text ) ).String?.Text is { } finished ? LuaText.FromBytes( finished ) : text;
 	}
 
 	// says what was typed

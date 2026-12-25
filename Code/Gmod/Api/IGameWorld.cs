@@ -62,6 +62,9 @@ public interface IGameWorld
 	bool IsPlayerShown { get; }
 	bool HidesViewModel { get; set; }
 
+	// true if the map has a small room that is seen as its horizon
+	bool HasSkyRoom { get; }
+
 	// the light where the sun does not reach, where 1 is as bright as can be shown
 	Vector Shade { get; }
 
@@ -144,6 +147,7 @@ public sealed class BareWorld : IGameWorld
 
 	public bool IsPlayerShown => false;
 	public bool HidesViewModel { get; set; }
+	public bool HasSkyRoom => false;
 	public Vector Shade => Vector.One;
 	public Vector? SunWay => null;
 

@@ -68,6 +68,9 @@ public sealed class PlayerControl : Component
 	public bool IsWatching => Client.Player.GetInt( "m_iObserverMode" ) != 0;
 	public bool IsAlive => Client.Player is { } player && player.GetInt( "m_lifeState" ) == 0;
 
+	// the colour the player chose for their physgun
+	public Color BeamColour => Physgun.FindColour( Client.Player );
+
 	// true while the physgun is reaching for or holding something
 	public bool IsBeamOn => IsAlive && !IsSeated && Input.Down( "Attack1" ) && Weapon is not null && Client.GetClassName( Weapon ) == PHYSGUN;
 
@@ -186,7 +189,11 @@ public sealed class PlayerControl : Component
 			return;
 		}
 
-		look += Input.AnalogLook * Lua.GetSensitivity();
+		if ( Lua.ApplyMouse( look, Input.MouseDelta ) is { } turned )
+			look = turned;
+		else
+			look += Input.AnalogLook * Lua.GetSensitivity();
+
 		look.pitch = look.pitch.Clamp( -MAX_PITCH, MAX_PITCH );
 		look.yaw = look.yaw.NormalizeDegrees();
 		look.roll = 0;
@@ -226,7 +233,7 @@ public sealed class PlayerControl : Component
 		{
 			// the click that picks a weapon must not fire it
 			Input.ReleaseAction( "Attack1" );
-			Client.Commands.Input = Client.Commands.Input with { Weapon = Picked.Index };
+			Switch( Picked );
 			Picked = null;
 		}
 		else if ( Input.Pressed( "Attack2" ) || since_pick > PICK_SECONDS )
@@ -266,7 +273,7 @@ public sealed class PlayerControl : Component
 	public void SwitchTo( string class_name )
 	{
 		if ( GetWeapons().Find( weapon => Client.GetClassName( weapon ) == class_name ) is { } weapon )
-			Client.Commands.Input = Client.Commands.Input with { Weapon = weapon.Index };
+			Switch( weapon );
 	}
 
 	// highlights the weapon after the current one, or the first if it is not in the list
@@ -288,12 +295,27 @@ public sealed class PlayerControl : Component
 			Client.Commands.Input = Client.Commands.Input with { Impulse = FLASHLIGHT_IMPULSE };
 
 		if ( Input.Pressed( "Noclip" ) )
-			Client.Commands.Input = Client.Commands.Input with { Impulse = NOCLIP_IMPULSE };
+			ToggleNoclip();
 
 		foreach ( var action in SERVER_ACTIONS.Where( Input.Pressed ) )
 		{
 			Client.SendCommand( PlayerScreen.FindCommand( action ) );
 		}
+	}
+
+	// asks the server to let the player fly or walk again, which scripts here hear of too
+	private void ToggleNoclip()
+	{
+		Lua.Lua.RunHook( "PlayerNoClip", Lua.Lua.LocalPlayer, Client.Player.GetInt( "movetype" ) != (int)MoveType.Noclip );
+		Client.Commands.Input = Client.Commands.Input with { Impulse = NOCLIP_IMPULSE };
+	}
+
+	// asks the server for another weapon
+	private void Switch( Entity weapon )
+	{
+		var entities = Lua.Lua.Entities;
+		Lua.Lua.RunHook( "PlayerSwitchWeapon", Lua.Lua.LocalPlayer, Weapon is null ? entities.Null : entities.Find( Weapon ), entities.Find( weapon ) );
+		Client.Commands.Input = Client.Commands.Input with { Weapon = weapon.Index };
 	}
 
 	// does what a key that is up to the server does, unless lua blocks it

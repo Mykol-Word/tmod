@@ -30,6 +30,10 @@ public interface IMoveHooks
 	// called before moving, returning true if the player was moved already
 	bool Move( MoveData move );
 
+	// called when the player jumps or comes down, with how fast
+	void Jump( float speed );
+	void Land( float speed, bool is_in_water );
+
 	// called last, returning true if where the player got to is to be ignored
 	bool Finish( MoveData move );
 }

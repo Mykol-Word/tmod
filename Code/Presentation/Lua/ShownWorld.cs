@@ -68,6 +68,8 @@ public sealed class ShownWorld : IGameWorld
 		Set( this.fog, fog );
 	}
 
+	public bool HasSkyRoom => player.Scene.Get<Skybox3D>().IsValid();
+
 	public void SetSkyFog( WorldFog? fog )
 	{
 		if ( player.Scene.Get<Skybox3D>() is not { } room )

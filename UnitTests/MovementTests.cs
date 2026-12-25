@@ -124,6 +124,14 @@ public class MovementTests
 		{
 			return OnFinish?.Invoke( move ) == true;
 		}
+
+		public void Jump( float speed )
+		{
+		}
+
+		public void Land( float speed, bool is_in_water )
+		{
+		}
 	}
 
 	[TestMethod]

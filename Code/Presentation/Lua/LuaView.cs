@@ -290,6 +290,15 @@ public sealed class LuaView : Component, IHudEvents
 		return item.Model != "" ? images.Pictures.Find( item.Model.ToLowerInvariant() ) : images.Find( Lua.Materials.Find( item.Image ).Texture );
 	}
 
+	// returns where the player looks after moving the mouse if lua has a way of its own for that, or null
+	public Angles? ApplyMouse( Angles look, Vector2 mouse )
+	{
+		if ( !has_started || mouse.IsNearZeroLength )
+			return null;
+
+		return RecordApi.ApplyMouse( Lua, new UserCommand { Pitch = look.pitch, Yaw = look.yaw }, mouse.x, mouse.y ) is { } angles ? new Angles( angles.X, angles.Y, 0 ) : null;
+	}
+
 	// returns where lua wants the camera, given where it would be
 	public (Vector3 Position, Angles Angles, float FieldOfView) GetView( Vector3 position, Angles angles, float field_of_view )
 	{

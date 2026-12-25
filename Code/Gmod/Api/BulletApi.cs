@@ -47,14 +47,37 @@ public static class BulletApi
 			var end = origin + direction * reach;
 			var hit = lua.World.Trace( new TraceQuery( origin, end, -half, half, MASK_SHOT, false, entity => entity != shooter.Source && entity != ignored?.Source ) );
 			var place = origin + (end - origin) * hit.Fraction;
+			var trace = TraceApi.Describe( lua, origin, end, hit );
+
+			if ( lua.RunHook( "PostEntityFireBullets", shooter, DescribeFired( shooter, data, trace ) ) is { IsNil: false, IsTrue: false } )
+				continue;
+
 			var shows_impact = Tell( lua, shooter, data, origin, end, hit );
+			var weapon = FindWeapon( lua, shooter );
 
 			if ( every > 0 && fired++ % every == 0 )
-				lua.Effects.Play( name, new EffectRequest( name, place ) { Start = origin, Entity = FindWeapon( lua, shooter ), Attachment = 1 } );
+			{
+				var tracer = new EffectRequest( name, place ) { Start = origin, Entity = weapon, Attachment = 1 };
+				lua.Effects.Play( name, lua.Entities.CallScript( weapon, "GetTracerOrigin" ).Reference is LuaVector start ? tracer with { Start = start.Value, Entity = null } : tracer );
+			}
 
-			if ( shows_impact && hit.IsHit )
+			if ( shows_impact && hit.IsHit && !lua.Entities.CallScript( weapon, "DoImpactEffect", trace, DAMAGE_BULLET ).IsTrue )
 				lua.Effects.Play( IMPACT, new EffectRequest( IMPACT, place ) { Start = origin, Normal = hit.Normal, Entity = lua.Entities.Find( hit.Entity ) } );
 		}
+	}
+
+	// returns what scripts are told about a bullet that was fired
+	private static LuaTable DescribeFired( LuaEntity shooter, LuaTable data, LuaTable trace )
+	{
+		return new LuaTable
+		{
+			["AmmoType"] = data["AmmoType"].String?.Text ?? "",
+			["Attacker"] = data["Attacker"].Reference as LuaEntity ?? shooter,
+			["Damage"] = ReadNumber( data, "Damage", 1 ),
+			["Force"] = ReadNumber( data, "Force", 1 ),
+			["Tracer"] = ReadNumber( data, "Tracer", 1 ),
+			["Trace"] = trace
+		};
 	}
 
 	// runs what lua wants done with a bullet that landed, returning false if it is not to be seen

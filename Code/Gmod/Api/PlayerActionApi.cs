@@ -10,6 +10,8 @@ public static class PlayerActionApi
 	private const string TAUNT_END = "m_fGestureEndTime";
 	private const string ASKED = "asked_taunt";
 	private const string PLAYED = "played_taunt";
+	private const string CLASS = "m_PlayerClass";
+	private const string TOLD_CLASS = "told_class";
 
 	// what players can type after "act"
 	private static readonly Dictionary<string, string> TAUNTS = new()
@@ -107,6 +109,28 @@ public static class PlayerActionApi
 
 		lua.LocalPlayer.Set( ASKED, activity );
 		lua.Client.SendCommand( $"act {name.ToLowerInvariant()}" );
+	}
+
+	// tells scripts about a physgun, returning false if they do not want its beam to be seen
+	public static bool AllowsBeam( ClientLua lua, Entity owner, Entity weapon, bool is_on, Entity target )
+	{
+		var hit = VectorApi.Make( lua.Api, weapon.GetVector( "m_vHitPosLocal" ) );
+		return lua.RunHook( "DrawPhysgunBeam", lua.Entities.Find( owner ), lua.Entities.Find( weapon ), is_on, target is null ? lua.Entities.Null : lua.Entities.Find( target ), 0, hit ) is { IsNil: true } or { IsTrue: true };
+	}
+
+	// tells scripts which class of the gamemode each player has, when that changes
+	public static void FollowClasses( ClientLua lua )
+	{
+		foreach ( var player in lua.Entities.All.Where( entity => entity.Kind == "Player" ).ToList() )
+		{
+			var number = EntityApi.GetNumber( player, CLASS );
+
+			if ( number == EntityApi.GetNumber( player, TOLD_CLASS ) )
+				continue;
+
+			player.Set( TOLD_CLASS, number );
+			lua.RunHook( "PlayerClassChanged", player, number );
+		}
 	}
 
 	// starts the taunt the player asked for once the server allows it, as it only tells others which one it is

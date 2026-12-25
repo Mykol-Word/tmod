@@ -106,7 +106,7 @@ public sealed class CharacterView
 		ShowWeapon( weapon );
 
 		if ( beam.IsValid() )
-			ShowBeam( weapon, Rotation.From( entity.GetFloat( "m_angEyeAngles[0]" ), entity.GetFloat( "m_angEyeAngles[1]" ), 0 ) );
+			ShowBeam( entity, weapon, Rotation.From( entity.GetFloat( "m_angEyeAngles[0]" ), entity.GetFloat( "m_angEyeAngles[1]" ), 0 ) );
 	}
 
 	// plays something the server says the character does
@@ -223,15 +223,17 @@ public sealed class CharacterView
 	}
 
 	// draws a physgun's beam while it holds something, as servers do not say when it only reaches
-	private void ShowBeam( Entity weapon, Rotation aim )
+	private void ShowBeam( Entity entity, Entity weapon, Rotation aim )
 	{
-		if ( world.Find( weapon.GetInt( "m_hGrabbedEntity" ) ) is not { } prop )
+		var prop = world.Find( weapon.GetInt( "m_hGrabbedEntity" ) );
+
+		if ( !PlayerActionApi.AllowsBeam( world.Lua, entity, weapon, prop is not null, prop?.Entity ) || prop is null )
 		{
 			beam.CloseBeam();
 			return;
 		}
 
 		var end = prop.WorldTransform.PointToWorld( weapon.GetVector( "m_vHitPosLocal" ) );
-		beam.UpdateBeam( new Transform( Weapon.GetMuzzleTransform().Position, aim ), aim.Forward, end, -aim.Forward, prop.GameObject );
+		beam.UpdateBeam( new Transform( Weapon.GetMuzzleTransform().Position, aim ), aim.Forward, end, -aim.Forward, true, Physgun.FindColour( entity ) );
 	}
 }

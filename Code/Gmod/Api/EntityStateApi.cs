@@ -9,11 +9,14 @@ public static class EntityStateApi
 	private const int SPAWN_EFFECT = 2;
 	private const int PERSISTENT = 4;
 
+	// marks what scripts want to be asked about when something runs into it
+	public const string CHECKED = "is_collision_checked";
+
 	// what servers decide, or what has nothing to change here
 	private static readonly string[] IGNORED =
 	[
 		"Activate", "NextThink", "SetVelocity", "SetAbsVelocity", "SetLocalVelocity", "SetLocalAngularVelocity", "SetKeyValue", "SetGroundEntity", "SetEntity",
-		"SetTransmitWithParent", "SetShouldServerRagdoll", "SetCustomCollisionCheck", "EnableCustomCollisions", "CollisionRulesChanged", "StartMotionController", "StopMotionController",
+		"SetTransmitWithParent", "SetShouldServerRagdoll", "EnableCustomCollisions", "CollisionRulesChanged", "StartMotionController", "StopMotionController",
 		"AddToMotionController", "RemoveFromMotionController", "MakePhysicsObjectAShadow", "SetUnFreezable", "ForcePlayerDrop", "DispatchTraceAttack", "GibBreakServer",
 		"SetPredictable", "SetIK", "SetLOD", "SetLegacyTransform", "UseClientSideAnimation", "InitializeAsClientEntity", "MarkShadowAsDirty", "UpdateShadow", "SetupPhonemeMappings",
 		"SetSurroundingBounds", "SetSurroundingBoundsType", "UseTriggerBounds", "SetBoneController", "SetWeaponModel", "SetParentPhysNum", "AlignAngles"
@@ -22,7 +25,7 @@ public static class EntityStateApi
 	// questions whose answer is always the same here
 	private static readonly (string Name, LuaValue Answer)[] FIXED =
 	[
-		("GetTransmitWithParent", LuaValue.False), ("GetShouldServerRagdoll", LuaValue.False), ("GetCustomCollisionCheck", LuaValue.False), ("GetPredictable", LuaValue.False),
+		("GetTransmitWithParent", LuaValue.False), ("GetShouldServerRagdoll", LuaValue.False), ("GetPredictable", LuaValue.False),
 		("GetBloodColor", 0), ("GetBrushPlaneCount", 0), ("GetModelContents", 1), ("GetBoneContents", 1), ("GetBoneSurfaceProp", "default"), ("GetBoneController", 0), ("GetParentPhysNum", LuaValue.Nil),
 		("BoneHasFlag", LuaValue.True), ("GetFlexType", LuaValue.Nil), ("GetAnimTimeInterval", 0), ("ObjectCaps", 0), ("ViewModelIndex", 0), ("SnatchModelInstance", LuaValue.False), ("GetAnimCount", 0),
 		("GetSequenceGroundSpeed", 0), ("GetSequenceMoveDist", 0)
@@ -44,6 +47,13 @@ public static class EntityStateApi
 		{
 			api.Add( $"Entity:{name}", call => call.Return( answer ) );
 		}
+
+		api.AddGet( "Entity:GetCustomCollisionCheck", entity => EntityApi.GetNumber( entity, CHECKED ) != 0 );
+		api.Add( "Entity:SetCustomCollisionCheck", call =>
+		{
+			call.Entity( 1 ).Set( CHECKED, call[2].IsTrue ? 1.0 : 0.0 );
+			return call.Return();
+		} );
 
 		AddFlags( lua );
 		AddBounds( lua );

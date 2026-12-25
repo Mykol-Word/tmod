@@ -422,8 +422,19 @@ public sealed class ClientLua
 	public void DrawWorld( IStage stage, ICanvas canvas )
 	{
 		Fog.Update();
+		Surface.Draw( canvas, () =>
+		{
+			var (position, angles, field) = World.Eyes;
+			Weapon.Call( "RenderScreen" );
+			RunHook( "DrawMonitors" );
+			RunHook( "RenderScene", VectorApi.Make( Api, position ), AngleApi.Make( Api, angles ), field );
+		} );
 		RunHook( "PreRender" );
-		Surface.Draw( canvas, () => Stage.Draw( stage, () => painter.Draw( stage ) ) );
+		Surface.Draw( canvas, () =>
+		{
+			Stage.Draw( new SkyStage( stage, this ), painter.DrawSky );
+			Stage.Draw( stage, () => painter.Draw( stage ) );
+		} );
 	}
 
 	// draws what scripts put on the screen under the panels

@@ -68,6 +68,20 @@ public sealed class WorldPainter
 		lua.Lights.Draw( stage );
 	}
 
+	// draws what scripts put on the sky, behind everything in the world
+	public void DrawSky()
+	{
+		var has_room = lua.World.HasSkyRoom;
+
+		if ( has_room && lua.RunHook( "PreDrawSkyBox" ).IsTrue )
+			lua.Api.ReportMissing( "hiding the sky" );
+
+		lua.RunHook( "PostDraw2DSkyBox" );
+
+		if ( has_room )
+			lua.RunHook( "PostDrawSkyBox" );
+	}
+
 	// outlines the entities of one of the halo library's requests
 	private void Outline( LuaTable request )
 	{
@@ -152,6 +166,7 @@ public sealed class WorldPainter
 	private void DrawViewModel( IStage stage )
 	{
 		var view = SequenceApi.GetViewModel( lua );
+		lua.RunHook( "PreDrawViewModels" );
 
 		if ( !view.IsValid || lua.World.IsPlayerShown || lua.World.HidesViewModel )
 			return;

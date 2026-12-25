@@ -42,7 +42,7 @@ public sealed class StagePlane
 	public void Finish( bool is_used )
 	{
 		if ( is_used )
-			list.PaintTargets();
+			list.Finish();
 		else
 			list.Reset();
 	}

@@ -47,7 +47,7 @@ public sealed class MenuBackdrop : Component
 
 		Weapon.WorldTransform = hand.WithScale( Weapon.WorldScale );
 		var muzzle = Weapon.GetComponent<BaseWeaponModel>().GetMuzzleTransform();
-		physgun.UpdateBeam( muzzle, muzzle.Forward, Held.WorldPosition, -muzzle.Forward, Held );
+		physgun.UpdateBeam( muzzle, muzzle.Forward, Held.WorldPosition, -muzzle.Forward, true, Physgun.DefaultBeamColor );
 	}
 
 	protected override void OnUpdate()

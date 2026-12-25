@@ -117,6 +117,7 @@ public sealed class PlayerMovement
 		var holds_duck = move.Buttons.HasFlag( PlayerButtons.Duck );
 		var held_duck = move.OldButtons.HasFlag( PlayerButtons.Duck );
 		var jumps = move.Buttons.HasFlag( PlayerButtons.Jump ) && !move.OldButtons.HasFlag( PlayerButtons.Jump );
+		var fall = state.IsOnGround ? 0 : -velocity.Z;
 
 		if ( state.Type is MoveType.Noclip or MoveType.Observer )
 		{
@@ -137,6 +138,9 @@ public sealed class PlayerMovement
 				ClimbLadder();
 			else
 				Walk( move.Buttons.HasFlag( PlayerButtons.Jump ), jumps );
+
+			if ( state.IsOnGround && fall > 0 )
+				Hooks?.Land( fall, state.WaterLevel > 0 );
 		}
 
 		move.Origin = origin;
@@ -373,6 +377,7 @@ public sealed class PlayerMovement
 		state.IsOnGround = false;
 		velocity.Z = state.IsDucking || state.IsDucked ? settings.JumpPower : velocity.Z + settings.JumpPower;
 		Fall();
+		Hooks?.Jump( settings.JumpPower );
 	}
 
 	private void SlowDown()
