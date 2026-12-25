@@ -6,6 +6,7 @@ public sealed class EngineEntities
 {
 	private const float FLAME_SIZE = 30;
 	private const float SMOKE_SIZE = 100;
+	private const float FIRE_HEIGHT = 256;
 	private const float FIRE_SIZE = 64;
 	private const float MIN_SCALE = 0.3f;
 	private const float MAX_SCALE = 4;
@@ -29,7 +30,7 @@ public sealed class EngineEntities
 			["CSpriteOriented"] = ( _, entity ) => lua.Beams.DrawSprite( entity ),
 			["CSpriteTrail"] = ( _, entity ) => lua.Beams.DrawTrail( entity ),
 			["CEntityFlame"] = ( _, entity ) => ShowFlame( entity ),
-			["CFireSmoke"] = ( _, entity ) => Show( entity, FIRE, lua.GetPlace( entity ), entity.Source.GetFloat( "m_flScale" ) / FIRE_SIZE ),
+			["CFireSmoke"] = ( _, entity ) => Show( entity, FIRE, lua.GetPlace( entity ), entity.Source.GetFloat( "m_flScale" ) * FIRE_HEIGHT / FIRE_SIZE ),
 			["CFireTrail"] = ( _, entity ) => Show( entity, FIRE, lua.GetPlace( entity ), 1 ),
 			["CSteamJet"] = ( _, entity ) => ShowSmoke( entity ),
 			["CSmokeStack"] = ( _, entity ) => ShowSmoke( entity ),

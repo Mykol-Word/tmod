@@ -8,6 +8,7 @@ public sealed class EffectView : Component
 	private const string BRASS = "prefabs/effects/default_brasseject.prefab";
 	private const string EXPLOSION = "prefabs/engine/explosion_med.prefab";
 	private const string SCORCH = "prefabs/engine/scorch.prefab";
+	private const string SPLASH = "prefabs/effects/water/splash_medium.prefab";
 	private const string BLOOD_DECAL = "decals/blood/blood_splatter_0";
 	private const int BLOOD_DECALS = 4;
 	private const int NO_SOUND = 4;
@@ -17,6 +18,13 @@ public sealed class EffectView : Component
 	private const float PROBE = 8;
 	private const float DECAL_DEPTH = 8;
 	private const float EXPLOSION_MAGNITUDE = 100;
+	private const float SPLASH_SCALE = 8;
+	private const float MIN_SPLASH = 0.2f;
+	private const float MAX_SPLASH = 4;
+	private const int RED_BLOOD = 0;
+	private const int MACHINE_BLOOD = 3;
+
+	private static readonly Color ALIEN_BLOOD = new( 0.55f, 0.45f, 0.05f );
 
 	private delegate void Shower( EffectView view, in EffectRequest request );
 
@@ -27,8 +35,8 @@ public sealed class EffectView : Component
 		("muzzle", ShowMuzzle),
 		("shell", ShowBrass),
 		("brass", ShowBrass),
-		("blood", Prefab( "blood", 0.2f )),
-		("splash", Prefab( "splash", 0.2f )),
+		("blood", ShowBlood),
+		("splash", ShowSplash),
 		("ripple", Prefab( "splash", 0.1f )),
 		("explo", ShowExplosion),
 		("megabomb", ShowExplosion),
@@ -45,6 +53,7 @@ public sealed class EffectView : Component
 	};
 
 	private readonly HashSet<string> logged = new();
+	private readonly Dictionary<string, DecalDefinition> alien_blood = new();
 	private readonly Queue<GameObject> effects = new();
 	private readonly Queue<GameObject> decals = new();
 
@@ -78,7 +87,7 @@ public sealed class EffectView : Component
 		}
 
 		var definition = request.Name.Contains( "blood", StringComparison.OrdinalIgnoreCase )
-			? ResourceLibrary.Get<DecalDefinition>( $"{BLOOD_DECAL}{Game.Random.Int( 1, BLOOD_DECALS )}.decal" )
+			? FindBlood( request.Name )
 			: FindPicture( request );
 
 		if ( definition is null )
@@ -149,6 +158,27 @@ public sealed class EffectView : Component
 			var place = new Transform( request.Origin, normal.IsNearZeroLength ? Rotation.LookAt( Vector3.Up ) : Rotation.LookAt( normal ) );
 			view.Add( $"effects/{name}.prefab", place, seconds );
 		};
+	}
+
+	private static void ShowBlood( EffectView view, in EffectRequest request )
+	{
+		var normal = (Vector3)request.Normal;
+		var place = new Transform( request.Origin, Rotation.LookAt( normal.IsNearZeroLength ? Vector3.Up : normal ) );
+		var blood = view.Add( "effects/blood.prefab", place, 0.2f );
+
+		if ( request.Colour is RED_BLOOD or MACHINE_BLOOD )
+			return;
+
+		foreach ( var effect in blood.GetComponentsInChildren<ParticleEffect>( true ) )
+		{
+			effect.Tint = ALIEN_BLOOD;
+		}
+	}
+
+	private static void ShowSplash( EffectView view, in EffectRequest request )
+	{
+		var size = ((float)request.Scale / SPLASH_SCALE).Clamp( MIN_SPLASH, MAX_SPLASH );
+		view.Add( SPLASH, new Transform( request.Origin, Rotation.Identity, size ), 1 );
 	}
 
 	private static void ShowTracer( EffectView view, in EffectRequest request )
@@ -244,6 +274,24 @@ public sealed class EffectView : Component
 
 		if ( kept.Count > most )
 			kept.Dequeue()?.Destroy();
+	}
+
+	// returns one of the shipped blood stains, in yellow for creatures whose blood is
+	private DecalDefinition FindBlood( string name )
+	{
+		var path = $"{BLOOD_DECAL}{Game.Random.Int( 1, BLOOD_DECALS )}.decal";
+		var stain = ResourceLibrary.Get<DecalDefinition>( path );
+
+		if ( !name.Contains( "yblood", StringComparison.OrdinalIgnoreCase ) && !name.Contains( "yellow", StringComparison.OrdinalIgnoreCase ) )
+			return stain;
+
+		if ( alien_blood.TryGetValue( path, out var known ) )
+			return known;
+
+		var picture = stain.ColorTexture;
+		var pixels = picture.GetPixels().Select( pixel => ALIEN_BLOOD.WithAlpha( pixel.a / 255f ).ToColor32() ).ToArray();
+		var yellow = Texture.Create( picture.Width, picture.Height ).WithData( pixels ).WithMips().Finish();
+		return alien_blood[path] = new DecalDefinition { ColorTexture = yellow, NormalTexture = stain.NormalTexture, RoughMetalOcclusionTexture = stain.RoughMetalOcclusionTexture, Width = stain.Width, Height = stain.Height };
 	}
 
 	// returns the server's picture for a decal, or null if it is not here

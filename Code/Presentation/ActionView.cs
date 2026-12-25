@@ -93,6 +93,14 @@ public sealed class ActionView : Component
 		if ( name == PARTICLES )
 			name = World.Client.GetParticleName( action.GetInt( "m_nHitBox" ) );
 
+		if ( name.Length == 0 )
+		{
+			if ( logged.Add( DISPATCH ) )
+				Log.Info( $"effect without a name not supported: number {action.GetInt( "m_iEffectName" )}, particles {action.GetInt( "m_nHitBox" )}" );
+
+			return;
+		}
+
 		Play( new EffectRequest( name, ReadVector( action, "m_vOrigin" ) )
 		{
 			Start = ReadVector( action, "m_vStart" ),
