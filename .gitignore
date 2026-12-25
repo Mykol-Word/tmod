@@ -35,3 +35,6 @@ Exports/
 Assets/weapons/**/*.prefab_c
 Assets/weapons/**/effects/*_c
 Assets/weapons/physgun/physgun_beam*_c
+
+# python
+__pycache__/
