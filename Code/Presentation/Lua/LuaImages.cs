@@ -6,6 +6,7 @@ public sealed class LuaImages
 	private const string OWN = "ui/gmod/";
 	private const string SHAPE_SHADER = "shaders/lua_shape.shader";
 	private const string CARD_SHADER = "shaders/sprite_card.shader";
+	private const string LENS_SHADER = "shaders/sprite_lens.shader";
 	private const float SOFT_DISTANCE = 8;
 	private const string FRONT_SHAPE_SHADER = "shaders/lua_shape_front.shader";
 	private const string ICONS = "icon16/";
@@ -68,6 +69,9 @@ public sealed class LuaImages
 	// returns what flat shapes with a material look like, which are plain without one, or null if its image is missing
 	public Material FindShape( LuaMaterial material )
 	{
+		if ( material is { IsLens: true } )
+			return (Material)(material.Shown ??= MakeLens( material ));
+
 		var texture = material is null ? Texture.White : Find( material.Texture );
 
 		if ( texture is null )
@@ -85,6 +89,19 @@ public sealed class LuaImages
 		shape.Set( "g_tColor", texture );
 		shape.SetFeature( "F_USE_ADDITIVE_BLEND", key.Item2 ? 1 : 0 );
 		return shapes[key] = shape;
+	}
+
+	// returns what bends light the way a material says, or null if it does not say how
+	private Material MakeLens( LuaMaterial material )
+	{
+		if ( Find( Lua.Materials.FindBump( material ) ) is not { } bump )
+			return null;
+
+		var lens = Material.Create( $"lens {material.Name}", LENS_SHADER );
+		lens.Set( "g_tBump", bump );
+		lens.Set( "g_flStrength", material.GetNumber( "$refractamount", 0 ) );
+		lens.Set( "g_flBlur", material.GetNumber( "$bluramount", 0 ) );
+		return lens;
 	}
 
 	// returns what particles with a material look like

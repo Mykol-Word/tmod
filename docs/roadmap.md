@@ -112,7 +112,7 @@ Done when: sandbox, then trouble in terrorist town, then darkrp are playable on 
 - [x] Live sun and shadows over the map's own bounced light
 - [x] Lamps that flicker, and switch on and off live
 - [x] Particles from pcf files of addons, servers and maps. Systems whose files are not here are shown with s&box's own
-- [ ] Particles that bend the light behind them
+- [x] Particles that bend the light behind them
 - [x] Main menu, escape menu and server browser, with every server steam lists, favourites and those played before
 - [ ] Bridge installer. Its code is typed in once on the menu's bridge page
 

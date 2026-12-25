@@ -95,6 +95,12 @@ public sealed class MaterialApi
 		return textures[name] = FindSize( name ) is { } size ? new LuaTexture { Name = name, Width = size.Width, Height = size.Height, Meta = lua.Api.GetClass( "ITexture" ) } : new LuaTexture { Name = missing.Name, Width = missing.Width, Height = missing.Height, IsMissing = true, Wanted = name, Meta = missing.Meta };
 	}
 
+	// returns the texture that says how a material bends light
+	public LuaTexture FindBump( LuaMaterial material )
+	{
+		return FindTexture( material.Values.GetValueOrDefault( "$normalmap" ).String?.Text ?? "" );
+	}
+
 	// returns the animations laid out in a texture, or null if it is just one picture
 	public SpriteSheet FindSheet( LuaTexture texture )
 	{

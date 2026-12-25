@@ -40,6 +40,9 @@ public sealed class LuaMaterial : LuaUserdata
 
 	public bool IsParticle => Shader.Equals( "spritecard", StringComparison.OrdinalIgnoreCase );
 
+	// true if it bends the light behind it instead of having an image
+	public bool IsLens => Shader.Equals( "refract", StringComparison.OrdinalIgnoreCase );
+
 	// what the material itself multiplies its image by
 	public Paint Colour
 	{

@@ -10,7 +10,11 @@ public sealed class StageShapes : SceneCustomObject
 	}
 
 	private readonly List<Batch> batches = new();
+	private readonly RenderAttributes frame = new();
 	private int used;
+
+	// whether the shapes are given a picture of what is behind them
+	public bool SeesFrame { get; init; }
 
 	public StageShapes( SceneWorld world ) : base( world )
 	{
@@ -36,9 +40,12 @@ public sealed class StageShapes : SceneCustomObject
 
 	public override void RenderSceneObject()
 	{
+		if ( SeesFrame && used > 0 )
+			Graphics.GrabFrameTexture( "SeenFrame", frame );
+
 		for ( var i = 0; i < used; i++ )
 		{
-			Graphics.Draw( batches[i].Corners, batches[i].Corners.Count, batches[i].Material, batches[i].Attributes );
+			Graphics.Draw( batches[i].Corners, batches[i].Corners.Count, batches[i].Material, SeesFrame ? frame : batches[i].Attributes );
 		}
 	}
 

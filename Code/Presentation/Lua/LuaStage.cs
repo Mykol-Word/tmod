@@ -10,6 +10,9 @@ public sealed class LuaStage : IStage
 	private readonly LuaImages images;
 	private readonly StageShapes shapes;
 
+	// shapes that bend what is behind them, for which that is copied first
+	private readonly StageShapes lenses;
+
 	// shapes that show through everything in front of them
 	private readonly StageShapes front_shapes;
 	private readonly StageModels models;
@@ -33,6 +36,7 @@ public sealed class LuaStage : IStage
 		scene = root.Scene;
 		this.images = images;
 		shapes = new StageShapes( scene.SceneWorld );
+		lenses = new StageShapes( scene.SceneWorld ) { SeesFrame = true };
 		front_shapes = new StageShapes( scene.SceneWorld );
 		models = new StageModels( root, images );
 		lights = new StageLights( root, images );
@@ -43,6 +47,8 @@ public sealed class LuaStage : IStage
 	public void Reset()
 	{
 		shapes.Reset();
+		lenses.Reset();
+		lenses.RenderingEnabled = false;
 		front_shapes.Reset();
 		models.Reset();
 		lights.Reset();
@@ -74,6 +80,7 @@ public sealed class LuaStage : IStage
 	public void Delete()
 	{
 		shapes.Delete();
+		lenses.Delete();
 		front_shapes.Delete();
 
 		foreach ( var plane in planes )
@@ -93,7 +100,15 @@ public sealed class LuaStage : IStage
 	public void DrawTriangles( LuaMaterial material, StageCorner[] corners, bool ignores_depth )
 	{
 		// the engine has a layer for what is in front, but never lets go of what is in it where the world is seen in water
-		if ( ignores_depth && images.FindFrontShape( material ) is { } front )
+		if ( material is { IsLens: true } )
+		{
+			if ( images.FindShape( material ) is not { } lens )
+				return;
+
+			lenses.Add( lens, corners );
+			lenses.RenderingEnabled = true;
+		}
+		else if ( ignores_depth && images.FindFrontShape( material ) is { } front )
 			front_shapes.Add( front.Material, corners, front.Attributes );
 		else if ( !ignores_depth && images.FindShape( material ) is { } shown )
 			shapes.Add( shown, corners );

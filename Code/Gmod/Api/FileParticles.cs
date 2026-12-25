@@ -26,7 +26,7 @@ public sealed class FileParticles : IGameParticles, IParticleWorld
 	private void AddRenderers( ParticleSimulation system )
 	{
 		var material = lua.Materials.Find( system.Definition.Material );
-		var sheet = lua.Materials.FindSheet( material.Texture );
+		var sheet = lua.Materials.FindSheet( material.IsLens ? lua.Materials.FindBump( material ) : material.Texture );
 		system.GetSequenceLength = number => sheet?.GetLength( number ) ?? 1;
 
 		foreach ( var values in system.Definition.Renderers )
