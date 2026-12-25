@@ -60,7 +60,7 @@ public sealed class MapView
 
 		map.AddOverlays( map.Root, false );
 		map.AddContents( map.Root, false );
-		MapWater.Add( map.Root, pools, file.FindWaterMaterial() is { } water ? VmtFile.Load( water, content.Files ) : null );
+		MapWater.Add( map.Root, pools, file.FindWaterMaterial() is { } water ? VmtFile.Load( water, content.Files ) : null, map.AddWaterDetail() );
 
 		map.SkySides = MakeSkySides( file.GetSkySides() );
 
@@ -68,6 +68,16 @@ public sealed class MapView
 			SkyRoom.Show( map.Root, file.Sky, room => map.FillSky( room, sky ) );
 
 		return map;
+	}
+
+	// adds what decides which water is clear and mirrors the world
+	private WaterDetail AddWaterDetail()
+	{
+		var detail = Root.AddComponent<WaterDetail>();
+		detail.Collision = Collision;
+		detail.Visibility = file.Visibility;
+		detail.Reach = file.Entities.FirstOrDefault( entity => entity.ClassName == "water_lod_control" )?.Get( "cheapwaterenddistance" ).ToFloat( MapWater.USUAL_REACH ) ?? MapWater.USUAL_REACH;
+		return detail;
 	}
 
 	// makes lamps flicker and switch by the patterns of their styles
@@ -138,12 +148,15 @@ public sealed class MapView
 				AddLamp( target, entity );
 		}
 
+		var fader = in_sky ? null : target.AddComponent<PropFader>();
+
 		foreach ( var prop in file.StaticProps.Where( prop => file.IsInSky( prop.Position ) == in_sky ) )
 		{
 			var view = new GameObject( target, true, prop.Model ).AddComponent<StaticPropView>();
 			view.Prop = prop;
 			view.Content = content;
 			view.Map = this;
+			view.Fader = fader;
 		}
 	}
 

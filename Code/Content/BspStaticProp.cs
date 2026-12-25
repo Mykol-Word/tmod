@@ -2,11 +2,12 @@ using System;
 using System.IO;
 using Vector = System.Numerics.Vector3;
 
-// a model that is part of the map, with pitch, yaw and roll in degrees
-public sealed record BspStaticProp( string Model, Vector Position, Vector Angles, int Skin, bool IsSolid )
+// a model that is part of the map, with pitch, yaw and roll in degrees and where it fades if it does
+public sealed record BspStaticProp( string Model, Vector Position, Vector Angles, int Skin, bool IsSolid, FadeRange? Fade )
 {
 	private const int NAME_SIZE = 128;
 	private const int SMALLEST = 56;
+	private const int FADES = 1;
 
 	// returns every prop in a map's list of them
 	public static List<BspStaticProp> ReadAll( byte[] lump )
@@ -37,6 +38,8 @@ public sealed record BspStaticProp( string Model, Vector Position, Vector Angles
 		if ( name >= names.Count )
 			throw new InvalidDataException( $"static prop uses missing model {name}" );
 
-		return new BspStaticProp( names[name], file.Vector( at ), file.Vector( at + 12 ), file.Int( at + 32 ), file.Byte( at + 30 ) != 0 );
+		var end = file.Float( at + 40 );
+		FadeRange? fade = (file.Byte( at + 31 ) & FADES) != 0 && end > 0 ? new FadeRange( file.Float( at + 36 ), end ) : null;
+		return new BspStaticProp( names[name], file.Vector( at ), file.Vector( at + 12 ), file.Int( at + 32 ), file.Byte( at + 30 ) != 0, fade );
 	}
 }

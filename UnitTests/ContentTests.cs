@@ -76,6 +76,9 @@ public class ContentTests
 			Assert.AreEqual( 5f, props[1].Position.X );
 			Assert.AreEqual( 3, props[1].Skin );
 			Assert.IsTrue( props[1].IsSolid );
+			Assert.IsNull( props[0].Fade );
+			Assert.AreEqual( 0.25f, props[1].Fade.Value.GetStrength( 250 ) );
+			Assert.AreEqual( 0f, props[1].Fade.Value.GetStrength( 300 ) );
 		}
 	}
 
@@ -128,7 +131,10 @@ public class ContentTests
 			var entry = new byte[56 + extra];
 			BitConverter.GetBytes( i * 5f ).CopyTo( entry, 0 );
 			entry[30] = 6;
+			entry[31] = (byte)i;
 			entry[32] = 3;
+			BitConverter.GetBytes( 100f ).CopyTo( entry, 36 );
+			BitConverter.GetBytes( 300f ).CopyTo( entry, 40 );
 			writer.Write( entry );
 		}
 

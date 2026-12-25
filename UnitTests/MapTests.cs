@@ -99,6 +99,20 @@ public class MapTests
 	}
 
 	[TestMethod]
+	public void VisibilitySkipsWhatIsOutOfSight()
+	{
+		// 20 parts, of which the first sees the second and the last but one, past a run of zeros
+		var lump = new byte[4 + 20 * 8 + 4];
+		lump[0] = 20;
+		lump[4] = 4 + 20 * 8;
+		new byte[] { 2, 0, 1, 4 }.CopyTo( lump, 4 + 20 * 8 );
+		var seen = new BspVisibility( lump ).GetSeen( 0 );
+		CollectionAssert.AreEqual( new[] { 1, 18 }, Enumerable.Range( 0, 20 ).Where( i => seen[i] ).ToArray() );
+		Assert.IsNull( new BspVisibility( lump ).GetSeen( -1 ) );
+		Assert.IsNull( new BspVisibility( [] ).GetSeen( 0 ) );
+	}
+
+	[TestMethod]
 	public void LampsFollowTheLettersOfTheirPattern()
 	{
 		Assert.AreEqual( 1, LightPattern.GetBrightness( "", 5 ) );

@@ -10,7 +10,13 @@ public static class SourceSurface
 	public static Material Create( string name )
 	{
 		var material = Material.Create( name, SHADER );
-		material.Attributes.Set( LIT_BY_PLACE, true );
+		LightByPlace( material );
 		return material;
+	}
+
+	// makes what has a material be lit like the room it is in
+	public static void LightByPlace( Material material )
+	{
+		material.Attributes.Set( LIT_BY_PLACE, true );
 	}
 }

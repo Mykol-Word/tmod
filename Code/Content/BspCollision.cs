@@ -166,6 +166,17 @@ public sealed class BspCollision
 	// returns what fills the space around a point, as flags
 	public int GetContents( Vector point )
 	{
+		return FindLeaf( point ) is { } leaf ? leaves.Int( leaf * leaf_size ) : 0;
+	}
+
+	// returns the number of the part a point is in as visibility has it, or -1 if it is outside all
+	public int GetPart( Vector point )
+	{
+		return FindLeaf( point ) is { } leaf ? leaves.Short( leaf * leaf_size + 4 ) : -1;
+	}
+
+	private int? FindLeaf( Vector point )
+	{
 		var node = 0;
 
 		// a well formed tree is never deeper than its node count
@@ -174,7 +185,7 @@ public sealed class BspCollision
 			node = Vector.Dot( point, nodes[node].Normal ) < nodes[node].Distance ? nodes[node].Back : nodes[node].Front;
 		}
 
-		return node < 0 ? leaves.Int( (-1 - node) * leaf_size ) : 0;
+		return node < 0 ? -1 - node : null;
 	}
 
 	private void ClipLeaf( ref MoveTrace trace, Vector start, Vector end, Vector half, Vector low, Vector high, int leaf, int mask )

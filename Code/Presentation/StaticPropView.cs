@@ -7,6 +7,9 @@ public sealed class StaticPropView : Component
 	public ServerContent Content { get; set; }
 	public MapView Map { get; set; }
 
+	// what hides the prop from far away, or null in the sky's miniature room
+	public PropFader Fader { get; set; }
+
 	protected override void OnStart()
 	{
 		WorldPosition = Prop.Position;
@@ -16,6 +19,7 @@ public sealed class StaticPropView : Component
 		if ( !Content.Files.Contains( Prop.Model ) && StandInProps.GetSize( Prop.Model ) is { } size && StandInProps.Show( GameObject, Prop.Model, size ) is { } stand_in )
 		{
 			MakeSolid( stand_in );
+			Fader?.Add( stand_in, Prop );
 
 			if ( Prop.IsSolid && StandInProps.GetSolid( Prop.Model, size ) is { } solid )
 				Map.AddPropShape( ConvexShape.FromModelBox( solid.Mins, solid.Maxs, Prop.Position, WorldRotation ) );
@@ -38,6 +42,7 @@ public sealed class StaticPropView : Component
 			renderer.MaterialGroup = model.GetMaterialGroupName( Prop.Skin );
 
 		MakeSolid( renderer );
+		Fader?.Add( renderer, Prop );
 
 		if ( !Prop.IsSolid )
 			return;

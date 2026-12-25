@@ -15,6 +15,7 @@ public sealed class BspFile
 	private const int PLANES = 1;
 	private const int TEXTURE_DATA = 2;
 	private const int VERTICES = 3;
+	private const int VISIBILITY = 4;
 	private const int NODES = 5;
 	private const int TEXTURE_INFO = 6;
 	private const int FACES = 7;
@@ -90,6 +91,7 @@ public sealed class BspFile
 
 	public IReadOnlyList<BspEntity> Entities { get; }
 	public IReadOnlyList<BspStaticProp> StaticProps { get; }
+	public BspVisibility Visibility { get; }
 	public int ModelCount => models.Length / MODEL_SIZE;
 
 	// the light the map was given when it was made, and what gave it
@@ -127,6 +129,7 @@ public sealed class BspFile
 
 		var places = new ByteView( ReadLump( REFLECTIONS ) );
 		Reflections = Enumerable.Range( 0, places.Length / REFLECTION_SIZE ).Select( i => i * REFLECTION_SIZE ).Select( i => new Vector( places.Int( i ), places.Int( i + 4 ), places.Int( i + 8 ) ) ).ToList();
+		Visibility = new BspVisibility( ReadLump( VISIBILITY ) );
 		StaticProps = BspStaticProp.ReadAll( ReadGameLump( STATIC_PROPS ) );
 
 		// maps lit only for hdr keep their faces and light elsewhere

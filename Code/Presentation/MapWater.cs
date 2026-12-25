@@ -6,8 +6,11 @@ public static class MapWater
 	// how deep water of an unknown kind can be seen into
 	private const float USUAL_DEPTH = 384;
 
+	// how far away water is clear in maps that do not say
+	public const float USUAL_REACH = 2000;
+
 	// adds the water of a map in the colour its own water has, if that is known
-	public static void Add( GameObject target, IEnumerable<ConvexShape> pools, VmtFile look )
+	public static void Add( GameObject target, IEnumerable<ConvexShape> pools, VmtFile look, WaterDetail detail )
 	{
 		var material = Material.Load( USUAL ).CreateCopy();
 		var depth = look?.GetNumber( "$fogend", USUAL_DEPTH ) ?? USUAL_DEPTH;
@@ -21,6 +24,13 @@ public static class MapWater
 			material.Set( "UndersideColor", (Vector3)fog );
 		}
 
+		SourceSurface.LightByPlace( material );
+		detail.Clear = material;
+		detail.Plain = material.CreateCopy();
+		SourceSurface.LightByPlace( detail.Plain );
+		detail.Plain.Set( "Opacity", 1f );
+		detail.Plain.Set( "UndersideOpacity", 1f );
+
 		foreach ( var pool in pools )
 		{
 			var water = new GameObject( target, false, "water" );
@@ -29,8 +39,7 @@ public static class MapWater
 			var body = water.AddComponent<WaterBody>();
 			body.Size = new Vector2( pool.High.X - pool.Low.X, pool.High.Y - pool.Low.Y );
 			body.Depth = pool.High.Z - pool.Low.Z;
-			body.Material = material;
-			body.Reflections = WaterBody.ReflectionType.Planar;
+			body.ReflectionEnvironment = WaterBody.EnvironmentMode.SceneProbes;
 			body.OverrideUnderwaterFogColor = colour is not null;
 			body.UnderwaterFogColor = colour ?? Color.White;
 			body.UnderwaterFogAttenuationDistance = depth;
@@ -39,6 +48,7 @@ public static class MapWater
 			body.UnderwaterBlur = 0.1f;
 			body.UnderwaterParticleDensity = 0;
 			water.Enabled = true;
+			detail.Add( body, pool );
 		}
 	}
 
