@@ -10,6 +10,8 @@ public sealed class Physgun : Component
 	const string EndPointEffectPrefab = "weapons/physgun/effects/beam-end.prefab";
 	const string GrabEffectPrefab = "weapons/physgun/effects/grab.prefab";
 
+	const float EarDistance = 32f;
+
 	LineRenderer BeamRenderer;
 
 	/// <summary>
@@ -121,6 +123,8 @@ public sealed class Physgun : Component
 			}
 		}
 
+		// the beam's own sounds are at its object, which are the holder's
+		BeamRenderer.WorldPosition = Scene.Camera.WorldPosition + aimForward * EarDistance;
 		PhysgunEffectColor.Apply( BeamRenderer.GameObject, color );
 		PhysgunEffectColor.Apply( grabbed ? _grabEffect : _endPointEffect, color );
 
