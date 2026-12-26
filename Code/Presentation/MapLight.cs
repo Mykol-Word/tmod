@@ -118,6 +118,12 @@ public sealed class MapLight : Component
 		}
 	}
 
+	protected override void OnDestroy()
+	{
+		parts.Clear();
+		FindPattern = null;
+	}
+
 	protected override void OnUpdate()
 	{
 		if ( FindPattern is null || !changing.IsCompleted || parts.Count == 0 || letter == LightPattern.GetLetter( Time.Now ) )

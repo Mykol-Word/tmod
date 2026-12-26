@@ -57,6 +57,9 @@ public sealed class WorldView : Component
 	{
 		Client.Entities.OnRemoved -= Remove;
 		Map.Root.Destroy();
+
+		// the engine remembers destroyed components for as long as no new ones of their kind are made
+		(Map, Content, Lua, Images) = (null, null, null, null);
 	}
 
 	protected override void OnUpdate()

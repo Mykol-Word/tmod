@@ -26,6 +26,11 @@ public sealed class StaticPropView : Component
 		}
 	}
 
+	protected override void OnDestroy()
+	{
+		(Map, Content, shown) = (null, null, null);
+	}
+
 	protected override void OnUpdate()
 	{
 		if ( shown is null && (shown = Content.Models.Find( Prop.Model )) is not null )

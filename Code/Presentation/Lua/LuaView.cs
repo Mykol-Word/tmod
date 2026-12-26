@@ -197,6 +197,8 @@ public sealed class LuaView : Component, IHudEvents
 
 		if ( passes.IsValid() )
 			passes.Destroy();
+
+		(Lua, stage, images, player) = (null, null, null, null);
 	}
 
 	protected override void OnUpdate()
