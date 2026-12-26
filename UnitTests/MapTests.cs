@@ -21,6 +21,7 @@ public class MapTests
 	public void MalformedMapsAreRefused()
 	{
 		Assert.ThrowsException<InvalidDataException>( () => new BspFile( new byte[2000] ) );
+		Assert.ThrowsException<InvalidDataException>( () => BspFile.GetHash( new byte[2000] ) );
 		Assert.ThrowsException<InvalidDataException>( () => BspEntity.ParseAll( "\"stray\"" ) );
 	}
 

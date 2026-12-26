@@ -93,6 +93,20 @@ public sealed class SteamUser : IDisposable
 		return (Encoding.UTF8.GetString( path ).TrimEnd( '\0' ), version);
 	}
 
+	// returns where gmod is installed, throwing if it is not
+	public string GetGameFolder()
+	{
+		var apps = SteamAPI_SteamApps_v008();
+		var app = uint.Parse( GMOD_APP );
+		var path = new byte[MAX_PATH];
+
+		if ( !SteamAPI_ISteamApps_BIsAppInstalled( apps, app ) )
+			throw new InvalidOperationException( "garry's mod is not installed" );
+
+		SteamAPI_ISteamApps_GetAppInstallDir( apps, app, path, MAX_PATH );
+		return Encoding.UTF8.GetString( path ).TrimEnd( '\0' );
+	}
+
 	// turns the player's microphone on or off for this
 	public void RecordVoice( bool is_on )
 	{
@@ -171,6 +185,16 @@ public sealed class SteamUser : IDisposable
 
 	[DllImport( LIBRARY )]
 	private static extern void SteamAPI_RunCallbacks();
+
+	[DllImport( LIBRARY )]
+	private static extern IntPtr SteamAPI_SteamApps_v008();
+
+	[DllImport( LIBRARY )]
+	[return: MarshalAs( UnmanagedType.I1 )]
+	private static extern bool SteamAPI_ISteamApps_BIsAppInstalled( IntPtr apps, uint app );
+
+	[DllImport( LIBRARY )]
+	private static extern uint SteamAPI_ISteamApps_GetAppInstallDir( IntPtr apps, uint app, byte[] path, uint max_length );
 
 	[DllImport( LIBRARY )]
 	private static extern IntPtr SteamAPI_SteamUGC_v014();

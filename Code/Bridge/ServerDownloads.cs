@@ -9,6 +9,7 @@ public sealed class ServerDownloads
 	private const string WORKSHOP_FOLDER = "gmod/workshop";
 	private const long MAX_ADDON = 1024 * 1024 * 1024;
 	private const string PACKAGE = ".gma";
+	private const string INSTALLED = "installed/";
 	private const string URL_SETTING = "sv_downloadurl";
 	private const string PACKED = ".bz2";
 	private const uint GMA_MAGIC = 0x44414d47;
@@ -27,7 +28,7 @@ public sealed class ServerDownloads
 	}
 
 	// gets one file on a server's list, returning false if only the server itself might have it
-	public async Task<bool> Fetch( string name, ContentFiles files, IReadOnlyDictionary<string, string> settings )
+	public async Task<bool> Fetch( string name, ContentFiles files, GameClient client )
 	{
 		if ( name.EndsWith( PACKAGE ) && ulong.TryParse( name[..^PACKAGE.Length], NumberStyles.None, CultureInfo.InvariantCulture, out var id ) )
 		{
@@ -43,7 +44,13 @@ public sealed class ServerDownloads
 			return true;
 		}
 
-		var address = settings.GetValueOrDefault( URL_SETTING, "" ).Trim();
+		if ( ContentPath.Clean( name ) == client.MapPath && await FindMap( client.MapPath, client.MapHash ) is { } map )
+		{
+			files.Add( map );
+			return true;
+		}
+
+		var address = client.ServerConVars.GetValueOrDefault( URL_SETTING, "" ).Trim();
 		return address != "" && await FetchFromWeb( $"{address.TrimEnd( '/' )}/{string.Join( '/', ContentPath.Clean( name ).Split( '/' ).Select( Uri.EscapeDataString ) )}", name );
 	}
 
@@ -51,6 +58,36 @@ public sealed class ServerDownloads
 	public Task<GmaArchive> GetAddon( ulong id )
 	{
 		return InTurn( () => OpenAddon( id ) );
+	}
+
+	// returns the server's map from another server or an installed gmod, or null, as servers often cannot send gmod's own
+	private async Task<MapCopy> FindMap( string path, byte[] hash )
+	{
+		if ( await MapCopy.Find( path, hash ) is { } copy )
+			return copy;
+
+		if ( !PlayerSettings.UsesInstalledGmod )
+			return null;
+
+		try
+		{
+			return await MapCopy.Keep( path, hash, await ReadFromBridge( $"{INSTALLED}{path}" ) );
+		}
+		catch ( Exception error )
+		{
+			Log.Info( $"{path}: {error.Message}" );
+			return null;
+		}
+	}
+
+	private Task<byte[]> ReadFromBridge( string source )
+	{
+		return InTurn( async () =>
+		{
+			var target = new MemoryStream();
+			await bridge.CopyTo( await bridge.Fetch( source, null ), target );
+			return target.ToArray();
+		} );
 	}
 
 	private async Task<T> InTurn<T>( Func<Task<T>> get )
@@ -176,12 +213,7 @@ public sealed class ServerDownloads
 				return await Http.RequestBytesAsync( address );
 
 			// only the bridge can reach servers without a name
-			return await InTurn( async () =>
-			{
-				var target = new MemoryStream();
-				await bridge.CopyTo( await bridge.Fetch( address, null ), target );
-				return target.ToArray();
-			} );
+			return await ReadFromBridge( address );
 		}
 		catch ( Exception error )
 		{

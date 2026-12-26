@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Security.Cryptography;
 using System.Text;
 using Vector = System.Numerics.Vector3;
 
@@ -11,6 +12,7 @@ public sealed class BspFile
 	private const int LZMA_MAGIC = 0x414d5a4c;
 	private const int LZMA_HEADER = 17;
 	private const int LUMP_ENTRY = 16;
+	private const int LUMPS = 64;
 	private const int ENTITIES = 0;
 	private const int PLANES = 1;
 	private const int TEXTURE_DATA = 2;
@@ -106,6 +108,29 @@ public sealed class BspFile
 
 	// where the miniature room drawn as a distant skybox is seen from, or null if there is none
 	public BspSky Sky { get; }
+
+	// returns what servers compare maps by, which leaves out the entities, throwing if it is not a map
+	public static byte[] GetHash( byte[] file )
+	{
+		if ( file.Length < 8 + LUMPS * LUMP_ENTRY || BitConverter.ToInt32( file ) != MAGIC )
+			throw new InvalidDataException( "not a source engine map" );
+
+		var compared = new MemoryStream( file.Length );
+
+		for ( var i = 0; i < LUMPS; i++ )
+		{
+			var start = BitConverter.ToInt32( file, 8 + i * LUMP_ENTRY );
+			var length = BitConverter.ToInt32( file, 8 + i * LUMP_ENTRY + 4 );
+
+			if ( start < 0 || length < 0 || (long)start + length > file.Length || compared.Length + length > file.Length )
+				throw new InvalidDataException( $"section {i} of the map is not in the file" );
+
+			if ( i != ENTITIES )
+				compared.Write( file, start, length );
+		}
+
+		return MD5.HashData( compared.ToArray() );
+	}
 
 	// reads a map, throwing if it is malformed
 	public BspFile( byte[] file )

@@ -5,6 +5,9 @@ public sealed class DownloadCache : IContentSource
 
 	private readonly string folder;
 
+	// where the files of each server are
+	public static IEnumerable<string> Folders => FileSystem.Data.DirectoryExists( ROOT ) ? FileSystem.Data.FindDirectory( ROOT ).Select( name => $"{ROOT}/{name}" ) : [];
+
 	public IEnumerable<string> Files => FileSystem.Data.DirectoryExists( folder ) ? FileSystem.Data.FindFile( folder, "*", true ) : Enumerable.Empty<string>();
 
 	public DownloadCache( string address )

@@ -109,6 +109,11 @@ public sealed class GameClient
 	public SignonState State { get; private set; } = SignonState.Challenge;
 	public string DisconnectReason { get; private set; }
 	public string Map { get; private set; }
+
+	public string MapPath => $"maps/{Map.ToLowerInvariant()}.bsp";
+
+	// tells the server's map from others of the same name, see BspFile.GetHash
+	public byte[] MapHash { get; private set; }
 	public string Gamemode { get; private set; }
 	public string ServerName { get; private set; }
 
@@ -850,7 +855,7 @@ public sealed class GameClient
 		reader.ReadUShort();
 		server_count = reader.ReadInt();
 		reader.Skip( 2 + 32 + 16 );
-		reader.ReadBytes( 16 );
+		MapHash = reader.ReadBytes( 16 ).ToArray();
 		PlayerIndex = reader.ReadByte() + 1;
 		MaxPlayers = reader.ReadByte();
 		TickInterval = reader.ReadFloat();

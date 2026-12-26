@@ -110,7 +110,7 @@ public static class ServerSession
 				Password = password,
 				HasFile = name => content.Files.Contains( name ),
 				FindScript = ScriptCache.Find,
-				FetchFile = name => downloads.Fetch( name, content.Files, client.ServerConVars )
+				FetchFile = name => downloads.Fetch( name, content.Files, client )
 			};
 			client.UserInfo["name"] = Steam.PersonaName;
 			client.UserInfo[PlayerSettings.FIELD_OF_VIEW] = $"{PlayerSettings.FieldOfView}";
@@ -175,12 +175,12 @@ public static class ServerSession
 	// builds the server's map and hands the player control
 	private static async Task ShowWorld( GameClient client, string address )
 	{
-		var path = $"maps/{client.Map}.bsp";
+		var path = client.MapPath;
 		var target = root;
 
 		if ( !content.Files.Contains( path ) )
 		{
-			client.Disconnect( $"the server did not send {path}" );
+			client.Disconnect( $"the server cannot send {path}, and no server before it did. a server that can is needed once, or an installed garry's mod" );
 			return;
 		}
 

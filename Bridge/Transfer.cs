@@ -7,6 +7,7 @@ public sealed class Transfer : IDisposable
 {
 	private const int MAX_CHUNK = 1024 * 1024;
 	private const string WORKSHOP = "workshop/";
+	private const string INSTALLED = "installed/";
 
 	private readonly FileStream file;
 
@@ -18,7 +19,7 @@ public sealed class Transfer : IDisposable
 		this.file = file;
 	}
 
-	// fetches workshop/ and an addon's number, or a web address, throwing if it cannot be had
+	// fetches workshop/ and an addon's number, installed/ and a map of the installed gmod, or a web address, throwing if it cannot be had
 	public static async Task<Transfer> Start( string source, Func<SteamUser> steam, IPAddress server, Action<ulong, ulong> on_progress, CancellationToken stop )
 	{
 		if ( source.StartsWith( WORKSHOP ) && ulong.TryParse( source.AsSpan( WORKSHOP.Length ), out var id ) )
@@ -26,6 +27,9 @@ public sealed class Transfer : IDisposable
 			var (path, version) = await Workshop.Download( id, steam, on_progress, stop );
 			return new Transfer( new FileStream( path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete ) ) { Version = version };
 		}
+
+		if ( source.StartsWith( INSTALLED ) )
+			return new Transfer( new FileStream( InstalledMaps.Find( source[INSTALLED.Length..], steam() ), FileMode.Open, FileAccess.Read, FileShare.Read ) );
 
 		var target = new FileStream( Path.GetTempFileName(), FileMode.Create, FileAccess.ReadWrite, FileShare.None, 4096, FileOptions.DeleteOnClose );
 
