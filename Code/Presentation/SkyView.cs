@@ -7,6 +7,7 @@ public sealed class SkyView : Component
 	private const string PAINTED = "painted";
 	private const string SUN = "CSun";
 	private const string LIGHT = "g_tSkyTexture";
+	private const string BRIGHT = "_hdr";
 
 	// the pattern that is drawn over the painted colours, as the shader numbers it
 	private enum Pattern
@@ -117,7 +118,7 @@ public sealed class SkyView : Component
 
 		foreach ( var (side, suffix) in SIDES )
 		{
-			var picture = VmtFile.Load( $"skybox/{name}{suffix}", World.Content.Files ) is { } file ? World.Content.Materials.FindTexture( file.GetTexture( "$basetexture" ) ?? file.GetTexture( "$hdrbasetexture" ) ) : null;
+			var picture = FindSide( suffix );
 
 			// not every sky has a picture for below the ground
 			if ( picture is null && suffix != "dn" )
@@ -135,6 +136,15 @@ public sealed class SkyView : Component
 
 		made.Set( "g_flIsPainted", 0f );
 		return made;
+	}
+
+	// returns the picture of one side, which in an installed gmod goes by the sky's name without what marks the brighter copy
+	private Texture FindSide( string suffix )
+	{
+		if ( VmtFile.Load( $"skybox/{name}{suffix}", World.Content.Files ) is { } file )
+			return World.Content.Materials.FindTexture( file.GetTexture( "$basetexture" ) ?? file.GetTexture( "$hdrbasetexture" ) );
+
+		return World.Content.Materials.FindTexture( $"skybox/{name.Replace( BRIGHT, "" )}{suffix}" ) ?? World.Content.Materials.FindTexture( $"skybox/{name}{suffix}" );
 	}
 
 	// takes the colours from the script that keeps them, which addons can replace
