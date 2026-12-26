@@ -55,6 +55,9 @@ public sealed class EntityView : Component
 	// how many frames something at rest is left alone for before it is looked at again
 	private const int REST_FRAMES = 32;
 
+	// how many frames go by before what is out of sight is posed again
+	private const int UNSEEN_FRAMES = 4;
+
 	private Entity entity;
 	private LuaEntity lua;
 	private int shown_version = -1;
@@ -351,8 +354,7 @@ public sealed class EntityView : Component
 
 		shown_version = Entity.Version;
 		RestPlace = null;
-		Show( time );
-		can_rest = CanRest();
+		can_rest = Show( time ) && CanRest();
 	}
 
 	// returns true if only the server or lua can change how this looks from now on
@@ -369,10 +371,12 @@ public sealed class EntityView : Component
 		return !moves && pose?.IsPosed != true && real is not { Coloured.Count: > 0 };
 	}
 
-	// moves and redraws the entity, whether it changed or not
-	private void Show( double time )
+	// moves the entity and redraws it, returning false if that waits as nobody sees it
+	private bool Show( double time )
 	{
 		var is_shown = IsShown();
+
+		var last_body = body;
 
 		if ( is_shown )
 			UpdateModel();
@@ -381,7 +385,7 @@ public sealed class EntityView : Component
 			body.Enabled = is_shown && !IsKeptHidden;
 
 		if ( !is_shown )
-			return;
+			return true;
 
 		if ( body.IsValid() )
 			body.Tags.Set( UNSEEN, IsUnseen );
@@ -398,6 +402,9 @@ public sealed class EntityView : Component
 		if ( Lua.Angles is { } angles )
 			WorldRotation = Rotation.From( angles.X, angles.Y, angles.Z );
 
+		if ( body == last_body && (World.Lua.FrameNumber + Entity.Index) % UNSEEN_FRAMES != 0 && !World.IsWatched( WorldPosition, shown_bounds.Size.Length ) )
+			return false;
+
 		if ( renderer.IsValid() )
 			SetSurface( renderer );
 
@@ -410,6 +417,8 @@ public sealed class EntityView : Component
 		// what lua hides has nothing to animate
 		if ( !IsKeptHidden )
 			Character?.Refresh( this );
+
+		return true;
 	}
 
 	// returns whether there is anything to see of this entity right now

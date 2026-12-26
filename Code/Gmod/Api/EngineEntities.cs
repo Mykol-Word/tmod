@@ -19,6 +19,10 @@ public sealed class EngineEntities
 	private readonly Dictionary<LuaEntity, (string Name, IGameParticles Shown)> particles = new();
 	private readonly HashSet<LuaEntity> used = new();
 
+	// the entities that are shown here, out of those there were when they were last looked for
+	private readonly List<(Entity Source, Action<IStage, LuaEntity> Show)> shown = new();
+	private IReadOnlyList<Entity> searched;
+
 	public EngineEntities( ClientLua lua )
 	{
 		this.lua = lua;
@@ -47,9 +51,21 @@ public sealed class EngineEntities
 	{
 		used.Clear();
 
-		foreach ( var source in lua.Client.Entities.All.ToList() )
+		if ( searched != lua.Client.Entities.All )
 		{
-			if ( !source.IsVisible || !kinds.TryGetValue( source.Class.Name, out var show ) )
+			searched = lua.Client.Entities.All;
+			shown.Clear();
+
+			foreach ( var source in searched )
+			{
+				if ( kinds.TryGetValue( source.Class.Name, out var show ) )
+					shown.Add( (source, show) );
+			}
+		}
+
+		foreach ( var (source, show) in shown )
+		{
+			if ( !source.IsVisible )
 				continue;
 
 			var entity = lua.Entities.Find( source );
@@ -58,9 +74,9 @@ public sealed class EngineEntities
 				show( stage, entity );
 		}
 
-		foreach ( var (entity, (_, shown)) in particles.Where( pair => !used.Contains( pair.Key ) ).ToList() )
+		foreach ( var (entity, (_, old)) in particles.Where( pair => !used.Contains( pair.Key ) ).ToList() )
 		{
-			shown?.Stop( false );
+			old?.Stop( false );
 			particles.Remove( entity );
 		}
 	}

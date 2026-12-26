@@ -15,6 +15,11 @@ public sealed class LuaEntities
 	private readonly List<LuaEntity> client_only = new();
 	private readonly Queue<LuaEntity> created = new();
 	private readonly List<LuaEntity> players = new();
+	private readonly List<LuaEntity> changed = new();
+	private readonly List<LuaEntity> thinkers = new();
+
+	// the server's entities that lua was given last, in a list that is another once one appears or goes
+	private IReadOnlyList<Entity> given;
 	private Entity scores;
 
 	// what holds the scoreboard's numbers, or null while the server sent none
@@ -97,9 +102,14 @@ public sealed class LuaEntities
 	// gives lua the entities that appeared since the last frame, and runs their scripts
 	public void Update()
 	{
-		foreach ( var entity in lua.Client.Entities.All )
+		if ( given != lua.Client.Entities.All )
 		{
-			Find( entity );
+			given = lua.Client.Entities.All;
+
+			foreach ( var entity in given )
+			{
+				Find( entity );
+			}
 		}
 
 		while ( created.TryDequeue( out var entity ) )
@@ -114,22 +124,32 @@ public sealed class LuaEntities
 			lua.RunHook( "NetworkEntityCreated", entity );
 		}
 
+		changed.Clear();
+		thinkers.Clear();
+
+		foreach ( var entity in known.Values )
+		{
+			entity.Settle( lua.Client.ProcessedCommand );
+
+			if ( entity.SeenVersion != entity.Source.Version )
+				changed.Add( entity );
+
+			if ( Thinks( entity ) )
+				thinkers.Add( entity );
+		}
+
+		thinkers.AddRange( client_only.Where( Thinks ) );
+
 		// scripts that are told may add or remove others
-		foreach ( var entity in known.Values.Where( entity => entity.SeenVersion != entity.Source.Version ).ToList() )
+		foreach ( var entity in changed )
 		{
 			entity.SeenVersion = entity.Source.Version;
 			NetworkVarApi.TellChanges( lua, entity );
 		}
 
-		foreach ( var entity in known.Values )
+		foreach ( var entity in thinkers )
 		{
-			entity.Settle( lua.Client.ProcessedCommand );
-		}
-
-		// weapons think with the player's commands, and effects say by it whether they are done
-		foreach ( var entity in All.Where( entity => !entity.Table["Think"].IsNil && entity.Kind != "Weapon" && entity.ClassName != EffectApi.CLASS ).ToList() )
-		{
-			if ( entity.NextThink > lua.Time )
+			if ( !entity.IsValid || entity.NextThink > lua.Time )
 				continue;
 
 			// a later time to think at only counts if the script says so
@@ -143,6 +163,12 @@ public sealed class LuaEntities
 		{
 			entity.Physics.Update( (float)lua.FrameTime, gravity );
 		}
+	}
+
+	// returns true if an entity's script does something all the time, where weapons think with the player's commands and effects say by it whether they are done
+	private static bool Thinks( LuaEntity entity )
+	{
+		return !entity.Table["Think"].IsNil && entity.Kind != "Weapon" && entity.ClassName != EffectApi.CLASS;
 	}
 
 	// gives an entity what lua registered for its class

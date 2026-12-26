@@ -10,6 +10,9 @@ public sealed class WorldView : Component
 	private const float USUAL_GRAVITY = 600f;
 	private const float CATCH_UP_SPEED = 3f;
 
+	// how far things behind the player still throw shadows into what they see
+	private const float NEAR = 400f;
+
 	private readonly Dictionary<int, EntityView> entities = new();
 	private readonly Dictionary<int, RopeView> ropes = new();
 
@@ -18,6 +21,7 @@ public sealed class WorldView : Component
 	private bool are_solids_known;
 	private double clock;
 	private int last_tick = -1;
+	private Frustum view;
 
 	public GameClient Client { get; set; }
 	public MapView Map { get; set; }
@@ -64,6 +68,7 @@ public sealed class WorldView : Component
 
 	protected override void OnUpdate()
 	{
+		view = Scene.Camera.GetFrustum();
 		UpdateClock();
 		Corpses.Update();
 		Debris.Update();
@@ -79,6 +84,12 @@ public sealed class WorldView : Component
 		{
 			rope.Refresh( ShownTime );
 		}
+	}
+
+	// returns true if a ball is in front of the player or right beside them
+	public bool IsWatched( Vector3 middle, float radius )
+	{
+		return middle.Distance( Scene.Camera.WorldPosition ) < NEAR + radius || view.IsInside( middle, radius, true );
 	}
 
 	// returns the view of the entity a handle points at, or null if there is none

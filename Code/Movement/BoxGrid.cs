@@ -153,12 +153,19 @@ public sealed class BoxGrid<T>
 	// adds what a moving box touches and was not found in another cell already
 	private void CollectAlong( List<Entry> entries, Vector start, Vector way, Vector half, List<T> found )
 	{
+		var (least, most) = (Vector.Min( start, start + way ) - half, Vector.Max( start, start + way ) + half);
+
 		foreach ( var entry in entries )
 		{
 			if ( entry.IsGone || entry.Search == search )
 				continue;
 
 			entry.Search = search;
+
+			// most are nowhere near, which is quicker to find out than where the line is
+			if ( !Touches( entry, least, most ) )
+				continue;
+
 			var (low, high) = (entry.Low - half, entry.High + half);
 			var (x, y, z) = (ClipLine( start.X, way.X, low.X, high.X ), ClipLine( start.Y, way.Y, low.Y, high.Y ), ClipLine( start.Z, way.Z, low.Z, high.Z ));
 

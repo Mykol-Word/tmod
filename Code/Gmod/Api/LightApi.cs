@@ -73,10 +73,10 @@ public sealed class LightApi
 	private const float FLASHLIGHT_OFFSET = 12;
 	private const uint MASK_OPAQUE = 0x4081;
 	private const float VISIBILITY_SPEED = 10;
-	private const double VISIBILITY_SECONDS = 0.05;
+	private const double VISIBILITY_SECONDS = 0.1;
 
 	// how many places are looked for in one frame, where the others wait for the next
-	private const int MAX_LOOKS = 12;
+	private const int MAX_LOOKS = 8;
 
 	private readonly ClientLua lua;
 	private readonly Dictionary<int, LuaLight> lights = new();
