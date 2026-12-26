@@ -8,20 +8,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FILES = [
-    "hl2_game_sounds", "hl2_game_sounds_physics", "hl2_game_sounds_player", "hl2_game_sounds_items", "hl2_game_sounds_ui",
-    "hl2_game_sounds_vehicles", "hl2_game_sounds_weapons", "hl2_game_sounds_world", "hl2_game_sounds_ambient_generic",
-    "game_sounds_weapons_episodic", "game_sounds_weapons_ep2", "game_sounds_vehicles_ep2", "game_sounds_addendum_ep2",
-    "cs_game_sounds_weapons", "cs_game_sounds_world", "dod_game_sounds_weapons", "l4d_game_sounds_weapons", "hl1_game_sounds",
-]
-
 TOKEN = re.compile(r'"([^"]*)"|([{}])|//[^\n]*|([^\s{}"]+)')
 CHANNELS = {"CHAN_REPLACE": -1, "CHAN_AUTO": 0, "CHAN_WEAPON": 1, "CHAN_VOICE": 2, "CHAN_ITEM": 3, "CHAN_BODY": 4, "CHAN_STREAM": 5, "CHAN_STATIC": 6, "CHAN_VOICE2": 7}
 LEVELS = {"NONE": 0, "IDLE": 60, "STATIC": 66, "NORM": 75, "TALKING": 80, "GUNFIRE": 140}
 WORDS = {"PITCH_NORM": 100, "PITCH_LOW": 95, "PITCH_HIGH": 120, "VOL_NORM": 1}
 
-# lines of the story
-SPOKEN = "*vo/"
+COMPATIBLE = 256
 NORMAL = {"channel": 0, "soundlevel": 75, "volume": 1, "pitch": 100}
 
 
@@ -34,6 +26,12 @@ def read_block(tokens):
         pairs.append((key, read_block(tokens) if value == "{" else value))
 
     return pairs
+
+
+# returns the pairs in a whole file
+def read(path):
+    text = path.read_text(encoding="latin-1")
+    return read_block(match[1] if match[1] is not None else match[2] or match[3] for match in TOKEN.finditer(text) if not match[0].startswith("//"))
 
 
 # returns one end of a range as a number
@@ -54,25 +52,26 @@ def read_range(text, standard):
 
 
 def main():
+    root = Path(sys.argv[1])
     lines = {}
 
-    for name in FILES:
-        text = (Path(sys.argv[1]) / "scripts" / "sounds" / f"{name}.txt").read_text(encoding="latin-1")
-
-        tokens = (match[1] if match[1] is not None else match[2] or match[3] for match in TOKEN.finditer(text) if not match[0].startswith("//"))
-
-        for sound, block in read_block(tokens):
+    # gmod loads what its list names, some of which only other games have
+    for path in [root / name for _, name in read(root / "scripts" / "game_sounds_manifest.txt")[0][1]]:
+        for sound, block in read(path) if path.exists() else []:
             values = {key.lower(): value for key, value in block if isinstance(value, str)}
 
-            # older ones say how fast they fade instead of how far they carry
+            # older ones say how fast they fade instead of how far they carry, which source marks
             if fading := read_number(values.get("compatibilityattenuation", ""), 0):
-                values.setdefault("soundlevel", f"{50 + 20 / fading:.0f}")
+                values["soundlevel"] = f"{COMPATIBLE + int(50 + 20 / fading)}"
 
             waves = [pair for key, value in block if key.lower() == "rndwave" for pair in value] or block
             paths = [value.replace("\\", "/").lower() for key, value in waves if key.lower() == "wave" and value]
 
-            if paths and not paths[0].startswith(SPOKEN) and not any(" " in word for word in (sound, *paths)):
-                lines[sound.lower()] = " ".join([sound, *(read_range(values.get(key, ""), standard) for key, standard in NORMAL.items()), *paths])
+            # lines that men and women both have are one of either
+            paths = [path.replace("$gender", gender) for path in paths for gender in (("male", "female") if "$gender" in path else ("",))]
+
+            if paths and not any(" " in word for word in (sound, *paths)):
+                lines.setdefault(sound.lower(), " ".join([sound, *(read_range(values.get(key, ""), standard) for key, standard in NORMAL.items()), *paths]))
 
     path = ROOT / "Assets" / "lua" / "sounds.txt"
     path.write_text("\n".join(sorted(lines.values(), key=str.lower)) + "\n", encoding="utf-8", newline="\r\n")

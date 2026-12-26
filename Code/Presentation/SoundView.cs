@@ -8,6 +8,9 @@ public sealed class SoundView : Component
 	private const int STATIC_CHANNEL = 6;
 	private const int NORMAL_LEVEL = 75;
 	private const float REFERENCE_LEVEL = 60f;
+
+	// what is added to how far a sound carries if it was given as how fast it fades
+	private const int COMPATIBLE = 256;
 	private const float REFERENCE_DISTANCE = 36f;
 	private const float QUIETEST = 0.01f;
 	private const float MAX_DISTANCE = 30000f;
@@ -232,6 +235,7 @@ public sealed class SoundView : Component
 	// sets how far a sound carries, where a level of 0 is heard everywhere
 	public static void SetReach( SoundHandle handle, int level )
 	{
+		level %= COMPATIBLE;
 		handle.ListenLocal = false;
 		handle.DistanceAttenuation = level > 0;
 		handle.SpacialBlend = level > 0 ? 1 : 0;
