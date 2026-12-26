@@ -15,6 +15,8 @@ public sealed class ClientLua
 	private const int FOLLOW_BONE = 128;
 	private const int LAST_BUTTON = 113;
 	private const double DOUBLE_PRESS = 0.3;
+	private const double REPEAT_SECONDS = 10;
+	private const int MAX_REPEATS = 512;
 	private const float SOURCE_ASPECT = 4f / 3f;
 
 	// the folders of what is made of scripts, the global their scripts fill in and the library that keeps them
@@ -24,6 +26,9 @@ public sealed class ClientLua
 	private readonly Stack<string> loading = new();
 	private readonly HashSet<string> used_scripts = new( StringComparer.OrdinalIgnoreCase );
 	private readonly Queue<Action> waiting = new();
+
+	// how often errors came up since they were last told, and until when they are only counted
+	private readonly Dictionary<string, (int Count, double Until)> repeats = new();
 	private readonly Dictionary<string, Action<LuaCall>> replacements = new();
 	private HashSet<int> down = new();
 	private HashSet<int> last_down = new();
@@ -721,7 +726,22 @@ public sealed class ClientLua
 	// reports an error the way gmod's console shows them
 	public void Report( Exception error )
 	{
+		// one that comes up in every frame would cost more to print than all else does
+		if ( repeats.TryGetValue( error.Message, out var known ) && RealTime < known.Until )
+		{
+			repeats[error.Message] = known with { Count = known.Count + 1 };
+			return;
+		}
+
+		if ( repeats.Count >= MAX_REPEATS )
+			repeats.Clear();
+
+		repeats[error.Message] = (0, RealTime + REPEAT_SECONDS);
 		var traceback = (error as LuaException)?.Traceback ?? "";
+
+		if ( known.Count > 0 )
+			traceback += $"\n(and {known.Count} more like it)";
+
 		OnWarning?.Invoke( $"[ERROR] {error.Message}{(traceback.Length > 0 ? "\n" : "")}{traceback}" );
 	}
 

@@ -146,6 +146,30 @@ public class GmodApiTests
 	}
 
 	[TestMethod]
+	public void DatabaseKnowsTheTime()
+	{
+		var output = Run( """
+			sql.Query( "CREATE TABLE visits ( name TEXT, at DATETIME DEFAULT CURRENT_TIMESTAMP )" )
+			sql.Query( "INSERT INTO visits ( name ) VALUES ( 'a' )" )
+			print( #sql.Query( "SELECT at FROM visits" )[1].at, sql.Query( "SELECT STRFTIME( '%Y-%m', '2024-05-06 07:08:09' ) AS month FROM visits" )[1].month )
+			""" );
+		Assert.AreEqual( "19\t2024-05", output );
+	}
+
+	// addons rely on these not failing for what is not there
+	[TestMethod]
+	public void MissingEntitiesAnswerWhatTheyAre()
+	{
+		Assert.AreEqual( "false\tfalse\tnil\tnil", Run( "print( NULL:IsPlayer(), NULL:IsWorld(), NULL:GetTable(), ( FindMetaTable( 'Entity' ).GetTable( nil ) ) )" ) );
+	}
+
+	[TestMethod]
+	public void ModulesCanBeInsideOthers()
+	{
+		Assert.AreEqual( "3\ttrue", Run( "module( 'math.extra', package.seeall ) function Three() return 3 end print( math.extra.Three(), math.floor ~= nil )" ) );
+	}
+
+	[TestMethod]
 	public void ScriptsHearWhenTheirListsOfEntitiesAreOld()
 	{
 		var output = Run( """

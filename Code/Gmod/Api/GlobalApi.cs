@@ -19,8 +19,8 @@ public static class GlobalApi
 		globals["GAME_DLL"] = LuaValue.False;
 		globals["MENU_DLL"] = LuaValue.False;
 		globals["BRANCH"] = "unknown";
-		globals["VERSIONSTR"] = GameClient.GAME_VERSION;
-		globals["VERSION"] = int.Parse( GameClient.GAME_VERSION.Replace( ".", "" )[2..] );
+		globals["VERSIONSTR"] = lua.Client.GameVersion;
+		globals["VERSION"] = ReadVersion( lua.Client.GameVersion );
 		globals["GAMEMODE_NAME"] = lua.Client.Gamemode;
 
 		api.Add( "Global.include", call => Include( lua, call ) );
@@ -140,9 +140,16 @@ public static class GlobalApi
 	{
 		var name = call.String( 1 );
 		var globals = call.Runtime.Globals;
+		var module = globals;
 
-		if ( globals[name].Table is not { } module )
-			globals[name] = module = new LuaTable();
+		// one may be inside of another, as in math.ease
+		foreach ( var part in name.Split( '.' ) )
+		{
+			if ( module[part].Table is not { } inner )
+				module[part] = inner = module[part].IsNil ? new LuaTable() : throw new LuaException( $"name conflict for module '{name}'" );
+
+			module = inner;
+		}
 
 		module["_M"] = module;
 		module["_NAME"] = name;
@@ -156,6 +163,13 @@ public static class GlobalApi
 		}
 
 		return call.Return();
+	}
+
+	// returns a version like 2026.04.29 as the number scripts compare, 260429
+	private static int ReadVersion( string version )
+	{
+		var digits = version.Replace( ".", "" );
+		return digits.Length > 2 && int.TryParse( digits[2..], out var number ) ? number : 0;
 	}
 
 	private static int SeeAll( LuaCall call )

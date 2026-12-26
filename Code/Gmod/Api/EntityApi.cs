@@ -29,7 +29,14 @@ public static class EntityApi
 		// these work on NULL too
 		api.Add( "Entity:IsValid", call => call.Return( call[1].Reference is LuaEntity { IsValid: true } ) );
 		api.Add( "Entity:EntIndex", call => call.Return( call.Object<LuaEntity>( 1, "Entity" ).Index ) );
-		api.Add( "Entity:GetTable", call => call.Return( call.Object<LuaEntity>( 1, "Entity" ) is { IsValid: true } entity ? entity.Table : LuaValue.Nil ) );
+		api.Add( "Entity:GetTable", call => call.Return( call[1].Reference is LuaEntity { IsValid: true } entity ? entity.Table : LuaValue.Nil ) );
+		api.Add( "Entity:IsWorld", call => call.Return( call.Object<LuaEntity>( 1, "Entity" ) is { IsValid: true, Index: 0 } ) );
+
+		foreach ( var type in new[] { "Player", "NPC", "Weapon", "Vehicle", "NextBot" } )
+		{
+			api.Add( $"Entity:Is{type}", call => call.Return( call.Object<LuaEntity>( 1, "Entity" ) is { IsValid: true } entity && Is( api, entity, type ) ) );
+		}
+
 		api.Add( "Entity:__tostring", call => call.Return( Describe( lua, call.Object<LuaEntity>( 1, "Entity" ) ) ) );
 		api.Add( "Entity:__eq", call => call.Return( call[1].Reference is LuaEntity a && call[2].Reference is LuaEntity b && (a == b || !a.IsValid && !b.IsValid) ) );
 		api.Add( "Entity:__concat", call => call.Return( call.Runtime.ToText( call[1] ) + call.Runtime.ToText( call[2] ) ) );
@@ -58,12 +65,6 @@ public static class EntityApi
 		}
 
 		Get( "GetClass", entity => entity.ClassName );
-		Get( "IsPlayer", entity => Is( api, entity, "Player" ) );
-		Get( "IsNPC", entity => Is( api, entity, "NPC" ) );
-		Get( "IsWeapon", entity => Is( api, entity, "Weapon" ) );
-		Get( "IsVehicle", entity => Is( api, entity, "Vehicle" ) );
-		Get( "IsNextBot", entity => Is( api, entity, "NextBot" ) );
-		Get( "IsWorld", entity => entity.Index == 0 );
 		Get( "IsRagdoll", entity => entity.ClassName is "prop_ragdoll" or "class C_ClientRagdoll" or "class C_HL2MPRagdoll" );
 		Get( "IsScripted", entity => !entity.Table["ClassName"].IsNil );
 		Get( "IsDormant", entity => entity.Source is { IsVisible: false } );

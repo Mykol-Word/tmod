@@ -307,7 +307,7 @@ public sealed class ConVars
 	private static ConVarFlags ReadFlags( LuaCall call )
 	{
 		if ( call[3].Table is not { } list )
-			return (ConVarFlags)call.Integer( 3, 0 );
+			return call[3].TryNumber( out var number ) ? (ConVarFlags)(int)number : ConVarFlags.None;
 
 		var flags = ConVarFlags.None;
 

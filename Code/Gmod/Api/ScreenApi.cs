@@ -155,7 +155,7 @@ public static class ScreenApi
 
 		api.Add( "language.Add", call =>
 		{
-			lua.Phrases[call.String( 1 )] = call.String( 2 );
+			lua.Phrases[call.String( 1 )] = call.String( 2, "" );
 			return call.Return();
 		} );
 		api.Add( "language.GetPhrase", call =>

@@ -1,10 +1,15 @@
 using System;
 using System.Globalization;
+using System.Text;
 
 // the part of sqlite that addons use: single tables with conditions, sorting and simple totals
 public sealed class SqlDatabase
 {
 	private const string MASTER = "sqlite_master";
+	private const string DATE = "yyyy-MM-dd";
+	private const string TIME = "HH:mm:ss";
+	private const double MAX_SECONDS = 1e11;
+	private const double MAX_CHANGE = 1e4;
 
 	private readonly Dictionary<string, SqlTable> tables = new( StringComparer.OrdinalIgnoreCase );
 	private List<string> words;
@@ -140,7 +145,7 @@ public sealed class SqlDatabase
 		{
 			if ( TrySkip( "DEFAULT" ) )
 			{
-				table.Defaults[name] = ReadValue( null, null );
+				table.Defaults[name] = ReadDefault();
 				continue;
 			}
 
@@ -213,7 +218,7 @@ public sealed class SqlDatabase
 		while ( at < words.Count && !Is( ";" ) )
 		{
 			if ( TrySkip( "DEFAULT" ) )
-				table.Defaults[name] = ReadValue( null, null );
+				table.Defaults[name] = ReadDefault();
 			else
 				Next();
 		}
@@ -242,7 +247,7 @@ public sealed class SqlDatabase
 
 		do
 		{
-			var row = table.Columns.Select( column => table.Defaults.GetValueOrDefault( column ) ).ToArray();
+			var row = table.Columns.Select( column => table.Defaults.GetValueOrDefault( column ) is string text ? GetNow( text ) ?? text : table.Defaults.GetValueOrDefault( column ) ).ToArray();
 			Expect( "(" );
 
 			for ( var i = 0; i < places.Length; i++ )
@@ -632,6 +637,9 @@ public sealed class SqlDatabase
 		if ( word.Equals( "NULL", StringComparison.OrdinalIgnoreCase ) )
 			return null;
 
+		if ( GetNow( word ) is { } now )
+			return now;
+
 		if ( Is( "(" ) )
 			return CallFunction( word.ToUpperInvariant(), table, row );
 
@@ -664,9 +672,101 @@ public sealed class SqlDatabase
 			("LENGTH", 1) => (double)ToText( values[0] ).Length,
 			("ABS", 1) => Math.Abs( ToNumber( values[0] ) ),
 			("RANDOM", 0) => (double)Random.Shared.NextInt64( -1L << 52, 1L << 52 ),
+			("STRFTIME", _) => ReadTime( values.Skip( 1 ) ) is { } time ? Format( ToText( values[0] ), time ) : null,
+			("DATETIME", _) => ReadTime( values )?.ToString( $"{DATE} {TIME}", CultureInfo.InvariantCulture ),
+			("DATE", _) => ReadTime( values )?.ToString( DATE, CultureInfo.InvariantCulture ),
+			("TIME", _) => ReadTime( values )?.ToString( TIME, CultureInfo.InvariantCulture ),
 			("IFNULL" or "COALESCE", _) => values.Find( value => value is not null ),
 			_ => throw new SqlException( $"no such function: {name}" )
 		};
+	}
+
+	// returns a column's usual value, where a word for the time is kept as it is until a row needs it
+	private object ReadDefault()
+	{
+		return GetNow( words[at] ) is null ? ReadValue( null, null ) : Next();
+	}
+
+	// returns the time that one of sqlite's words for it stands for, or null for any other word
+	private static string GetNow( string word )
+	{
+		var format = word.ToUpperInvariant() switch
+		{
+			"CURRENT_TIMESTAMP" => $"{DATE} {TIME}",
+			"CURRENT_DATE" => DATE,
+			"CURRENT_TIME" => TIME,
+			_ => null
+		};
+		return format is null ? null : DateTime.UtcNow.ToString( format, CultureInfo.InvariantCulture );
+	}
+
+	// returns a time from text or seconds and changes to it like "+1 day", or null if it is not one
+	private static DateTime? ReadTime( IEnumerable<object> values )
+	{
+		var words = values.Select( ToText ).ToList();
+		var text = words.FirstOrDefault( "now" );
+		DateTime time;
+
+		if ( text.Equals( "now", StringComparison.OrdinalIgnoreCase ) )
+			time = DateTime.UtcNow;
+		else if ( words.Contains( "unixepoch" ) && double.TryParse( text, NumberStyles.Float, CultureInfo.InvariantCulture, out var seconds ) && Math.Abs( seconds ) < MAX_SECONDS )
+			time = DateTime.UnixEpoch.AddSeconds( seconds );
+		else if ( !DateTime.TryParse( text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out time ) )
+			return null;
+
+		foreach ( var change in words.Skip( 1 ) )
+		{
+			var parts = change.Split( ' ', StringSplitOptions.RemoveEmptyEntries );
+
+			if ( parts.Length != 2 || !double.TryParse( parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var amount ) || Math.Abs( amount ) > MAX_CHANGE )
+				continue;
+
+			time = parts[1].TrimEnd( 's' ).ToLowerInvariant() switch
+			{
+				"second" => time.AddSeconds( amount ),
+				"minute" => time.AddMinutes( amount ),
+				"hour" => time.AddHours( amount ),
+				"day" => time.AddDays( amount ),
+				"month" => time.AddMonths( (int)amount ),
+				"year" => time.AddYears( (int)amount ),
+				_ => time
+			};
+		}
+
+		return time;
+	}
+
+	// returns a time as text, in sqlite's way of saying how
+	private static string Format( string format, DateTime time )
+	{
+		var result = new StringBuilder();
+
+		for ( var i = 0; i < format.Length; i++ )
+		{
+			if ( format[i] != '%' || i + 1 == format.Length )
+			{
+				result.Append( format[i] );
+				continue;
+			}
+
+			result.Append( format[++i] switch
+			{
+				'Y' => time.ToString( "yyyy", CultureInfo.InvariantCulture ),
+				'm' => time.ToString( "MM", CultureInfo.InvariantCulture ),
+				'd' => time.ToString( "dd", CultureInfo.InvariantCulture ),
+				'H' => time.ToString( "HH", CultureInfo.InvariantCulture ),
+				'M' => time.ToString( "mm", CultureInfo.InvariantCulture ),
+				'S' => time.ToString( "ss", CultureInfo.InvariantCulture ),
+				'f' => time.ToString( "ss.fff", CultureInfo.InvariantCulture ),
+				's' => $"{new DateTimeOffset( time, TimeSpan.Zero ).ToUnixTimeSeconds()}",
+				'j' => $"{time.DayOfYear:000}",
+				'w' => $"{(int)time.DayOfWeek}",
+				'%' => "%",
+				var other => throw new SqlException( $"unknown time format: %{other}" )
+			} );
+		}
+
+		return result.ToString();
 	}
 
 	// returns a table, where the master one lists the others
