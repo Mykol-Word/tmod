@@ -295,7 +295,11 @@ cash_register models/sbox/shop/cash_register/cash_register.vmdl
 payphone models/sbox/street/postbox/postbox.vmdl
 mailbox models/sbox/street/postbox/postbox.vmdl
 desklamp models/sbox/office/desk_lamp/desk_lamp.vmdl
-lamppost cylinder
+lamppost post
+telephone_pole post
+pole_384connection post
+pole_448connection post
+silo_tower frame
 light_domelight models/sbox/industrial/ceiling_light/ceiling_light.vmdl
 light_cagelight models/sbox/industrial/wall_light/wall_light.vmdl
 light_decklight models/sbox/industrial/wall_light/wall_light.vmdl
@@ -428,7 +432,7 @@ boulder rock
 cliff rock
 stalactite cone
 antlionhill cone
-utilitypole cylinder
+utilitypole post
 lighttower frame
 powertower frame
 watertower cylinder

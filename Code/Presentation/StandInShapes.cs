@@ -13,6 +13,10 @@ public static class StandInShapes
 	private const float TUBE_HOLE = 0.88f;
 	private const float FRAME_WIDTH = 0.06f;
 	private const float SMOOTH = 0.7f;
+
+	// how thick a post and its arms are at most, and how far below its top those are
+	private const float POST_RADIUS = 5f;
+	private const float ARM_DEPTH = 0.03f;
 	private const string TYRE = "materials/sbox/trimsheets/rubber/rubber_trim_01.vmat";
 
 	private static readonly Color CAR_COLOUR = new( 0.35f, 0.4f, 0.42f );
@@ -64,6 +68,9 @@ public static class StandInShapes
 				break;
 			case FRAME:
 				parts.Add( (material, MakeFrame( box )) );
+				break;
+			case "post":
+				parts.Add( (material, MakePost( box )) );
 				break;
 			case "car":
 				AddCar( parts, box );
@@ -184,6 +191,22 @@ public static class StandInShapes
 				corners.AddRange( MakeBox( low, high ) );
 			}
 		}
+
+		return corners;
+	}
+
+	// returns a pole that stands on the model's origin, with arms near its top that reach as far as the box does
+	private static List<Vector3> MakePost( BBox box )
+	{
+		var foot = Vector3.Zero.Clamp( box.Mins, box.Maxs );
+		var radius = MathF.Min( POST_RADIUS, MathF.Min( box.Size.x, box.Size.y ) / 2 );
+		var corners = Turn( CYLINDER, new BBox( new Vector3( foot.x - radius, foot.y - radius, box.Mins.z ), new Vector3( foot.x + radius, foot.y + radius, box.Maxs.z ) ) );
+		var (low, high) = (box.Maxs.z - box.Size.z * ARM_DEPTH * 2, box.Maxs.z - box.Size.z * ARM_DEPTH);
+
+		if ( box.Size.x > box.Size.y )
+			corners.AddRange( MakeBox( new Vector3( box.Mins.x, foot.y - radius, low ), new Vector3( box.Maxs.x, foot.y + radius, high ) ) );
+		else
+			corners.AddRange( MakeBox( new Vector3( foot.x - radius, box.Mins.y, low ), new Vector3( foot.x + radius, box.Maxs.y, high ) ) );
 
 		return corners;
 	}
