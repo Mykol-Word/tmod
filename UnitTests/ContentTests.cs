@@ -15,11 +15,21 @@ public class ContentTests
 		Assert.AreEqual( 2, found.Count );
 		Assert.AreEqual( 0.5f, found[0].Layers[0].Volume.Least );
 		Assert.AreEqual( 2, found[0].Layers[0].Place );
-		Assert.AreEqual( ("birds", 0.3f), found[0].Parts[0] );
+		Assert.AreEqual( new SoundscapePart( "birds", (0.3f, 0.3f), 0, null, null ), found[0].Parts[0] );
 		Assert.AreEqual( (5f, 20f), found[1].Layers[0].Wait );
 		Assert.AreEqual( 1.1f, found[1].Layers[0].Pitch.Most, 0.001f );
 		Assert.IsTrue( found[1].Layers[0].IsAnywhere );
 		Assert.AreEqual( 2, found[1].Layers[0].Waves.Count );
+	}
+
+	[TestMethod]
+	public void TexturesAreTurnedAroundTheirMiddle()
+	{
+		var place = TextureTransform.Parse( "center .5 .5 scale 1.2 1.2 rotate 30 translate 0 0" );
+		Assert.AreEqual( 1.0392f, place.U.X, 0.001f );
+		Assert.AreEqual( -0.6f, place.U.Y, 0.001f );
+		Assert.AreEqual( 0.2804f, place.U.Z, 0.001f );
+		Assert.AreEqual( TextureTransform.Identity, TextureTransform.Parse( "" ) );
 	}
 
 	[TestMethod]

@@ -1,11 +1,11 @@
 using System;
-using System.Globalization;
 
 // makes what gmod's own places sound like: wind, water, machines and so on
 public static class StandInAmbience
 {
-	public const string PREFIX = "stand-in/";
+	private const string PREFIX = "stand-in/";
 	private const string SOUNDSCAPES = "stand_ins/soundscapes.txt";
+	private const string SOUNDS = "stand_ins/ambience.txt";
 	private const int RATE = 22050;
 	private const int SECONDS = 10;
 	private const int BLEND = RATE;
@@ -16,39 +16,31 @@ public static class StandInAmbience
 
 	private static readonly Dictionary<string, SoundFile> sounds = new();
 
-	private static readonly Lazy<List<Soundscape>> soundscapes = new( () => FileSystem.Mounted.ReadAllText( SOUNDSCAPES )
+	private static readonly Lazy<List<Soundscape>> stock = new( () => Soundscape.ReadAll( FileSystem.Mounted.ReadAllText( SOUNDSCAPES ) ) );
+
+	private static readonly Lazy<List<(string Word, string Sound)>> matches = new( () => FileSystem.Mounted.ReadAllText( SOUNDS )
 		.Split( '\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries )
 		.Where( line => !line.StartsWith( '#' ) )
 		.Select( line => line.Split( ' ' ) )
-		.Select( words => new Soundscape( words[0], words.Skip( 1 ).Select( ReadLayer ).ToList(), [] ) )
+		.Select( words => (words[0], words[1]) )
 		.ToList() );
 
 	// the soundscapes gmod has by itself, in the order servers number them
-	public static IReadOnlyList<Soundscape> Soundscapes => soundscapes.Value;
+	public static IReadOnlyList<Soundscape> Soundscapes => stock.Value;
 
-	// returns one of the sounds by its name, or null if there is none
-	public static SoundFile Find( string name )
+	// returns what sounds the most like one of gmod's sounds, or null if nothing does that goes on, or does not, like it
+	public static SoundFile Find( string path, bool is_looping )
+	{
+		var name = matches.Value.Find( match => path.Contains( match.Word ) ).Sound;
+		return name is null || SHORT.Contains( name ) == is_looping ? null : Get( name );
+	}
+
+	private static SoundFile Get( string name )
 	{
 		if ( sounds.TryGetValue( name, out var known ) )
 			return known;
 
 		return sounds[name] = Make( name ) is { } samples ? Load( name, samples ) : null;
-	}
-
-	private static SoundscapeLayer ReadLayer( string text )
-	{
-		var words = text.Split( ':' );
-		var volume = float.Parse( words[1], CultureInfo.InvariantCulture );
-		var is_short = SHORT.Contains( words[0] );
-
-		return new SoundscapeLayer
-		{
-			Waves = [PREFIX + words[0]],
-			Volume = (volume, volume),
-			Pitch = is_short ? (0.8f, 1.2f) : (1, 1),
-			Wait = is_short ? (3, 14) : null,
-			IsAnywhere = is_short
-		};
 	}
 
 	private static SoundFile Load( string name, float[] samples )
