@@ -4,26 +4,31 @@ public sealed class ViewWeapon : Component
 	private const string TOOL_GUN = "gmod_tool";
 	private const string TOOL_SETTING = "gmod_toolmode";
 	private const float LOAD_PAUSE = 1f;
-	private const float REPLY_TIME = 0.5f;
 	private const int FLAG_ON_GROUND = 1;
-	private const string EMPTY = "weapons/clipempty_rifle.wav";
+	private const int UNDER_WATER = 3;
+	private const int PRIMARY_ATTACK = 181;
+	private const int DOUBLE_PELLETS = 12;
 	private const int MOVE_WALK = 2;
 	private const string MUZZLE = "muzzle";
 
 	// parts of the names of activities that look like an attack
 	private static readonly string[] ATTACKS = ["ATTACK", "FIRE", "SHOOT", "HIT", "MISS", "THROW", "RECOIL"];
 
-	// what gmod's own guns fire
-	private static readonly Dictionary<string, Shot> SHOTS = new()
+	// what gmod's own weapons hit with
+	private static readonly Dictionary<string, Shot> HITS = new()
 	{
 		["weapon_pistol"] = new( 1, 0.03f, 0.03f ),
+		["weapon_alyxgun"] = new( 1, 0.02618f, 0.02618f ),
 		["weapon_357"] = new( 1, 0, 0 ),
 		["weapon_smg1"] = new( 1, 0.04362f, 0.04362f ),
 		["weapon_ar2"] = new( 1, 0.02618f, 0.02618f ),
-		["weapon_shotgun"] = new( 7, 0.08716f, 0.08716f )
+		["weapon_shotgun"] = new( 7, 0.08716f, 0.08716f ),
+		["weapon_crowbar"] = new( 1, 0, 0 ) { IsMelee = true },
+		["weapon_stunstick"] = new( 1, 0, 0 ) { IsMelee = true }
 	};
 
 	private readonly ViewModelMotion motion = new();
+	private readonly WeaponWatch watch = new();
 	private ViewModel model;
 	private RealViewModel real;
 	private (string Name, string Model) shown = ("", "");
@@ -32,14 +37,10 @@ public sealed class ViewWeapon : Component
 	private bool has_arms;
 	private (Color Colour, Material Material) surface;
 	private int last_restarts;
-	private double last_attack;
-	private int last_clip;
 	private bool is_loading;
 	private TimeSince since_loaded;
-	private TimeSince since_asked;
 
 	public PlayerControl Player { get; set; }
-	public SoundView Sounds { get; set; }
 	public ActionView Actions { get; set; }
 
 	private ClientLua Lua => Player.World.Lua;
@@ -75,16 +76,14 @@ public sealed class ViewWeapon : Component
 		var is_on_ground = (player.GetInt( "m_fFlags" ) & FLAG_ON_GROUND) != 0;
 		real?.Refresh( Scene.Camera, motion, velocity, is_on_ground, Player.Eyes.FieldOfView );
 
-		if ( real is not null && !IsScripted( name ) && Watched is null )
-			FollowShots( entity );
+		if ( entity is not null && !is_item && !IsScripted( name ) && Watched is null )
+			FollowGun( entity );
 
 		if ( !model.IsValid() )
 			return;
 
 		if ( !is_item && IsScripted( name ) )
 			AnimateScripted( Lua.Entities.Find( entity ) );
-		else if ( !is_item && Watched is null )
-			Animate( entity, velocity );
 
 		RefreshScreens();
 
@@ -173,10 +172,7 @@ public sealed class ViewWeapon : Component
 		surface = (Color.White, null);
 
 		if ( entity is not null )
-		{
-			last_attack = entity.GetTime( "m_flNextPrimaryAttack" );
-			last_clip = WeaponAmmo.GetClip( entity );
-		}
+			watch.Start( ReadState( entity ) );
 
 		is_loading = false;
 
@@ -236,99 +232,77 @@ public sealed class ViewWeapon : Component
 		return name.Length > 0 && !Lua.StockWeapons.ContainsKey( name );
 	}
 
-	// plays the animations for what the weapon just did
-	private void Animate( Entity entity, Vector3 velocity )
+	// shows and plays what a gun of gmod's own does, whose model only needs to be told if it is a stand-in
+	private void FollowGun( Entity entity )
 	{
-		var clip = WeaponAmmo.GetClip( entity );
-		var reserve = WeaponAmmo.GetReserve( Player.Client.Player, entity );
-		model.IsEmpty = clip == 0;
-		model.Renderer.Animation.Parameters.TrySet( "b_empty", model.IsEmpty );
-		model.Renderer.Animation.Parameters.TrySet( "brake", Player.IsHoldingProp ? 1f : 0f );
+		var state = ReadState( entity );
+		var player = Player.Client.Player;
+		var keys = new WeaponKeys( Input.Down( "Attack1" ), Input.Pressed( "Attack1" ), Input.Down( "Attack2" ), Input.Pressed( "Reload" ) );
+		var server_time = player.GetInt( "m_nTickBase" ) * (double)Player.Client.TickInterval;
 
-		if ( Input.Pressed( "Reload" ) )
-			since_asked = 0;
-
-		// the time of the next shot moves on whenever one is fired or a reload starts
-		var next_attack = entity.GetTime( "m_flNextPrimaryAttack" );
-		var is_busy = next_attack > last_attack;
-
-		if ( is_busy && IsReload( clip, reserve ) )
-			StartReload();
-		else if ( is_busy && Input.Down( "Attack1" ) )
-			Fire();
-		else if ( Input.Pressed( "Attack1" ) && clip == 0 && reserve == 0 )
+		foreach ( var act in watch.Follow( state, keys, RealTime.Now, server_time, player.GetInt( "m_nWaterLevel" ) < UNDER_WATER ) )
 		{
-			model.OnDryFire();
-			Sounds.PlayOwn( EMPTY );
+			if ( Lua.WeaponSounds.GetValueOrDefault( shown.Name )?.GetValueOrDefault( act ) is { } sound )
+				Lua.Sounds.Play( new SoundRequest( sound ) { Source = Lua.LocalPlayer } );
+
+			if ( act is WeaponAct.Shot or WeaponAct.Double && HITS.TryGetValue( shown.Name, out var shot ) )
+				Actions.ShowOwnShot( act == WeaponAct.Double && state.NeedsPump ? shot with { Count = DOUBLE_PELLETS } : shot );
+
+			if ( real is not null && watch.IsForeseen )
+				SequenceApi.PlayActivity( Lua, SequenceApi.GetViewModel( Lua ), PRIMARY_ATTACK );
+
+			if ( model.IsValid() )
+				Animate( act );
 		}
 
-		last_attack = next_attack;
-		AnimateReload( clip );
+		if ( model.IsValid() )
+			AnimateClip( state.Clip );
 	}
 
-	// shows the weapon being used
-	private void Fire()
+	private WeaponState ReadState( Entity entity )
 	{
-		is_loading = false;
-		model.OnAttack();
-		ShowShot();
+		var player = Player.Client.Player;
+		return new WeaponState( WeaponAmmo.GetClip( entity ), WeaponAmmo.GetReserve( player, entity ), WeaponAmmo.GetSecondary( player, entity ),
+			entity.GetTime( "m_flNextPrimaryAttack" ), entity.GetTime( "m_flNextSecondaryAttack" ), entity.GetInt( "m_bNeedPump" ) != 0, WeaponAmmo.UsesAmmo( entity ) );
 	}
 
-	// makes the sounds and bullets of a gun whose model already moves the way the server says
-	private void FollowShots( Entity entity )
+	// plays a stand-in's animation for what the gun did
+	private void Animate( WeaponAct act )
 	{
-		var clip = WeaponAmmo.GetClip( entity );
-		var next_attack = entity.GetTime( "m_flNextPrimaryAttack" );
-
-		if ( next_attack > last_attack && Input.Down( "Attack1" ) && clip != 0 )
-			ShowShot();
-		else if ( Input.Pressed( "Attack1" ) && clip == 0 )
-			Sounds.PlayOwn( EMPTY );
-
-		last_attack = next_attack;
-		last_clip = clip;
-	}
-
-	// shows and plays what comes out of the barrel
-	private void ShowShot()
-	{
-		if ( StandIn.ForWeapon( shown.Name, shown.Model ).Shot is { } sound )
-			Sounds.PlayOwn( sound );
-
-		if ( SHOTS.TryGetValue( shown.Name, out var shot ) )
-			Actions.ShowOwnShot( shot );
-	}
-
-	// returns true if a weapon that became busy is reloading, which the server also starts for an empty one
-	private bool IsReload( int clip, int reserve )
-	{
-		return !is_loading && clip >= 0 && clip == last_clip && reserve > 0 && (clip == 0 || since_asked < REPLY_TIME);
-	}
-
-	// starts the reload animation
-	private void StartReload()
-	{
-		model.OnReloadStart();
-		is_loading = model.IsIncremental;
-		since_loaded = 0;
-	}
-
-	// follows a reload that is done one shell at a time
-	private void AnimateReload( int clip )
-	{
-		if ( is_loading && clip > last_clip )
+		if ( act is WeaponAct.Shot or WeaponAct.Double )
+		{
+			is_loading = false;
+			model.OnAttack();
+		}
+		else if ( act == WeaponAct.Dry )
+		{
+			model.OnDryFire();
+		}
+		else if ( act == WeaponAct.Reload )
+		{
+			model.OnReloadStart();
+			is_loading = model.IsIncremental;
+			since_loaded = 0;
+		}
+		else if ( act == WeaponAct.Load && is_loading )
 		{
 			model.OnIncrementalReload();
 			since_loaded = 0;
 		}
+	}
 
-		if ( is_loading && since_loaded > LOAD_PAUSE )
-		{
-			model.OnReloadFinish();
-			is_loading = false;
-		}
+	// shows if a stand-in is loaded and holds a prop, and ends a reload that is done one shell at a time
+	private void AnimateClip( int clip )
+	{
+		model.IsEmpty = clip == 0;
+		model.Renderer.Animation.Parameters.TrySet( "b_empty", model.IsEmpty );
+		model.Renderer.Animation.Parameters.TrySet( "brake", Player.IsHoldingProp ? 1f : 0f );
 
-		last_clip = clip;
+		if ( !is_loading || since_loaded <= LOAD_PAUSE )
+			return;
+
+		model.OnReloadFinish();
+		is_loading = false;
 	}
 
 	// passes on what the screens and lights of the special weapons show

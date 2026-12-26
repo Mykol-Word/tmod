@@ -13,10 +13,9 @@ public sealed class ShownWorld : IGameWorld
 	private const int SKY_FLAGS = 0x2 | 0x4;
 	private const float SKY_DISTANCE = 60000;
 
-	private const string FLESH = "flesh";
 
 	// what the map's materials are made of
-	private readonly Dictionary<string, GroundKind> kinds = new();
+	private readonly Dictionary<string, string> kinds = new();
 	private readonly PlayerControl player;
 	private readonly SoundView sounds;
 	private readonly EffectView effects;
@@ -229,7 +228,7 @@ public sealed class ShownWorld : IGameWorld
 		var hit = new TraceHit( trace.Fraction, trace.Normal, is_hit, trace.IsStuck, found, "", contents );
 
 		if ( found is not null )
-			return hit with { Material = GetKind( World.FindIndex( found.Index ) ).Letter };
+			return hit with { Surface = GetSurface( World.FindIndex( found.Index ) ) };
 
 		if ( trace.Surface < 0 || trace.Surface >= World.Map.Collision.Covers.Count )
 			return hit;
@@ -237,18 +236,19 @@ public sealed class ShownWorld : IGameWorld
 		var cover = World.Map.Collision.Covers[trace.Surface];
 
 		if ( !kinds.TryGetValue( cover.Material, out var kind ) )
-			kinds[cover.Material] = kind = GroundKind.For( cover.Material, World.Content.Files );
+			kinds[cover.Material] = kind = GroundKind.GetGmodName( cover.Material, World.Content.Files, World.Lua.Surfaces );
 
-		return hit with { Texture = trace.IsTerrain ? TraceHit.TERRAIN : cover.Material.ToUpperInvariant(), SurfaceFlags = cover.Flags, Material = kind.Letter };
+		return hit with { Texture = trace.IsTerrain ? TraceHit.TERRAIN : cover.Material.ToUpperInvariant(), SurfaceFlags = cover.Flags, Surface = kind };
 	}
 
 	// returns what an entity is made of, as far as its model says
-	private static GroundKind GetKind( EntityView view )
+	private string GetSurface( EntityView view )
 	{
 		if ( IsAlive( view.Entity ) )
-			return GroundKind.Find( FLESH );
+			return Surfaces.FLESH;
 
-		return GroundKind.Find( view.Real?.Details.Solids.FirstOrDefault().Surface is { Length: > 0 } surface ? surface : view.ModelName );
+		var given = view.Real?.Details.Solids.FirstOrDefault().Surface ?? "";
+		return World.Lua.Surfaces.Find( given )?.Name ?? GroundKind.Find( given.Length > 0 ? given : view.ModelName ).GmodName;
 	}
 
 	public uint GetContents( Vector point )

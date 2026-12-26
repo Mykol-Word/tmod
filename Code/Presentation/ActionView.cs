@@ -1,12 +1,17 @@
 using System;
 
 // how many bullets leave a weapon at once, and how far from where it aims sideways and up
-public readonly record struct Shot( int Count, float Spread, float Rise );
+public readonly record struct Shot( int Count, float Spread, float Rise )
+{
+	// true for what hits by hand, only what is near
+	public bool IsMelee { get; init; }
+}
 
 // shows the shots and gestures the server reports, whoever makes them
 public sealed class ActionView : Component
 {
 	private const float REACH = 8192f;
+	private const float MELEE_REACH = 75f;
 	private const string SHOTS = "CTEHL2MPFireBullets";
 	private const string TRACER = "Tracer";
 	private const string GESTURE = "CTEPlayerAnimEvent";
@@ -46,6 +51,7 @@ public sealed class ActionView : Component
 	private static readonly Vector3[] SIDES = [Vector3.Up, Vector3.Down, Vector3.Left, Vector3.Right, Vector3.Forward, Vector3.Backward];
 
 	private readonly HashSet<string> logged = new();
+	private ImpactSounds impacts;
 
 	public PlayerControl Player { get; set; }
 
@@ -53,6 +59,7 @@ public sealed class ActionView : Component
 
 	protected override void OnStart()
 	{
+		impacts = new ImpactSounds( World );
 		World.Client.OnWorldEvent += Show;
 		World.Client.OnMarksRemoved += RemoveMarks;
 	}
@@ -319,7 +326,7 @@ public sealed class ActionView : Component
 	public void ShowOwnShot( Shot shot )
 	{
 		if ( World.FindIndex( World.Client.PlayerIndex ) is { } view && BulletApi.Allows( World.Lua, World.Lua.LocalPlayer, shot.Count, new( shot.Spread, shot.Rise, 0 ) ) )
-			ShowBullets( view, Player.Eyes.Position, Player.Eyes.Angles.Forward, shot, Game.Random.Int( int.MaxValue - 1 ), true, true );
+			ShowBullets( view, Player.Eyes.Position, Player.Eyes.Angles.Forward, shot, Game.Random.Int( int.MaxValue - 1 ), !shot.IsMelee, true );
 	}
 
 	private void ShowBullets( EntityView view, Vector3 origin, Vector3 forward, Shot shot, int seed, bool has_tracers, bool has_impacts )
@@ -327,13 +334,14 @@ public sealed class ActionView : Component
 		var weapon = (view.IsLocal || view == World.Watched) && !World.ShowsPlayer ? Player.ViewWeapon.Model : view.Character?.Weapon;
 		var aim = Rotation.LookAt( forward );
 		var random = new Random( seed );
+		impacts.BeginShot();
 
 		for ( var i = 0; i < shot.Count; i++ )
 		{
 			var side = GetSpread( random ) * shot.Spread;
 			var rise = GetSpread( random ) * shot.Rise;
 			var direction = (aim.Forward + aim.Right * side + aim.Up * rise).Normal;
-			var hit = Scene.Trace.Ray( origin, origin + direction * REACH )
+			var hit = Scene.Trace.Ray( origin, origin + direction * (shot.IsMelee ? MELEE_REACH : REACH) )
 				.UseRenderMeshes( true )
 				.IgnoreGameObjectHierarchy( view.GameObject )
 				.IgnoreGameObjectHierarchy( Player.ViewWeapon.GameObject )
@@ -344,8 +352,11 @@ public sealed class ActionView : Component
 			else if ( has_tracers )
 				Play( new EffectRequest( TRACER, hit.EndPosition ) { Start = origin, Entity = World.Lua.Entities.Find( view.Entity ) } );
 
-			if ( has_impacts && hit.Hit )
-				BaseCombatWeapon.ImpactPrefab( hit.GameObject, hit.Surface, hit.EndPosition, hit.Normal, direction );
+			if ( !has_impacts || !hit.Hit )
+				continue;
+
+			BaseCombatWeapon.ImpactPrefab( hit.GameObject, hit.Surface, hit.EndPosition, hit.Normal, direction );
+			impacts.Play( origin, hit.EndPosition, view.Entity );
 		}
 	}
 

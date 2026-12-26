@@ -7,6 +7,7 @@ public sealed class EffectView : Component
 	private const string MUZZLE = "prefabs/effects/default_muzzleflash.prefab";
 	private const string BRASS = "prefabs/effects/default_brasseject.prefab";
 	private const string EXPLOSION = "prefabs/engine/explosion_med.prefab";
+	private const string EXPLOSION_SOUND = "BaseExplosionEffect.Sound";
 	private const string SCORCH = "prefabs/engine/scorch.prefab";
 	private const string SPLASH = "prefabs/effects/water/splash_medium.prefab";
 	private const string BLOOD_DECAL = "decals/blood/blood_splatter_0";
@@ -59,6 +60,7 @@ public sealed class EffectView : Component
 	};
 
 	private readonly HashSet<string> logged = new();
+	private ImpactSounds impacts;
 	private (LuaEntity Entity, TimeSince Since) last_flash;
 	private readonly Dictionary<string, DecalDefinition> alien_blood = new();
 	private readonly Queue<GameObject> effects = new();
@@ -68,6 +70,11 @@ public sealed class EffectView : Component
 	public SoundView Sounds { get; set; }
 
 	private WorldView World => Player.World;
+
+	protected override void OnStart()
+	{
+		impacts = new ImpactSounds( World );
+	}
 
 	// shows an effect if anything here resembles it
 	public void Show( in EffectRequest request )
@@ -263,17 +270,20 @@ public sealed class EffectView : Component
 
 		// the server decides who is hurt
 		explosion.GetComponentInChildren<RadiusDamage>( true )?.Destroy();
-
-		if ( (request.Flags & NO_SOUND) != 0 )
-			explosion.GetComponentInChildren<SoundBoxComponent>( true )?.Destroy();
-
+		explosion.GetComponentInChildren<SoundBoxComponent>( true )?.Destroy();
 		explosion.Enabled = true;
+
+		if ( (request.Flags & NO_SOUND) == 0 )
+			view.World.Lua.Sounds.Play( new SoundRequest( EXPLOSION_SOUND ) { Position = request.Origin } );
+
 		view.Player.Effects.AddBlast( view.Scene.Camera.WorldPosition.Distance( request.Origin ), size );
 	}
 
 	private static void ShowImpact( EffectView view, in EffectRequest request )
 	{
 		view.PlaceMark( new DecalRequest( request.Name, request.Origin, request.Normal, request.Entity ), request.Start );
+		view.impacts.BeginShot();
+		view.impacts.Play( view.World.Lua.Surfaces[request.SurfaceProperty], request.Origin );
 	}
 
 	// shows what the surface at a place does when a bullet hits it

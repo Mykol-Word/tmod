@@ -105,6 +105,7 @@ public static class TraceApi
 	{
 		var result = output ?? new LuaTable();
 		var api = lua.Api;
+		var surface = lua.Surfaces.Find( hit.Surface );
 		var is_world = hit is { IsHit: true, Entity: null };
 		result["Entity"] = is_world ? lua.Entities.FindIndex( 0 ) : lua.Entities.Find( hit.Entity );
 		result["Fraction"] = hit.Fraction;
@@ -119,11 +120,11 @@ public static class TraceApi
 		result["HitSky"] = (hit.SurfaceFlags & SURFACE_SKY) != 0;
 		result["HitTexture"] = hit.Texture is { Length: > 0 } texture ? texture : hit.Entity is null ? "** empty **" : "**studio**";
 		result["HitWorld"] = is_world;
-		result["MatType"] = hit.IsHit ? hit.Material == 0 ? STUDIO_MATERIAL : hit.Material : LuaValue.Nil;
+		result["MatType"] = hit.IsHit ? surface?.Letter ?? STUDIO_MATERIAL : LuaValue.Nil;
 		result["Normal"] = VectorApi.Make( api, SourceMath.Normalize( end - start ) );
 		result["PhysicsBone"] = 0;
 		result["StartPos"] = VectorApi.Make( api, start );
-		result["SurfaceProps"] = ModelApi.FindSurface( hit.Material );
+		result["SurfaceProps"] = surface?.Index ?? 0;
 		result["StartSolid"] = hit.StartsSolid;
 		result["AllSolid"] = hit.StartsSolid && hit.Fraction == 0;
 		result["SurfaceFlags"] = hit.SurfaceFlags;

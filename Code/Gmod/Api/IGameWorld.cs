@@ -6,8 +6,8 @@ public readonly record struct Viewpoint( Vector Position, Vector Angles, float F
 // what a trace asks: a path, how large what moves along it is, and what it stops at, which is only the map without a filter
 public readonly record struct TraceQuery( Vector Start, Vector End, Vector Mins, Vector Maxs, uint Mask, bool IgnoresWorld, System.Func<Entity, bool> Filter );
 
-// where a trace stopped, with no entity if that was the map
-public readonly record struct TraceHit( float Fraction, Vector Normal, bool IsHit, bool StartsSolid, Entity Entity, string Texture = "", uint Contents = 0, int SurfaceFlags = 0, int Material = 0 )
+// where a trace stopped and the name of what that is made of, with no entity if it was the map
+public readonly record struct TraceHit( float Fraction, Vector Normal, bool IsHit, bool StartsSolid, Entity Entity, string Texture = "", uint Contents = 0, int SurfaceFlags = 0, string Surface = "" )
 {
 	// what gmod names all terrain, whatever covers it
 	public const string TERRAIN = "**displacement**";

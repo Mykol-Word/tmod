@@ -1,5 +1,3 @@
-using System;
-
 // makes the player's own footsteps, which gmod leaves to each client
 public sealed class OwnSteps : Component
 {
@@ -13,7 +11,6 @@ public sealed class OwnSteps : Component
 	private const float USUAL_WAIT = 0.35f;
 	private const int DUCKING_FLAG = 2;
 
-	private readonly Random random = new();
 	private TimeUntil next_step;
 	private bool was_on_ground = true;
 	private bool is_right;
@@ -50,8 +47,8 @@ public sealed class OwnSteps : Component
 
 		var eyes = Scene.Camera.WorldPosition;
 		var height = Player.Client.Player.GetVector( "m_ViewOffset" ).Z;
-		var ground = Scene.Trace.Ray( eyes, eyes + Vector3.Down * (height + REACH) ).Run();
-		var sound = GroundKind.For( ground.Surface ).GetStepSound( random );
+		var ground = lua.World.Trace( new TraceQuery( eyes, eyes + Vector3.Down * (height + REACH), default, default, uint.MaxValue, false, entity => entity != Player.Client.Player ) );
+		var sound = lua.Sounds.Pick( (lua.Surfaces.Find( ground.Surface ) ?? lua.Surfaces[0]).GetStep( is_right ) );
 		var place = VectorApi.Make( lua.Api, Player.Prediction.Origin );
 
 		if ( !lua.RunHook( "PlayerFootstep", lua.LocalPlayer, place, is_right ? 1 : 0, sound, volume, LuaValue.Nil ).IsTrue )

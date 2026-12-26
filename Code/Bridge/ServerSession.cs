@@ -272,7 +272,6 @@ public static class ServerSession
 
 		var sounds = new GameObject( target, true, "sounds" ).AddComponent<SoundView>();
 		sounds.World = world;
-		view.Sounds = sounds;
 
 		sounds.AddComponent<SoundscapeView>().World = world;
 

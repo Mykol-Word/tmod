@@ -256,6 +256,13 @@ public sealed class SoundApi
 			lua.World.PlaySound( sound );
 	}
 
+	// returns one of the files a sound can be
+	public string Pick( string name )
+	{
+		var files = Find( name ).Files;
+		return files[Random.Shared.Next( files.Count )];
+	}
+
 	// lets scripts change a sound something makes, returning false if they do not want it to be heard
 	private bool Change( ref SoundRequest sound, string name )
 	{

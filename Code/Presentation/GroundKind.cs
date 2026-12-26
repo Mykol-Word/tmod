@@ -1,60 +1,54 @@
 using System;
 
-// what something is made of, as heard in steps and seen in bullet holes, with the letter gmod knows it by
-public sealed record GroundKind( string Word, string Step, string SurfaceName, char Letter )
+// what something is made of by a word in its name: what gmod calls that, and the surface here that is most like it
+public sealed record GroundKind( string Word, string GmodName, string SurfaceName )
 {
-	private const int STEP_SOUNDS = 4;
+	private const string PROPERTY = "$surfaceprop";
 
 	// the first word found decides, so the more telling ones come first
-	private static readonly GroundKind[] KINDS =
+	private static readonly GroundKind[] ALL =
 	{
-		new( "glass", "glass", "glass", 'Y' ),
-		new( "window", "glass", "glass", 'Y' ),
-		new( "grate", "metalgrate", "metal", 'G' ),
-		new( "chainlink", "chainlink", "metal", 'G' ),
-		new( "grass", "grass", "grass", 'U' ),
-		new( "gravel", "gravel", "dirt", 'D' ),
-		new( "sand", "sand", "dirt", 'N' ),
-		new( "mud", "mud", "dirt", 'D' ),
-		new( "snow", "snow", "dirt", 'J' ),
-		new( "dirt", "dirt", "dirt", 'D' ),
-		new( "nature", "dirt", "dirt", 'D' ),
-		new( "carpet", "dirt", "fabric", 'C' ),
-		new( "wood", "wood", "wood", 'W' ),
-		new( "crate", "wood", "wood", 'W' ),
-		new( "metal", "metal", "metal", 'M' ),
-		new( "steel", "metal", "metal", 'M' ),
-		new( "vent", "duct", "metal", 'V' ),
-		new( "tile", "tile", "ceramic", 'T' ),
-		new( "plastic", "tile", "plastic", 'L' ),
-		new( "flesh", "dirt", "flesh", 'F' ),
-		new( "", "concrete", "default", 'C' )
+		new( "glass", "glass", "glass" ),
+		new( "window", "glass", "glass" ),
+		new( "grate", "metalgrate", "metal" ),
+		new( "chainlink", "chainlink", "metal" ),
+		new( "grass", "grass", "grass" ),
+		new( "gravel", "gravel", "dirt" ),
+		new( "sand", "sand", "dirt" ),
+		new( "mud", "mud", "dirt" ),
+		new( "snow", "snow", "dirt" ),
+		new( "dirt", "dirt", "dirt" ),
+		new( "nature", "dirt", "dirt" ),
+		new( "carpet", "carpet", "fabric" ),
+		new( "wood", "wood", "wood" ),
+		new( "crate", "wood_crate", "wood" ),
+		new( "metal", "metal", "metal" ),
+		new( "steel", "metal", "metal" ),
+		new( "vent", "metalvent", "metal" ),
+		new( "tile", "tile", "ceramic" ),
+		new( "plastic", "plastic", "plastic" ),
+		new( "flesh", "flesh", "flesh" ),
+		new( "", "concrete", "default" )
 	};
 
-	public static GroundKind[] All => KINDS;
+	public static GroundKind[] All => ALL;
+
+	// returns what gmod calls what a material is made of, from what its file says if that is known or else its name
+	public static string GetGmodName( string material, ContentFiles files, Surfaces surfaces )
+	{
+		return surfaces.Find( VmtFile.Load( material, files )?.Get( PROPERTY ) ?? "" )?.Name ?? For( material, files ).GmodName;
+	}
 
 	// returns what a material is made of, from what its file says or else its name
 	public static GroundKind For( string material, ContentFiles files )
 	{
-		var given = VmtFile.Load( material, files )?.Get( "$surfaceprop" );
+		var given = VmtFile.Load( material, files )?.Get( PROPERTY );
 		return Find( string.IsNullOrEmpty( given ) ? material : given );
-	}
-
-	// returns the kind a surface in the scene was made with
-	public static GroundKind For( Surface surface )
-	{
-		return Array.Find( KINDS, kind => kind.SurfaceName == surface?.ResourceName ) ?? KINDS[^1];
-	}
-
-	// returns the path of one of gmod's footstep sounds
-	public string GetStepSound( Random random )
-	{
-		return $"player/footsteps/{Step}{random.Next( STEP_SOUNDS ) + 1}.wav";
 	}
 
 	// returns what a name sounds like it is made of
 	public static GroundKind Find( string name )
 	{
-		return Array.Find( KINDS, kind => name.Contains( kind.Word, StringComparison.OrdinalIgnoreCase ) );
+		return Array.Find( ALL, kind => name.Contains( kind.Word, StringComparison.OrdinalIgnoreCase ) );
 	}
 }

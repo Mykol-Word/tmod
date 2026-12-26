@@ -1,0 +1,13 @@
+weapon_pistol shot=Weapon_Pistol.Single dry=Weapon_Pistol.Empty reload=Weapon_Pistol.Reload
+weapon_alyxgun shot=Weapon_Alyx_Gun.Single dry=Weapon_Alyx_Gun.Empty reload=Weapon_Alyx_Gun.Reload
+weapon_357 shot=Weapon_357.Single dry=Weapon_Pistol.Empty
+weapon_smg1 shot=Weapon_SMG1.Single double=Weapon_SMG1.Double dry=Weapon_SMG1.Empty reload=Weapon_SMG1.Reload
+weapon_ar2 shot=Weapon_AR2.Single double=Weapon_IRifle.Single charge=Weapon_CombineGuard.Special1 dry=Weapon_IRifle.Empty reload=Weapon_AR2.Reload
+weapon_shotgun shot=Weapon_Shotgun.Single double=Weapon_Shotgun.Double dry=Weapon_Shotgun.Empty load=Weapon_Shotgun.Reload pump=Weapon_Shotgun.Special1
+weapon_annabelle shot=Weapon_Shotgun.Single double=Weapon_Shotgun.Double dry=Weapon_Shotgun.Empty load=Weapon_Shotgun.Reload pump=Weapon_Shotgun.Special1
+weapon_crossbow shot=Weapon_Crossbow.Single reload=Weapon_Crossbow.Reload
+weapon_rpg shot=Weapon_RPG.Single dry=Weapon_SMG1.Empty
+weapon_frag shot=WeaponFrag.Throw
+weapon_crowbar shot=Weapon_Crowbar.Single dry=Weapon_Crowbar.Single
+weapon_stunstick shot=Weapon_StunStick.Swing dry=Weapon_StunStick.Swing
+weapon_physcannon shot=Weapon_PhysCannon.Launch dry=Weapon_PhysCannon.DryFire

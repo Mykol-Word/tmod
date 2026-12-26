@@ -166,6 +166,13 @@ public static class WeaponApi
 			new StockWeapon( parts[1], parts[2], int.Parse( parts[3] ), int.Parse( parts[4] ), int.Parse( parts[5] ), int.Parse( parts[6] ), int.Parse( parts[7] ), parts[10], parts[11] ) );
 	}
 
+	// returns the names of sounds from lines of a class and what makes each
+	public static Dictionary<string, Dictionary<WeaponAct, string>> ReadSounds( string text )
+	{
+		return text.Split( '\n', StringSplitOptions.RemoveEmptyEntries ).Select( line => line.TrimEnd().Split( ' ' ) ).ToDictionary( parts => parts[0], parts =>
+			parts[1..].Select( part => part.Split( '=' ) ).ToDictionary( pair => Enum.Parse<WeaponAct>( pair[0], true ), pair => pair[1] ) );
+	}
+
 	// plays the animation a weapon has for an activity
 	private static void Animate( ClientLua lua, LuaEntity weapon, int activity )
 	{

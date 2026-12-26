@@ -19,6 +19,8 @@ public sealed class AnimationEvents
 	private const int GROUND_STEPS = 6006;
 	private const int LOUD_STEPS = 6008;
 	private const float SOFT = 0.5f;
+	private const string LEFT = "Left";
+	private const string RIGHT = "Right";
 	private const float GROUND_REACH = 48;
 	private const string USUAL_FEET = "NPC_CombineS";
 	private const int SPARKS = 5002;
@@ -128,7 +130,7 @@ public sealed class AnimationEvents
 	// makes the sound of a foot, which is that of the ground under it for some
 	private static void Step( ClientLua lua, LuaEntity entity, MdlEvent happening )
 	{
-		var side = (happening.Number - LEFT_STEP) % 2 == 0 ? "Left" : "Right";
+		var side = (happening.Number - LEFT_STEP) % 2 == 0 ? LEFT : RIGHT;
 
 		if ( happening.Number < GROUND_STEPS )
 		{
@@ -139,8 +141,8 @@ public sealed class AnimationEvents
 		var place = lua.GetPlace( entity ).Position;
 		var ground = lua.World.Trace( new TraceQuery( place + Vector.UnitZ, place - Vector.UnitZ * GROUND_REACH, default, default, uint.MaxValue, false, null ) );
 
-		if ( ground.IsHit )
-			lua.Sounds.Play( new SoundRequest( ModelApi.GetStepSound( ground.Material, side ) ) { Source = entity }, happening.Number < LOUD_STEPS ? SOFT : 1 );
+		if ( ground.IsHit && lua.Surfaces.Find( ground.Surface ) is { } surface )
+			lua.Sounds.Play( new SoundRequest( surface.GetStep( side == RIGHT ) ) { Source = entity }, happening.Number < LOUD_STEPS ? SOFT : 1 );
 	}
 
 	private static void Show( ClientLua lua, LuaEntity entity, LuaEntity scripted, string effect, int attachment )

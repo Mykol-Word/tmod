@@ -104,6 +104,12 @@ public sealed class ClientLua
 	public AmmoTypes Ammo { get; }
 	public Dictionary<string, StockWeapon> StockWeapons { get; private set; } = new();
 
+	// what surfaces are made of
+	public Surfaces Surfaces { get; private set; } = new();
+
+	// the names of the sounds each of gmod's own weapons makes
+	public Dictionary<string, Dictionary<WeaponAct, string>> WeaponSounds { get; private set; } = new();
+
 	// the materials of decals by the names they go by
 	public Dictionary<string, List<string>> Decals { get; private set; } = new();
 
@@ -269,6 +275,8 @@ public sealed class ClientLua
 		ConVars.AddStandard( read( "convars.txt" ) );
 		Ammo.AddStock( read( "ammo.txt" ) );
 		StockWeapons = WeaponApi.ReadStock( read( "weapons.txt" ) );
+		WeaponSounds = WeaponApi.ReadSounds( read( "weapon_sounds.txt" ) );
+		Surfaces = new Surfaces( read( "surfaces.txt" ) );
 		Decals = DecalApi.ReadStock( read( "decals.txt" ) );
 		Sounds.AddStock( read( "sounds.txt" ) );
 		Gestures = Gesture.ReadAll( read( "gestures.txt" ) );
