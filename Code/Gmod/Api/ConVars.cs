@@ -33,18 +33,19 @@ public enum ConVarFlags
 public sealed class ConVars
 {
 	private const int ID = 27;
-	private const string SAVED = "convars.txt";
 	private const int MAX_TEXT = 255;
 	private const int MAX_BASES = 8;
 
 	// stands before the settings the server is told of and that are kept
 	private const char SENT = '+';
 
+	// stands before those that are only kept
+	private const char KEPT = '*';
+
 	private readonly ClientLua lua;
 	private readonly Dictionary<string, ConVar> all = new( StringComparer.OrdinalIgnoreCase );
 	private readonly HashSet<string> commands = new( StringComparer.OrdinalIgnoreCase );
 	private readonly Dictionary<string, Action<string[]>> own_commands = new( StringComparer.OrdinalIgnoreCase );
-	private Dictionary<string, string> saved;
 
 	public ConVars( ClientLua lua )
 	{
@@ -90,8 +91,13 @@ public sealed class ConVars
 		{
 			var parts = line.Split( ' ', 2 );
 			var value = parts.Length > 1 ? parts[1] : "";
-			var is_sent = parts[0][0] == SENT;
-			Declare( new ConVar { Name = parts[0].TrimStart( SENT ), Default = value, Text = value, Flags = is_sent ? ConVarFlags.Archive | ConVarFlags.UserInfo : ConVarFlags.None, Meta = lua.Api.GetClass( "ConVar" ) } );
+			var flags = parts[0][0] switch
+			{
+				SENT => ConVarFlags.Archive | ConVarFlags.UserInfo,
+				KEPT => ConVarFlags.Archive,
+				_ => ConVarFlags.None
+			};
+			Declare( new ConVar { Name = parts[0].TrimStart( SENT, KEPT ), Default = value, Text = value, Flags = flags, Meta = lua.Api.GetClass( "ConVar" ) } );
 		}
 	}
 
@@ -133,7 +139,7 @@ public sealed class ConVars
 	{
 		all[variable.Name] = variable;
 
-		if ( variable.Flags.HasFlag( ConVarFlags.Archive ) && LoadSaved().TryGetValue( variable.Name, out var text ) )
+		if ( variable.Flags.HasFlag( ConVarFlags.Archive ) && lua.Saved.Find( variable.Name ) is { } text )
 			variable.Text = text;
 
 		if ( variable.Flags.HasFlag( ConVarFlags.UserInfo ) )
@@ -191,7 +197,7 @@ public sealed class ConVars
 			lua.Client.SetUserInfo( variable.Name, value );
 
 		if ( variable.Flags.HasFlag( ConVarFlags.Archive ) )
-			Save( variable );
+			lua.Saved.Set( variable.Name, value );
 
 		lua.CallLibrary( "cvars", "OnConVarChanged", variable.Name, old, value );
 	}
@@ -379,27 +385,5 @@ public sealed class ConVars
 
 		Run( call.String( 1 ), arguments );
 		return call.Return();
-	}
-
-	private Dictionary<string, string> LoadSaved()
-	{
-		if ( saved is not null )
-			return saved;
-
-		saved = new Dictionary<string, string>( StringComparer.OrdinalIgnoreCase );
-
-		foreach ( var line in (lua.Settings.ReadText( SAVED ) ?? "").Split( '\n', StringSplitOptions.RemoveEmptyEntries ) )
-		{
-			var parts = line.TrimEnd( '\r' ).Split( ' ', 2 );
-			saved[parts[0]] = parts.Length > 1 ? parts[1] : "";
-		}
-
-		return saved;
-	}
-
-	private void Save( ConVar variable )
-	{
-		LoadSaved()[variable.Name] = variable.Text.Replace( '\n', ' ' );
-		lua.Settings.WriteText( SAVED, string.Join( '\n', saved.Select( pair => $"{pair.Key} {pair.Value}" ) ) );
 	}
 }

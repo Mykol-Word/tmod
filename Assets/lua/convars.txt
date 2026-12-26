@@ -6,7 +6,8 @@ cl_drawhoverballs 1
 cl_drawworldtooltips 1
 cl_showhints 1
 cl_showfps 0
-cl_downloadfilter all
+*cl_downloadfilter all
+*cl_enable_loadingurl 1
 cl_interp 0.1
 cl_interp_ratio 2
 cl_cmdrate 66
@@ -51,11 +52,12 @@ r_shadows 1
 r_WaterDrawReflection 1
 r_WaterDrawRefraction 1
 sensitivity 3
-snd_mute_losefocus 1
-snd_musicvolume 1
-volume 1
-voice_enable 1
-voice_scale 1
+*snd_mute_losefocus 1
+*snd_musicvolume 1
+*volume 1
+*volume_sfx 1
+*voice_enable 1
+*voice_scale 1
 viewmodel_fov 54
 zoom_sensitivity_ratio 1
 m_pitch 0.022
@@ -69,7 +71,6 @@ cl_forwardspeed 10000
 cl_backspeed 10000
 cl_sidespeed 10000
 cl_upspeed 320
-cl_enable_loadingurl 1
 cl_chatfilters 63
 +cl_playerskin 0
 +cl_playerbodygroups 0

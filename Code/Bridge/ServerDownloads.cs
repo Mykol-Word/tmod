@@ -11,6 +11,8 @@ public sealed class ServerDownloads
 	private const string PACKAGE = ".gma";
 	private const int ADDONS_AHEAD = 5;
 	private const string INSTALLED = "installed/";
+	private const string MAP = ".bsp";
+	private const string SOUNDS = "sound/";
 	private const string URL_SETTING = "sv_downloadurl";
 	private const string PACKED = ".bz2";
 	private const uint GMA_MAGIC = 0x44414d47;
@@ -31,6 +33,9 @@ public sealed class ServerDownloads
 	// gets one file on a server's list, returning false if only the server itself might have it
 	public async Task<bool> Fetch( string name, ContentFiles files, GameClient client )
 	{
+		if ( !IsWanted( name ) )
+			return true;
+
 		if ( TryReadAddon( name, out var id ) )
 		{
 			try
@@ -53,6 +58,18 @@ public sealed class ServerDownloads
 
 		var address = client.ServerConVars.GetValueOrDefault( URL_SETTING, "" ).Trim();
 		return address != "" && await FetchFromWeb( $"{address.TrimEnd( '/' )}/{string.Join( '/', ContentPath.Clean( name ).Split( '/' ).Select( Uri.EscapeDataString ) )}", name );
+	}
+
+	// returns false for files the player chose not to download
+	private static bool IsWanted( string name )
+	{
+		return PlayerSettings.Get( PlayerSettings.DOWNLOADS ) switch
+		{
+			"none" => false,
+			"mapsonly" => name.EndsWith( MAP ) || TryReadAddon( name, out _ ),
+			"nosounds" => !name.Replace( '\\', '/' ).StartsWith( SOUNDS ),
+			_ => true
+		};
 	}
 
 	// returns a workshop addon once those asked for before are here, since the bridge has one file ready at a time

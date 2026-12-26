@@ -300,6 +300,34 @@ GameMenu
 		}
 	}
 
+	.bar
+	{
+		flex-shrink: 0;
+		align-items: center;
+		gap: 4px;
+
+		.tab
+		{
+			padding: 8px 14px;
+			border-radius: 4px;
+			font-size: 15px;
+			font-weight: 600;
+			color: $menu-faint;
+			cursor: pointer;
+
+			&:hover
+			{
+				background-color: $menu-well;
+			}
+
+			&.open
+			{
+				background-color: $menu-blue;
+				color: white;
+			}
+		}
+	}
+
 	.row
 	{
 		flex-wrap: wrap;
@@ -385,17 +413,11 @@ BridgePage
 
 OptionsPage
 {
-	max-width: 1100px;
+	max-width: 820px;
 	align-self: flex-start;
-
-	.columns
-	{
-		gap: 48px;
-	}
 
 	.column
 	{
-		flex: 1 1 0;
 		flex-direction: column;
 		gap: 12px;
 	}
@@ -408,7 +430,7 @@ OptionsPage
 
 		.option-name
 		{
-			width: 240px;
+			min-width: 240px;
 		}
 
 		SliderControl
@@ -461,31 +483,6 @@ ServersPage
 {
 	.bar
 	{
-		flex-shrink: 0;
-		align-items: center;
-		gap: 4px;
-
-		.tab
-		{
-			padding: 8px 14px;
-			border-radius: 4px;
-			font-size: 15px;
-			font-weight: 600;
-			color: $menu-faint;
-			cursor: pointer;
-
-			&:hover
-			{
-				background-color: $menu-well;
-			}
-
-			&.open
-			{
-				background-color: $menu-blue;
-				color: white;
-			}
-		}
-
 		.search
 		{
 			width: 300px;

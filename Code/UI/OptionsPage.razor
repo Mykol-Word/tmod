@@ -3,69 +3,120 @@
 @using Sandbox.UI
 @inherits Panel
 
+@* the settings gmod has pages for, each with a way to s&box's own *@
 <root class="menu-page">
 	<label class="heading">Options</label>
-	<div class="columns">
-		<div class="column">
-			<label class="section">Game</label>
-			<div class="option">
-				<label class="option-name">Field of view</label>
-				<SliderControl Min=@PlayerSettings.MIN_FIELD_OF_VIEW Max=@PlayerSettings.MAX_FIELD_OF_VIEW Step=@( 1f ) Value=@PlayerSettings.FieldOfView OnValueChanged=@PlayerSettings.SetFieldOfView></SliderControl>
-			</div>
-			<div class="option">
-				<label class="option-name">Pages of servers while loading</label>
-				<SwitchControl Value=@PlayerSettings.ShowsLoadingPages OnValueChanged=@PlayerSettings.SetLoadingPages></SwitchControl>
-			</div>
-			<div class="option">
-				<label class="option-name">Dark spawn menu</label>
-				<SwitchControl Value=@IsDark OnValueChanged=@SetDark></SwitchControl>
-			</div>
-			@if ( InstalledGmod.IsInstalled )
-			{
-				<div class="option">
-					<label class="option-name">Models and sounds of my installed GMod (from the next server on)</label>
-					<SwitchControl Value=@PlayerSettings.UsesInstalledGmod OnValueChanged=@PlayerSettings.SetInstalledGmod></SwitchControl>
+	<div class="bar">
+		@foreach ( var name in TABS )
+		{
+			<div class="tab @( tab == name ? "open" : "" )" onclick=@( () => tab = name )>@name</div>
+		}
+	</div>
+	<div class="column">
+		@switch ( tab )
+		{
+			case KEYBOARD:
+				<div class="binds">
+					@foreach ( var (title, action) in KEYS )
+					{
+						<div class="bind">
+							<label class="bind-name">@title</label>
+							<label class="cap">@( Input.GetButtonOrigin( action, true )?.ToUpperInvariant() ?? "none" )</label>
+						</div>
+					}
 				</div>
-			}
-			<label class="section">Settings of s&box</label>
-			<div class="row">
-				@foreach ( var (title, name) in PLATFORM_PAGES )
+				<div class="button" onclick=@Game.Overlay.ShowBinds>Change keys</div>
+				<label class="section">F1 to F4</label>
+				<label class="text">s&box keeps the F keys for itself, so alt and a number stand for them: alt+1 is F1, and so on up to alt+= for F12. To have the real F1 to F4 open the menus of servers, copy this, open the s&box console and paste it. F9 then opens what F1 did.</label>
+				<div class="line" onclick=@Copy>
+					<label class="code">@FUNCTION_KEYS</label>
+					<label class="copy">@( is_copied ? "copied" : "copy" )</label>
+				</div>
+				<label class="text">Escape twice opens this menu where a server has one of its own.</label>
+				break;
+			case MOUSE:
+				<label class="text">Sensitivity, reversed axes and gamepads are the same in every s&box game.</label>
+				<div class="button" onclick=@( () => Game.Overlay.ShowSettingsModal( "controls" ) )>Mouse settings of s&box</div>
+				break;
+			case AUDIO:
+				@foreach ( var (title, setting) in VOLUMES )
 				{
-					<div class="button" onclick=@( () => Game.Overlay.ShowSettingsModal( name ) )>@title</div>
-				}
-			</div>
-		</div>
-		<div class="column">
-			<label class="section">Keys</label>
-			<div class="binds">
-				@foreach ( var (title, action) in KEYS )
-				{
-					<div class="bind">
-						<label class="bind-name">@title</label>
-						<label class="cap">@( Input.GetButtonOrigin( action, true )?.ToUpperInvariant() ?? "none" )</label>
+					<div class="option">
+						<label class="option-name">@title</label>
+						<SliderControl Min=@( 0f ) Max=@( 100f ) Step=@( 1f ) Value=@( PlayerSettings.GetNumber( setting ) * 100 ) OnValueChanged=@( (float value) => SetVolume( setting, value ) )></SliderControl>
 					</div>
 				}
-			</div>
-			<div class="button" onclick=@Game.Overlay.ShowBinds>Change keys</div>
-			<label class="section">F1 to F4</label>
-			<label class="text">s&box keeps the F keys for itself, so alt and a number stand for them: alt+1 is F1, and so on up to alt+= for F12. To have the real F1 to F4 open the menus of servers, copy this, open the s&box console and paste it. F9 then opens what F1 did.</label>
-			<div class="line" onclick=@Copy>
-				<label class="code">@FUNCTION_KEYS</label>
-				<label class="copy">@( is_copied ? "copied" : "copy" )</label>
-			</div>
-			<label class="text">Escape twice opens this menu where a server has one of its own.</label>
-		</div>
+				@Switch( "Silence the audio while the game window is in the background", SoundSettings.MUTES_BEHIND )
+				<label class="text">s&box has volumes of its own for every game, which these are on top of, and lets you choose the speakers.</label>
+				<div class="button" onclick=@( () => Game.Overlay.ShowSettingsModal( "audio" ) )>Sound settings of s&box</div>
+				break;
+			case VIDEO:
+				<label class="text">Resolution, display mode, vertical sync and the quality of the picture are the same in every s&box game.</label>
+				<div class="row">
+					<div class="button" onclick=@( () => Game.Overlay.ShowSettingsModal( "display" ) )>Video settings of s&box</div>
+					<div class="button" onclick=@( () => Game.Overlay.ShowSettingsModal( "graphics" ) )>Graphics settings of s&box</div>
+				</div>
+				break;
+			case VOICE:
+				@Switch( "Enable voice in this game", PlayerSettings.HEARS_VOICE )
+				<div class="option">
+					<label class="option-name">Voice receive volume</label>
+					<SliderControl Min=@( 0f ) Max=@( 100f ) Step=@( 1f ) Value=@( PlayerSettings.GetNumber( SoundSettings.SPEECH ) * 100 ) OnValueChanged=@( (float value) => SetVolume( SoundSettings.SPEECH, value ) )></SliderControl>
+				</div>
+				<label class="text">What you say is recorded by steam, so the microphone is the one chosen in steam's own voice settings.</label>
+				break;
+			case MULTIPLAYER:
+				<div class="option">
+					<label class="option-name">Field of view</label>
+					<SliderControl Min=@PlayerSettings.MIN_FIELD_OF_VIEW Max=@PlayerSettings.MAX_FIELD_OF_VIEW Step=@( 1f ) Value=@PlayerSettings.FieldOfView OnValueChanged=@PlayerSettings.SetFieldOfView></SliderControl>
+				</div>
+				@Switch( "Show the loading pages of servers", PlayerSettings.SHOWS_LOADING_PAGES )
+				<div class="option">
+					<label class="option-name">Dark spawn menu</label>
+					<SwitchControl Value=@IsDark OnValueChanged=@SetDark></SwitchControl>
+				</div>
+				@if ( InstalledGmod.IsInstalled )
+				{
+					<div class="option">
+						<label class="option-name">Models and sounds of my installed GMod (from the next server on)</label>
+						<SwitchControl Value=@PlayerSettings.UsesInstalledGmod OnValueChanged=@PlayerSettings.SetInstalledGmod></SwitchControl>
+					</div>
+				}
+				<label class="section">When a game server tries to download custom content to your computer</label>
+				<div class="row">
+					@foreach ( var (title, value) in DOWNLOADS )
+					{
+						<div class="button @( PlayerSettings.Get( PlayerSettings.DOWNLOADS ) == value ? "main" : "" )" onclick=@( () => PlayerSettings.Set( PlayerSettings.DOWNLOADS, value ) )>@title</div>
+					}
+				</div>
+				break;
+		}
 	</div>
 </root>
 
 @code
 {
-	private static readonly (string Title, string Name)[] PLATFORM_PAGES =
+	private const string KEYBOARD = "Keyboard";
+	private const string MOUSE = "Mouse";
+	private const string AUDIO = "Audio";
+	private const string VIDEO = "Video";
+	private const string VOICE = "Voice";
+	private const string MULTIPLAYER = "Multiplayer";
+	private static readonly string[] TABS = [KEYBOARD, MOUSE, AUDIO, VIDEO, VOICE, MULTIPLAYER];
+
+	private static readonly (string Title, string Setting)[] VOLUMES =
 	[
-		("Video", "display"),
-		("Graphics", "graphics"),
-		("Sound", "audio"),
-		("Mouse", "controls")
+		("Game volume", SoundSettings.VOLUME),
+		("Sound effects volume", SoundSettings.EFFECTS),
+		("Music volume", SoundSettings.MUSIC)
+	];
+
+	private static readonly (string Title, string Value)[] DOWNLOADS =
+	[
+		("Allow all custom files", "all"),
+		("No custom sounds", "nosounds"),
+		("Only maps", "mapsonly"),
+		("No custom files", "none")
 	];
 
 	private static readonly (string Title, string Action)[] KEYS =
@@ -86,6 +137,7 @@
 
 	private const string FUNCTION_KEYS = "bind f1 gm_showhelp; bind f2 gm_showteam; bind f3 gm_showspare1; bind f4 gm_showspare2; bind f9 gameinfo; writekeybindings";
 
+	private string tab = KEYBOARD;
 	private bool is_copied;
 
 	private static bool IsDark => GamePreferences.Theme == InterfaceTheme.Dark;
@@ -101,8 +153,24 @@
 		is_copied = true;
 	}
 
+	private static void SetVolume( string setting, float percent )
+	{
+		PlayerSettings.Set( setting, $"{percent / 100:0.00}" );
+	}
+
+	// shows one of gmod's settings that is on or off
+	private RenderFragment Switch( string title, string setting )
+	{
+		return
+			@<div class="option">
+				<label class="option-name">@title</label>
+				<SwitchControl Value=@PlayerSettings.IsOn( setting ) OnValueChanged=@( (bool value) => PlayerSettings.Set( setting, value ? "1" : "0" ) )></SwitchControl>
+			</div>;
+	}
+
 	protected override int BuildHash()
 	{
-		return HashCode.Combine( is_copied, IsDark, string.Concat( KEYS.Select( key => Input.GetButtonOrigin( key.Action, true ) ) ) );
+		var settings = string.Concat( new[] { SoundSettings.MUTES_BEHIND, PlayerSettings.HEARS_VOICE, PlayerSettings.SHOWS_LOADING_PAGES, PlayerSettings.DOWNLOADS }.Select( PlayerSettings.Get ) );
+		return HashCode.Combine( tab, is_copied, IsDark, settings, string.Concat( KEYS.Select( key => Input.GetButtonOrigin( key.Action, true ) ) ) );
 	}
 }

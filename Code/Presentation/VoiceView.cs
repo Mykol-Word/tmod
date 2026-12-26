@@ -52,7 +52,7 @@ public sealed class VoiceView : Component
 
 	protected override void OnUpdate()
 	{
-		if ( Input.Pressed( "Voice" ) && !Player.Lua.Blocks( "Voice" ) && Client.GetSetting( "sv_voiceenable", 1 ) != 0 )
+		if ( Input.Pressed( "Voice" ) && !Player.Lua.Blocks( "Voice" ) && Client.GetSetting( "sv_voiceenable", 1 ) != 0 && PlayerSettings.IsOn( PlayerSettings.HEARS_VOICE ) )
 			Record( true );
 		else if ( is_recording && !Input.Down( "Voice" ) )
 			Record( false );
@@ -108,7 +108,7 @@ public sealed class VoiceView : Component
 
 	private void Hear( VoicePacket packet )
 	{
-		if ( packet.Data.Length == 0 || packet.Player == Client.PlayerIndex || Client.GetPlayer( packet.Player ) is null )
+		if ( packet.Data.Length == 0 || packet.Player == Client.PlayerIndex || !PlayerSettings.IsOn( PlayerSettings.HEARS_VOICE ) || Client.GetPlayer( packet.Player ) is null )
 			return;
 
 		if ( Lua.Entities.FindIndex( packet.Player ) is { } player && PlayerActionApi.IsMuted( player ) )
@@ -150,6 +150,7 @@ public sealed class VoiceView : Component
 		var stream = new SoundStream( RATE );
 		speaker = speakers[index] = new Speaker { Stream = stream, Handle = stream.Play(), HasPlace = has_place, LastWord = 0 };
 		SoundView.SetReach( speaker.Handle, has_place ? LEVEL : 0 );
+		SoundSettings.RouteSpeech( speaker.Handle );
 
 		if ( is_new )
 		{

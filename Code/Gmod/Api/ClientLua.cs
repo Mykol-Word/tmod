@@ -142,6 +142,9 @@ public sealed class ClientLua
 	// where the game keeps lua's settings and database, which lua cannot reach as files
 	public IDataFolder Settings { get; }
 
+	// the console variables that are kept
+	public SavedSettings Saved { get; init; }
+
 	// the player at this computer, or NULL until they exist
 	public LuaEntity LocalPlayer => Entities.Find( Client.Player );
 
@@ -169,6 +172,7 @@ public sealed class ClientLua
 		Client = client;
 		Data = data;
 		Settings = settings;
+		Saved = new SavedSettings( settings );
 		Scripts = new LuaScripts( client.Lua.Files );
 		Runtime = new LuaRuntime { OnPrint = line => OnPrint?.Invoke( line ) };
 		Api = new LuaApi( Runtime );

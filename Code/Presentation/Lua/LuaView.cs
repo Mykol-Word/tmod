@@ -12,7 +12,6 @@ public sealed class LuaView : Component, IHudEvents
 	private const string DATA = "gmod/data";
 	private const string DUPES = "lua/dupes.txt";
 	private const string DUPES_TAB = "#spawnmenu.category.dupes";
-	private const string SETTINGS = "gmod/settings";
 	private const string BASE = "base";
 	private const string SANDBOX = "sandbox";
 	private const int LAYER_BEHIND = -10;
@@ -88,8 +87,9 @@ public sealed class LuaView : Component, IHudEvents
 		screen.OnOpenChat += is_team => OnOpenChat?.Invoke( is_team );
 		screen.OnCloseChat += () => OnCloseChat?.Invoke();
 
-		Lua = new ClientLua( client, new DiskFolder( DATA ), new DiskFolder( SETTINGS ) )
+		Lua = new ClientLua( client, new DiskFolder( DATA ), new DiskFolder( PlayerSettings.FOLDER ) )
 		{
+			Saved = PlayerSettings.Saved,
 			Files = content.Files,
 			Address = address,
 			Screen = screen,

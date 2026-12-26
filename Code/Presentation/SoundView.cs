@@ -160,7 +160,8 @@ public sealed class SoundView : Component
 	// plays a sound where a cue says, returning null if there is nothing to hear
 	private Playing Start( SoundCue cue )
 	{
-		var path = ContentSounds.Clean( cue.Path ?? World.Client.GetSoundName( cue.Number ) );
+		var name = cue.Path ?? World.Client.GetSoundName( cue.Number );
+		var path = ContentSounds.Clean( name );
 
 		// other channels only hold one sound at a time
 		if ( cue.Channel != AUTO_CHANNEL && cue.Channel != STATIC_CHANNEL )
@@ -179,6 +180,7 @@ public sealed class SoundView : Component
 		handle.Pitch = playing.Pitch * cue.Pitch;
 		handle.Position = cue.Origin;
 		SetReach( handle, cue.Level );
+		SoundSettings.Route( handle, name );
 		sounds.Add( playing );
 
 		if ( IsOwn( cue.Entity ) )

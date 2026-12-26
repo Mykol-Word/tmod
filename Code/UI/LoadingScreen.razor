@@ -41,7 +41,7 @@
 		{
 			var address = Client?.LoadingPage?.Replace( "%s", $"{Sandbox.Game.SteamId}" ).Replace( "%m", Client.Map );
 			var is_web = Uri.TryCreate( address, UriKind.Absolute, out var page ) && page.Scheme is ("http" or "https");
-			return is_web && PlayerSettings.ShowsLoadingPages ? page.AbsoluteUri : null;
+			return is_web && PlayerSettings.IsOn( PlayerSettings.SHOWS_LOADING_PAGES ) ? page.AbsoluteUri : null;
 		}
 	}
 
