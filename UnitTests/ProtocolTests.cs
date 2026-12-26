@@ -51,6 +51,21 @@ public class ProtocolTests
 		Assert.IsNull( Challenge.Parse( packet ) );
 	}
 
+	// many servers leave out who they are to steam
+	[TestMethod]
+	public void ShortJoinChallengesAreRead()
+	{
+		var writer = Connectionless.Begin( (byte)'A' );
+		writer.WriteInt( 1515145523 );
+		writer.WriteInt( 7 );
+		writer.WriteInt( 9 );
+		writer.WriteInt( 3 );
+		writer.WriteBytes( new byte[2] );
+		var challenge = Challenge.Parse( writer.ToArray() );
+		Assert.AreEqual( (7, 9, 3), (challenge.ServerChallenge, challenge.ClientChallenge, challenge.AuthProtocol) );
+		Assert.AreEqual( 0ul, challenge.ServerSteamId );
+	}
+
 	[TestMethod]
 	public void EventsArriveAsDescribed()
 	{

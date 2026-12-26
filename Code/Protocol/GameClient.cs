@@ -47,9 +47,11 @@ public sealed class GameClient
 	// gmod build this client matches, for servers that do not say which they run
 	public const string GAME_VERSION = "2026.04.29";
 
+	// the version the server runs, which this then claims to be
+	public string GameVersion { get; }
+
 	private readonly Action<byte[]> send;
 	private readonly SteamTicket ticket;
-	private readonly string game_version;
 	private readonly PacketAssembler assembler = new();
 	private readonly HashSet<string> logged = new();
 	private readonly List<StringTable> tables = new();
@@ -73,7 +75,7 @@ public sealed class GameClient
 
 	public Dictionary<string, string> UserInfo { get; } = new()
 	{
-		["name"] = "terry",
+		["name"] = "unnamed",
 		["rate"] = "1048576",
 		["cl_updaterate"] = "66",
 		["cl_cmdrate"] = "66",
@@ -193,7 +195,7 @@ public sealed class GameClient
 	{
 		this.send = send;
 		this.ticket = ticket;
-		this.game_version = game_version;
+		GameVersion = game_version;
 		handshake = Challenge.Request( client_challenge );
 		Entities.OnBaseline += AcknowledgeBaseline;
 		Events.OnChanged += SendWantedEvents;
@@ -436,7 +438,7 @@ public sealed class GameClient
 				Challenge = challenge,
 				PlayerName = UserInfo["name"],
 				Password = Password,
-				GameVersion = game_version,
+				GameVersion = GameVersion,
 				Ticket = ticket
 			}.ToPacket();
 			last_handshake = 0;

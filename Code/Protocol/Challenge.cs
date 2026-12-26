@@ -4,10 +4,14 @@ public sealed record Challenge
 	private const byte REPLY = (byte)'A';
 	private const int MAGIC = 1515145523;
 	private const int SHORT_REPLY_BITS = 32;
+	private const int IDENTITY_BITS = 64;
+	private const int FLAG_BITS = 8;
 
 	public int ServerChallenge { get; init; }
 	public int ClientChallenge { get; init; }
 	public int AuthProtocol { get; init; }
+
+	// who the server is to steam, which many leave out
 	public ulong ServerSteamId { get; init; }
 	public bool IsSecure { get; init; }
 
@@ -38,8 +42,8 @@ public sealed record Challenge
 			ServerChallenge = server_challenge,
 			ClientChallenge = client_challenge,
 			AuthProtocol = auth_protocol,
-			ServerSteamId = reader.ReadULong(),
-			IsSecure = reader.ReadByte() != 0
+			ServerSteamId = reader.Remaining >= IDENTITY_BITS ? reader.ReadULong() : 0,
+			IsSecure = reader.Remaining >= FLAG_BITS && reader.ReadByte() != 0
 		};
 	}
 
