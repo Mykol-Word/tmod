@@ -162,6 +162,9 @@ public sealed class GameClient
 	// the last of the player's commands that the latest snapshot includes
 	public int ProcessedCommand { get; private set; }
 
+	// the names of the files the server offers
+	public IEnumerable<string> Offered => FindTable( DOWNLOAD_TABLE ).Entries.Select( file => file.Name );
+
 	// tells whether a file the server offers is already here
 	public Func<string, bool> HasFile { get; init; } = _ => false;
 

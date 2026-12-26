@@ -19,12 +19,13 @@ public sealed class Transfer : IDisposable
 		this.file = file;
 	}
 
-	// fetches workshop/ and an addon's number, installed/ and a map of the installed gmod, or a web address, throwing if it cannot be had
+	// fetches workshop/ and an addon's number with those of the next ones after it, installed/ and a map of the installed gmod, or a web address, throwing if it cannot be had
 	public static async Task<Transfer> Start( string source, Func<SteamUser> steam, IPAddress server, Action<ulong, ulong> on_progress, CancellationToken stop )
 	{
-		if ( source.StartsWith( WORKSHOP ) && ulong.TryParse( source.AsSpan( WORKSHOP.Length ), out var id ) )
+		if ( source.StartsWith( WORKSHOP ) )
 		{
-			var (path, version) = await Workshop.Download( id, steam, on_progress, stop );
+			var ids = source[WORKSHOP.Length..].Split( ',' ).Select( ulong.Parse ).ToArray();
+			var (path, version) = await Workshop.Download( ids[0], ids[1..], steam, on_progress, stop );
 			return new Transfer( new FileStream( path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete ) ) { Version = version };
 		}
 

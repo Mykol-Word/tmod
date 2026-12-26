@@ -98,7 +98,7 @@ public sealed class LuaView : Component, IHudEvents
 			Address = address,
 			Screen = screen,
 			Fetch = WebFetch.Send,
-			FetchAddon = downloads.GetAddon
+			FetchAddon = id => downloads.GetAddon( id )
 		};
 		images.Lua = Lua;
 		Lua.OnPrint += text => Tell( LuaText.FromBytes( text ), false );

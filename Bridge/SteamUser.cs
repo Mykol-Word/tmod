@@ -54,10 +54,10 @@ public sealed class SteamUser : IDisposable
 		return [.. BitConverter.GetBytes( SteamAPI_ISteamUser_GetSteamID( user ) ), .. ticket.AsSpan( 0, (int)length )];
 	}
 
-	// asks steam to download a workshop item before anything else, returning false if it will not
-	public bool DownloadItem( ulong id )
+	// asks steam to download a workshop item, before anything else if it is urgent, returning false if it will not
+	public bool DownloadItem( ulong id, bool is_urgent )
 	{
-		return SteamAPI_ISteamUGC_DownloadItem( workshop, id, true );
+		return SteamAPI_ISteamUGC_DownloadItem( workshop, id, is_urgent );
 	}
 
 	// lets steam carry on with what it was asked

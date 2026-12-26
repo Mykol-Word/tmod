@@ -18,18 +18,18 @@ public sealed class Workshop
 		this.steam = steam;
 	}
 
-	// returns an addon's file and when it was made, throwing if it cannot be had
-	public static async Task<(string Path, uint Version)> Download( ulong id, Func<SteamUser> steam, Action<ulong, ulong> on_progress, CancellationToken stop )
+	// returns an addon's file and when it was made, throwing if it cannot be had, while steam gets on with the next ones
+	public static async Task<(string Path, uint Version)> Download( ulong id, ulong[] next, Func<SteamUser> steam, Action<ulong, ulong> on_progress, CancellationToken stop )
 	{
-		var (place, version) = await GetPlace( id, steam, on_progress, stop );
+		var (place, version) = await GetPlace( id, next, steam, on_progress, stop );
 		return (FindFile( place ) ?? throw new InvalidOperationException( $"{id} has no addon file" ), version);
 	}
 
-	private static async Task<(string Place, uint Version)> GetPlace( ulong id, Func<SteamUser> steam, Action<ulong, ulong> on_progress, CancellationToken stop )
+	private static async Task<(string Place, uint Version)> GetPlace( ulong id, ulong[] next, Func<SteamUser> steam, Action<ulong, ulong> on_progress, CancellationToken stop )
 	{
 		try
 		{
-			return await new Workshop( steam() ).Download( id, on_progress, stop );
+			return await new Workshop( steam() ).Download( id, next, on_progress, stop );
 		}
 		catch ( InvalidOperationException error )
 		{
@@ -39,12 +39,17 @@ public sealed class Workshop
 	}
 
 	// has steam get an addon, returning its folder and when it was made
-	private async Task<(string Place, uint Version)> Download( ulong id, Action<ulong, ulong> on_progress, CancellationToken stop )
+	private async Task<(string Place, uint Version)> Download( ulong id, ulong[] next, Action<ulong, ulong> on_progress, CancellationToken stop )
 	{
+		foreach ( var later in next.Where( later => !IsReady( later ) ) )
+		{
+			steam.DownloadItem( later, false );
+		}
+
 		if ( IsReady( id ) )
 			return steam.GetItemPlace( id );
 
-		if ( !steam.DownloadItem( id ) )
+		if ( !steam.DownloadItem( id, true ) )
 			throw new InvalidOperationException( $"steam refused to download {id}" );
 
 		var timeout = await SteamTool.IsPublic( id, stop ) ? START_TIMEOUT_MS : HIDDEN_TIMEOUT_MS;

@@ -9,6 +9,7 @@ public sealed class ServerDownloads
 	private const string WORKSHOP_FOLDER = "gmod/workshop";
 	private const long MAX_ADDON = 1024 * 1024 * 1024;
 	private const string PACKAGE = ".gma";
+	private const int ADDONS_AHEAD = 5;
 	private const string INSTALLED = "installed/";
 	private const string URL_SETTING = "sv_downloadurl";
 	private const string PACKED = ".bz2";
@@ -30,11 +31,11 @@ public sealed class ServerDownloads
 	// gets one file on a server's list, returning false if only the server itself might have it
 	public async Task<bool> Fetch( string name, ContentFiles files, GameClient client )
 	{
-		if ( name.EndsWith( PACKAGE ) && ulong.TryParse( name[..^PACKAGE.Length], NumberStyles.None, CultureInfo.InvariantCulture, out var id ) )
+		if ( TryReadAddon( name, out var id ) )
 		{
 			try
 			{
-				files.Add( await GetAddon( id ) );
+				files.Add( await GetAddon( id, FindNext( id, client ) ) );
 			}
 			catch ( Exception error )
 			{
@@ -55,9 +56,22 @@ public sealed class ServerDownloads
 	}
 
 	// returns a workshop addon once those asked for before are here, since the bridge has one file ready at a time
-	public Task<GmaArchive> GetAddon( ulong id )
+	public Task<GmaArchive> GetAddon( ulong id, params IReadOnlyList<ulong> next )
 	{
-		return InTurn( () => OpenAddon( id ) );
+		return InTurn( () => OpenAddon( id, next ) );
+	}
+
+	// returns the addons on a server's list after one, few enough not to fill the disk of someone who stops joining
+	private static List<ulong> FindNext( ulong id, GameClient client )
+	{
+		var addons = client.Offered.Select( name => TryReadAddon( name, out var addon ) ? addon : 0 ).Where( addon => addon != 0 );
+		return addons.SkipWhile( addon => addon != id ).Skip( 1 ).Take( ADDONS_AHEAD ).ToList();
+	}
+
+	private static bool TryReadAddon( string name, out ulong id )
+	{
+		id = 0;
+		return name.EndsWith( PACKAGE ) && ulong.TryParse( name[..^PACKAGE.Length], NumberStyles.None, CultureInfo.InvariantCulture, out id );
 	}
 
 	// returns the server's map from another server or an installed gmod, or null, as servers often cannot send gmod's own
@@ -108,10 +122,10 @@ public sealed class ServerDownloads
 	}
 
 	// returns a workshop addon, downloading it if this version is not here yet
-	private async Task<GmaArchive> OpenAddon( ulong id )
+	private async Task<GmaArchive> OpenAddon( ulong id, IReadOnlyList<ulong> next )
 	{
 		on_status( $"getting workshop addon {id}" );
-		var source = await bridge.Fetch( $"workshop/{id}", part => on_status( $"getting workshop addon {id}, {part:P0}" ) );
+		var source = await bridge.Fetch( $"workshop/{string.Join( ',', next.Prepend( id ) )}", part => on_status( $"getting workshop addon {id}, {part:P0}" ) );
 		var path = $"{WORKSHOP_FOLDER}/{id}_{source.Version}{PACKAGE}";
 
 		if ( !IsWhole( path ) )
