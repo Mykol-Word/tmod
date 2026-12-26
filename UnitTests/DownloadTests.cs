@@ -60,6 +60,18 @@ public class DownloadTests
 		CollectionAssert.AreEqual( new[] { "models/a.mdl", "models/b.mdl" }, table.Entries.Select( entry => entry.Name ).ToArray() );
 	}
 
+	// some servers write every name in small letters
+	[TestMethod]
+	public void StringTableNamesAreFoundInAnyCase()
+	{
+		var writer = new BitWriter();
+		WriteEntry( writer, 0, 0, "" );
+		WriteEntry( writer, 0, 0, "openmenu" );
+		var table = new StringTable( "networkstring", 1024, 0 );
+		table.Update( new BitReader( writer.ToArray() ), 2 );
+		Assert.AreEqual( 1, table.Find( "OpenMenu" ) );
+	}
+
 	// writes the next entry, whose name starts with part of an earlier one if a length is given
 	private static void WriteEntry( BitWriter writer, uint history, uint shared, string name )
 	{

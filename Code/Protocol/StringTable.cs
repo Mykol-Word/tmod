@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Numerics;
 
@@ -16,7 +17,9 @@ public sealed class StringTable
 	}
 
 	private readonly List<Entry> entries = new();
-	private readonly Dictionary<string, int> places = new();
+
+	// source looks names up in any case, and some servers write them all in small letters
+	private readonly Dictionary<string, int> places = new( StringComparer.OrdinalIgnoreCase );
 	private readonly int max_entries;
 	private readonly int fixed_data_bits;
 
@@ -61,7 +64,7 @@ public sealed class StringTable
 		}
 	}
 
-	// returns the number of the first entry with a name, or 0
+	// returns the number of the first entry with a name in any case, or 0
 	public int Find( string name )
 	{
 		return places.GetValueOrDefault( name );
