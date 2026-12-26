@@ -74,7 +74,14 @@ A server lists files its players need in the `downloadables` table. Workshop add
 - **FastDL** (`sv_downloadurl`): the game asks for the `.bz2` first, then the plain file. Addresses without a name go through the bridge
 - **The connection**: whatever the web does not have is asked of the server itself
 
-Files from the web and the server are kept apart per server in `gmod/downloads`.
+Up to 8 files from the web come at once. The bridge has steam queue the next 5 addons while one is fetched, and gives up on those that were removed from the workshop after 3 seconds.
+
+Files from the web and the server are kept apart per server in `gmod/downloads`. Two kinds are shared between servers, since their hash proves they are the same:
+
+- **Scripts** (`gmod/lua`, `ScriptCache`): only those not here yet are asked for, like gmod does
+- **The map** (`MapCopy`): servers refuse files over 16 MB unless told otherwise, and expect players to have `gm_construct` and `gm_flatgrass`, which are larger. A copy another server sent is used, or that of an installed gmod, which the bridge reads. Without either such a server cannot be joined
+
+Servers from before gmod's current network format are refused with their version, as gmod itself cannot join them either.
 
 Addons a script asks for while playing (`steamworks.DownloadUGC`) come the same way.
 

@@ -104,7 +104,9 @@ Done when: gmod's own `includes/` loads without errors and its `hook`, `net` and
 - [x] Dupe files, saved with a picture and listed in the spawn menu. Saves are kept, in a format not checked against gmod yet
 - [ ] Videos and sentences. They log their names
 - [x] Sandbox, darkrp and trouble in terrorist town checked on a local server
-- [ ] Trying it on public servers
+- [x] Trying it on public servers: sandbox, darkrp, terrortown, murder, prop hunt, deathrun and zombie survival join and draw
+- [ ] Playing on public servers with others
+- [ ] Gmod's own maps for players without gmod, on servers that do not send them
 
 Done when: sandbox, then trouble in terrorist town, then darkrp are playable on public servers.
 
