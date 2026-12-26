@@ -272,6 +272,13 @@ public class GmodApiTests
 	}
 
 	[TestMethod]
+	public void UnderscoresSortBeforeLetters()
+	{
+		var scripts = new LuaScripts( new Dictionary<string, byte[]> { ["lua/autorun/pointshop.lua"] = [], ["addons/libk/lua/autorun/_libk.lua"] = [], ["lua/autorun/Zoo.lua"] = [] } );
+		CollectionAssert.AreEqual( new[] { "_libk.lua", "pointshop.lua", "Zoo.lua" }, scripts.GetFiles( "autorun" ) );
+	}
+
+	[TestMethod]
 	public void LongPagesAreReadToTheirEnd()
 	{
 		var links = string.Concat( Enumerable.Repeat( $"<li><a href='{new string( 'x', 200 )}'>addon</a></li>", 100 ) );

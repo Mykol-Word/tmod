@@ -25,7 +25,7 @@ public sealed class LuaScripts
 		places.Clear();
 
 		// what comes later replaces what has the same path
-		foreach ( var file in files.Keys.OrderBy( GetPriority ).ThenBy( file => file, StringComparer.OrdinalIgnoreCase ) )
+		foreach ( var file in files.Keys.OrderBy( GetPriority ).ThenBy( file => file.ToLowerInvariant(), StringComparer.Ordinal ) )
 		{
 			places[GetPath( file )] = file;
 		}
@@ -46,7 +46,7 @@ public sealed class LuaScripts
 		return places.GetValueOrDefault( Clean( folder + clean ) ) ?? places.GetValueOrDefault( clean );
 	}
 
-	// returns the names of the files in a folder, in alphabetical order
+	// returns the names of the files in a folder in alphabetical order, where an underscore comes before letters
 	public List<string> GetFiles( string folder )
 	{
 		return GetNames( folder ).Where( name => !name.Contains( '/' ) ).ToList();
@@ -106,6 +106,6 @@ public sealed class LuaScripts
 	private IEnumerable<string> GetNames( string folder )
 	{
 		var start = Clean( folder ) + "/";
-		return places.Keys.Where( path => path.StartsWith( start, StringComparison.OrdinalIgnoreCase ) ).Select( path => path[start.Length..] ).OrderBy( name => name, StringComparer.OrdinalIgnoreCase );
+		return places.Keys.Where( path => path.StartsWith( start, StringComparison.OrdinalIgnoreCase ) ).Select( path => path[start.Length..] ).OrderBy( name => name.ToLowerInvariant(), StringComparer.Ordinal );
 	}
 }

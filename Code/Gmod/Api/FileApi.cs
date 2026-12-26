@@ -307,10 +307,10 @@ public static class FileApi
 			var matching = names.Where( name => Matches( name, pattern ) ).Distinct();
 			var sorted = sorting switch
 			{
-				"namedesc" => matching.OrderByDescending( name => name, StringComparer.OrdinalIgnoreCase ),
+				"namedesc" => matching.OrderByDescending( name => name.ToLowerInvariant(), StringComparer.Ordinal ),
 				"dateasc" when is_data => matching.OrderBy( name => lua.Data.GetTime( $"{folder}/{name}".TrimStart( '/' ) ) ),
 				"datedesc" when is_data => matching.OrderByDescending( name => lua.Data.GetTime( $"{folder}/{name}".TrimStart( '/' ) ) ),
-				_ => matching.OrderBy( name => name, StringComparer.OrdinalIgnoreCase )
+				_ => matching.OrderBy( name => name.ToLowerInvariant(), StringComparer.Ordinal )
 			};
 			var list = new LuaTable();
 

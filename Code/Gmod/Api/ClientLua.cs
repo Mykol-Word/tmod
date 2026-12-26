@@ -907,7 +907,7 @@ public sealed class ClientLua
 	{
 		return Scripts.GetFiles( folder ).Where( file => file.EndsWith( ".lua" ) ).Select( file => (Name: file[..^".lua".Length], Path: $"{folder}/{file}") )
 			.Concat( Scripts.GetFolders( folder ).Select( name => (Name: name, Path: FindMainScript( $"{folder}/{name}" )) ) )
-			.Where( found => found.Path is not null ).OrderBy( found => found.Name, StringComparer.OrdinalIgnoreCase );
+			.Where( found => found.Path is not null ).OrderBy( found => found.Name.ToLowerInvariant(), StringComparer.Ordinal );
 	}
 
 	// returns the file of a scripted thing's folder that clients run, or null if it has none
