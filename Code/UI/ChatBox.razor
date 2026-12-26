@@ -43,6 +43,7 @@
 			Close();
 
 		SetClass( "open", is_open );
+		SetClass( "replaced", !Hud.IsVisible( HudElement.Chat ) );
 
 		if ( is_open && Chat.Typed != typed )
 		{

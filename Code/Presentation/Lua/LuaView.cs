@@ -24,7 +24,8 @@ public sealed class LuaView : Component, IHudEvents
 		("CHudHealth", HudElement.Vitals),
 		("CHudAmmo", HudElement.Ammo),
 		("CHudWeaponSelection", HudElement.Inventory),
-		("CHudCrosshair", HudElement.Crosshair)
+		("CHudCrosshair", HudElement.Crosshair),
+		("CHudChat", HudElement.Chat)
 	};
 
 	// functions of the base gamemode that draw what the game draws itself, unless a gamemode has its own

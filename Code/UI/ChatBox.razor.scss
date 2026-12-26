@@ -4,4 +4,9 @@
 ChatBox.in-game
 {
 	bottom: 24%;
+
+	&.replaced
+	{
+		display: none;
+	}
 }

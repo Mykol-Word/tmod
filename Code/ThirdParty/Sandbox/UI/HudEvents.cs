@@ -74,9 +74,8 @@ public enum HudElement
 	AmmoPickups = Pickups,
 
 	/// <summary>
-	/// Former Sandbox chat HUD flag. The platform now controls chat visibility.
+	/// The chat, which servers often replace with their own.
 	/// </summary>
-	[Obsolete( "Chat visibility is controlled by the platform." )]
 	Chat = 1 << 12,
 
 	/// <summary>
