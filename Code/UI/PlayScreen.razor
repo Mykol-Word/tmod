@@ -24,7 +24,6 @@
 
 	// how soon a second press has to come to get past a server that keeps the menu closed
 	private const float AGAIN_SECONDS = 0.6f;
-	private const float HINT_SECONDS = 5;
 
 	// how many frames in a row have to be quick for the world to be ready, as drawing things for the first time takes long
 	private const int READY_FRAMES = 15;
@@ -32,7 +31,6 @@
 
 	private static int quick_frames;
 	private static RealTimeSince since_escape;
-	private static bool is_told;
 
 	// true until the server's world is there and drawn without holding up the game
 	public static bool IsLoading => ServerSession.IsBusy && (ServerSession.Player is null || quick_frames < READY_FRAMES);
@@ -67,7 +65,6 @@
 	{
 		base.OnDestroy();
 		IsPaused = false;
-		is_told = false;
 		Input.Suppressed = false;
 	}
 
@@ -91,12 +88,6 @@
 		}
 
 		IsPaused = is_forced || ServerSession.Lua.AllowsPauseMenu();
-
-		if ( IsPaused || is_told )
-			return;
-
-		is_told = true;
-		Notices.AddNotice( "info", "press escape twice for the game's own menu", HINT_SECONDS );
 	}
 
 	protected override int BuildHash()

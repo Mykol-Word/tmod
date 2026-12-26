@@ -15,13 +15,13 @@
 	else if ( status.State is HostState.Missing or HostState.Installing )
 	{
 		<label class="heading">Start New Game</label>
-		<label class="text">Your own games run on Facepunch's dedicated server for Garry's Mod. It is free, needs no Garry's Mod, and has its maps. The bridge gets it from Steam once: about 4 GB to download and 7 GB on the disk.</label>
+		<label class="text">Needs the free Garry's Mod dedicated server: a 4 GB download, 7 GB on disk.</label>
 		@if ( status.State == HostState.Installing )
 		{
 			<div class="track">
 				<div class="done" style="width: @( (int)(status.Progress * 100) )%"></div>
 			</div>
-			<label class="text">@( status.Progress > 0 ? $"{(int)(status.Progress * 100)}%, which goes on while you play elsewhere" : "Getting ready" )</label>
+			<label class="text">@( status.Progress > 0 ? $"{(int)(status.Progress * 100)}%" : "Getting ready" )</label>
 		}
 		else
 		{
@@ -75,11 +75,11 @@
 						<DropDown Options=@REACH_OPTIONS Value=@( $"{reach}" ) ValueChanged=@PickReach />
 						@if ( reach == HostReach.Internet )
 						{
-							<label class="text">Your router has to forward udp port 27015 to this computer</label>
+							<label class="text">Needs udp port 27015 forwarded</label>
 						}
 					}
 					<label class="caption">Workshop collection</label>
-					<TextEntry class="field" Placeholder="Number of a collection of addons" Value:bind=@collection />
+					<TextEntry class="field" Placeholder="Collection id" Value:bind=@collection />
 					@foreach ( var setting in gamemode.Settings.Where( setting => !setting.IsSwitch ) )
 					{
 						<div class="setting" tooltip=@setting.Help @key=@setting.Name>

@@ -4,7 +4,10 @@
 
 <root class="menu-page narrow">
 	<label class="heading">Bridge</label>
-	<label class="text">Games on s&box cannot talk to gmod servers by themselves. The bridge is a small program next to the game that passes everything on.</label>
+	@if ( !is_working )
+	{
+		<label class="text">Joining gmod servers needs the bridge, a small program that runs beside the game.</label>
+	}
 	<div class="state">
 		<div class="light @( is_working ? "good" : "bad" )"></div>
 		<Label Tokenize=@false Text=@state />
