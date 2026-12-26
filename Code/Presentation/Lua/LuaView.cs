@@ -30,7 +30,6 @@ public sealed class LuaView : Component, IHudEvents
 	// functions of the base gamemode that draw what the game draws itself, unless a gamemode has its own
 	private static readonly (string Name, HudElement Element)[] LUA_PARTS =
 	{
-		("HUDDrawTargetID", HudElement.Nameplates),
 		("HUDDrawPickupHistory", HudElement.Pickups),
 		("DrawDeathNotice", HudElement.KillFeed)
 	};
@@ -97,8 +96,8 @@ public sealed class LuaView : Component, IHudEvents
 			FetchAddon = downloads.GetAddon
 		};
 		images.Lua = Lua;
-		Lua.OnPrint += text => Log.Info( LuaText.FromBytes( text ) );
-		Lua.OnWarning += text => Log.Warning( LuaText.FromBytes( text ) );
+		Lua.OnPrint += text => Tell( LuaText.FromBytes( text ), false );
+		Lua.OnWarning += text => Tell( LuaText.FromBytes( text ), true );
 		studios = new Studios( images );
 		views = new WorldViews( GameObject );
 		behind = AddLayer( images, LAYER_BEHIND, false );
@@ -123,6 +122,17 @@ public sealed class LuaView : Component, IHudEvents
 		Lua.AddData( name => FileSystem.Mounted.ReadAllText( $"lua/{name}" ) );
 		Lua.Start( client.Gamemode );
 		Lua.RunText( FileSystem.Mounted.ReadAllText( DUPES ), DUPES );
+	}
+
+	// prints a line to s&box's console and the one in the menu
+	private static void Tell( string text, bool is_warning )
+	{
+		ConsoleLog.Add( text, is_warning );
+
+		if ( is_warning )
+			Log.Warning( text );
+		else
+			Log.Info( text );
 	}
 
 	// opens the spawn menu at the player's duplications, listing them again

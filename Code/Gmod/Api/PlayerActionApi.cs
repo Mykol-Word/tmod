@@ -88,7 +88,7 @@ public static class PlayerActionApi
 		api.AddGet( "Player:IsSpeaking", player => lua.Voices.ContainsKey( player.Index ) );
 		api.AddGet( "Player:IsVoiceAudible", player => player != lua.LocalPlayer && !IsMuted( player ) );
 		api.AddGet( "Player:IsPlayingTaunt", player => lua.Time < EntityApi.GetNumber( player, TAUNT_END, false ) );
-		api.Add( "util.IsPlayerSpeaking", call => call.Return( lua.Voices.ContainsKey( call.Integer( 1 ) ) ) );
+		api.Add( "util.IsPlayerSpeaking", call => lua.Voices.TryGetValue( call.Integer( 1 ), out var volume ) ? call.Return( true, volume ) : call.Return( false ) );
 		api.AddGet( "Player:VoiceVolume", player => lua.Voices.GetValueOrDefault( player.Index ) );
 		api.AddGet( "Player:IsMuted", player => IsMuted( player ) );
 		api.AddGet( "Player:GetFlashlightColor", player => player.Variables.TryGetValue( FLASHLIGHT, out var colour ) ? colour : GlobalApi.MakeColour( lua, (255, 255, 255, 255) ) );
@@ -124,7 +124,7 @@ public static class PlayerActionApi
 	// tells scripts which class of the gamemode each player has, when that changes
 	public static void FollowClasses( ClientLua lua )
 	{
-		foreach ( var player in lua.Entities.All.Where( entity => entity.Kind == "Player" ).ToList() )
+		foreach ( var player in lua.Entities.Players.ToList() )
 		{
 			var number = EntityApi.GetNumber( player, CLASS );
 

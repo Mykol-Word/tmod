@@ -1,0 +1,21 @@
+@inherits PanelComponent
+
+<root>
+	<i>volume_up</i>
+</root>
+
+@code
+{
+	private const float SIZE = 128f;
+
+	// adds the sign gmod shows above someone who talks, facing the camera
+	public static GameObject Create( GameObject parent )
+	{
+		var sign = new GameObject( parent, true, "voice" );
+		var panel = sign.AddComponent<Sandbox.WorldPanel>();
+		panel.PanelSize = SIZE;
+		panel.Billboard = TextRenderer.BillboardMode.Always;
+		sign.AddComponent<VoiceIcon>();
+		return sign;
+	}
+}

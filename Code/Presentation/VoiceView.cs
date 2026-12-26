@@ -7,6 +7,8 @@ public sealed class VoiceView : Component
 	private const int LEVEL = 75;
 	private const float SILENCE_SECONDS = 0.4f;
 	private const string VOLUME = "voice_volume";
+	private const string SHOWS_ICONS = "mp_show_voice_icons";
+	private const float ICON_HEIGHT = 16f;
 
 	private sealed class Speaker
 	{
@@ -14,6 +16,7 @@ public sealed class VoiceView : Component
 		public SoundHandle Handle { get; init; }
 		public bool HasPlace { get; set; }
 		public RealTimeSince LastWord { get; set; }
+		public GameObject Icon { get; set; }
 	}
 
 	private readonly Dictionary<int, Speaker> speakers = new();
@@ -64,9 +67,27 @@ public sealed class VoiceView : Component
 
 		foreach ( var (index, speaker) in speakers )
 		{
-			if ( speaker.HasPlace && Player.World.FindIndex( index ) is { } view )
+			var view = Player.World.FindIndex( index );
+
+			if ( speaker.HasPlace && view is not null )
 				speaker.Handle.Position = view.WorldPosition + Vector3.Up * view.Bounds.Maxs.z;
+
+			ShowIcon( speaker, index == Client.PlayerIndex ? null : view );
 		}
+	}
+
+	// keeps the sign that someone talks above their head, or hides it if they are not seen
+	private void ShowIcon( Speaker speaker, EntityView view )
+	{
+		if ( view is null || !view.Entity.IsVisible || Lua.ConVars.Find( SHOWS_ICONS ) is { Number: 0 } )
+		{
+			speaker.Icon?.Destroy();
+			speaker.Icon = null;
+			return;
+		}
+
+		speaker.Icon ??= Sandbox.UI.VoiceIcon.Create( GameObject );
+		speaker.Icon.WorldPosition = view.WorldPosition + Vector3.Up * (view.Bounds.Maxs.z + ICON_HEIGHT);
 	}
 
 	private void Record( bool is_on )
@@ -139,15 +160,16 @@ public sealed class VoiceView : Component
 		return speaker;
 	}
 
+	// tells lua who starts or stops talking, by number only if they are too far away to be known
 	private void Tell( string hook, int index )
 	{
-		if ( Lua.Entities.FindIndex( index ) is { } player )
-			Lua.RunHook( hook, player );
+		Lua.RunHook( hook, Lua.Entities.FindIndex( index ) ?? Lua.Entities.Null, index );
 	}
 
 	private static void Stop( Speaker speaker )
 	{
 		speaker.Handle.Stop();
 		speaker.Stream.Dispose();
+		speaker.Icon?.Destroy();
 	}
 }
