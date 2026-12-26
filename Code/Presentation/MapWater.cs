@@ -3,19 +3,25 @@ public static class MapWater
 {
 	private const string USUAL = "materials/water/green.water.vmat";
 
-	// how deep water of an unknown kind can be seen into
-	private const float USUAL_DEPTH = 384;
+	// what water of an unknown kind looks like
+	private static readonly WaterLook UNKNOWN = new( null, 0, 384 );
+
+	// source counts how far one looks through water and the engine how deep it is, which is this much of it at the usual slant
+	private const float SLANT = 0.5f;
 
 	// how far away water is clear in maps that do not say
 	public const float USUAL_REACH = 2000;
 
 	// adds the water of a map in the colour its own water has, if that is known
-	public static void Add( GameObject target, IEnumerable<ConvexShape> pools, VmtFile look, WaterDetail detail )
+	public static void Add( GameObject target, IEnumerable<ConvexShape> pools, WaterLook look, WaterDetail detail )
 	{
 		var material = Material.Load( USUAL ).CreateCopy();
-		var depth = look?.GetNumber( "$fogend", USUAL_DEPTH ) ?? USUAL_DEPTH;
-		material.Set( "WaterFogDepthRange", new Vector2( look?.GetNumber( "$fogstart", 0 ) ?? 0, depth ) );
-		var colour = ReadColour( look );
+		var (colour, start, end) = look ?? UNKNOWN;
+		material.Set( "WaterFogDepthRange", new Vector2( start, end ) * SLANT );
+
+		// source's water is clear at its edge and only gets its colour with how deep it is
+		material.Set( "WaterFogDepthCurve", 1f );
+		material.Set( "Opacity", 0f );
 
 		if ( colour is { } fog )
 		{
@@ -42,7 +48,7 @@ public static class MapWater
 			body.ReflectionEnvironment = WaterBody.EnvironmentMode.SceneProbes;
 			body.OverrideUnderwaterFogColor = colour is not null;
 			body.UnderwaterFogColor = colour ?? Color.White;
-			body.UnderwaterFogAttenuationDistance = depth;
+			body.UnderwaterFogAttenuationDistance = end;
 			body.UnderwaterColorGrade = 0;
 			body.UnderwaterVignette = 0;
 			body.UnderwaterBlur = 0.1f;
@@ -51,14 +57,7 @@ public static class MapWater
 			detail.Add( body, pool );
 		}
 	}
-
-	// returns the colour of a water material's depths in linear light, or null if it does not say
-	private static Color? ReadColour( VmtFile look )
-	{
-		if ( look?.GetNumbers( "$fogcolor" ) is not { Length: 3 } numbers )
-			return null;
-
-		var colour = ContentMaterials.ToLinear( new Vector3( numbers[0], numbers[1], numbers[2] ) );
-		return new Color( colour.x, colour.y, colour.z );
-	}
 }
+
+// the colour of the depths of water in linear light, if that is known, and how deep one sees before they start and before there is nothing else
+public sealed record WaterLook( Color? Colour, float Start, float End );

@@ -11,6 +11,7 @@ public sealed class ContentMaterials
 	private const float USUAL_REFRACTION = 2f;
 	private const float BLUR_SHARE = 0.5f;
 	private const float USUAL_EXPONENT = 5f;
+	private const float USUAL_WATER_DEPTH = 384;
 	private const float USUAL_ALPHA_REFERENCE = 0.5f;
 
 	// which alpha s&box's version of a material takes its shine mask from
@@ -50,6 +51,22 @@ public sealed class ContentMaterials
 			textures[name] = texture = Try( name, () => MakeTexture( name ) ?? InstalledGmod.FindTexture( name ) );
 
 		return texture;
+	}
+
+	// returns what the depths of a water material look like, or null if it is not here
+	public WaterLook FindWater( string name )
+	{
+		if ( VmtFile.Load( name, files ) is { } source )
+		{
+			var colour = source.GetNumbers( "$fogcolor" ) is { Length: 3 } numbers ? (Color?)ReadColour( numbers ) : null;
+			return new WaterLook( colour, source.GetNumber( "$fogstart", 0 ), source.GetNumber( "$fogend", USUAL_WATER_DEPTH ) );
+		}
+
+		if ( InstalledGmod.FindMaterial( GetOriginal( name ) ) is not { } installed || GetNumber( installed, "g_flSourceFogEnd" ) is not (> 0 and var end) )
+			return null;
+
+		var fog = installed.GetVector4( "g_vSourceFogColor" );
+		return new WaterLook( new Color( fog.x, fog.y, fog.z ), GetNumber( installed, "g_flSourceFogStart" ), end );
 	}
 
 	// returns true if a material's colour depends on the entity it is on

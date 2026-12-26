@@ -61,7 +61,7 @@ public sealed class MapView
 
 		map.AddOverlays( map.Root, false );
 		map.AddContents( map.Root, false );
-		MapWater.Add( map.Root, pools, file.FindWaterMaterial() is { } water ? VmtFile.Load( water, content.Files ) : null, map.AddWaterDetail() );
+		MapWater.Add( map.Root, pools, file.FindWaterMaterial() is { } water ? content.Materials.FindWater( water ) : null, map.AddWaterDetail() );
 
 		map.SkySides = MakeSkySides( file.GetSkySides() );
 
