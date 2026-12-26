@@ -256,4 +256,48 @@ public class MovementTests
 			return trace;
 		}, _ => false );
 	}
+
+	[TestMethod]
+	public void LinesFindWhatTheyPass()
+	{
+		var random = new Random( 5 );
+		var grid = new BoxGrid<int>();
+		var boxes = new List<(Vector Low, Vector High)>();
+
+		Vector Pick( float size )
+		{
+			return new Vector( random.NextSingle() - 0.5f, random.NextSingle() - 0.5f, random.NextSingle() - 0.5f ) * size;
+		}
+
+		for ( var i = 0; i < 400; i++ )
+		{
+			var (place, size) = (Pick( 8000 ), Vector.Abs( Pick( i % 20 == 0 ? 9000 : 300 ) ));
+			boxes.Add( (place - size, place + size) );
+			grid.Add( i, place - size, place + size );
+		}
+
+		for ( var i = 0; i < 200; i++ )
+		{
+			var (start, end, half) = (Pick( 9000 ), Pick( 9000 ), Vector.Abs( Pick( 60 ) ));
+
+			if ( i % 10 == 0 )
+				end = start with { Z = end.Z };
+
+			var found = grid.FindAlong( start, end, half );
+			Assert.AreEqual( found.Count, found.Distinct().Count() );
+
+			for ( var step = 0; step <= 500; step++ )
+			{
+				var place = Vector.Lerp( start, end, step / 500f );
+
+				for ( var box = 0; box < boxes.Count; box++ )
+				{
+					var (low, high) = (boxes[box].Low - half, boxes[box].High + half);
+
+					if ( Vector.Clamp( place, low, high ) == place )
+						Assert.IsTrue( found.Contains( box ), $"line {i} passes box {box}" );
+				}
+			}
+		}
+	}
 }

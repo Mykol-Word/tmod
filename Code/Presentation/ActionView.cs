@@ -8,6 +8,7 @@ public sealed class ActionView : Component
 {
 	private const float REACH = 8192f;
 	private const string SHOTS = "CTEHL2MPFireBullets";
+	private const string TRACER = "Tracer";
 	private const string GESTURE = "CTEPlayerAnimEvent";
 	private const string DISPATCH = "CTEEffectDispatch";
 	private const string PARTICLES = "ParticleEffect";
@@ -340,6 +341,8 @@ public sealed class ActionView : Component
 
 			if ( has_tracers && weapon.IsValid() )
 				weapon.DoTracerEffect( hit.EndPosition );
+			else if ( has_tracers )
+				Play( new EffectRequest( TRACER, hit.EndPosition ) { Start = origin, Entity = World.Lua.Entities.Find( view.Entity ) } );
 
 			if ( has_impacts && hit.Hit )
 				BaseCombatWeapon.ImpactPrefab( hit.GameObject, hit.Surface, hit.EndPosition, hit.Normal, direction );

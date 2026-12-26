@@ -16,6 +16,9 @@ public sealed class PlayerPrediction
 	private const float MOST_SUNK = 2;
 	private const int CLIMBING_FLAG = 8;
 	private const int FROZEN_FLAG = 64;
+
+	// how much further than a move what is solid is looked for, so that the next moves find it too
+	private const float SEARCH_MARGIN = 64;
 	private const string LADDER_TOP = "m_vecPlayerMountPositionTop";
 	private const string LADDER_BOTTOM = "m_vecPlayerMountPositionBottom";
 
@@ -23,6 +26,9 @@ public sealed class PlayerPrediction
 	private readonly PlayerMovement movement;
 	private readonly List<(UserCommand Command, MoveState Result)> waiting = new();
 	private MoveSettings settings = new();
+
+	// what was solid around the player in a frame, and in which box
+	private (int Frame, Vector Low, Vector High, List<ConvexShape> Shapes, List<EntityView> Views) around = (-1, default, default, null, null);
 
 	// what the player stands on, and how far it goes in a tick and has gone since the server's last word
 	private EntityView carrier;
@@ -272,6 +278,17 @@ public sealed class PlayerPrediction
 		};
 	}
 
+	// finds what is solid in a box, unless this frame's last search covers it
+	private void LookAround( Vector low, Vector high )
+	{
+		if ( around.Frame == world.Lua.FrameNumber && Vector.Min( low, around.Low ) == around.Low && Vector.Max( high, around.High ) == around.High )
+			return;
+
+		var margin = new Vector( SEARCH_MARGIN );
+		(low, high) = (low - margin, high + margin);
+		around = (world.Lua.FrameNumber, low, high, world.Map.PropShapes.Find( low, high ), world.FindSolid( low, high ));
+	}
+
 	// returns how far a box gets through the map and everything solid on it
 	private MoveTrace Trace( Vector start, Vector end, Vector half )
 	{
@@ -280,12 +297,14 @@ public sealed class PlayerPrediction
 		var high = Vector.Max( start, end ) + half + Vector.One;
 		world.Map.Collision.Clip( ref trace, start, end, half );
 
-		foreach ( var shape in world.Map.PropShapes.Find( low, high ) )
+		LookAround( low, high );
+
+		foreach ( var shape in around.Shapes )
 		{
 			shape.Clip( ref trace, start, end, half );
 		}
 
-		foreach ( var view in world.FindSolid( low, high ) )
+		foreach ( var view in around.Views )
 		{
 			if ( view != carrier && view.BlocksPlayers && world.Lua.MoveHooks.ShouldCollide( view.Entity ) )
 				view.Clip( ref trace, start, end, half, low, high );

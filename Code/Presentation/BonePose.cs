@@ -24,11 +24,12 @@ public sealed class BonePose
 	public bool IsPosed => is_posed;
 
 	// everything that has to play the model's animations
-	public IEnumerable<SkinnedModelRenderer> Renderers => animated.IsValid() ? [shown, animated] : [shown];
+	public SkinnedModelRenderer[] Renderers { get; private set; }
 
 	public BonePose( SkinnedModelRenderer shown )
 	{
 		this.shown = shown;
+		Renderers = [shown];
 		bones = shown.Model.Bones.AllBones.ToArray();
 		rests = bones.Select( bone => bone.Parent is null ? bone.LocalTransform : bone.Parent.LocalTransform.ToLocal( bone.LocalTransform ) ).ToArray();
 		Places = bones.Select( bone => bone.LocalTransform ).ToArray();
@@ -171,6 +172,7 @@ public sealed class BonePose
 		shown.SceneModel?.ClearBoneOverrides();
 		animated?.Destroy();
 		animated = null;
+		Renderers = [shown];
 	}
 
 	// returns where a bone is in the world, by the name it has in the model or in the one that this stands in for
@@ -217,6 +219,7 @@ public sealed class BonePose
 	private void AddAnimated()
 	{
 		animated = (Unstretched ?? shown.GameObject).AddComponent<SkinnedModelRenderer>();
+		Renderers = [shown, animated];
 		animated.Model = shown.Model;
 		animated.UseAnimGraph = shown.UseAnimGraph;
 

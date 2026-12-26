@@ -7,19 +7,23 @@ public sealed class CharacterView
 	private const string HAND = "hold_R";
 	private const string FLOOR_SEAT = "sitting_ground_04";
 	private const string LOWERED = "passive";
+	private const string FLASH = "MuzzleFlash";
 	private const float PAUSE_DISTANCE = 400f;
 	private const int MAX_PAUSE = 6;
 	// how weapons are held that point where the person looks
 	private static readonly string[] AIMED = ["pistol", "rifle", "shotgun", "rpg", "physgun"];
 
-	private const float NAME_HEIGHT = 82f;
 	private const int FLAG_ON_GROUND = 1;
 	private const int FLAG_DUCKING = 2;
 
 	private readonly WorldView world;
 	private readonly SkinnedModelRenderer renderer;
+	private readonly SkinnedModelRenderer[] own_mover;
 	private readonly GameObject body;
 	private Physgun beam;
+
+	// the weapon last seen and the server's count of its shots, which starts over after a few
+	private (Entity Weapon, int Count) fired;
 	private readonly BorrowedMotion motion;
 	private readonly CharacterGesture gesturing;
 
@@ -33,6 +37,8 @@ public sealed class CharacterView
 	private string gmod_hold_type;
 	private string usual_hold_type = "none";
 
+	// everything that moves like the character
+	private SkinnedModelRenderer[] Movers => person?.Pose.Renderers ?? own_mover;
 
 	// what shows the person themselves
 	public SkinnedModelRenderer Renderer => renderer;
@@ -46,27 +52,13 @@ public sealed class CharacterView
 		this.world = world;
 		this.body = body;
 		renderer = StandInPerson.AddBody( body );
+		own_mover = [renderer];
 		gesturing = new CharacterGesture( renderer );
 
 		if ( real is not null )
 			motion = BorrowedMotion.Create( renderer, real );
 		else
 			person = new StandInPerson( renderer, model, index );
-
-		if ( index != world.Client.PlayerIndex && world.Client.GetPlayer( index ) is { } player )
-			AddName( body, player );
-	}
-
-	// shows who a player is above their head
-	private static void AddName( GameObject body, PlayerInfo player )
-	{
-		var name = new GameObject( body, true, "name" );
-		name.LocalPosition = Vector3.Up * NAME_HEIGHT;
-
-		var panel = name.AddComponent<WorldPanel>();
-		panel.PanelSize = new Vector2( 1024, 512 );
-		panel.Billboard = TextRenderer.BillboardMode.Always;
-		name.AddComponent<Nameplate>().Player = player;
 	}
 
 	// returns where one of gmod's bones is in the world, or null if a person has none like it
@@ -97,13 +89,12 @@ public sealed class CharacterView
 		var moves = is_player ? (MoveType)entity.GetInt( "movetype" ) : MoveType.Walk;
 		var is_sitting = pose?.IsSitting ?? view.Seat is not null;
 
-		foreach ( var prefix in new[] { "move", "wish" } )
-		{
-			Set( $"{prefix}_x", velocity.x );
-			Set( $"{prefix}_y", -velocity.y );
-			Set( $"{prefix}_z", velocity.z );
-		}
-
+		Set( "move_x", velocity.x );
+		Set( "move_y", -velocity.y );
+		Set( "move_z", velocity.z );
+		Set( "wish_x", velocity.x );
+		Set( "wish_y", -velocity.y );
+		Set( "wish_z", velocity.z );
 		Set( "wish_groundspeed", velocity.WithZ( 0 ).Length );
 		Set( "b_grounded", !is_player || (flags & FLAG_ON_GROUND) != 0 && pose?.IsJumping != true );
 		Set( "sit", !is_sitting ? "not_sitting" : pose?.IsOnFloor == true ? FLOOR_SEAT : "sitting_01" );
@@ -115,7 +106,7 @@ public sealed class CharacterView
 		Set( "aim_body_pitch", entity.GetFloat( "m_angEyeAngles[0]" ) );
 		Set( "aim_head_pitch", entity.GetFloat( "m_angEyeAngles[0]" ) );
 
-		gesturing.Update( person?.Pose.Renderers ?? [renderer], entity.GetFloat( "m_angEyeAngles[0]" ), is_ducked ? 1 : 0 );
+		gesturing.Update( Movers, entity.GetFloat( "m_angEyeAngles[0]" ), is_ducked ? 1 : 0 );
 		motion?.Update( world.Lua, lua, pose?.Sequence );
 		person?.Pose.Update( world.Lua, lua );
 
@@ -124,6 +115,7 @@ public sealed class CharacterView
 
 		var weapon = world.Client.Entities.FindHandle( entity.GetInt( "m_hActiveWeapon" ) );
 		ShowWeapon( weapon );
+		ShowFlash( weapon );
 
 		if ( beam.IsValid() )
 			ShowBeam( entity, weapon, Rotation.From( entity.GetFloat( "m_angEyeAngles[0]" ), entity.GetFloat( "m_angEyeAngles[1]" ), 0 ) );
@@ -165,33 +157,36 @@ public sealed class CharacterView
 			gesturing.Play( gesture );
 	}
 
-	// tells everything that moves like the character what it does
-	private void Tell( Action<GraphParameters> tell )
-	{
-		foreach ( var mover in person?.Pose.Renderers ?? [renderer] )
-		{
-			tell( mover.Animation.Parameters );
-		}
-	}
-
 	private void Set( string name, float value )
 	{
-		Tell( parameters => parameters.TrySet( name, value ) );
+		foreach ( var mover in Movers )
+		{
+			mover.Animation.Parameters.TrySet( name, value );
+		}
 	}
 
 	private void Set( string name, bool value )
 	{
-		Tell( parameters => parameters.TrySet( name, value ) );
+		foreach ( var mover in Movers )
+		{
+			mover.Animation.Parameters.TrySet( name, value );
+		}
 	}
 
 	private void Set( string name, string value )
 	{
-		Tell( parameters => parameters.TrySet( name, value ) );
+		foreach ( var mover in Movers )
+		{
+			mover.Animation.Parameters.TrySet( name, value );
+		}
 	}
 
 	private void Trigger( string name )
 	{
-		Tell( parameters => parameters.TryTrigger( name ) );
+		foreach ( var mover in Movers )
+		{
+			mover.Animation.Parameters.TryTrigger( name );
+		}
 	}
 
 	// returns where the barrel of what the character holds ends, or null without a weapon
@@ -204,6 +199,17 @@ public sealed class CharacterView
 	public Transform? GetWeaponBone( string name )
 	{
 		return weapon?.GetBone( name );
+	}
+
+	// flashes the weapon's barrel when the server says it was fired
+	private void ShowFlash( Entity entity )
+	{
+		var last = fired;
+		fired = (entity, entity?.GetInt( "m_nMuzzleFlashParity" ) ?? 0);
+
+		// shipped weapons flash as they are animated
+		if ( entity is not null && entity == last.Weapon && fired.Count != last.Count && !Weapon.IsValid() )
+			world.Lua.Effects.Play( FLASH, new EffectRequest( FLASH, body.WorldPosition ) { Entity = world.Lua.Entities.Find( entity ) } );
 	}
 
 	// puts a weapon in the character's hand, or empties it

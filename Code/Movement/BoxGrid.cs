@@ -9,6 +9,9 @@ public sealed class BoxGrid<T>
 	// a box over more cells than this is compared with everything instead
 	private const float MOST_CELLS = 64;
 
+	// lines longer than this are not followed cell by cell
+	private const float LONGEST_LINE = 131072;
+
 	// what no longer counts is only cleared away once there is more of it than this besides half of everything
 	private const int MOST_GONE = 64;
 
@@ -116,6 +119,62 @@ public sealed class BoxGrid<T>
 		}
 
 		return found;
+	}
+
+	// returns everything whose box is touched by another that moves in a straight line, given half its size
+	public List<T> FindAlong( Vector start, Vector end, Vector half )
+	{
+		var (low, high) = (Vector.Min( start, end ) - half, Vector.Max( start, end ) + half);
+
+		if ( !((high - low).Length() <= LONGEST_LINE) )
+			return Find( low, high );
+
+		var found = new List<T>();
+		var way = end - start;
+		search++;
+		CollectAlong( wide, start, way, half, found );
+
+		for ( var x = (int)GetCell( low.X ); x <= GetCell( high.X ); x++ )
+		{
+			// the part of the line that is over this row of cells
+			var (from, to) = ClipLine( start.X, way.X, x * CELL - half.X, (x + 1) * CELL + half.X );
+			var (left, right) = (start.Y + way.Y * from, start.Y + way.Y * to);
+
+			for ( var y = (int)GetCell( MathF.Min( left, right ) - half.Y ); y <= GetCell( MathF.Max( left, right ) + half.Y ); y++ )
+			{
+				if ( cells.TryGetValue( (x, y), out var entries ) )
+					CollectAlong( entries, start, way, half, found );
+			}
+		}
+
+		return found;
+	}
+
+	// adds what a moving box touches and was not found in another cell already
+	private void CollectAlong( List<Entry> entries, Vector start, Vector way, Vector half, List<T> found )
+	{
+		foreach ( var entry in entries )
+		{
+			if ( entry.IsGone || entry.Search == search )
+				continue;
+
+			entry.Search = search;
+			var (low, high) = (entry.Low - half, entry.High + half);
+			var (x, y, z) = (ClipLine( start.X, way.X, low.X, high.X ), ClipLine( start.Y, way.Y, low.Y, high.Y ), ClipLine( start.Z, way.Z, low.Z, high.Z ));
+
+			if ( MathF.Max( x.From, MathF.Max( y.From, z.From ) ) <= MathF.Min( x.To, MathF.Min( y.To, z.To ) ) )
+				found.Add( entry.Item );
+		}
+	}
+
+	// returns which part of a line from 0 to 1 is between two places on an axis, which ends before it starts if there is none
+	private static (float From, float To) ClipLine( float start, float way, float low, float high )
+	{
+		if ( way == 0 )
+			return start >= low && start <= high ? (0, 1) : (1, 0);
+
+		var (a, b) = ((low - start) / way, (high - start) / way);
+		return (MathF.Max( MathF.Min( a, b ), 0 ), MathF.Min( MathF.Max( a, b ), 1 ));
 	}
 
 	// adds what touches a box and was not found in another cell already

@@ -65,6 +65,11 @@ public sealed class HeldWeapon
 	{
 		body.Enabled = is_shown && !EntityApi.IsUndrawn( entity );
 		body.WorldTransform = grip is { } bone && hand is { } wrist ? Fit( bone, wrist, is_aimed ? held.Rotation : null ) : held;
+
+		// its model may just have been taken away with the hand it was in
+		if ( !renderer.IsValid() )
+			return;
+
 		SetSurface( ScreenEffects.Unpack( EntityApi.GetColour( entity ) ), images.FindSurface( entity ) );
 		model?.SetLook( renderer, images, entity );
 		pose?.Update( images.Lua, entity );

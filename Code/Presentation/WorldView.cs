@@ -91,17 +91,29 @@ public sealed class WorldView : Component
 	// returns what is solid and could touch a box in the world
 	public List<EntityView> FindSolid( Vector3 low, Vector3 high )
 	{
-		if ( !are_solids_known )
-		{
-			are_solids_known = true;
-
-			foreach ( var view in entities.Values )
-			{
-				view.TellReach( solids );
-			}
-		}
-
+		UpdateSolids();
 		return solids.Find( low, high );
+	}
+
+	// returns what is solid and could be touched by a box that moves in a straight line, given half its size
+	public List<EntityView> FindSolidAlong( Vector3 start, Vector3 end, Vector3 half )
+	{
+		UpdateSolids();
+		return solids.FindAlong( start, end, half );
+	}
+
+	// finds out where everything solid is, once for each time the server said something
+	private void UpdateSolids()
+	{
+		if ( are_solids_known )
+			return;
+
+		are_solids_known = true;
+
+		foreach ( var view in entities.Values )
+		{
+			view.TellReach( solids );
+		}
 	}
 
 	// follows the server's time evenly, however unevenly snapshots arrive

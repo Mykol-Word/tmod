@@ -197,7 +197,7 @@ public sealed class ShownWorld : IGameWorld
 
 		if ( !query.IgnoresWorld && (query.Mask & STATIC_PROP) != 0 )
 		{
-			foreach ( var shape in World.Map.PropShapes.Find( low, high ) )
+			foreach ( var shape in World.Map.PropShapes.FindAlong( start, reach, half + Vector.One ) )
 			{
 				shape.Clip( ref trace, start, end, half );
 			}
@@ -205,7 +205,7 @@ public sealed class ShownWorld : IGameWorld
 
 		Entity found = null;
 
-		foreach ( var view in query.Filter is null ? [] : World.FindSolid( low, high ) )
+		foreach ( var view in query.Filter is null ? [] : World.FindSolidAlong( start, reach, half + Vector.One ) )
 		{
 			if ( (query.Mask & (IsAlive( view.Entity ) ? MONSTER : SOLID)) == 0 )
 				continue;

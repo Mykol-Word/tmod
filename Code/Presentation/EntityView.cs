@@ -354,8 +354,15 @@ public sealed class EntityView : Component
 	// returns true if only the server or lua can change how this looks from now on
 	private bool CanRest()
 	{
+		if ( Lua.IsChanged || WasDrawnByLua )
+			return false;
+
+		// what is not seen, like the weapons someone carries, need not follow anything
+		if ( !IsShown() )
+			return true;
+
 		var moves = IsPlayer || IsRagdoll || creature?.IsMoving == true || Character is not null || Corpse is not null || IsAttached;
-		return !moves && !Lua.IsChanged && !WasDrawnByLua && pose?.IsPosed != true && real is not { Coloured.Count: > 0 };
+		return !moves && pose?.IsPosed != true && real is not { Coloured.Count: > 0 };
 	}
 
 	// moves and redraws the entity, whether it changed or not
@@ -395,7 +402,10 @@ public sealed class EntityView : Component
 
 		UpdatePose( time );
 		creature?.Update( WorldRotation.Inverse * Velocity, Time.Delta );
-		Character?.Refresh( this );
+
+		// what lua hides has nothing to animate
+		if ( !IsKeptHidden )
+			Character?.Refresh( this );
 	}
 
 	// returns whether there is anything to see of this entity right now
@@ -428,9 +438,18 @@ public sealed class EntityView : Component
 		if ( IsCharacter && found is not null && !BorrowedMotion.Fits( found.Model ) )
 			found = null;
 
+		// gmod's own weapons look the same on the ground as in a hand
+		if ( found is { Sequences.Count: 0 } && Entity.Class.FindSlot( "m_hOwner" ) >= 0 && StandIn.ForWeapon( World.Client.GetClassName( Entity ), model ) is not null && World.Lua.StockWeapons.ContainsKey( World.Client.GetClassName( Entity ) ) )
+			found = null;
+
+		// a creature that cannot move is worse than another that can
+		if ( found is { Sequences.Count: 0 } && !IsRagdoll && StandInBodies.Find( model ) is not null )
+			found = null;
+
 		var broken = ReadPane();
 
-		if ( model == shown_model && bounds == shown_bounds && found == real && broken == pane )
+		// only what stands in for a prop is made to fit the box around it
+		if ( model == shown_model && (bounds == shown_bounds || found is not null || IsRagdoll || IsCharacter) && found == real && broken == pane )
 			return;
 
 		pane = broken;
