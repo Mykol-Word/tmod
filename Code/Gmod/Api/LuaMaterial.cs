@@ -60,7 +60,7 @@ public sealed class LuaMaterial : LuaUserdata
 	}
 
 	// true if this shows through what is in front of it
-	public bool IgnoresDepth => Is( "$ignorez" );
+	public bool IgnoresDepth => Is( "$ignorez" ) || IsSprite && GetNumber( SPRITE_MODE, 0 ) is 3 or 9;
 
 	// what the game shows this with on models, made when it is first needed
 	public object Shown { get; set; }
