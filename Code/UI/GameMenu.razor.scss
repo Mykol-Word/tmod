@@ -803,3 +803,215 @@ ServersPage
 		}
 	}
 }
+
+NewGamePage
+{
+	.track
+	{
+		height: 8px;
+		border-radius: 4px;
+		background-color: $menu-well;
+
+		.done
+		{
+			height: 100%;
+			border-radius: 4px;
+			background-color: $menu-blue;
+		}
+	}
+
+	.install
+	{
+		align-self: flex-start;
+	}
+
+	.lists
+	{
+		flex: 1 1 0;
+		min-height: 0;
+		gap: 16px;
+	}
+
+	.count
+	{
+		color: $menu-faint;
+	}
+
+	.field .placeholder
+	{
+		opacity: 1;
+	}
+
+	.categories
+	{
+		width: 210px;
+		flex-shrink: 0;
+		flex-direction: column;
+		overflow-y: scroll;
+
+		.field
+		{
+			margin-bottom: 8px;
+		}
+	}
+
+	.category
+	{
+		flex-shrink: 0;
+		justify-content: space-between;
+		padding: 7px 10px;
+		border-radius: 4px;
+		font-size: 14px;
+		cursor: pointer;
+
+		&:hover
+		{
+			background-color: $menu-well;
+		}
+
+		&.open
+		{
+			background-color: $menu-blue;
+
+			.count
+			{
+				color: white;
+			}
+		}
+	}
+
+	.maps
+	{
+		flex: 1 1 0;
+		min-width: 0;
+		flex-wrap: wrap;
+		align-content: flex-start;
+		gap: 10px;
+		overflow-y: scroll;
+	}
+
+	.map-tile
+	{
+		width: 148px;
+		flex-shrink: 0;
+		flex-direction: column;
+		padding: 6px;
+		border-radius: 6px;
+		cursor: pointer;
+
+		&:hover
+		{
+			background-color: $menu-hover;
+		}
+
+		&.open
+		{
+			background-color: $menu-blue;
+		}
+
+		.picture
+		{
+			width: 136px;
+			height: 136px;
+			border-radius: 4px;
+			background-size: cover;
+
+			&.none
+			{
+				align-items: center;
+				justify-content: center;
+				background-color: $menu-well;
+
+				i
+				{
+					font-size: 48px;
+					opacity: 0.3;
+				}
+			}
+		}
+
+		.map-name
+		{
+			width: 100%;
+			margin-top: 5px;
+			overflow: hidden;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			font-size: 13px;
+		}
+
+		.star
+		{
+			position: absolute;
+			top: 12px;
+			right: 12px;
+			opacity: 0;
+			font-variation-settings: 'FILL' 0;
+
+			&.on
+			{
+				color: $menu-fair;
+				opacity: 1;
+				font-variation-settings: 'FILL' 1;
+			}
+		}
+
+		&:hover .star
+		{
+			opacity: 1;
+		}
+	}
+
+	.game-settings
+	{
+		width: 300px;
+		flex-shrink: 0;
+		flex-direction: column;
+		gap: 10px;
+
+		.scroll
+		{
+			flex: 1 1 0;
+			min-height: 0;
+			flex-direction: column;
+			gap: 10px;
+			padding-right: 6px;
+			overflow-y: scroll;
+
+			.caption, .text
+			{
+				flex-shrink: 0;
+				margin-bottom: -4px;
+			}
+		}
+
+		.dropdown
+		{
+			flex-grow: 0;
+			flex-shrink: 0;
+			height: 38px;
+			border-radius: 4px;
+			background-color: $menu-well;
+			font-size: 15px;
+		}
+	}
+
+	.setting
+	{
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: space-between;
+		gap: 10px;
+		font-size: 14px;
+
+		.setting-name
+		{
+			flex: 1 1 0;
+		}
+
+		.field, .dropdown
+		{
+			width: 96px;
+		}
+	}
+}

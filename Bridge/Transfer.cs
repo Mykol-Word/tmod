@@ -19,7 +19,7 @@ public sealed class Transfer : IDisposable
 		this.file = file;
 	}
 
-	// fetches workshop/ and an addon's number with those of the next ones after it, installed/ and a map of the installed gmod, or a web address, throwing if it cannot be had
+	// fetches workshop/ and an addon's number with those of the next ones after it, installed/ and a map or package of the gmod or server installed here, or a web address, throwing if it cannot be had
 	public static async Task<Transfer> Start( string source, Func<SteamUser> steam, IPAddress server, Action<ulong, ulong> on_progress, CancellationToken stop )
 	{
 		if ( source.StartsWith( WORKSHOP ) )
@@ -30,7 +30,7 @@ public sealed class Transfer : IDisposable
 		}
 
 		if ( source.StartsWith( INSTALLED ) )
-			return new Transfer( new FileStream( InstalledMaps.Find( source[INSTALLED.Length..], steam() ), FileMode.Open, FileAccess.Read, FileShare.Read ) );
+			return new Transfer( new FileStream( InstalledFiles.Find( source[INSTALLED.Length..], steam ), FileMode.Open, FileAccess.Read, FileShare.Read ) );
 
 		var target = new FileStream( Path.GetTempFileName(), FileMode.Create, FileAccess.ReadWrite, FileShare.None, 4096, FileOptions.DeleteOnClose );
 

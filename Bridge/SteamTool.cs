@@ -36,10 +36,9 @@ public static class SteamTool
 			if ( Directory.Exists( place ) && File.Exists( mark ) && File.ReadAllText( mark ) == $"{version}" )
 				return (place, version);
 
-			if ( !File.Exists( Path.Combine( folder, PROGRAM ) ) )
-				await Install( stop );
+			await Install( stop );
 
-			for ( var i = 1; !await Run( id, size, on_progress, stop ); i++ )
+			for ( var i = 1; !await DownloadItem( id, size, on_progress, stop ); i++ )
 			{
 				if ( i == ATTEMPTS )
 					throw new InvalidOperationException( $"steamcmd could not get {id}" );
@@ -47,6 +46,28 @@ public static class SteamTool
 
 			File.WriteAllText( mark, $"{version}" );
 			return (place, version);
+		}
+		finally
+		{
+			turn.Release();
+		}
+	}
+
+	// installs a program that is free to all to a folder, or brings it up to date, reporting how many bytes are there
+	public static async Task InstallApp( int app, string place, Action<ulong> on_progress )
+	{
+		await turn.WaitAsync();
+
+		try
+		{
+			await Install( default );
+			var mark = $"Success! App '{app}'";
+
+			for ( var i = 1; !(await Run( ["+force_install_dir", place, "+login", "anonymous", "+app_update", $"{app}", "+quit"], () => on_progress( GetSize( place ) ), default )).Contains( mark ); i++ )
+			{
+				if ( i == ATTEMPTS )
+					throw new InvalidOperationException( $"steamcmd could not install {app}" );
+			}
 		}
 		finally
 		{
@@ -88,8 +109,12 @@ public static class SteamTool
 		return (ulong.Parse( details.GetProperty( "file_size" ).ToString() ), details.GetProperty( "time_updated" ).GetUInt32());
 	}
 
+	// gets steamcmd if it is not here yet
 	private static async Task Install( CancellationToken stop )
 	{
+		if ( File.Exists( Path.Combine( folder, PROGRAM ) ) )
+			return;
+
 		Console.WriteLine( "getting steamcmd from valve" );
 		Directory.CreateDirectory( folder );
 		using var packed = new ZipArchive( new MemoryStream( await client.GetByteArrayAsync( TOOL, stop ) ) );
@@ -97,30 +122,42 @@ public static class SteamTool
 	}
 
 	// has steamcmd download an addon, returning false if it did not
-	private static async Task<bool> Run( ulong id, ulong size, Action<ulong, ulong> on_progress, CancellationToken stop )
+	private static async Task<bool> DownloadItem( ulong id, ulong size, Action<ulong, ulong> on_progress, CancellationToken stop )
+	{
+		var received = 0ul;
+		var partial = Path.Combine( workshop, "downloads", $"{GMOD_APP}", $"{id}" );
+
+		var output = await Run( ["+login", "anonymous", "+workshop_download_item", $"{GMOD_APP}", $"{id}", "+quit"], () =>
+		{
+			// what is whole is moved elsewhere
+			received = Math.Max( received, GetSize( partial ) );
+			on_progress( received, size );
+		}, stop );
+
+		return output.Contains( $"Downloaded item {id} " );
+	}
+
+	// runs steamcmd to its end and returns what it printed, calling back while it works
+	private static async Task<string> Run( string[] words, Action on_wait, CancellationToken stop )
 	{
 		var start = new ProcessStartInfo( Path.Combine( folder, PROGRAM ) ) { WorkingDirectory = folder, RedirectStandardOutput = true, RedirectStandardInput = true, CreateNoWindow = true };
 
-		foreach ( var word in new[] { "+login", "anonymous", "+workshop_download_item", $"{GMOD_APP}", $"{id}", "+quit" } )
+		foreach ( var word in words )
 		{
 			start.ArgumentList.Add( word );
 		}
 
 		using var process = Process.Start( start );
+		ProcessGroup.Add( process );
 		process.StandardInput.Close();
 		var output = process.StandardOutput.ReadToEndAsync( stop );
-		var received = 0ul;
-		var partial = Path.Combine( workshop, "downloads", $"{GMOD_APP}", $"{id}" );
 
 		try
 		{
 			while ( !process.HasExited )
 			{
 				await Task.Delay( POLL_MS, stop );
-
-				// what is whole is moved elsewhere
-				received = Math.Max( received, GetSize( partial ) );
-				on_progress( received, size );
+				on_wait();
 			}
 		}
 		finally
@@ -129,7 +166,7 @@ public static class SteamTool
 				process.Kill( true );
 		}
 
-		return (await output).Contains( $"Downloaded item {id} " );
+		return await output;
 	}
 
 	// returns how many bytes are in a folder that is still being filled

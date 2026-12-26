@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Net.WebSockets;
 using System.Text;
+using System.Text.Json;
 
 namespace TerrysMod;
 
@@ -18,6 +19,7 @@ public sealed class Session : IDisposable
 
 	private readonly WebSocket game;
 	private readonly Pairing pairing;
+	private readonly HostedServer hosted;
 	private readonly SemaphoreSlim send_lock = new( 1 );
 	private readonly CancellationTokenSource lifetime = new();
 	private Socket server;
@@ -32,11 +34,12 @@ public sealed class Session : IDisposable
 	// true to act as if no steam account here had gmod
 	private readonly bool is_anonymous;
 
-	public Session( WebSocket game, Pairing pairing, bool is_anonymous )
+	public Session( WebSocket game, Pairing pairing, HostedServer hosted, bool is_anonymous )
 	{
 		this.is_anonymous = is_anonymous;
 		this.game = game;
 		this.pairing = pairing;
+		this.hosted = hosted;
 	}
 
 	// relays until the game disconnects or breaks the protocol
@@ -70,6 +73,9 @@ public sealed class Session : IDisposable
 						return;
 					}
 
+					if ( !paired )
+						hosted.Enter();
+
 					paired = true;
 					await Send( BridgeFrame.Hello, default );
 					break;
@@ -92,6 +98,10 @@ public sealed class Session : IDisposable
 
 				case BridgeFrame.Voice when payload.Length > 0:
 					await HandleVoice( payload.ToArray() );
+					break;
+
+				case BridgeFrame.Host when payload.Length > 0:
+					await HandleHost( payload );
 					break;
 
 				case BridgeFrame.Chunk when transfer is not null && payload.Length == sizeof( long ):
@@ -117,6 +127,9 @@ public sealed class Session : IDisposable
 	public void Dispose()
 	{
 		lifetime.Cancel();
+
+		if ( paired )
+			_ = hosted.Leave();
 
 		// a list still being read needs steam until it has stopped
 		Task.WaitAny( [Task.WhenAll( listing, recording )], STOP_MS );
@@ -223,6 +236,36 @@ public sealed class Session : IDisposable
 		}
 
 		await Send( BridgeFrame.Servers, (byte[])[0, .. Encoding.UTF8.GetBytes( reason )] );
+	}
+
+	// does what the game asks of the player's own server and tells how it is doing
+	private async Task HandleHost( ReadOnlyMemory<byte> payload )
+	{
+		var problem = "";
+
+		try
+		{
+			switch ( (HostFrame)payload.Span[0] )
+			{
+				case HostFrame.Install:
+					hosted.Install();
+					break;
+				case HostFrame.Start:
+					hosted.Start( JsonSerializer.Deserialize<HostSettings>( payload.Span[1..] ) );
+					break;
+				case HostFrame.Stop:
+					hosted.Stop();
+					break;
+			}
+		}
+		catch ( Exception error )
+		{
+			Console.WriteLine( $"no server: {error.Message}" );
+			problem = error.Message;
+		}
+
+		var status = hosted.GetStatus();
+		await Send( BridgeFrame.Host, JsonSerializer.SerializeToUtf8Bytes( problem.Length > 0 ? status with { Problem = problem } : status ) );
 	}
 
 	// turns the microphone on or off, or turns what someone said into sound; the byte after the type says whose it is

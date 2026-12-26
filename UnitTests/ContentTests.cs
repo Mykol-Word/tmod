@@ -23,6 +23,43 @@ public class ContentTests
 	}
 
 	[TestMethod]
+	public void MapsAreListedLikeInGmod()
+	{
+		var categories = new MapCategories( "cs_ Counter-Strike\nrp_ Roleplay\ntest_ -\ncredits -\nlobby Alien Swarm" );
+		categories.Add( new GamemodeFile( "sandbox", "\"sandbox\" { \"title\" \"Sandbox\" \"maps\" \"^gm_|^gmod_\" }" ) );
+		Assert.AreEqual( "Counter-Strike", categories.Find( "cs_office" ) );
+		Assert.AreEqual( "Sandbox", categories.Find( "gm_construct" ) );
+		Assert.AreEqual( MapCategories.OTHER, categories.Find( "my_gm_map" ) );
+		Assert.IsNull( categories.Find( "test_speakers" ) );
+		Assert.IsNull( categories.Find( "credits" ) );
+	}
+
+	[TestMethod]
+	public void GamemodesListTheirSettings()
+	{
+		var gamemode = new GamemodeFile( "mine", "\"mine\" { \"base\" \"sandbox\" \"menusystem\" \"1\" \"settings\" { 1 { \"name\" \"a\" \"type\" \"CheckBox\" \"default\" \"1\" } 2 { \"name\" \"b\" \"type\" \"choice\" \"choices\" { \"0\" { value \"1\" text \"easy\" } } } } }" );
+		Assert.AreEqual( "sandbox", gamemode.Base );
+		Assert.IsTrue( gamemode.IsListed );
+		Assert.IsTrue( gamemode.Settings[0].IsSwitch );
+		Assert.AreEqual( "1", gamemode.Settings[0].Default );
+		Assert.AreEqual( ("1", "easy"), gamemode.Settings[1].Choices[0] );
+	}
+
+	[TestMethod]
+	public void PackagesTellWhereTheirFilesAre()
+	{
+		byte[] head = [0x34, 0x12, 0xaa, 0x55, 1, 0, 0, 0, 0, 0, 0, 0];
+		byte[] entry = [0, 0, 0, 0, 1, 0, 2, 0, 5, 0, 0, 0, 7, 0, 0, 0, 0xff, 0xff, 9];
+		var index = new VpkIndex( [.. head, .. "png\0maps/thumb\0gm_construct\0"u8, .. entry, 0, 0, 0] );
+		var found = index.Find( "maps/thumb/gm_construct.png" ).Value;
+		Assert.AreEqual( (ushort)2, found.Archive );
+		Assert.AreEqual( 5u, found.Offset );
+		Assert.AreEqual( 7, found.Length );
+		CollectionAssert.AreEqual( new byte[] { 9 }, found.Start );
+		Assert.IsNull( index.Find( "maps/thumb/other.png" ) );
+	}
+
+	[TestMethod]
 	public void TexturesAreTurnedAroundTheirMiddle()
 	{
 		var place = TextureTransform.Parse( "center .5 .5 scale 1.2 1.2 rotate 30 translate 0 0" );

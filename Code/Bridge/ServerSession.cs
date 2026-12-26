@@ -34,6 +34,10 @@ public static class ServerSession
 	public static string Address { get; private set; } = "";
 	private static string password = "";
 
+	// what the player's own server was started with, or null on someone else's
+	private static HostSettings hosted;
+	public static bool IsHost => hosted is not null;
+
 	// what is happening while joining, or why the last server was left
 	public static string Status { get; private set; } = "";
 
@@ -68,7 +72,18 @@ public static class ServerSession
 
 	// joins a server given as host:port and stays until either side leaves
 	[ConCmd( "gmod_connect" )]
-	public static async Task Connect( string address, string password = "" )
+	public static Task Connect( string address, string password = "" )
+	{
+		return Play( address, password, null );
+	}
+
+	// starts the player's own server and joins it, stopping it once it is left
+	public static Task Host( HostSettings settings )
+	{
+		return Play( settings.Name, settings.Password, settings );
+	}
+
+	private static async Task Play( string address, string password, HostSettings own )
 	{
 		Disconnect();
 		OpenScene( PLAY_SCENE );
@@ -77,13 +92,24 @@ public static class ServerSession
 		scene = Game.ActiveScene;
 		Address = address;
 		ServerSession.password = password;
+		hosted = own;
 
 		try
 		{
 			SetStatus( "looking for the bridge" );
 			await bridge.Connect( PairingCode.Load() );
+
+			if ( own is not null )
+			{
+				SetStatus( "starting your server" );
+				Address = address = await OwnServer.Start( bridge, own );
+			}
+
 			SetStatus( $"connecting to {address}" );
 			await bridge.Open( address );
+
+			if ( own is not null )
+				await OwnServer.WaitUntilUp( bridge, () => current == bridge );
 
 			await InstalledGmod.Open();
 			var version = await GetVersion( bridge );
@@ -144,6 +170,10 @@ public static class ServerSession
 
 			if ( current == bridge )
 				SetStatus( Refusal.Describe( client.DisconnectReason ) );
+		}
+		catch ( Exception ) when ( current != bridge )
+		{
+			// the player left while something was still waited for
 		}
 		catch ( Exception error )
 		{
@@ -334,7 +364,9 @@ public static class ServerSession
 	[ConCmd( "gmod_retry" )]
 	public static void Retry()
 	{
-		if ( Address.Length > 0 )
+		if ( hosted is not null )
+			_ = Host( hosted );
+		else if ( Address.Length > 0 )
 			_ = Connect( Address, password );
 	}
 
@@ -396,6 +428,10 @@ public static class ServerSession
 	private static void Clear()
 	{
 		ClearWorld();
+
+		if ( IsHost )
+			current?.StopHost();
+
 		current?.Dispose();
 		current = null;
 		Client = null;

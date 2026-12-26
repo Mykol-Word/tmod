@@ -1,0 +1,295 @@
+@using System
+@using System.Globalization
+@using System.Threading.Tasks
+@using Sandbox.UI
+@using Sandbox.Utility
+@inherits Panel
+
+@* starts the player's own server on a map, like gmod's page of the same name *@
+<root class="menu-page wide">
+	@if ( status is null || problem.Length > 0 )
+	{
+		<label class="heading">Start New Game</label>
+		<Label class="text" Tokenize=@false Text=@( problem.Length > 0 ? problem : "Asking the bridge" ) />
+	}
+	else if ( status.State is HostState.Missing or HostState.Installing )
+	{
+		<label class="heading">Start New Game</label>
+		<label class="text">Your own games run on Facepunch's dedicated server for Garry's Mod. It is free, needs no Garry's Mod, and has its maps. The bridge gets it from Steam once: about 4 GB to download and 7 GB on the disk.</label>
+		@if ( status.State == HostState.Installing )
+		{
+			<div class="track">
+				<div class="done" style="width: @( (int)(status.Progress * 100) )%"></div>
+			</div>
+			<label class="text">@( status.Progress > 0 ? $"{(int)(status.Progress * 100)}%, which goes on while you play elsewhere" : "Getting ready" )</label>
+		}
+		else
+		{
+			<Label class="text" Tokenize=@false Text=@status.Problem />
+			<div class="button main install" onclick=@( () => Ask( HostFrame.Install ) )>Install</div>
+		}
+	}
+	else
+	{
+		<div class="lists">
+			<div class="categories">
+				<TextEntry class="field" Placeholder="Search" Value:bind=@search />
+				@foreach ( var group in groups )
+				{
+					<div class="category @( group.Title == category ? "open" : "" )" onclick=@( () => category = group.Title ) @key=@group.Title>
+						<Label class="category-name" Tokenize=@false Text=@group.Title />
+						<label class="count">@group.Maps.Count( IsFound )</label>
+					</div>
+				}
+			</div>
+			<div class="maps">
+				@foreach ( var name in Shown )
+				{
+					<div class="map-tile @( name == map ? "open" : "" )" onclick=@( () => map = name ) ondoubleclick=@Start @key=@name>
+						@if ( MapPictures.Find( name ) is { } picture )
+						{
+							<Image class="picture" Texture=@picture />
+						}
+						else
+						{
+							<div class="picture none"><i>landscape</i></div>
+						}
+						<i class="star @( favorites.Contains( name ) ? "on" : "" )" onclick=@( e => Mark( e, name ) )>star</i>
+						<Label class="map-name" Tokenize=@false Text=@name />
+					</div>
+				}
+			</div>
+			<div class="game-settings">
+				<label class="caption">Gamemode</label>
+				<DropDown Options=@gamemode_options Value=@gamemode.Name ValueChanged=@PickGamemode Tokenize=@false />
+				<label class="caption">Players</label>
+				<DropDown Options=@PLAYER_OPTIONS Value=@( $"{players}" ) ValueChanged=@PickPlayers />
+				<div class="scroll">
+					@if ( players > 1 )
+					{
+						<label class="caption">Server name</label>
+						<TextEntry class="field" Value:bind=@server_name />
+						<label class="caption">Password</label>
+						<TextEntry class="field" Placeholder="None" Value:bind=@password />
+						<label class="caption">Who can join</label>
+						<DropDown Options=@REACH_OPTIONS Value=@( $"{reach}" ) ValueChanged=@PickReach />
+						@if ( reach == HostReach.Internet )
+						{
+							<label class="text">Your router has to forward udp port 27015 to this computer</label>
+						}
+					}
+					<label class="caption">Workshop collection</label>
+					<TextEntry class="field" Placeholder="Number of a collection of addons" Value:bind=@collection />
+					@foreach ( var setting in gamemode.Settings.Where( setting => !setting.IsSwitch ) )
+					{
+						<div class="setting" tooltip=@setting.Help @key=@setting.Name>
+							<Label class="setting-name" Tokenize=@false Text=@GetTitle( setting.Text ) />
+							@if ( setting.Choices.Count > 0 )
+							{
+								<DropDown Options=@setting.Choices.Select( choice => new Option( GetTitle( choice.Text ), choice.Value ) ).ToList() Value=@GetValue( setting ) ValueChanged=@( (string value) => SetValue( setting, value ) ) />
+							}
+							else
+							{
+								<TextEntry class="field" Value=@GetValue( setting ) OnTextEdited=@( (string value) => SetValue( setting, value ) ) />
+							}
+						</div>
+					}
+					@foreach ( var setting in gamemode.Settings.Where( setting => setting.IsSwitch ) )
+					{
+						<div class="setting" tooltip=@setting.Help @key=@setting.Name>
+							<Label class="setting-name" Tokenize=@false Text=@GetTitle( setting.Text ) />
+							<SwitchControl Value=@( GetValue( setting ) == "1" ) OnValueChanged=@( (bool value) => SetValue( setting, value ? "1" : "0" ) ) />
+						</div>
+					}
+				</div>
+				<div class="button main" onclick=@Start>Start Game</div>
+			</div>
+		</div>
+	}
+</root>
+
+@code
+{
+	private sealed record MapGroup( string Title, List<string> Maps );
+
+	private const string FAVORITES = "Favourites";
+	private const string USUAL_GAMEMODE = "sandbox";
+	private const string USUAL_MAP = "gm_construct";
+	private const int POLL_MS = 1000;
+
+	private static readonly List<Option> PLAYER_OPTIONS = new[] { 1, 2, 4, 8, 16, 32, 64, 128 }.Select( count => new Option( count == 1 ? "Single Player" : $"{count} Players", $"{count}" ) ).ToList();
+
+	private static readonly List<Option> REACH_OPTIONS =
+	[
+		new Option( "Only this computer", $"{HostReach.Alone}" ),
+		new Option( "Local network", $"{HostReach.Network}" ),
+		new Option( "Everyone", $"{HostReach.Internet}" )
+	];
+
+	private readonly BridgeConnection bridge = new();
+	private readonly HashSet<string> favorites = OwnServer.LoadFavorites();
+	private HostStatus status;
+	private string problem = "";
+
+	private List<GamemodeFile> gamemodes = new();
+	private List<Option> gamemode_options = new();
+	private List<MapGroup> groups = new();
+	private Dictionary<string, string> values = new();
+	private GamemodeFile gamemode;
+	private string category = "";
+	private string map = USUAL_MAP;
+	private string search = "";
+	private int players = 1;
+	private string server_name = $"{Steam.PersonaName}'s game";
+	private string password = "";
+	private string collection = "";
+	private HostReach reach = HostReach.Alone;
+
+	private IEnumerable<string> Shown => groups.Find( group => group.Title == category )?.Maps.Where( IsFound ) ?? [];
+
+	protected override void OnAfterTreeRender( bool is_first )
+	{
+		if ( is_first )
+			Watch();
+	}
+
+	public override void OnDeleted()
+	{
+		base.OnDeleted();
+		bridge.Dispose();
+	}
+
+	// follows the server until it is installed, then shows what it has
+	private async void Watch()
+	{
+		try
+		{
+			await bridge.Connect( PairingCode.IsSaved ? PairingCode.Load() : "" );
+
+			while ( IsValid )
+			{
+				await Ask( HostFrame.Status );
+
+				if ( status.State is HostState.Ready or HostState.Running )
+				{
+					await new MapPictures( bridge ).Load( status.Maps );
+					StateHasChanged();
+					return;
+				}
+
+				await GameTask.DelayRealtime( POLL_MS );
+			}
+		}
+		catch ( Exception error )
+		{
+			problem = error.Message;
+			StateHasChanged();
+		}
+	}
+
+	private async Task Ask( HostFrame frame )
+	{
+		status = await bridge.AskHost( frame );
+
+		if ( status.State is HostState.Ready or HostState.Running )
+			ReadChoices();
+
+		StateHasChanged();
+	}
+
+	// fills the page with what the server has and what was chosen last
+	private void ReadChoices()
+	{
+		gamemodes = status.Gamemodes.Select( entry => new GamemodeFile( entry.Key, entry.Value ) ).Where( entry => entry.IsListed ).OrderBy( entry => entry.Title ).ToList();
+		gamemode_options = gamemodes.Select( entry => new Option( entry.Title, entry.Name ) ).ToList();
+		var last = OwnServer.LoadChoices();
+
+		if ( last is not null )
+		{
+			values = last.Values;
+			players = last.Players;
+			password = last.Password;
+			server_name = last.Name;
+			reach = last.Reach;
+			collection = last.Collection > 0 ? $"{last.Collection}" : "";
+			map = status.Maps.Contains( last.Map ) ? last.Map : USUAL_MAP;
+		}
+
+		gamemode = gamemodes.Find( entry => entry.Name == last?.Gamemode ) ?? gamemodes.Find( entry => entry.Name == USUAL_GAMEMODE ) ?? gamemodes[0];
+		GroupMaps();
+		category = groups.Find( group => group.Maps.Contains( map ) )?.Title ?? groups.FirstOrDefault()?.Title ?? "";
+	}
+
+	private void GroupMaps()
+	{
+		var categories = new MapCategories( FileSystem.Mounted.ReadAllText( "lua/maps.txt" ) );
+
+		foreach ( var entry in gamemodes )
+		{
+			categories.Add( entry );
+		}
+
+		groups = status.Maps.GroupBy( categories.Find ).Where( group => group.Key is not null ).Select( group => new MapGroup( group.Key, group.Order().ToList() ) ).OrderBy( group => group.Title ).ToList();
+		var marked = status.Maps.Where( favorites.Contains ).Order().ToList();
+
+		if ( marked.Count > 0 )
+			groups.Insert( 0, new MapGroup( FAVORITES, marked ) );
+	}
+
+	private bool IsFound( string name ) => name.Contains( search, StringComparison.OrdinalIgnoreCase );
+
+	private string GetValue( GamemodeSetting setting ) => values.GetValueOrDefault( setting.Name, setting.Default );
+
+	private void SetValue( GamemodeSetting setting, string value )
+	{
+		values[setting.Name] = value;
+	}
+
+	private void PickPlayers( string count )
+	{
+		players = int.Parse( count, CultureInfo.InvariantCulture );
+	}
+
+	private void PickReach( string name )
+	{
+		reach = Enum.Parse<HostReach>( name );
+	}
+
+	// returns words for the name gmod translates a setting by, or what a gamemode wrote itself
+	private static string GetTitle( string name )
+	{
+		var words = name.Contains( ' ' ) ? name : name[(name.LastIndexOf( '.' ) + 1)..].Replace( '_', ' ' );
+		return words.Length > 0 ? $"{char.ToUpperInvariant( words[0] )}{words[1..]}" : words;
+	}
+
+	private void PickGamemode( string name )
+	{
+		gamemode = gamemodes.Find( entry => entry.Name == name );
+	}
+
+	// marks a map as a favourite, or no longer as one
+	private void Mark( PanelEvent e, string name )
+	{
+		e.StopPropagation();
+
+		if ( !favorites.Remove( name ) )
+			favorites.Add( name );
+
+		OwnServer.SaveFavorites( favorites );
+		GroupMaps();
+	}
+
+	// starts the server with the gamemode's own settings and joins it
+	private void Start()
+	{
+		var chosen = gamemode.Settings.ToDictionary( setting => setting.Name, GetValue );
+		var is_shared = players > 1;
+		_ = ulong.TryParse( collection.Trim(), out var addons );
+		_ = ServerSession.Host( new HostSettings( map, gamemode.Name, players, server_name, is_shared ? password : "", is_shared ? reach : HostReach.Alone, addons, chosen ) );
+	}
+
+	protected override int BuildHash()
+	{
+		return HashCode.Combine( status, category, map, search, HashCode.Combine( players, reach, gamemode, favorites.Count ) );
+	}
+}

@@ -11,6 +11,7 @@
 
 	<ItemGroup>
 		<Compile Include="../Code/Bridge/BridgeFrame.cs" />
+		<Compile Include="../Code/Bridge/HostMessages.cs" />
 	</ItemGroup>
 
 	<ItemGroup>

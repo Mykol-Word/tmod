@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 // the game's end of the bridge, carrying datagrams to and from one gmod server
@@ -64,7 +65,7 @@ public sealed class BridgeConnection : IDisposable
 	{
 		for ( var offset = 0L; offset < file.Size; )
 		{
-			var chunk = await Request( BridgeFrame.Chunk, BitConverter.GetBytes( offset ) );
+			var chunk = await Read( offset );
 
 			if ( chunk.Length == 0 )
 				throw new InvalidOperationException( "the bridge lost the file" );
@@ -72,6 +73,26 @@ public sealed class BridgeConnection : IDisposable
 			target.Write( chunk );
 			offset += chunk.Length;
 		}
+	}
+
+	// returns a piece of the file the bridge has ready from a place in it, or nothing at its end
+	public Task<byte[]> Read( long offset )
+	{
+		return Request( BridgeFrame.Chunk, BitConverter.GetBytes( offset ) );
+	}
+
+	// returns how the player's own server is doing after asking something of it, which settings are for if it is to start
+	public async Task<HostStatus> AskHost( HostFrame frame, HostSettings settings = null )
+	{
+		var answer = await Request( BridgeFrame.Host, [(byte)frame, .. settings is null ? [] : JsonSerializer.SerializeToUtf8Bytes( settings )] );
+		return JsonSerializer.Deserialize<HostStatus>( answer );
+	}
+
+	// stops the player's own server without waiting for it
+	public void StopHost()
+	{
+		if ( socket is { IsConnected: true } )
+			_ = SendFrame( BridgeFrame.Host, [(byte)HostFrame.Stop] );
 	}
 
 	// reads one of steam's lists of gmod servers, handing over what steam knows of them as they answer

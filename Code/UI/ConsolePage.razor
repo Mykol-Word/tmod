@@ -31,7 +31,15 @@
 
 		ConsoleLog.Add( $"] {line}" );
 		Entry.AddToHistory( line );
-		ServerSession.Lua.Lua.TryRun( () => ServerSession.Lua.Lua.ConVars.Run( LuaText.ToBytes( line ) ) );
+		var settings = ServerSession.Lua.Lua.ConVars;
+		var bytes = LuaText.ToBytes( line );
+		ServerSession.Lua.Lua.TryRun( () =>
+		{
+			if ( ServerSession.IsHost )
+				settings.RunAsHost( bytes );
+			else
+				settings.Run( bytes );
+		} );
 	}
 
 	protected override void OnAfterTreeRender( bool is_first )

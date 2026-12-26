@@ -15,6 +15,7 @@ public static class Program
 	{
 		var listener = Listen( out var port );
 		var pairing = Pairing.Load();
+		var hosted = new HostedServer();
 
 		Console.WriteLine( $"terry's mod bridge, listening on localhost:{port}" );
 		Console.WriteLine( $"pairing code: {pairing.Code}" );
@@ -22,7 +23,7 @@ public static class Program
 		while ( true )
 		{
 			var context = await listener.GetContextAsync();
-			_ = Handle( context, pairing, words.Contains( ANONYMOUS ) );
+			_ = Handle( context, pairing, hosted, words.Contains( ANONYMOUS ) );
 		}
 	}
 
@@ -50,7 +51,7 @@ public static class Program
 	}
 
 	// serves one game connection, refusing anything that is not the game
-	private static async Task Handle( HttpListenerContext context, Pairing pairing, bool is_anonymous )
+	private static async Task Handle( HttpListenerContext context, Pairing pairing, HostedServer hosted, bool is_anonymous )
 	{
 		if ( !context.Request.IsWebSocketRequest || !IsFromGame( context.Request ) )
 		{
@@ -62,7 +63,7 @@ public static class Program
 		try
 		{
 			var socket = await context.AcceptWebSocketAsync( null );
-			using var session = new Session( socket.WebSocket, pairing, is_anonymous );
+			using var session = new Session( socket.WebSocket, pairing, hosted, is_anonymous );
 			await session.Run();
 		}
 		catch ( Exception error )

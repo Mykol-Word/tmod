@@ -11,7 +11,8 @@ public enum BridgeFrame : byte
 	Chunk,
 	Close,
 	Servers,
-	Voice
+	Voice,
+	Host
 }
 
 // first byte after the type of a voice message: the game asks for all of them, the bridge answers with the last two

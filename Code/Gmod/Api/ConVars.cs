@@ -103,26 +103,23 @@ public sealed class ConVars
 			if ( lua.Files.Read( $"gamemodes/{name}/{name}.txt" ) is not { } contents )
 				return;
 
-			var about = ReadGamemode( name, contents );
+			if ( ReadGamemode( name, contents ) is not { } about )
+				return;
 
-			foreach ( var setting in about?.Find( "settings" )?.Children ?? [] )
+			foreach ( var setting in about.Settings.Where( setting => !all.ContainsKey( setting.Name ) ) )
 			{
-				var text = setting.Get( "default" );
-
-				if ( setting.Get( "name" ) is { Length: > 0 } called && !all.ContainsKey( called ) )
-					Declare( new ConVar { Name = called, Default = text, Text = text, Help = setting.Get( "help" ), Meta = lua.Api.GetClass( "ConVar" ) } );
+				Declare( new ConVar { Name = setting.Name, Default = setting.Default, Text = setting.Default, Help = setting.Help, Meta = lua.Api.GetClass( "ConVar" ) } );
 			}
 
-			var parent = about?.Get( "base" ) ?? "";
-			name = parent == name ? "" : parent;
+			name = about.Base == name ? "" : about.Base;
 		}
 	}
 
-	private KeyValues ReadGamemode( string name, byte[] contents )
+	private GamemodeFile ReadGamemode( string name, byte[] contents )
 	{
 		try
 		{
-			return KeyValues.Parse( LuaText.Decode( contents ) ).Children.FirstOrDefault();
+			return new GamemodeFile( name, LuaText.Decode( contents ) );
 		}
 		catch ( InvalidDataException )
 		{
@@ -231,6 +228,20 @@ public sealed class ConVars
 
 		if ( lua.Client.State == SignonState.Full )
 			lua.Client.SendCommand( string.Join( ' ', arguments.Select( Quote ).Prepend( name ) ) );
+	}
+
+	// runs a line the host of a server typed, where the server is asked first about what is not the game's own
+	public void RunAsHost( string line )
+	{
+		foreach ( var command in Split( line ) )
+		{
+			var name = command[0];
+
+			if ( own_commands.ContainsKey( name ) || commands.Contains( name ) || all.ContainsKey( name ) && !lua.Client.ServerConVars.ContainsKey( name ) )
+				Run( name, command.Skip( 1 ).ToArray() );
+			else
+				lua.Client.SendCommand( string.Join( ' ', command.Select( Quote ).Prepend( "gmod_host" ) ) );
+		}
 	}
 
 	// runs a line of commands as typed into the console

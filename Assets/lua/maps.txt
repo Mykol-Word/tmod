@@ -1,0 +1,406 @@
+1v1_ Counter-Strike (Custom)
+2koth_ Team Fortress 2
+35hp_ Counter-Strike (Custom)
+achievement_ Team Fortress 2
+aim_ Counter-Strike (Custom)
+am_ Counter-Strike (Custom)
+aoc_ Age of Chivalry
+ar_ Counter-Strike
+arena_ Team Fortress 2
+asi- Alien Swarm
+awp_ Counter-Strike (Custom)
+ba_ Jailbreak
+background -
+bhop_ Bunny Hop
+bm_ Black Mesa
+boot_camp Half-Life Deathmatch
+bounce Half-Life Deathmatch
+bt_ Pirates, Vikings, & Knights II
+buhriz Insurgency
+buhriz_coop Insurgency
+buhriz_night Insurgency
+c4a1y -
+c5m1_waterfront_sndscape -
+cinema_ Cinema
+clocktower Nuclear Dawn
+cm_ Fistful of Frags
+coast Nuclear Dawn
+contact Insurgency
+contact_coop Insurgency
+contact_night Insurgency
+coop_ Cooperative
+cp_ Team Fortress 2
+cp_docks Blade Symphony
+cp_parkour Blade Symphony
+cp_sequence Blade Symphony
+cp_terrace Blade Symphony
+cp_test Blade Symphony
+cppl_ Team Fortress 2
+credits -
+crossfire Half-Life Deathmatch
+cs_ Counter-Strike
+ctf_ Team Fortress 2
+curling_stadium Left 4 Dead 2
+d1_canals_01 Half-Life 2
+d1_canals_01a Half-Life 2
+d1_canals_02 Half-Life 2
+d1_canals_03 Half-Life 2
+d1_canals_05 Half-Life 2
+d1_canals_06 Half-Life 2
+d1_canals_07 Half-Life 2
+d1_canals_08 Half-Life 2
+d1_canals_09 Half-Life 2
+d1_canals_10 Half-Life 2
+d1_canals_11 Half-Life 2
+d1_canals_12 Half-Life 2
+d1_canals_13 Half-Life 2
+d1_eli_01 Half-Life 2
+d1_eli_02 Half-Life 2
+d1_town_01 Half-Life 2
+d1_town_01a Half-Life 2
+d1_town_02 Half-Life 2
+d1_town_02a Half-Life 2
+d1_town_03 Half-Life 2
+d1_town_04 Half-Life 2
+d1_town_05 Half-Life 2
+d1_trainstation_01 Half-Life 2
+d1_trainstation_02 Half-Life 2
+d1_trainstation_03 Half-Life 2
+d1_trainstation_04 Half-Life 2
+d1_trainstation_05 Half-Life 2
+d1_trainstation_06 Half-Life 2
+d2_coast_01 Half-Life 2
+d2_coast_02 -
+d2_coast_03 Half-Life 2
+d2_coast_04 Half-Life 2
+d2_coast_05 Half-Life 2
+d2_coast_07 Half-Life 2
+d2_coast_08 Half-Life 2
+d2_coast_09 Half-Life 2
+d2_coast_10 Half-Life 2
+d2_coast_11 Half-Life 2
+d2_coast_12 Half-Life 2
+d2_lostcoast Half-Life 2: Lost Coast
+d2_prison_01 Half-Life 2
+d2_prison_02 Half-Life 2
+d2_prison_03 Half-Life 2
+d2_prison_04 Half-Life 2
+d2_prison_05 Half-Life 2
+d2_prison_06 Half-Life 2
+d2_prison_07 Half-Life 2
+d2_prison_08 Half-Life 2
+d3_breen_01 Half-Life 2
+d3_c17_01 Half-Life 2
+d3_c17_02 Half-Life 2
+d3_c17_02_camera -
+d3_c17_03 Half-Life 2
+d3_c17_04 Half-Life 2
+d3_c17_05 Half-Life 2
+d3_c17_06a Half-Life 2
+d3_c17_06b Half-Life 2
+d3_c17_07 Half-Life 2
+d3_c17_08 Half-Life 2
+d3_c17_09 Half-Life 2
+d3_c17_10a Half-Life 2
+d3_c17_10b Half-Life 2
+d3_c17_11 Half-Life 2
+d3_c17_12 Half-Life 2
+d3_c17_12b Half-Life 2
+d3_c17_13 Half-Life 2
+d3_citadel_01 Half-Life 2
+d3_citadel_02 Half-Life 2
+d3_citadel_03 Half-Life 2
+d3_citadel_04 Half-Life 2
+d3_citadel_05 Half-Life 2
+datacore Half-Life Deathmatch
+ddd_ Dino D-Day
+de_ Counter-Strike
+de_dam DIPRIP
+deathrun_ Deathrun
+devtest -
+district Insurgency
+district_coop Insurgency
+district_night Insurgency
+dm_ Half-Life 2: Deathmatch
+dm_boom Black Mesa
+dm_bounce Black Mesa
+dm_chopper Black Mesa
+dm_city DIPRIP
+dm_crossfire Black Mesa
+dm_gasworks Black Mesa
+dm_lambdabunker Black Mesa
+dm_power Black Mesa
+dm_rail Black Mesa
+dm_refinery DIPRIP
+dm_stack Black Mesa
+dm_stalkyard Black Mesa
+dm_subtransit Black Mesa
+dm_supermarket DIPRIP
+dm_undertow Black Mesa
+dm_village DIPRIP
+dod_ Day Of Defeat
+downtown Nuclear Dawn
+dr_ Deathrun
+dragon_girl G String
+dragon_girl1 G String
+dragon_girl2 G String
+dragon_girl3 G String
+drycanal Insurgency
+drycanal_coop Insurgency
+drycanal_night Insurgency
+duel_ Blade Symphony
+dys_ Dystopia
+dz_ Counter-Strike
+e1912 Portal 2
+embassy Insurgency
+embassy_coop Insurgency
+embassy_night Insurgency
+ep1_background -
+ep1_c17_00 Half-Life 2: Episode 1
+ep1_c17_00a Half-Life 2: Episode 1
+ep1_c17_01 Half-Life 2: Episode 1
+ep1_c17_01a Half-Life 2: Episode 1
+ep1_c17_02 Half-Life 2: Episode 1
+ep1_c17_02a Half-Life 2: Episode 1
+ep1_c17_02b Half-Life 2: Episode 1
+ep1_c17_05 Half-Life 2: Episode 1
+ep1_c17_06 Half-Life 2: Episode 1
+ep1_citadel_00 Half-Life 2: Episode 1
+ep1_citadel_00_demo -
+ep1_citadel_01 Half-Life 2: Episode 1
+ep1_citadel_02 Half-Life 2: Episode 1
+ep1_citadel_02b Half-Life 2: Episode 1
+ep1_citadel_03 Half-Life 2: Episode 1
+ep1_citadel_04 Half-Life 2: Episode 1
+ep2_background -
+ep2_outland_01 Half-Life 2: Episode 2
+ep2_outland_01a Half-Life 2: Episode 2
+ep2_outland_02 Half-Life 2: Episode 2
+ep2_outland_03 Half-Life 2: Episode 2
+ep2_outland_04 Half-Life 2: Episode 2
+ep2_outland_05 Half-Life 2: Episode 2
+ep2_outland_06 Half-Life 2: Episode 2
+ep2_outland_06a Half-Life 2: Episode 2
+ep2_outland_07 Half-Life 2: Episode 2
+ep2_outland_08 Half-Life 2: Episode 2
+ep2_outland_09 Half-Life 2: Episode 2
+ep2_outland_10 Half-Life 2: Episode 2
+ep2_outland_10a Half-Life 2: Episode 2
+ep2_outland_11 Half-Life 2: Episode 2
+ep2_outland_11a Half-Life 2: Episode 2
+ep2_outland_11b Half-Life 2: Episode 2
+ep2_outland_12 Half-Life 2: Episode 2
+ep2_outland_12a Half-Life 2: Episode 2
+es_ Counter-Strike
+escape_ Portal
+ff_ Fortress Forever
+ffa_community Blade Symphony
+fm_ Flood
+fof_ Fistful of Frags
+fofhr_ Fistful of Frags
+free_ Blade Symphony
+free_mars1 G String
+free_mars2 G String
+free_mars3 G String
+frenzy Half-Life Deathmatch
+fy_ Counter-Strike (Custom)
+gate Nuclear Dawn
+gd_ Counter-Strike
+gg_ Gun Game
+gms_ Stranded
+gmt_ GMod Tower
+gt_ Fistful of Frags
+halls3 Half-Life 2: Deathmatch
+hazardous_ai G String
+hazardous_ai0 G String
+hazardous_ai01 G String
+hazardous_ai2 G String
+hazardous_ai3 G String
+hazardous_ai3b G String
+hazardous_ai4 G String
+hazardous_ai5 G String
+hazardous_ai6 G String
+hazardous_ai7 G String
+hazardous_ai_more G String
+heights Insurgency
+heights_coop Insurgency
+heights_night Insurgency
+htf_ Team Fortress 2
+human_waste1 G String
+human_waste2 G String
+human_waste3 G String
+human_waste4 G String
+human_waste5 G String
+human_waste6 G String
+human_waste7 G String
+human_waste8 G String
+human_waste9 G String
+human_waste_x1 G String
+hydro Nuclear Dawn
+infra_ INFRA
+ins_ Insurgency
+intro -
+itemtest Team Fortress 2
+jail_ Jailbreak
+jb_ Jailbreak
+kandagal Insurgency
+kandagal_night Insurgency
+koth_ Team Fortress 2
+l4d_ Left 4 Dead
+lab_rat G String
+lab_rat1 G String
+lambda_bunker Half-Life Deathmatch
+lightstyle_test Blade Symphony
+lobby Alien Swarm
+lobby_mapveto Counter-Strike
+lts_ Pirates, Vikings, & Knights II
+market Insurgency
+market_coop Insurgency
+market_night Insurgency
+mcv_ Military Conflict: Vietnam
+metro Nuclear Dawn
+metro_training Nuclear Dawn
+mg_ Minigames
+ministry Insurgency
+ministry_coop Insurgency
+ministry_night Insurgency
+money_is_dead G String
+money_is_dead0 G String
+money_is_dead2 G String
+money_is_dead2_1 G String
+money_is_dead2_2 G String
+money_is_dead3 G String
+money_is_dead3_2 G String
+money_is_dead4 G String
+money_is_dead4_2 G String
+money_is_dead4_3 G String
+money_is_dead_1 G String
+mp_coop_ Portal 2
+murdock_air1 G String
+murdock_air2 G String
+murdock_air3 G String
+murdock_air4 G String
+murdock_air5 G String
+murdock_air6 G String
+murdock_air7 G String
+murdock_air8 G String
+murdock_air9 G String
+murdock_air_x1 G String
+murdock_air_x2 G String
+murdock_air_x3 G String
+murdock_air_x4 G String
+murdock_air_x5 G String
+murdock_air_x6 G String
+mvm_ Team Fortress 2
+oasis Nuclear Dawn
+oilfield Nuclear Dawn
+panj Insurgency
+panj_night Insurgency
+pass_ Team Fortress 2
+pb_dojo Dystopia
+pb_rooftop Dystopia
+pb_round Dystopia
+pb_urbandome Dystopia
+pd_ Team Fortress 2
+peak Insurgency
+peak_night Insurgency
+perp_org1 G String
+perp_org2 G String
+perp_org3 G String
+perp_org4 G String
+ph_ Prop Hunt
+pl_ Team Fortress 2
+plr_ Team Fortress 2
+practice_box Blade Symphony
+pw_ Pirate Ship Wars
+rapidcore Half-Life Deathmatch
+rd_ Team Fortress 2
+revolt Insurgency
+revolt_coop Insurgency
+revolt_night Insurgency
+rp_ Roleplay
+sabotage G String
+sabotage1 G String
+sav_dojo6 Dystopia
+sb_ Spacebuild
+scoutzknivez Gun Game
+sd_ Team Fortress 2
+sdk_ -
+siege Insurgency
+siege_coop Insurgency
+silo Nuclear Dawn
+sinjar Insurgency
+sinjar_coop Insurgency
+sinjar_night Insurgency
+sk_metro Nuclear Dawn
+slb_ Sled Build
+slender_ Stop it Slender
+smog_storm G String
+smog_storm1 G String
+smog_storm2 G String
+smog_storm3 G String
+snarkpit Half-Life Deathmatch
+sp_a Portal 2
+space_race G String
+space_race1 G String
+space_race2 G String
+space_race3 G String
+space_race4 G String
+space_race5 G String
+stalkyard Half-Life Deathmatch
+station Insurgency
+station_night Insurgency
+styleguide -
+subtransit Half-Life Deathmatch
+surf_ Surf
+t0a Half-Life
+t_ Klaus Veen's Treason
+tc_ Team Fortress 2
+te_ Pirates, Vikings, & Knights II
+tell Insurgency
+tell_coop Insurgency
+tell_night Insurgency
+terror_management_x1 G String
+terror_management_x2 G String
+terror_management_x3 G String
+test -
+test_ -
+testchmb_ Portal
+the_call1 G String
+theater_ Cinema
+tow_ Team Fortress 2
+tp_ Fistful of Frags
+tr_ Team Fortress 2
+trade_ Team Fortress 2
+training Insurgency
+training1 Counter-Strike
+ts_ The Stalker
+tut_training Blade Symphony
+tutorial_standards Left 4 Dead 2
+tutorial_standards_vs Left 4 Dead 2
+tw_ Pirates, Vikings, & Knights II
+undertow Half-Life Deathmatch
+uprising Insurgency
+uprising_night Insurgency
+ur_city DIPRIP
+ur_refinery DIPRIP
+ur_supermarket DIPRIP
+ur_village DIPRIP
+varena Dystopia
+verticality Insurgency
+verticality_coop Insurgency
+verticality_night Insurgency
+vs_ Fistful of Frags
+vsh_ Team Fortress 2
+vst_ -
+xc_ Climb
+ze_ Zombie Escape
+zi_ Team Fortress 2
+zm_ Zombie Survival
+zombiesurvival_ Zombie Survival
+zpa_ Zombie Panic! Source
+zph_ Zombie Panic! Source
+zpl_ Zombie Panic! Source
+zpo_ Zombie Panic! Source
+zps_ Zombie Panic! Source
+zs_ Zombie Survival
