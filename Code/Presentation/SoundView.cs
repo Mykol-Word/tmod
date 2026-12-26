@@ -3,6 +3,7 @@ using System;
 // plays the sounds the server starts, and those gmod's client makes by itself
 public sealed class SoundView : Component
 {
+	private const string HOLDER = "m_hOwner";
 	private const int AUTO_CHANNEL = 0;
 	private const int STATIC_CHANNEL = 6;
 	private const int NORMAL_LEVEL = 75;
@@ -105,8 +106,7 @@ public sealed class SoundView : Component
 			return;
 
 		handle.Volume *= volume;
-		SetReach( handle, NORMAL_LEVEL );
-		Follow( handle, Scene.Camera.GameObject );
+		PlayInHead( handle );
 	}
 
 	// plays a sound lua names, returning null if there is nothing to hear
@@ -178,8 +178,8 @@ public sealed class SoundView : Component
 		SetReach( handle, cue.Level );
 		sounds.Add( playing );
 
-		if ( cue.Entity == World.Client.PlayerIndex )
-			Follow( handle, Scene.Camera.GameObject );
+		if ( IsOwn( cue.Entity ) )
+			PlayInHead( handle );
 		else if ( World.FindIndex( cue.Entity ) is { } view && World.Client.Entities.Find( cue.Entity ).IsVisible )
 			Follow( handle, view.GameObject );
 
@@ -242,6 +242,24 @@ public sealed class SoundView : Component
 		handle.FalloffMode = SoundFalloffMode.Physical;
 		handle.MinDistance = MathF.Min( MAX_DISTANCE, REFERENCE_DISTANCE * MathF.Pow( 10, (level - REFERENCE_LEVEL) / 20 ) );
 		handle.Distance = MathF.Min( MAX_DISTANCE, handle.MinDistance / QUIETEST );
+	}
+
+	// returns true for the player and what they carry, which source plays without a side
+	private bool IsOwn( int entity )
+	{
+		if ( entity == World.Client.PlayerIndex )
+			return true;
+
+		return World.Client.Entities.Find( entity ) is { } found && found.Class.FindSlot( HOLDER ) >= 0 && Entity.GetIndex( found.GetInt( HOLDER ) ) == World.Client.PlayerIndex;
+	}
+
+	// has a sound heard equally on both sides, wherever the player looks
+	private void PlayInHead( SoundHandle handle )
+	{
+		handle.ListenLocal = false;
+		handle.SpacialBlend = 0;
+		handle.DistanceAttenuation = false;
+		Follow( handle, Scene.Camera.GameObject );
 	}
 
 	private static void Follow( SoundHandle handle, GameObject target )
