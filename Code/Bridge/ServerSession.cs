@@ -409,7 +409,7 @@ public static class ServerSession
 	{
 		var made = new ServerContent();
 		made.Files.Add( cache );
-		made.Files.Add( InstalledPackages.Phrases );
+		made.Files.Add( InstalledPackages.Files );
 		return made;
 	}
 

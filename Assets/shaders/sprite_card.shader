@@ -8,14 +8,14 @@ public struct SpriteCardPaint
 	public float Blend : TEXCOORD9;
 }
 
-[Features( FeatureSet.Common ), VertexLayout( VertexLayout.Common ), Stream( Stream.Color ), TwoSided, Blend( BlendMode.Alpha )]
+[Features( FeatureSet.Common ), VertexLayout( VertexLayout.Common ), Stream( Stream.Color ), TwoSided, Blend( BlendMode.Premultiplied )]
 public struct SpriteCard : ISurface
 {
 	typealias Varyings = SpriteCardPaint;
 
 	[Sampler( Filter.Anisotropic, Address.Wrap )] SamplerState g_ShapeSampler;
 
-	[Group( "Look" ), Feature, Blend( BlendMode.Additive )] bool UseAdditiveBlend;
+	[Group( "Look" ), Feature] bool UseAdditiveBlend;
 
 	[Group( "Look" )] float Brightness = 1.0;
 	[Group( "Look" )] float SelfBlend = 0.0;
@@ -28,6 +28,9 @@ public struct SpriteCard : ISurface
 	[Group( "Look" )] float SoftDistance = 8.0;
 
 	[Srgb] Texture2D Color;
+
+	// how many of the screen's pixels one of these is wide
+	[Attribute( "PixelSize" )] float PixelSize = 1.0;
 
 	// what the engine knows of how far away everything solid is
 	[Attribute( "DepthChainDownsample" )] Texture2D SceneDepth;
@@ -42,8 +45,8 @@ public struct SpriteCard : ISurface
 	public void Evaluate( SurfaceInput<Varyings> i, inout SurfaceOutput o )
 	{
 		float4 now = i.Sample( Color, i.Uv, g_ShapeSampler );
-		float4 next = i.Sample( Color, i.Varyings.Others.xy, g_ShapeSampler );
 		float blend = i.Varyings.Blend;
+		float4 next = i.Sample( Color, i.Varyings.Others.xy, g_ShapeSampler );
 		float3 weights = float3( 0.3, 0.59, 0.11 );
 		float4 color = KeepsBrighter > 0 ? ( dot( now.rgb, weights ) * ( 1 - blend ) > dot( next.rgb, weights ) * blend ? now : next ) : lerp( now, next, blend );
 
@@ -59,13 +62,16 @@ public struct SpriteCard : ISurface
 				color.rgb = lerp( color.rgb, second.rgb, second.a );
 		}
 
-		float depth = saturate( ( SceneDepth.Load( int3( i.ScreenPosition.xy, 0 ) ).r - i.DepthRange.x ) / ( i.DepthRange.y - i.DepthRange.x ) );
+		float depth = saturate( ( SceneDepth.Load( int3( i.ScreenPosition.xy * PixelSize, 0 ) ).r - i.DepthRange.x ) / ( i.DepthRange.y - i.DepthRange.x ) );
 		float4 scene = mul( i.ProjectionToView, float4( 0, 0, depth, 1 ) );
 		float behind = -scene.z / scene.w - dot( i.Position - i.Camera, i.CameraDirection );
 		float4 paint = i.Varyings.Color;
 
-		o.Albedo = color.rgb * paint.rgb * Brightness * ( 1 + SelfBlend * paint.a );
-		o.Opacity = color.a * paint.a * saturate( behind / max( SoftDistance, 0.01 ) );
+		float opacity = color.a * paint.a * saturate( behind / max( SoftDistance, 0.01 ) );
+
+		// what only adds light covers nothing behind it
+		o.Albedo = color.rgb * paint.rgb * Brightness * ( 1 + SelfBlend * paint.a ) * opacity;
+		o.Opacity = UseAdditiveBlend ? 0 : opacity;
 		o.Additive = UseAdditiveBlend;
 		o.Unlit = true;
 	}

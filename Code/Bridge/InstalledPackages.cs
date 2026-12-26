@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -12,15 +13,22 @@ public static class InstalledPackages
 	private const string PHRASE_FOLDER = "resource/localization/en";
 	private static readonly string[] PHRASES = ["community", "context", "entities", "hints", "main_menu", "postprocessing", "spawnmenu", "tool"];
 
+	private const string PARTICLE_FOLDER = "particles";
+	private const string PARTICLE_LIST = "particles/particles_manifest.txt";
+	private static readonly string[] PARTICLES = ["error", "gmod_effects", "antlion_blood", "blood_impact", "water_impact", "fire_01", "burning_fx", "combineball", "vortigaunt_fx", "rocket_fx", "precipitation", "train_steam"];
+
+	// what in a material of particles names a texture
+	private static readonly string[] PARTICLE_TEXTURES = ["$basetexture", "$normalmap"];
+
 	private static readonly SemaphoreSlim turn = new( 1 );
 	private static Dictionary<string, VpkIndex> indexes;
 	private static BridgeConnection bridge;
 	private static string open = "";
 
-	// gmod's own names and explanations, which are beside its packages
-	public static MemoryFiles Phrases { get; } = new();
+	// what everything reads as if a server had sent it: gmod's own names and explanations, and its particles
+	public static MemoryFiles Files { get; } = new();
 
-	// reads the lists of files and the phrases once, which leaves this empty if there is no gmod
+	// reads the lists of files, the phrases and the particles once, which leaves this empty if there is no gmod
 	public static async Task Open()
 	{
 		if ( !PlayerSettings.UsesInstalledGmod || !InstalledGmod.IsInstalled )
@@ -47,15 +55,56 @@ public static class InstalledPackages
 			foreach ( var name in PHRASES )
 			{
 				var path = $"{PHRASE_FOLDER}/{name}.properties";
-				Phrases.Add( path, await Fetch( $"gmod/garrysmod/{path}" ) );
+				Files.Add( path, await Fetch( $"gmod/garrysmod/{path}" ) );
 			}
 
 			indexes = read;
+			await ReadParticles();
 		}
 		catch ( Exception error )
 		{
 			Log.Warning( $"could not read the packages of the installed gmod: {error.Message}" );
 		}
+	}
+
+	// reads the particle files beside the packages, and the images they need out of these
+	private static async Task ReadParticles()
+	{
+		var needed = new HashSet<string>( StringComparer.OrdinalIgnoreCase );
+		Files.Add( PARTICLE_LIST, await Fetch( $"gmod/garrysmod/{PARTICLE_LIST}" ) );
+
+		foreach ( var name in PARTICLES )
+		{
+			var path = $"{PARTICLE_FOLDER}/{name}.pcf";
+			var contents = await Fetch( $"gmod/garrysmod/{path}" );
+			Files.Add( path, contents );
+			needed.UnionWith( PcfFile.Read( contents ).Select( system => system.Material ).Where( material => material.Length > 0 ) );
+		}
+
+		foreach ( var material in needed )
+		{
+			if ( await Keep( $"materials/{Path.ChangeExtension( material, "vmt" )}" ) is not { } script )
+				continue;
+
+			var values = KeyValues.Parse( Encoding.Latin1.GetString( script ) );
+
+			foreach ( var texture in values.Children.SelectMany( shader => shader.Children ).Where( value => PARTICLE_TEXTURES.Contains( value.Name.ToLowerInvariant() ) && value.Value is not null ) )
+			{
+				await Keep( $"materials/{Path.ChangeExtension( texture.Value, "vtf" )}" );
+			}
+		}
+	}
+
+	// reads a file of a package into the ones that are kept, returning null if there is none
+	private static async Task<byte[]> Keep( string name )
+	{
+		var path = ContentPath.Clean( name );
+
+		if ( await Read( path ) is not { } contents )
+			return null;
+
+		Files.Add( path, contents );
+		return contents;
 	}
 
 	private static async Task<byte[]> Fetch( string source )

@@ -15,10 +15,10 @@ public static partial class InstalledFiles
 		return File.Exists( hosted ) ? hosted : FindIn( Path.Combine( SteamUser.GetGameFolder( steam ), "garrysmod" ), path );
 	}
 
-	// returns where a package or list of phrases of the player's own gmod is, throwing if it is not there
+	// returns where a package, list of phrases or particle file of the player's own gmod is, throwing if it is not there
 	public static string FindOwn( string path, Func<SteamUser> steam )
 	{
-		return Own().IsMatch( path ) ? FindIn( SteamUser.GetGameFolder( steam ), path ) : throw new InvalidOperationException( $"{path} is not a package or list of phrases" );
+		return Own().IsMatch( path ) ? FindIn( SteamUser.GetGameFolder( steam ), path ) : throw new InvalidOperationException( $"{path} is not a package, list of phrases or particle file" );
 	}
 
 	private static string FindIn( string folder, string path )
@@ -30,6 +30,6 @@ public static partial class InstalledFiles
 	[GeneratedRegex( @"\A(maps/[^/\\:]+\.bsp|\w+_(dir|\d{3})\.vpk)\z" )]
 	private static partial Regex Shared();
 
-	[GeneratedRegex( @"\A((garrysmod|sourceengine)/\w+_(dir|\d{3})\.vpk|garrysmod/resource/localization/[\w-]+/\w+\.properties)\z" )]
+	[GeneratedRegex( @"\A((garrysmod|sourceengine)/\w+_(dir|\d{3})\.vpk|garrysmod/(resource/localization/[\w-]+/\w+\.properties|particles/\w+\.(pcf|txt)))\z" )]
 	private static partial Regex Own();
 }

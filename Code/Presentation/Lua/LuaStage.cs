@@ -9,6 +9,7 @@ public sealed class LuaStage : IStage
 	private readonly Scene scene;
 	private readonly LuaImages images;
 	private readonly StageShapes shapes;
+	private readonly StageClouds clouds;
 
 	// shapes that bend what is behind them, for which that is copied first
 	private readonly StageShapes lenses;
@@ -36,6 +37,7 @@ public sealed class LuaStage : IStage
 		scene = root.Scene;
 		this.images = images;
 		shapes = new StageShapes( scene.SceneWorld );
+		clouds = new StageClouds( scene );
 		lenses = new StageShapes( scene.SceneWorld ) { SeesFrame = true };
 		front_shapes = new StageShapes( scene.SceneWorld );
 		models = new StageModels( root, images );
@@ -47,6 +49,7 @@ public sealed class LuaStage : IStage
 	public void Reset()
 	{
 		shapes.Reset();
+		clouds.Reset();
 		lenses.Reset();
 		lenses.RenderingEnabled = false;
 		front_shapes.Reset();
@@ -59,6 +62,7 @@ public sealed class LuaStage : IStage
 	// hides what was not drawn since the last reset, and draws what goes into textures
 	public void Finish()
 	{
+		clouds.Finish();
 		models.Finish();
 		lights.Finish();
 		outlines.Finish();
@@ -80,6 +84,7 @@ public sealed class LuaStage : IStage
 	public void Delete()
 	{
 		shapes.Delete();
+		clouds.Delete();
 		lenses.Delete();
 		front_shapes.Delete();
 
@@ -111,7 +116,12 @@ public sealed class LuaStage : IStage
 		else if ( ignores_depth && images.FindFrontShape( material ) is { } front )
 			front_shapes.Add( front.Material, corners, front.Attributes );
 		else if ( !ignores_depth && images.FindShape( material ) is { } shown )
-			shapes.Add( shown, corners );
+		{
+			if ( material is { IsParticle: true } )
+				clouds.Add( shown, corners );
+			else
+				shapes.Add( shown, corners );
+		}
 	}
 
 	public void DrawModel( in StageModel model )

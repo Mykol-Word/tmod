@@ -21,6 +21,9 @@ public sealed class LuaParticleSystem : LuaUserdata
 	public IGameParticles Shown { get; set; }
 	public bool IsStopped { get; set; }
 	public bool IsInView { get; set; }
+
+	// when what stands in for something that is over quickly ends, or null if it goes on
+	public double? End { get; set; }
 	public bool IsSimulated { get; set; } = true;
 
 	public bool IsRunning => Shown is { IsRunning: true };
@@ -40,6 +43,10 @@ public sealed class ParticleSystemApi
 	private const int WORLD = 5;
 	private const int MAX_SYSTEMS = 512;
 	private const float AXIS_SIZE = 100;
+
+	// how long something that only resembles a system goes on, and how close another has to start to carry it on
+	private const float STAND_IN_SECONDS = 0.5f;
+	private const float SAME_PLACE = 32;
 
 	private readonly ClientLua lua;
 	private readonly List<LuaParticleSystem> running = new();
@@ -66,7 +73,7 @@ public sealed class ParticleSystemApi
 				(position, angles) = (SourceMath.Unrotate( position - origin, turn ), SourceMath.Separate( turn, angles ));
 			}
 
-			Start( new LuaParticleSystem { Name = call.String( 1 ), Owner = parent, Follows = parent is not null, Offset = position, Angles = angles } );
+			StartOnce( new LuaParticleSystem { Name = call.String( 1 ), Owner = parent, Follows = parent is not null, Offset = position, Angles = angles } );
 			return call.Return();
 		} );
 		api.Add( "Global.ParticleEffectAttach", call =>
@@ -193,7 +200,7 @@ public sealed class ParticleSystemApi
 	{
 		foreach ( var system in running )
 		{
-			if ( system.Owner is { IsValid: false } )
+			if ( system.Owner is { IsValid: false } || system.End < lua.Time )
 				Stop( system, false );
 			else if ( system.IsRunning )
 				Place( system );
@@ -250,6 +257,23 @@ public sealed class ParticleSystemApi
 
 		var (position, angles) = is_point ? lua.GetAttachmentPlace( entity, attachment ) : lua.GetPlace( entity );
 		return new LuaParticleSystem { Name = name, Owner = entity, Attachment = attachment, Offset = (type == CUSTOM ? Vector.Zero : position) + offset, Angles = angles };
+	}
+
+	// starts a system no script can stop, which ends by itself even if it is not known here
+	private void StartOnce( LuaParticleSystem system )
+	{
+		if ( Library.Find( system.Name ) is null )
+		{
+			system.End = lua.Time + STAND_IN_SECONDS;
+
+			if ( running.Find( other => other.End > lua.Time && other.Name == system.Name && other.Owner == system.Owner && Vector.Distance( other.Offset, system.Offset ) < SAME_PLACE ) is { } same )
+			{
+				(same.End, same.Offset, same.Angles) = (system.End, system.Offset, system.Angles);
+				return;
+			}
+		}
+
+		Start( system );
 	}
 
 	private LuaParticleSystem Start( LuaParticleSystem system )
