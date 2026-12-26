@@ -7,6 +7,7 @@ public sealed class StageApi
 	private const int FULL = 255;
 	private const int MESH = 28;
 	private const int MAX_CORNERS = 300_000;
+	private const int FACE_CORNERS = 6;
 	private const int MAX_ROUNDNESS = 50;
 	private const int WIRE_SIDES = 16;
 	private const float LINE_WIDTH = 0.0016f;
@@ -495,15 +496,30 @@ public sealed class StageApi
 	// draws a strip through the listed points, whose u is how wide it is there, turned towards the player
 	private void DrawBeam()
 	{
+		if ( beam.Count < 2 )
+		{
+			beam.Clear();
+			return;
+		}
+
+		var high = GetSide( 0 );
+		shape.EnsureCapacity( shape.Count + (beam.Count - 1) * FACE_CORNERS );
+
 		for ( var i = 0; i + 1 < beam.Count; i++ )
 		{
 			var (from, to) = (beam[i], beam[i + 1]);
-			var (low, high) = (GetSide( i ), GetSide( i + 1 ));
+			var low = high;
+			high = GetSide( i + 1 );
 			var a = new StageCorner( from.Position - low, 0, from.V, from.Colour );
 			var b = new StageCorner( from.Position + low, 1, from.V, from.Colour );
 			var c = new StageCorner( to.Position + high, 1, to.V, to.Colour );
 			var d = new StageCorner( to.Position - high, 0, to.V, to.Colour );
-			shape.AddRange( [a, b, c, a, c, d] );
+			shape.Add( a );
+			shape.Add( b );
+			shape.Add( c );
+			shape.Add( a );
+			shape.Add( c );
+			shape.Add( d );
 		}
 
 		beam.Clear();

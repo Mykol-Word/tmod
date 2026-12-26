@@ -32,7 +32,7 @@ public sealed class PanelTree
 	// true if typing goes to a panel instead of moving the player
 	public bool WantsKeyboard => Focused is not null || FindKeyboardPopup() is not null;
 
-	public IEnumerable<LuaPanel> All => GetTree( World ).Concat( GetTree( Hud ) );
+	public List<LuaPanel> All => [.. GetTree( World ), .. GetTree( Hud )];
 
 	public PanelTree( ClientLua lua )
 	{
@@ -413,9 +413,21 @@ public sealed class PanelTree
 	}
 
 	// returns a panel and everything in it
-	private static IEnumerable<LuaPanel> GetTree( LuaPanel panel )
+	private static List<LuaPanel> GetTree( LuaPanel panel )
 	{
-		return panel.Children.SelectMany( GetTree ).Prepend( panel );
+		var list = new List<LuaPanel>();
+		AddTree( panel, list );
+		return list;
+	}
+
+	private static void AddTree( LuaPanel panel, List<LuaPanel> list )
+	{
+		list.Add( panel );
+
+		foreach ( var child in panel.Children )
+		{
+			AddTree( child, list );
+		}
 	}
 
 	private void FollowScreen()
@@ -616,7 +628,7 @@ public sealed class PanelTree
 	{
 		foreach ( var panel in removed.ToList() )
 		{
-			foreach ( var gone in GetTree( panel ).Reverse().ToList() )
+			foreach ( var gone in Enumerable.Reverse( GetTree( panel ) ) )
 			{
 				CallHook( gone, "OnRemove" );
 				gone.IsRemoved = true;

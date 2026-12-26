@@ -32,27 +32,48 @@ public sealed class BeamApi
 	private const int ENDS = 2;
 	private const int HOSE = 3;
 	private const int GLOW = 3;
+	private const int WORLD_GLOW = 9;
+	private const int NEVER_FADES = 14;
 
 	// more than half as wide as any image is
 	private const float LARGEST_SPRITE = 1024;
 	private const float MIN_SECONDS = 0.1f;
 	private const float GLOW_DISTANCE = 200;
+
+	// how far away what glows starts to fade
+	private const float GLOW_REACH = 1200;
+	private const float USUAL_GLOW_SIZE = 2;
 	private const float TEXTURE_LENGTH = 128;
 	private const float JOLTS_A_SECOND = 20;
 	private const float TRAIL_STEP = 0.03f;
 	private const float SPRITE_SECONDS = 0.1f;
+	private const float SHORTEST_TRAIL = 0.5f;
 
 	// where something with a trail was lately
 	private sealed class Trail
 	{
 		public List<(Vector Position, double Time)> Points { get; } = new();
 		public int LastFrame { get; set; }
+
+		// how it looks, read again only when the server changes it
+		public int Version { get; set; } = -1;
+		public float Seconds { get; set; }
+		public float Wide { get; set; }
+		public float Narrow { get; set; }
+		public float Repeats { get; set; }
+		public byte Brightness { get; set; }
+		public LuaMaterial Material { get; set; }
+
+		// what it is on
+		public int Target { get; set; }
+		public int Attachment { get; set; }
 	}
 
 	private readonly ClientLua lua;
 	private readonly List<TimedBeam> beams = new();
 	private readonly List<(LuaMaterial Material, Vector Position, float Size, Paint Colour, double End)> sprites = new();
 	private readonly Dictionary<LuaEntity, Trail> trails = new();
+	private readonly Dictionary<LuaEntity, LuaVisibility> glows = new();
 	private readonly List<StageCorner> corners = new();
 
 	public BeamApi( ClientLua lua )
@@ -132,6 +153,11 @@ public sealed class BeamApi
 			lua.Stage.DrawSprite( material, position, material.Texture.Width * size, material.Texture.Height * size, colour );
 		}
 
+		foreach ( var entity in glows.Keys.Where( entity => !entity.IsValid ).ToList() )
+		{
+			glows.Remove( entity );
+		}
+
 		foreach ( var (entity, _) in trails.Where( pair => pair.Value.LastFrame < lua.FrameNumber - 1 ).ToList() )
 		{
 			trails.Remove( entity );
@@ -156,15 +182,29 @@ public sealed class BeamApi
 		var source = entity.Source;
 		var position = lua.GetEntityPlace( source.GetInt( "m_hAttachedToEntity" ), source.GetInt( "m_nAttachment" ) )?.Position ?? lua.GetPlace( entity ).Position;
 		var size = source.GetFloat( "m_flSpriteScale" ) is > 0 and var scale ? scale : 1;
+		var mode = source.GetInt( "m_nRenderMode" );
+		var distance = Vector.Distance( position, lua.Stage.Camera.Position );
+		var share = 1f;
 
 		// one that glows looks as large from everywhere
-		if ( source.GetInt( "m_nRenderMode" ) == GLOW )
-			size *= Vector.Distance( position, lua.Stage.Camera.Position ) / GLOW_DISTANCE;
+		if ( mode == GLOW )
+			size *= distance / GLOW_DISTANCE;
 
 		if ( !lua.Stage.IsInView( position, size * LARGEST_SPRITE ) || FindMaterial( source ) is not { Texture: { } texture } material )
 			return;
 
-		var colour = Paint.Unpack( EntityApi.GetColour( entity ) ) with { Alpha = (byte)Math.Clamp( source.GetInt( "m_nBrightness" ), 0, FULL ) };
+		if ( mode is GLOW or WORLD_GLOW )
+		{
+			if ( !glows.TryGetValue( entity, out var glow ) )
+				glows[entity] = glow = new LuaVisibility();
+
+			share = lua.Lights.Look( glow, position, source.GetFloat( "m_flGlowProxySize" ) is > 0 and var proxy ? proxy : USUAL_GLOW_SIZE );
+
+			if ( source.GetInt( "m_nRenderFX" ) != NEVER_FADES )
+				share *= MathF.Min( 1, GLOW_REACH * GLOW_REACH / (distance * distance) );
+		}
+
+		var colour = Paint.Unpack( EntityApi.GetColour( entity ) ) with { Alpha = (byte)(Math.Clamp( source.GetInt( "m_nBrightness" ), 0, FULL ) * share) };
 		lua.Stage.DrawSprite( material, position, texture.Width * size, texture.Height * size, colour );
 	}
 
@@ -174,28 +214,63 @@ public sealed class BeamApi
 		if ( !trails.TryGetValue( entity, out var trail ) )
 			trails[entity] = trail = new Trail();
 
-		var source = entity.Source;
-		var seconds = source.GetFloat( "m_flLifeTime" );
-		var place = lua.GetEntityPlace( source.GetInt( "m_hAttachedToEntity" ), source.GetInt( "m_nAttachment" ) )?.Position ?? lua.GetPlace( entity ).Position;
+		if ( trail.Version != entity.Source.Version )
+			Read( trail, entity.Source );
+
+		var place = lua.GetEntityPlace( trail.Target, trail.Attachment )?.Position ?? lua.GetPlace( entity ).Position;
+		var points = trail.Points;
+		var ended = 0;
 		trail.LastFrame = lua.FrameNumber;
-		trail.Points.RemoveAll( point => lua.Time > point.Time + seconds );
 
-		if ( trail.Points.Count == 0 || lua.Time > trail.Points[^1].Time + MathF.Max( TRAIL_STEP, seconds / MAX_TRAIL ) )
-			trail.Points.Add( (place, lua.Time) );
+		while ( ended < points.Count && lua.Time > points[ended].Time + trail.Seconds )
+		{
+			ended++;
+		}
 
-		var (wide, narrow) = (source.GetFloat( "m_flStartWidth" ), source.GetFloat( "m_flEndWidth" ));
-		var colour = Paint.Unpack( EntityApi.GetColour( entity ) ) with { Alpha = (byte)Math.Clamp( source.GetInt( "m_nBrightness" ), 0, FULL ) };
+		points.RemoveRange( 0, ended );
+
+		if ( points.Count == 0 || lua.Time > points[^1].Time + MathF.Max( TRAIL_STEP, trail.Seconds / MAX_TRAIL ) )
+			points.Add( (place, lua.Time) );
+
+		var colour = Paint.Unpack( EntityApi.GetColour( entity ) ) with { Alpha = trail.Brightness };
+		var (low, high) = (place, place);
+
+		foreach ( var (position, _) in points )
+		{
+			(low, high) = (Vector.Min( low, position ), Vector.Max( high, position ));
+		}
+
+		var reach = Vector.Distance( low, high ) / 2;
+
+		// something at rest leaves nothing behind it
+		if ( colour.Alpha == 0 || reach < SHORTEST_TRAIL || !lua.Stage.IsInView( (low + high) / 2, reach + MathF.Max( trail.Wide, trail.Narrow ) ) )
+			return;
+
 		corners.Clear();
 		var length = 0f;
 
-		foreach ( var (position, time) in trail.Points.Append( (Position: place, lua.Time) ) )
+		for ( var i = 0; i <= points.Count; i++ )
 		{
-			var age = seconds <= 0 ? 0 : (float)((lua.Time - time) / seconds);
+			var (position, time) = i < points.Count ? points[i] : (place, lua.Time);
+			var age = trail.Seconds <= 0 ? 0 : (float)((lua.Time - time) / trail.Seconds);
 			length += corners.Count == 0 ? 0 : Vector.Distance( corners[^1].Position, position );
-			corners.Add( new StageCorner( position, wide + (narrow - wide) * age, length * source.GetFloat( "m_flTextureRes" ), colour with { Alpha = (byte)(colour.Alpha * Math.Clamp( 1 - age, 0, 1 )) } ) );
+			corners.Add( new StageCorner( position, trail.Wide + (trail.Narrow - trail.Wide) * age, length * trail.Repeats, colour with { Alpha = (byte)(colour.Alpha * Math.Clamp( 1 - age, 0, 1 )) } ) );
 		}
 
-		lua.Stage.DrawBeam( FindMaterial( source ), corners );
+		lua.Stage.DrawBeam( trail.Material, corners );
+	}
+
+	private void Read( Trail trail, Entity source )
+	{
+		trail.Version = source.Version;
+		trail.Seconds = source.GetFloat( "m_flLifeTime" );
+		trail.Wide = source.GetFloat( "m_flStartWidth" );
+		trail.Narrow = source.GetFloat( "m_flEndWidth" );
+		trail.Repeats = source.GetFloat( "m_flTextureRes" );
+		trail.Brightness = (byte)Math.Clamp( source.GetInt( "m_nBrightness" ), 0, FULL );
+		trail.Target = source.GetInt( "m_hAttachedToEntity" );
+		trail.Attachment = source.GetInt( "m_nAttachment" );
+		trail.Material = FindMaterial( source );
 	}
 
 	private void Add( TimedBeam beam )

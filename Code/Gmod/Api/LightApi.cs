@@ -48,6 +48,10 @@ public sealed class LuaVisibility : LuaUserdata
 {
 	public float Share { get; set; }
 
+	// what the last look for something in the way found, and when to look again
+	public bool IsSeen { get; set; }
+	public double Due { get; set; }
+
 	public override string Kind => "pixelvis_handle_t";
 }
 
@@ -69,6 +73,7 @@ public sealed class LightApi
 	private const float FLASHLIGHT_OFFSET = 12;
 	private const uint MASK_OPAQUE = 0x4081;
 	private const float VISIBILITY_SPEED = 10;
+	private const double VISIBILITY_SECONDS = 0.05;
 
 	private readonly ClientLua lua;
 	private readonly Dictionary<int, LuaLight> lights = new();
@@ -252,16 +257,27 @@ public sealed class LightApi
 	}
 
 	// returns how much of a place shows between everything in front of it, which changes smoothly
-	private float Look( LuaVisibility visibility, Vector place, float size )
+	public float Look( LuaVisibility visibility, Vector place, float size )
+	{
+		if ( lua.Time >= visibility.Due )
+		{
+			visibility.IsSeen = IsSeen( place, size );
+			visibility.Due = lua.Time + VISIBILITY_SECONDS;
+		}
+
+		var step = (float)lua.FrameTime * VISIBILITY_SPEED;
+		return visibility.Share = Math.Clamp( visibility.Share + (visibility.IsSeen ? step : -step), 0, 1 );
+	}
+
+	// returns true if nothing is between the player and a ball
+	private bool IsSeen( Vector place, float size )
 	{
 		var eyes = lua.Stage.Stage is null ? lua.World.Eyes.Position : lua.Stage.Camera.Position;
 		var way = place - eyes;
 		var distance = way.Length();
 		var end = distance > size ? eyes + way * ((distance - size) / distance) : eyes;
 		var player = lua.Client.Player;
-		var is_seen = !lua.World.Trace( new TraceQuery( eyes, end, Vector.Zero, Vector.Zero, MASK_OPAQUE, false, entity => entity != player ) ).IsHit;
-		var step = (float)lua.FrameTime * VISIBILITY_SPEED;
-		return visibility.Share = Math.Clamp( visibility.Share + (is_seen ? step : -step), 0, 1 );
+		return !lua.World.Trace( new TraceQuery( eyes, end, Vector.Zero, Vector.Zero, MASK_OPAQUE, false, entity => entity != player ) ).IsHit;
 	}
 
 	private static Vector ReadVector( Dictionary<string, LuaValue> values, string name )
