@@ -1,0 +1,53 @@
+@using System
+@using Sandbox.UI
+@inherits Panel
+
+@* gmod's console: what scripts print, and commands for them and the server *@
+<root class="menu-page console">
+	<label class="heading">Console</label>
+	<div class="lines" @ref="Lines">
+		@foreach ( var (text, is_warning) in ConsoleLog.Lines )
+		{
+			<Label class="console-line @( is_warning ? "warning" : "" )" Tokenize=@false Text=@text />
+		}
+	</div>
+	<TextEntry @ref="Entry" class="console-entry" Placeholder="a command, like gmod_language or say hello" onsubmit=@Run></TextEntry>
+</root>
+
+@code
+{
+	private Panel Lines { get; set; }
+	private TextEntry Entry { get; set; }
+	private int shown;
+
+	private void Run()
+	{
+		var line = Entry.Text.Trim();
+		Entry.Text = "";
+		Entry.Focus();
+
+		if ( line.Length == 0 )
+			return;
+
+		ConsoleLog.Add( $"] {line}" );
+		Entry.AddToHistory( line );
+		ServerSession.Lua.Lua.TryRun( () => ServerSession.Lua.Lua.ConVars.Run( LuaText.ToBytes( line ) ) );
+	}
+
+	protected override void OnAfterTreeRender( bool is_first )
+	{
+		if ( is_first )
+			Entry.Focus();
+
+		if ( shown == ConsoleLog.Count )
+			return;
+
+		shown = ConsoleLog.Count;
+		Lines.TryScrollToBottom();
+	}
+
+	protected override int BuildHash()
+	{
+		return ConsoleLog.Count;
+	}
+}

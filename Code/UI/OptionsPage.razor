@@ -20,6 +20,13 @@
 				<label class="option-name">Dark spawn menu</label>
 				<SwitchControl Value=@IsDark OnValueChanged=@SetDark></SwitchControl>
 			</div>
+			@if ( InstalledGmod.IsInstalled )
+			{
+				<div class="option">
+					<label class="option-name">Models and sounds of my installed GMod (from the next server on)</label>
+					<SwitchControl Value=@PlayerSettings.UsesInstalledGmod OnValueChanged=@PlayerSettings.SetInstalledGmod></SwitchControl>
+				</div>
+			}
 			<label class="section">Settings of s&box</label>
 			<div class="row">
 				@foreach ( var (title, name) in PLATFORM_PAGES )
@@ -41,14 +48,12 @@
 			</div>
 			<div class="button" onclick=@Game.Overlay.ShowBinds>Change keys</div>
 			<label class="section">F1 to F4</label>
-			<label class="text">s&box keeps these keys for itself. To have them open the menus of servers instead, open the console, paste these lines one by one and finish with writekeybindings.</label>
-			@foreach ( var line in FUNCTION_KEYS )
-			{
-				<div class="line" onclick=@( () => Copy( line ) )>
-					<label class="code">@line</label>
-					<label class="copy">@( copied == line ? "copied" : "copy" )</label>
-				</div>
-			}
+			<label class="text">s&box keeps the F keys for itself, so alt and a number stand for them: alt+1 is F1, and so on up to alt+= for F12. To have the real F1 to F4 open the menus of servers, copy this, open the s&box console and paste it. F9 then opens what F1 did.</label>
+			<div class="line" onclick=@Copy>
+				<label class="code">@FUNCTION_KEYS</label>
+				<label class="copy">@( is_copied ? "copied" : "copy" )</label>
+			</div>
+			<label class="text">Escape twice opens this menu where a server has one of its own.</label>
 		</div>
 	</div>
 </root>
@@ -79,9 +84,9 @@
 		("Walk slowly", "Walk")
 	];
 
-	private static readonly string[] FUNCTION_KEYS = ["bind f1 gm_showhelp", "bind f2 gm_showteam", "bind f3 gm_showspare1", "bind f4 gm_showspare2", "writekeybindings"];
+	private const string FUNCTION_KEYS = "bind f1 gm_showhelp; bind f2 gm_showteam; bind f3 gm_showspare1; bind f4 gm_showspare2; bind f9 gameinfo; writekeybindings";
 
-	private string copied = "";
+	private bool is_copied;
 
 	private static bool IsDark => GamePreferences.Theme == InterfaceTheme.Dark;
 
@@ -90,14 +95,14 @@
 		GamePreferences.SetTheme( is_dark ? InterfaceTheme.Dark : InterfaceTheme.Light );
 	}
 
-	private void Copy( string line )
+	private void Copy()
 	{
-		Clipboard.SetText( line );
-		copied = line;
+		Clipboard.SetText( FUNCTION_KEYS );
+		is_copied = true;
 	}
 
 	protected override int BuildHash()
 	{
-		return HashCode.Combine( copied, IsDark, string.Concat( KEYS.Select( key => Input.GetButtonOrigin( key.Action, true ) ) ) );
+		return HashCode.Combine( is_copied, IsDark, string.Concat( KEYS.Select( key => Input.GetButtonOrigin( key.Action, true ) ) ) );
 	}
 }

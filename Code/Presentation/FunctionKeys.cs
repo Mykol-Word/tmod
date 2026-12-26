@@ -27,6 +27,18 @@ public static class FunctionKeys
 		return IsHeld && Input.Keyboard.Pressed( ROW[number - 1] );
 	}
 
+	// keeps the numbers from picking weapons while they do not stand for themselves
+	public static void ReleaseNumbers()
+	{
+		if ( !IsHeld )
+			return;
+
+		foreach ( var key in ROW.Where( key => char.IsDigit( key[0] ) ) )
+		{
+			Input.ReleaseAction( $"Slot{key}" );
+		}
+	}
+
 	// presses a key for a moment without the keyboard
 	public static void Tap( int number )
 	{

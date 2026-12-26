@@ -18,14 +18,17 @@
 			<div class="item strong" onclick=@Resume>Resume Game</div>
 			<div class="item" onclick=@ServerSession.Disconnect>Disconnect</div>
 			<div class="keys">
-				@foreach ( var (key, action, title) in SERVER_KEYS )
+				@for ( var i = 1; i <= SERVER_KEYS.Length; i++ )
 				{
-					<div class="key" onclick=@( () => PressKey( action ) )>
-						<label class="cap">@key</label>
-						<label>@title</label>
+					var number = i;
+					<div class="key" onclick=@( () => PressKey( number ) )>
+						<label class="cap">F@(number)</label>
+						<label>@SERVER_KEYS[number - 1]</label>
 					</div>
 				}
+				<label class="hint">or alt and a number</label>
 			</div>
+			<div class="item @GetClass( MenuPage.Console )" onclick=@( () => Open( MenuPage.Console ) )>Console</div>
 			<div class="gap"></div>
 		}
 		<div class="item @GetClass( MenuPage.Servers )" onclick=@( () => Open( MenuPage.Servers ) )>Find Multiplayer Game</div>
@@ -59,6 +62,9 @@
 			case MenuPage.Options:
 				<OptionsPage></OptionsPage>
 				break;
+			case MenuPage.Console when IsPlaying:
+				<ConsolePage></ConsolePage>
+				break;
 			case MenuPage.Bridge:
 				<BridgePage></BridgePage>
 				break;
@@ -74,17 +80,12 @@
 		Servers,
 		Address,
 		Options,
-		Bridge
+		Bridge,
+		Console
 	}
 
 	// what gamemodes open their own menus with
-	private static readonly (string Key, string Action, string Title)[] SERVER_KEYS =
-	[
-		("F1", "ShowHelp", "Help"),
-		("F2", "ShowTeam", "Team"),
-		("F3", "ShowSpare1", "Extra"),
-		("F4", "ShowSpare2", "Extra")
-	];
+	private static readonly string[] SERVER_KEYS = ["Help", "Team", "Extra", "Extra"];
 
 	private MenuPage page = PairingCode.IsSaved ? MenuPage.None : MenuPage.Bridge;
 
@@ -104,10 +105,10 @@
 	}
 
 	// closes the menu and does what a key would on the server
-	private static void PressKey( string action )
+	private static void PressKey( int number )
 	{
 		Resume();
-		ServerSession.Player.Press( action );
+		ServerSession.Player.PressFunction( number );
 	}
 
 	private static void Quit()

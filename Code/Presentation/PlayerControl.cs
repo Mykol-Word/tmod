@@ -32,6 +32,8 @@ public sealed class PlayerControl : Component
 	};
 
 	// actions that are up to the server, which gamemodes open their menus with
+	// what the first function keys do
+	private static readonly string[] FUNCTION_ACTIONS = ["ShowHelp", "ShowTeam", "ShowSpare1", "ShowSpare2"];
 	private static readonly string[] SERVER_ACTIONS = ["Undo", "ShowHelp", "ShowTeam", "ShowSpare1", "ShowSpare2"];
 
 	// what opens part of the interface, which asks lua itself
@@ -286,6 +288,12 @@ public sealed class PlayerControl : Component
 		if ( Input.Pressed( "Noclip" ) )
 			ToggleNoclip();
 
+		for ( var i = 0; i < FUNCTION_ACTIONS.Length; i++ )
+		{
+			if ( FunctionKeys.IsPressed( i + 1 ) )
+				Press( FUNCTION_ACTIONS[i] );
+		}
+
 		foreach ( var action in SERVER_ACTIONS.Where( Input.Pressed ) )
 		{
 			Client.SendCommand( PlayerScreen.FindCommand( action ) );
@@ -314,18 +322,25 @@ public sealed class PlayerControl : Component
 			Client.SendCommand( PlayerScreen.FindCommand( action ) );
 	}
 
+	// presses one of the first function keys, for scripts that watch the key as well as for the server
+	public void PressFunction( int number )
+	{
+		FunctionKeys.Tap( number );
+		Press( FUNCTION_ACTIONS[number - 1] );
+	}
+
 	// s&box keeps the function keys, so players bind them to these in its console
 	[ConCmd( "gm_showhelp" )]
-	public static void ShowHelp() => ServerSession.Player?.Press( "ShowHelp" );
+	public static void ShowHelp() => ServerSession.Player?.PressFunction( 1 );
 
 	[ConCmd( "gm_showteam" )]
-	public static void ShowTeam() => ServerSession.Player?.Press( "ShowTeam" );
+	public static void ShowTeam() => ServerSession.Player?.PressFunction( 2 );
 
 	[ConCmd( "gm_showspare1" )]
-	public static void ShowSpare1() => ServerSession.Player?.Press( "ShowSpare1" );
+	public static void ShowSpare1() => ServerSession.Player?.PressFunction( 3 );
 
 	[ConCmd( "gm_showspare2" )]
-	public static void ShowSpare2() => ServerSession.Player?.Press( "ShowSpare2" );
+	public static void ShowSpare2() => ServerSession.Player?.PressFunction( 4 );
 
 	// returns one axis of how far the eyes are from the player's feet
 	private float GetOffset( int axis )
@@ -365,6 +380,8 @@ public sealed class PlayerControl : Component
 	// lets go of what lua does not let the player press
 	private void BlockActions()
 	{
+		FunctionKeys.ReleaseNumbers();
+
 		foreach ( var action in Input.ActionNames.Except( MENU_ACTIONS ).Where( Input.Pressed ).Where( Lua.Blocks ).ToList() )
 		{
 			Input.ReleaseAction( action );

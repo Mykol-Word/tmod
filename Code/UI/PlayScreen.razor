@@ -4,7 +4,7 @@
 
 @* what covers the world while a server is joined, asks something or the player pressed escape *@
 <root>
-	@if ( ServerSession.IsBusy && ServerSession.Player is null )
+	@if ( IsLoading )
 	{
 		<LoadingScreen></LoadingScreen>
 	}
@@ -22,7 +22,20 @@
 {
 	private const float ESCAPE_SECONDS = 0.1f;
 
+	// how soon a second press has to come to get past a server that keeps the menu closed
+	private const float AGAIN_SECONDS = 0.6f;
+	private const float HINT_SECONDS = 5;
+
+	// how many frames in a row have to be quick for the world to be ready, as drawing things for the first time takes long
+	private const int READY_FRAMES = 15;
+	private const float QUICK_SECONDS = 0.1f;
+
+	private static int quick_frames;
 	private static RealTimeSince since_escape;
+	private static bool is_told;
+
+	// true until the server's world is there and drawn without holding up the game
+	public static bool IsLoading => ServerSession.IsBusy && (ServerSession.Player is null || quick_frames < READY_FRAMES);
 
 	// true while the game's menu covers the server
 	public static bool IsPaused { get; set; }
@@ -38,17 +51,23 @@
 			return;
 		}
 
+		if ( ServerSession.Player is null )
+			quick_frames = 0;
+		else if ( quick_frames < READY_FRAMES )
+			quick_frames = RealTime.Delta < QUICK_SECONDS ? quick_frames + 1 : 0;
+
 		if ( Input.EscapePressed )
 			PressEscape();
 
 		// nothing the player presses in the menu is meant for the server
-		Input.Suppressed = IsPaused;
+		Input.Suppressed = IsPaused || IsLoading;
 	}
 
 	protected override void OnDestroy()
 	{
 		base.OnDestroy();
 		IsPaused = false;
+		is_told = false;
 		Input.Suppressed = false;
 	}
 
@@ -56,16 +75,32 @@
 	public static void PressEscape()
 	{
 		Input.EscapePressed = false;
+		var is_forced = since_escape < AGAIN_SECONDS || Input.Keyboard.Down( "shift" );
 		since_escape = 0;
 
-		if ( ServerSession.Player is null )
+		if ( IsLoading )
+		{
 			ServerSession.Disconnect();
-		else
-			IsPaused = !IsPaused && ServerSession.Lua.AllowsPauseMenu();
+			return;
+		}
+
+		if ( IsPaused )
+		{
+			IsPaused = false;
+			return;
+		}
+
+		IsPaused = is_forced || ServerSession.Lua.AllowsPauseMenu();
+
+		if ( IsPaused || is_told )
+			return;
+
+		is_told = true;
+		Notices.AddNotice( "info", "press escape twice for the game's own menu", HINT_SECONDS );
 	}
 
 	protected override int BuildHash()
 	{
-		return HashCode.Combine( ServerSession.IsBusy, ServerSession.Player, IsPaused, JoinOffer.Address );
+		return HashCode.Combine( IsLoading, IsPaused, JoinOffer.Address );
 	}
 }

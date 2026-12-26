@@ -304,4 +304,34 @@ public class GmodApiTests
 		CreationApi.DeleteDupe( lua, CreationApi.GetDupes( lua ).Single() );
 		Assert.IsFalse( data.GetFiles( "dupes" ).Any() );
 	}
+
+	[TestMethod]
+	public void HiddenPanelsDoNotKeepTheKeyboard()
+	{
+		var output = new StringBuilder();
+		var lua = new ClientLua( new GameClient( _ => { }, null, "" ), new MemoryFolder(), new MemoryFolder() );
+		lua.OnPrint += line => output.Append( line ).Append( ' ' );
+
+		lua.RunText( """
+			window = vgui.Create( "Panel" )
+			window:MakePopup()
+			middle = vgui.Create( "Panel", window )
+			entry = vgui.Create( "TextEntry", middle )
+			entry:RequestFocus()
+			print( vgui.GetKeyboardFocus() == entry )
+			window:SetVisible( false )
+			middle:SetVisible( false )
+			window:SetVisible( true )
+			entry:RequestFocus()
+			""", "test.lua" );
+		lua.Panels.Think();
+		lua.RunText( "print( vgui.GetKeyboardFocus() )", "test.lua" );
+
+		Assert.AreEqual( "true nil", output.ToString().Trim() );
+		Assert.IsTrue( lua.Panels.WantsKeyboard );
+
+		lua.RunText( "window:Remove() loose = vgui.Create( 'TextEntry' ) loose:RequestFocus()", "test.lua" );
+		lua.Panels.Think();
+		Assert.IsFalse( lua.Panels.WantsKeyboard );
+	}
 }

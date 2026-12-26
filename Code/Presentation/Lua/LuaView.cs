@@ -84,6 +84,8 @@ public sealed class LuaView : Component, IHudEvents
 		content.Materials.FindStock = images.FindStock;
 		screen = new PlayerScreen( images, this );
 		screen.OnChat += pieces => OnChatText?.Invoke( pieces );
+		screen.OnChat += pieces => ConsoleLog.Add( string.Concat( pieces.Select( piece => piece.Text ) ) );
+		OnChat += line => ConsoleLog.Add( line.Player is null ? line.Text : $"{line.Player.Name}: {line.Text}" );
 		screen.OnOpenChat += is_team => OnOpenChat?.Invoke( is_team );
 		screen.OnCloseChat += () => OnCloseChat?.Invoke();
 
@@ -111,6 +113,7 @@ public sealed class LuaView : Component, IHudEvents
 		client.Commands.Change = ChangeCommand;
 		client.OnPickup += TellPickup;
 		client.OnChat += TellChat;
+		client.OnText += TellConsole;
 		client.OnNetMessage += ReadNet;
 		client.OnLuaCommand += RunCommand;
 		client.OnLuaRefresh += Lua.Reload;
@@ -122,6 +125,13 @@ public sealed class LuaView : Component, IHudEvents
 		Lua.AddData( name => FileSystem.Mounted.ReadAllText( $"lua/{name}" ) );
 		Lua.Start( client.Gamemode );
 		Lua.RunText( FileSystem.Mounted.ReadAllText( DUPES ), DUPES );
+	}
+
+	// adds what the server prints to the console in the menu
+	private static void TellConsole( TextPlace place, string text )
+	{
+		if ( place == TextPlace.Console )
+			ConsoleLog.Add( text );
 	}
 
 	// prints a line to s&box's console and the one in the menu
@@ -163,6 +173,7 @@ public sealed class LuaView : Component, IHudEvents
 		Client.Commands.Change = null;
 		Client.OnPickup -= TellPickup;
 		Client.OnChat -= TellChat;
+		Client.OnText -= TellConsole;
 		Client.OnNetMessage -= ReadNet;
 		Client.OnLuaCommand -= RunCommand;
 		Client.OnLuaRefresh -= Lua.Reload;

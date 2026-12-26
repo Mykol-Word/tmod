@@ -2,10 +2,6 @@
 @inherits PanelComponent
 
 <root>
-	@if ( Player is { Client.Player: not null, IsAlive: false } )
-	{
-		<label class="dead">you are dead, click to respawn</label>
-	}
 	@if ( Player.IsValid() )
 	{
 		<div class="cover" style="background-color: @Player.Effects.GetCover().Rgba"></div>
@@ -34,7 +30,6 @@
 	{
 		var hash = new HashCode();
 		hash.Add( Player );
-		hash.Add( Player is { Client.Player: not null, IsAlive: false } );
 
 		if ( !Player.IsValid() )
 			return hash.ToHashCode();

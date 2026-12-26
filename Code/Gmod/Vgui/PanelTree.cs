@@ -29,8 +29,8 @@ public sealed class PanelTree
 	// true if the mouse is needed to use what is open
 	public bool WantsMouse => IsClickerOn || popups.Any( popup => popup.TakesMouse && IsShown( popup ) );
 
-	// true if typing goes to a panel instead of moving the player
-	public bool WantsKeyboard => Focused is not null || FindKeyboardPopup() is not null;
+	// true if typing goes to a panel instead of moving the player, which only those in a popup can ask for
+	public bool WantsKeyboard => FindKeyboardPopup() is not null;
 
 	public List<LuaPanel> All => [.. GetTree( World ), .. GetTree( Hud )];
 
@@ -199,6 +199,11 @@ public sealed class PanelTree
 	public void Think()
 	{
 		FollowScreen();
+
+		// what is hidden with the panel around it does not keep the keyboard
+		if ( Focused is { } focused && !IsShown( focused ) )
+			Focus( null );
+
 		var all = All.Where( IsShown ).ToList();
 
 		foreach ( var panel in all.Where( panel => !panel.IsRemoved ) )
