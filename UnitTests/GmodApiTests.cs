@@ -85,6 +85,13 @@ public class GmodApiTests
 		return true;
 	}
 
+	// shared scripts offer files on both sides
+	[TestMethod]
+	public void OfferingFilesDoesNothingHere()
+	{
+		Assert.AreEqual( "0", Run( "resource.AddFile( 'a.txt' ) print( select( '#', resource.AddSingleFile( 'b.txt' ) ) )" ) );
+	}
+
 	[TestMethod]
 	public void VectorsMatchGmod()
 	{

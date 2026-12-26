@@ -29,6 +29,11 @@ public static class GlobalApi
 		api.Add( "package.seeall", SeeAll );
 		globals["package"].Table["loaded"] = new LuaTable();
 		api.Add( "Global.AddCSLuaFile", call => call.Return() );
+
+		// only servers offer files, but shared scripts call these on both sides
+		api.Add( "resource.AddFile", call => call.Return() );
+		api.Add( "resource.AddSingleFile", call => call.Return() );
+
 		api.Add( "Global.CompileString", call => CompileString( lua, call ) );
 		api.Add( "Global.CompileFile", call => CompileFile( lua, call ) );
 		api.Add( "Global.RunString", call => RunString( lua, call ) );
