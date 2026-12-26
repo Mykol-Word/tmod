@@ -265,7 +265,7 @@ public static class PanelApi
 		AddGet( api, "GetBGColor", panel => GlobalApi.MakeColour( lua, (panel.Background.Red, panel.Background.Green, panel.Background.Blue, panel.Background.Alpha) ) );
 
 		// pictures the game makes itself, found under names no file can have
-		AddSet( api, "SetPlayer", ( panel, call ) => panel.Image = lua.Materials.Find( $"avatar:{lua.Client.GetPlayer( call.Entity( 2 ).Index )?.SteamId}.png" ) );
+		AddSet( api, "SetPlayer", ( panel, call ) => panel.Image = lua.Materials.Find( $"avatar:{(call[2].Reference is LuaEntity { IsValid: true } player ? lua.Client.GetPlayer( player.Index )?.SteamId : null)}.png" ) );
 		AddSet( api, "SetSteamID", ( panel, call ) => panel.Image = lua.Materials.Find( $"avatar:{call.String( 2 )}.png" ) );
 		AddSet( api, "SetModel", ( panel, call ) => panel.Image = lua.Materials.Find( $"model:{call.String( 2 )}.png" ) );
 		AddSet( api, "LoadTGAImage", ( panel, call ) => panel.Image = lua.Materials.Find( call.String( 2 ) ) );
