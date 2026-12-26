@@ -271,6 +271,25 @@ public class GmodApiTests
 		Assert.AreEqual( "old new", output.ToString().Trim() );
 	}
 
+	// as printed by a real server
+	[TestMethod]
+	public void ErrorsInIncludedFilesDoNotStopOthers()
+	{
+		var output = new StringBuilder();
+		var client = new GameClient( _ => { }, null, "" );
+		client.Lua.Set( "lua/bad.lua", "print( 'in' ) local x = nil x.y = 1"u8.ToArray() );
+		client.Lua.Set( "lua/outer.lua", "print( 'before' ) print( 'after', include( 'bad.lua' ) ) print( pcall( include, 'bad.lua' ) )"u8.ToArray() );
+		var lua = new ClientLua( client, new MemoryFolder(), new MemoryFolder() );
+		var errors = 0;
+		lua.OnPrint += line => output.Append( line ).Append( ' ' );
+		lua.OnWarning += _ => errors++;
+
+		lua.Include( "outer.lua" );
+
+		Assert.AreEqual( "before in after in true ", output.ToString().Replace( "\t", "" ) );
+		Assert.AreEqual( 1, errors );
+	}
+
 	[TestMethod]
 	public void UnderscoresSortBeforeLetters()
 	{

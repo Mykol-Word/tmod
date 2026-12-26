@@ -160,22 +160,12 @@ public static class GlobalApi
 		throw new LuaException( $"module '{name}' is not in lua, and binary modules cannot run here" );
 	}
 
-	// runs a file, reporting mistakes in its source without stopping whoever wanted it
+	// runs a file, reporting its errors without stopping whoever wanted it
 	private static int RunFile( ClientLua lua, LuaCall call, string file )
 	{
-		LuaClosure script;
-
-		try
-		{
-			script = lua.Load( file );
-		}
-		catch ( LuaSyntaxException error )
-		{
-			lua.Report( error );
-			return call.Return();
-		}
-
-		return call.Return( call.Thread.CallAll( script ).ToArray() );
+		LuaValue[] results = [];
+		lua.TryRun( () => results = call.Thread.CallAll( lua.Load( file ) ).ToArray() );
+		return call.Return( results );
 	}
 
 	// gives the running file a table of its own for globals, which is also a global of that name
