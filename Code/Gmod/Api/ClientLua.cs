@@ -41,6 +41,9 @@ public sealed class ClientLua
 	private readonly Dictionary<int, double> presses = new();
 
 	public LuaRuntime Runtime { get; }
+
+	// false if the player turned everything off that is drawn over the world
+	public bool ShowsHud => ConVars.GetNumber( "cl_drawhud" ) != 0;
 	public LuaApi Api { get; }
 	public LuaScripts Scripts { get; }
 	public GameClient Client { get; }
@@ -473,15 +476,23 @@ public sealed class ClientLua
 		{
 			RunHook( "RenderScreenspaceEffects" );
 			RunHook( "PreDrawHUD" );
-			RunHook( "HUDPaintBackground" );
-			Weapon.Call( "DrawHUDBackground" );
-			RunHook( "HUDPaint" );
-			Weapon.Call( "DrawHUD" );
-			Weapon.DrawCrosshair();
-			RunHook( "HUDDrawScoreBoard" );
-			Panels.PaintHud();
+
+			if ( ShowsHud )
+				PaintHud();
+
 			RunHook( "PostDrawHUD" );
 		} );
+	}
+
+	private void PaintHud()
+	{
+		RunHook( "HUDPaintBackground" );
+		Weapon.Call( "DrawHUDBackground" );
+		RunHook( "HUDPaint" );
+		Weapon.Call( "DrawHUD" );
+		Weapon.DrawCrosshair();
+		RunHook( "HUDDrawScoreBoard" );
+		Panels.PaintHud();
 	}
 
 	// draws every open panel, and what scripts put over them

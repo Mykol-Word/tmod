@@ -3,6 +3,7 @@ using System;
 // shows one networked entity in the scene
 public sealed class EntityView : Component
 {
+	private const string SHOWS_SHADOWS = "r_shadows";
 	private const int EFFECT_BONE_MERGE = 1;
 	private const int EFFECT_NO_DRAW = 32;
 	private const int BECOMES_RAGDOLL = 23;
@@ -625,7 +626,7 @@ public sealed class EntityView : Component
 	{
 		var is_recent = WasDrawnByLua;
 		target.Tint = is_recent && lua_tint is { } tint ? tint : ScreenEffects.Unpack( EntityApi.GetColour( Lua ) );
-		target.RenderType = Lua.HasShadow ? ModelRenderer.ShadowRenderType.On : ModelRenderer.ShadowRenderType.Off;
+		target.RenderType = Lua.HasShadow && World.Lua.ConVars.GetNumber( SHOWS_SHADOWS ) != 0 ? ModelRenderer.ShadowRenderType.On : ModelRenderer.ShadowRenderType.Off;
 		target.MaterialOverride = is_recent ? lua_material : World.Images.FindSurface( Lua );
 		ModelCut.Apply( target, is_recent ? lua_cut : Lua.IsCut ? Lua.Cut : null );
 	}

@@ -40,6 +40,7 @@ public static class PlayerActionApi
 	private const uint MASK_SOLID = 0x200400B;
 	private const string FLASHLIGHT = "flashlight_colour";
 	private const string MUTED = "is_muted";
+	private const string SHOWS_BEAMS = "physgun_drawbeams";
 
 	// returns true if the player does not want to hear another
 	public static bool IsMuted( LuaEntity player )
@@ -117,6 +118,9 @@ public static class PlayerActionApi
 	// tells scripts about a physgun, returning false if they do not want its beam to be seen
 	public static bool AllowsBeam( ClientLua lua, Entity owner, Entity weapon, bool is_on, Entity target )
 	{
+		if ( lua.ConVars.GetNumber( SHOWS_BEAMS ) == 0 )
+			return false;
+
 		var hit = VectorApi.Make( lua.Api, weapon.GetVector( "m_vHitPosLocal" ) );
 		return lua.RunHook( "DrawPhysgunBeam", lua.Entities.Find( owner ), lua.Entities.Find( weapon ), is_on, target is null ? lua.Entities.Null : lua.Entities.Find( target ), 0, hit ) is { IsNil: true } or { IsTrue: true };
 	}

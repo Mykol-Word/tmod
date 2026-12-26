@@ -20,11 +20,43 @@
 		}
 	}
 	<PickupFeed />
+	@if ( FrameRate > 0 )
+	{
+		<label class="frame-rate @GetKind( FrameRate )" Tokenize=@false Text=@( $"{FrameRate} fps on {ServerSession.Client.Map}" ) />
+	}
 </root>
 
 @code
 {
+	private const string SHOWS_FRAME_RATE = "cl_showfps";
+	private const float RATE_SECONDS = 0.25f;
+	private const int SLOW = 20;
+	private const int FAST = 60;
+
+	private RealTimeSince since_rate;
+	private int frames;
+
 	private PlayerControl Player => ServerSession.Player;
+
+	// how many frames a second there were lately, or 0 if the player does not want to know
+	private int FrameRate { get; set; }
+
+	protected override void OnUpdate()
+	{
+		frames++;
+
+		if ( since_rate < RATE_SECONDS )
+			return;
+
+		var is_wanted = Player.IsValid() && Player.Lua.Lua.ConVars.GetNumber( SHOWS_FRAME_RATE ) != 0;
+		FrameRate = is_wanted ? (frames / since_rate).CeilToInt() : 0;
+		(frames, since_rate) = (0, 0);
+	}
+
+	private static string GetKind( int rate )
+	{
+		return rate >= FAST ? "fast" : rate >= SLOW ? "middling" : "slow";
+	}
 
 	// returns where a text goes and how it looks right now
 	private string GetStyle( HudText text )
@@ -45,6 +77,7 @@
 	{
 		var hash = new HashCode();
 		hash.Add( Player );
+		hash.Add( FrameRate );
 
 		if ( !Player.IsValid() )
 			return hash.ToHashCode();

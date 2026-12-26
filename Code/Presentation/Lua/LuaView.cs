@@ -34,6 +34,9 @@ public sealed class LuaView : Component, IHudEvents
 		("DrawDeathNotice", HudElement.KillFeed)
 	};
 
+	// what goes when the player turns the hud off
+	private const HudElement WITHOUT_HUD = HudElement.Vitals | HudElement.Ammo | HudElement.Inventory | HudElement.KillFeed | HudElement.Crosshair | HudElement.Pickups;
+
 	private readonly Dictionary<string, int> last_calls = new();
 	private readonly HashSet<string> open = new();
 
@@ -425,6 +428,9 @@ public sealed class LuaView : Component, IHudEvents
 
 		if ( !open.Contains( "Scoreboard" ) )
 			hidden |= HudElement.Scoreboard;
+
+		if ( !Lua.ShowsHud )
+			hidden |= WITHOUT_HUD;
 	}
 
 	private UserCommand ChangeCommand( UserCommand command )
