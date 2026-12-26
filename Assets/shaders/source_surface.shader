@@ -51,19 +51,36 @@ public struct SourceSurface : ISurface
 	[Group( "Shine" )] float RoughnessDull = 0.85;
 	[Group( "Shine" )] float RoughnessShiny = 0.85;
 
-	// which alpha holds the shine mask: 0 none, 1 the normal map's, 2 the colour's
+	// what holds the shine mask: 0 nothing, 1 the normal map's alpha, 2 the colour's, 3 a picture of its own
 	[Group( "Shine" )] float ShineSource = 0;
 	[Group( "Shine" )] float Metalness = 0;
 
+	// how much of its shine the engine's own amount is, and whether the mask says how much of that is left instead of how rough it is
+	[Group( "Shine" )] float ShineStrength = 1;
+	[Group( "Shine" )] float ShineFromMask = 0;
+	[Group( "Shine" )] float ShineInverted = 0;
+	Texture2D ShineMask;
+
 	// how often the first layer repeats for each repeat of the surface's own texture
 	[Group( "Look" )] float2 Tiles = 1;
+
+	// what each axis of a texture takes of the surface's own two, and where it starts
+	[Group( "Look" )] float4 ColorU = float4( 1, 0, 0, 0 );
+	[Group( "Look" )] float4 ColorV = float4( 0, 1, 0, 0 );
+	[Group( "Look" )] float4 LayerU = float4( 1, 0, 0, 0 );
+	[Group( "Look" )] float4 LayerV = float4( 0, 1, 0, 0 );
+	[Group( "Look" )] float4 DetailU = float4( 4, 0, 0, 0 );
+	[Group( "Look" )] float4 DetailV = float4( 0, 4, 0, 0 );
 
 	// how many times a second the first layer passes by
 	[Group( "Look" )] float2 Scroll = 0;
 
 	[Group( "Look" )] float HasBlendMask = 0;
-	[Group( "Look" )] float2 DetailScale = 4;
 	[Group( "Look" )] float DetailStrength = 1;
+	[Group( "Look" )] float3 DetailTint = 1;
+
+	// what the pattern does, by source's numbers
+	[Group( "Look" )] float DetailMode = 0;
 
 	// what the normal map holds: 0 three directions, 1 two with something else in blue, 2 two turned by 45 degrees with roughness in blue, 3 how much light comes from each of source's three directions
 	[Group( "Shine" )] float NormalPacking = 0;
@@ -115,9 +132,43 @@ public struct SourceSurface : ISurface
 		return sqrt( sqrt( saturate( pow( roughness, 4.0 ) + spread ) ) );
 	}
 
+	float2 GetPlace( float2 uv, float4 u, float4 v )
+	{
+		return float2( dot( uv, u.xy ) + u.z, dot( uv, v.xy ) + v.z );
+	}
+
+	// puts the pattern on a colour the way source does, which reads it as it looks for all but the first way
+	float3 AddDetail( float4 color, float4 detail )
+	{
+		detail.rgb *= DetailTint;
+
+		if ( DetailMode < 0.5 )
+			return color.rgb * lerp( float3( 1, 1, 1 ), detail.rgb * 2.0, DetailStrength );
+
+		detail.rgb = pow( max( detail.rgb, 0.0 ), 2.2 );
+
+		if ( DetailMode < 1.5 )
+			return color.rgb + detail.rgb * DetailStrength;
+
+		if ( DetailMode < 2.5 )
+			return lerp( color.rgb, detail.rgb, DetailStrength * detail.a );
+
+		if ( DetailMode < 3.5 )
+			return lerp( color.rgb, detail.rgb, DetailStrength );
+
+		if ( DetailMode < 4.5 )
+			return lerp( color.rgb, detail.rgb, DetailStrength * ( 1.0 - color.a ) );
+
+		if ( DetailMode > 7.5 && DetailMode < 8.5 )
+			return color.rgb * lerp( float3( 1, 1, 1 ), detail.rgb, DetailStrength );
+
+		return color.rgb;
+	}
+
 	public void Evaluate( SurfaceInput<Varyings> i, inout SurfaceOutput o )
 	{
-		float2 place = i.Uv * Tiles + Scroll * i.Time;
+		float2 place = GetPlace( i.Uv, ColorU, ColorV ) * Tiles + Scroll * i.Time;
+		float2 second_place = GetPlace( i.Uv, LayerU, LayerV );
 		float4 color = i.Sample( Color, place, g_SourceSampler );
 		float4 normal = i.Sample( Normal, place, g_SourceSampler );
 
@@ -128,21 +179,31 @@ public struct SourceSurface : ISurface
 		{
 			float blend = saturate( i.Varyings.Blend.a );
 			float4 mask = i.Sample( BlendMask, i.Uv, g_SourceSampler );
-			float3 second = i.Sample( NormalB, i.Uv, g_SourceSampler ).rgb;
+			float3 second = i.Sample( NormalB, second_place, g_SourceSampler ).rgb;
 
 			if ( HasBlendMask > 0.5 )
 				blend = smoothstep( saturate( mask.g - mask.r ), saturate( mask.g + mask.r ) + 0.001, blend );
 
-			color = lerp( color, i.Sample( ColorB, i.Uv, g_SourceSampler ) * float4( TintB, 1 ), blend );
+			color = lerp( color, i.Sample( ColorB, second_place, g_SourceSampler ) * float4( TintB, 1 ), blend );
 			bump = normalize( lerp( bump, UnpackNormal( second, NormalPackingB ), blend ) );
 			roughness = lerp( roughness, NormalPackingB > 1.5 && NormalPackingB < 2.5 ? second.b : RoughnessDull, blend );
 		}
 
-		// source stores the pattern as it looks, with the middle grey changing nothing
-		if ( UseDetail )
-			color.rgb *= lerp( float3( 1, 1, 1 ), i.Sample( Detail, i.Uv * DetailScale, g_SourceSampler ).rgb * 2.0, DetailStrength );
+		float3 glow = color.rgb * color.a * GlowTint;
 
-		float shine = ShineSource > 1.5 ? color.a : ShineSource > 0.5 ? normal.a : 1.0;
+		if ( UseDetail )
+		{
+			float4 detail = i.Sample( Detail, GetPlace( i.Uv, DetailU, DetailV ), g_SourceSampler );
+			color.rgb = AddDetail( color, detail );
+
+			if ( DetailMode > 4.5 && DetailMode < 5.5 )
+				glow += pow( max( detail.rgb, 0.0 ), 2.2 ) * DetailStrength;
+		}
+
+		float shine = ShineSource > 2.5 ? i.Sample( ShineMask, place, g_SourceSampler ).g : ShineSource > 1.5 ? color.a : ShineSource > 0.5 ? normal.a : 1.0;
+
+		if ( ShineInverted > 0.5 )
+			shine = 1.0 - shine;
 
 		float3 tint = TintFromEntity > 0.5 ? EntityTint : Tint;
 		tint = lerp( float3( 1, 1, 1 ), tint, TintFromAlpha > 0.5 ? color.a : 1.0 );
@@ -156,7 +217,9 @@ public struct SourceSurface : ISurface
 			o.Roughness = roughness;
 
 		o.Roughness = SpreadShine( o.Roughness, o.Normal );
-		o.Emission = color.rgb * color.a * GlowTint;
+		o.Emission = glow;
+		o.SpecularScale = ShineStrength * ( ShineFromMask > 0.5 ? shine : 1.0 );
+		o.Specular = ShineStrength > 0.0;
 		o.Opacity = UseAlphaTest || UseTranslucent ? color.a * OpacityScale * i.VertexTint.a : i.VertexTint.a;
 		o.AlphaTestReference = AlphaTestReference;
 		o.Additive = UseAdditiveBlend;

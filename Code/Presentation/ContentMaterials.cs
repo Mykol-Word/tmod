@@ -8,14 +8,14 @@ public sealed class ContentMaterials
 	private const string FLAT = "materials/default/default_normal.tga";
 	private const float GAMMA = 2.2f;
 	private const float USUAL_DETAIL_SCALE = 4;
-	private const float DULL = 0.85f;
-	private const float SHINIEST = 0.15f;
-	private const float REFLECTIVE = 0.3f;
-	private const float LIGHT_PACKING = 3f;
 	private const float USUAL_REFRACTION = 2f;
 	private const float BLUR_SHARE = 0.5f;
-	private const float DEFAULT_EXPONENT = 5f;
-	private const float SMOOTHEST_EXPONENT = 150f;
+	private const float USUAL_EXPONENT = 5f;
+	private const float USUAL_ALPHA_REFERENCE = 0.5f;
+
+	// which alpha s&box's version of a material takes its shine mask from
+	private const int BASE_MASK = 1;
+	private const int NORMAL_MASK = 2;
 
 	private readonly ContentFiles files;
 	private readonly Dictionary<string, Material> materials = new();
@@ -70,11 +70,8 @@ public sealed class ContentMaterials
 			return null;
 
 		var material = SourceSurface.Create( $"gmod/{name}" );
-		material.Set( "g_tColor", color );
-		material.Set( "g_tNormal", FindTexture( source.GetTexture( "$bumpmap" ) ?? source.GetTexture( "$normalmap" ) ) ?? Texture.Load( FLAT ) );
-		material.Set( "g_vTint", ReadTint( source ) );
-		material.Set( "g_vScroll", ReadScroll( source, "$basetexturetransform" ) );
-		material.Set( "g_flTintFromAlpha", source.Is( "$blendtintbybasealpha" ) ? 1f : 0f );
+		Read( source, color ).Apply( material );
+		SetCover( material, source );
 
 		if ( MaterialProxies.HasColour( source ) )
 		{
@@ -82,41 +79,48 @@ public sealed class ContentMaterials
 			material.Set( "g_flTintFromEntity", 1f );
 		}
 
-		// what the shader calls a map of the light from each of source's three directions
-		if ( source.Is( "$ssbump" ) )
-		{
-			material.Set( "g_flNormalPacking", LIGHT_PACKING );
-			material.Set( "g_flNormalPackingB", LIGHT_PACKING );
-		}
-
-		SetLook( material, source );
-		SetShine( material, source );
-
-		if ( source.Shader == "worldvertextransition" && FindTexture( source.GetTexture( "$basetexture2" ) ) is { } second )
-		{
-			var mask = FindTexture( source.GetTexture( "$blendmodulatetexture" ) );
-			material.Set( "g_tColorB", second );
-			material.Set( "g_tNormalB", FindTexture( source.GetTexture( "$bumpmap2" ) ) ?? Texture.Load( FLAT ) );
-
-			if ( source.GetTexture( "$bumpmap2" ) is null )
-				material.Set( "g_flNormalPackingB", 0f );
-
-			material.Set( "g_tBlendMask", mask ?? Texture.White );
-			material.Set( "g_flHasBlendMask", mask is null ? 0f : 1f );
-			material.SetFeature( "F_USE_BLEND_LAYER", 1 );
-		}
-
-		// other ways to mix the pattern in are for unlit and glowing surfaces
-		if ( source.GetNumber( "$detailblendmode", 0 ) == 0 && FindTexture( source.GetTexture( "$detail" ) ) is { } detail )
-		{
-			var scale = source.GetNumbers( "$detailscale" );
-			material.Set( "g_tDetail", detail );
-			material.Set( "g_vDetailScale", scale.Length == 0 ? new Vector2( USUAL_DETAIL_SCALE ) : new Vector2( scale[0], scale[^1] ) );
-			material.Set( "g_flDetailStrength", source.GetNumber( "$detailblendfactor", 1 ) );
-			material.SetFeature( "F_USE_DETAIL", 1 );
-		}
-
 		return material;
+	}
+
+	// returns the look a material's settings ask for
+	private SurfaceLook Read( VmtFile source, Texture color )
+	{
+		var place = TextureTransform.Parse( source.Get( "$basetexturetransform" ) );
+		var has_layer = source.Shader == "worldvertextransition";
+		var scale = source.GetNumbers( "$detailscale" ) is { Length: > 0 } numbers ? numbers : [USUAL_DETAIL_SCALE];
+		var is_phong = source.Is( "$phong" );
+		var from_color = source.Is( "$basealphaenvmapmask" ) || source.Is( "$basemapalphaphongmask" );
+		var from_normal = source.GetTexture( "$bumpmap" ) is not null && (is_phong || source.Is( "$normalmapalphaenvmapmask" ));
+		var picture = FindTexture( source.GetTexture( "$envmapmask" ) );
+
+		return new SurfaceLook
+		{
+			Color = color,
+			Normal = FindTexture( source.GetTexture( "$bumpmap" ) ?? source.GetTexture( "$normalmap" ) ),
+			Place = place,
+			Scroll = ReadScroll( source, "$basetexturetransform" ),
+			Tint = ReadTint( source ),
+			IsTintFromAlpha = source.Is( "$blendtintbybasealpha" ),
+			IsBumpLight = source.Is( "$ssbump" ),
+			LayerColor = has_layer ? FindTexture( source.GetTexture( "$basetexture2" ) ) : null,
+			LayerNormal = FindTexture( source.GetTexture( "$bumpmap2" ) ),
+			LayerMask = FindTexture( source.GetTexture( "$blendmodulatetexture" ) ),
+			LayerPlace = TextureTransform.Parse( source.Get( "$basetexturetransform2" ) ),
+			Detail = FindTexture( source.GetTexture( "$detail" ) ),
+			DetailPlace = (source.Get( "$detailtexturetransform" ) is { Length: > 0 } own ? TextureTransform.Parse( own ) : place).Scale( scale[0], scale[^1] ),
+			DetailStrength = source.GetNumber( "$detailblendfactor", 1 ),
+			DetailTint = ReadColour( source.GetNumbers( "$detailtint" ) ),
+			DetailMode = (SurfaceLook.DetailKind)source.GetNumber( "$detailblendmode", 0 ),
+			Reflection = source.GetTexture( "$envmap" ) is null ? 0 : GetStrength( ReadColour( source.GetNumbers( "$envmaptint" ) ) ),
+			IsPhong = is_phong,
+			PhongExponent = source.GetNumber( "$phongexponent", USUAL_EXPONENT ),
+			ShineMask = from_color ? SurfaceLook.MaskKind.ColorAlpha : from_normal ? SurfaceLook.MaskKind.NormalAlpha : picture is not null ? SurfaceLook.MaskKind.Picture : SurfaceLook.MaskKind.None,
+
+			// source reads this mask upside down
+			IsMaskInverted = source.Is( "$basealphaenvmapmask" ),
+			MaskPicture = picture,
+			Glow = source.Is( "$selfillum" ) ? ReadColour( source.GetNumbers( "$selfillumtint" ) ) : Vector3.Zero
+		};
 	}
 
 	// returns a surface that bends what is behind it, or null if the picture of how is not here
@@ -158,36 +162,82 @@ public sealed class ContentMaterials
 			return null;
 
 		var material = SourceSurface.Create( $"installed {name}" );
-		material.Set( "g_tColor", color );
-		material.Set( "g_tNormal", source.GetTexture( "g_tNormal" ) ?? Texture.Load( FLAT ) );
-		material.Set( "g_flRoughnessDull", DULL );
-		material.Set( "g_flRoughnessShiny", DULL );
+		ReadInstalled( source, color ).Apply( material );
 		material.SetFeature( "F_USE_UNLIT", source.ShaderName.Contains( "unlit" ) ? 1 : 0 );
+		material.SetFeature( "F_RENDER_BACKFACES", source.GetFeature( "F_RENDER_BACKFACES" ) );
+		material.Set( "g_flOpacityScale", GetNumber( source, "g_flSourceAlpha" ) );
 
 		if ( source.GetFeature( "F_ADDITIVE_BLEND" ) != 0 )
+		{
 			material.SetFeature( "F_USE_ADDITIVE_BLEND", 1 );
-		else if ( source.GetFeature( "F_ALPHA_TEST" ) != 0 )
-			material.SetFeature( "F_USE_ALPHA_TEST", 1 );
-		else if ( source.GetFeature( "F_TRANSLUCENT" ) != 0 )
-			material.SetFeature( "F_USE_TRANSLUCENT", 1 );
-
-		if ( source.GetTexture( "g_tColor2" ) is { } second )
-		{
-			material.Set( "g_tColorB", second );
-			material.Set( "g_tNormalB", source.GetTexture( "g_tNormal2" ) ?? Texture.Load( FLAT ) );
-			material.Set( "g_tBlendMask", Texture.White );
-			material.SetFeature( "F_USE_BLEND_LAYER", 1 );
 		}
-
-		if ( source.GetTexture( "g_tDetail" ) is { } detail )
+		else if ( source.GetFeature( "F_ALPHA_TEST" ) != 0 )
 		{
-			material.Set( "g_tDetail", detail );
-			material.Set( "g_vDetailScale", new Vector2( USUAL_DETAIL_SCALE ) );
-			material.Set( "g_flDetailStrength", 1f );
-			material.SetFeature( "F_USE_DETAIL", 1 );
+			material.SetFeature( "F_USE_ALPHA_TEST", 1 );
+			material.Set( "g_flAlphaTestReference", GetNumber( source, "g_flSourceAlphaTestReference" ) is > 0 and var reference ? reference : USUAL_ALPHA_REFERENCE );
+		}
+		else if ( source.GetFeature( "F_TRANSLUCENT" ) != 0 )
+		{
+			material.SetFeature( "F_USE_TRANSLUCENT", 1 );
 		}
 
 		return material;
+	}
+
+	// returns a number of a material, which the engine only tells as part of four
+	private static float GetNumber( Material source, string name )
+	{
+		return source.GetVector4( name ).x;
+	}
+
+	// returns the look of a material that s&box made from an installed gmod's
+	private static SurfaceLook ReadInstalled( Material source, Texture color )
+	{
+		TextureTransform GetPlace( string name )
+		{
+			var (u, v) = (source.GetVector4( $"g_vSource{name}TransformU" ), source.GetVector4( $"g_vSource{name}TransformV" ));
+			return u == default && v == default ? TextureTransform.Identity : new TextureTransform( new( u.x, u.y, u.z ), new( v.x, v.y, v.z ) );
+		}
+
+		Vector3 GetColour( string name )
+		{
+			var colour = source.GetVector4( name );
+			return new Vector3( colour.x, colour.y, colour.z );
+		}
+
+		bool Is( string name )
+		{
+			return GetNumber( source, name ) > 0;
+		}
+
+		var is_phong = Is( "g_flSourcePhong" );
+		var mask = GetNumber( source, is_phong ? "g_nSourcePhongMask" : "g_nSourceEnvMask" );
+
+		return new SurfaceLook
+		{
+			Color = color,
+			Normal = source.GetTexture( "g_tNormal" ),
+			Place = GetPlace( "Base" ),
+			Tint = GetColour( "g_vSourceColorTint" ),
+			IsTintFromAlpha = Is( "g_flSourceBlendTintByBaseAlpha" ),
+			IsBumpLight = Is( "g_flSourceSsBump" ),
+			LayerColor = source.GetTexture( "g_tColor2" ),
+			LayerNormal = source.GetTexture( "g_tNormal2" ),
+			LayerMask = Is( "g_flSourceHasBlendModulate" ) ? source.GetTexture( "g_tBlendModulate" ) : null,
+			LayerPlace = GetPlace( "Base2" ),
+			Detail = source.GetTexture( "g_tDetail" ),
+			DetailPlace = GetPlace( "Detail" ),
+			DetailStrength = GetNumber( source, "g_flSourceDetailBlendFactor" ),
+			DetailTint = GetColour( "g_vSourceDetailTint" ),
+			DetailMode = (SurfaceLook.DetailKind)GetNumber( source, "g_nSourceDetailMode" ),
+			Reflection = Is( "g_flSourceEnvMap" ) ? GetStrength( GetColour( "g_vSourceEnvTint" ) ) : 0,
+			IsPhong = is_phong,
+			PhongExponent = GetNumber( source, "g_flSourcePhongExponent" ) is > 0 and var exponent ? exponent : USUAL_EXPONENT,
+			ShineMask = mask == BASE_MASK ? SurfaceLook.MaskKind.ColorAlpha : mask == NORMAL_MASK ? SurfaceLook.MaskKind.NormalAlpha : Is( "g_flSourceHasEnvMask" ) ? SurfaceLook.MaskKind.Picture : SurfaceLook.MaskKind.None,
+			IsMaskInverted = !is_phong && mask == BASE_MASK,
+			MaskPicture = source.GetTexture( "g_tEnvMask" ),
+			Glow = Is( "g_flSourceSelfIllum" ) ? GetColour( "g_vSourceSelfIllumTint" ) : Vector3.Zero
+		};
 	}
 
 	// returns the material that one a map keeps for a single place was made from, like maps/gm_x/brick/wall_10_20_-30
@@ -204,7 +254,7 @@ public sealed class ContentMaterials
 	}
 
 	// sets how the material covers what is behind it
-	private static void SetLook( Material material, VmtFile source )
+	private static void SetCover( Material material, VmtFile source )
 	{
 		material.SetFeature( "F_RENDER_BACKFACES", source.Is( "$nocull" ) ? 1 : 0 );
 		material.SetFeature( "F_USE_UNLIT", source.Shader.StartsWith( "unlit" ) || source.Shader is "sprite" or "cable" ? 1 : 0 );
@@ -225,35 +275,25 @@ public sealed class ContentMaterials
 		}
 	}
 
-	// sets how rough and bright the material is from what source used for highlights and reflections
-	private static void SetShine( Material material, VmtFile source )
-	{
-		var is_phong = source.Is( "$phong" );
-		var is_reflective = source.GetTexture( "$envmap" ) is not null;
-		var shiny = DULL;
-
-		if ( is_phong )
-			shiny = MathX.Lerp( DULL, SHINIEST, MathF.Sqrt( source.GetNumber( "$phongexponent", DEFAULT_EXPONENT ) / SMOOTHEST_EXPONENT ).Clamp( 0, 1 ) );
-		else if ( is_reflective )
-			shiny = REFLECTIVE;
-
-		var from_color = source.Is( "$basealphaenvmapmask" ) || source.Is( "$basemapalphaphongmask" );
-		var from_normal = source.GetTexture( "$bumpmap" ) is not null && (is_phong || source.Is( "$normalmapalphaenvmapmask" ));
-
-		// source reads this mask upside down
-		material.Set( "g_flRoughnessDull", from_color && source.Is( "$basealphaenvmapmask" ) ? shiny : DULL );
-		material.Set( "g_flRoughnessShiny", from_color && source.Is( "$basealphaenvmapmask" ) ? DULL : shiny );
-		material.Set( "g_flShineSource", from_color ? 2f : from_normal ? 1f : 0f );
-
-		if ( source.Is( "$selfillum" ) )
-			material.Set( "g_vGlowTint", Vector3.One );
-	}
-
 	// returns the colour a material multiplies its texture by
 	private static Vector3 ReadTint( VmtFile source )
 	{
-		var numbers = source.GetNumbers( source.Get( "$color2" ) != "" ? "$color2" : "$color" );
-		return numbers.Length < 3 ? Vector3.One : ToLinear( new Vector3( numbers[0], numbers[1], numbers[2] ) );
+		return ReadColour( source.GetNumbers( source.Get( "$color2" ) != "" ? "$color2" : "$color" ) );
+	}
+
+	// returns a colour out of a material's numbers, where a single one is grey and none are white
+	private static Vector3 ReadColour( float[] numbers )
+	{
+		if ( numbers.Length == 0 )
+			return Vector3.One;
+
+		return ToLinear( numbers.Length < 3 ? new Vector3( numbers[0] ) : new Vector3( numbers[0], numbers[1], numbers[2] ) );
+	}
+
+	// returns how strong the strongest part of a colour is
+	private static float GetStrength( Vector3 colour )
+	{
+		return MathF.Max( colour.x, MathF.Max( colour.y, colour.z ) );
 	}
 
 	// returns a colour the way light adds up, as source does with the ones in materials
