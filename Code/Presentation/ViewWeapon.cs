@@ -63,6 +63,10 @@ public sealed class ViewWeapon : Component
 		var path = entity is null ? "" : Lua.GetModel( SequenceApi.GetViewModel( Lua ) );
 		var found = IsScripted( name ) && path.Length > 0 ? Player.World.Content.Models.Find( path ) : null;
 
+		// what cannot move is not even held, as its arms are only in place while it is animated
+		if ( found is { Sequences.Count: 0 } )
+			found = null;
+
 		if ( (name, path) != shown || found != real?.Model )
 			Show( name, path, found, entity );
 
