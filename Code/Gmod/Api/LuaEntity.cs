@@ -32,7 +32,9 @@ public sealed class LuaEntity : LuaUserdata
 	public IReadOnlyDictionary<string, double> Numbers => numbers;
 	public IReadOnlyDictionary<string, LuaValue> Variables => variables;
 	public Dictionary<string, LuaValue> Proxies { get; } = new();
-	// the networked values scripts were last told of
+
+	// the networked values scripts were last told of, and what the server's entity was at then
+	public int SeenVersion { get; set; } = -1;
 	public IReadOnlyDictionary<int, GmodValue> SeenValues { get; set; }
 	public Dictionary<int, string> SubMaterials { get; } = new();
 	public Dictionary<int, int> BodyGroups { get; } = new();

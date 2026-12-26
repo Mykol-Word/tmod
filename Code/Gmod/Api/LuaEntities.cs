@@ -7,18 +7,27 @@ public sealed class LuaEntities
 	private const string WEAPON_PROPERTY = "m_iPrimaryAmmoType";
 	private const string PLAYER_PROPERTY = "m_angEyeAngles[0]";
 	private const string NPC_PROPERTY = "m_bPerformAvoidance";
+	private const string SCORE_PROPERTY = "m_iPing.000";
 	private const string VEHICLE_PROPERTY = "m_vecEyeExitEndpoint";
 
 	private readonly ClientLua lua;
 	private readonly Dictionary<Entity, LuaEntity> known = new();
 	private readonly List<LuaEntity> client_only = new();
 	private readonly Queue<LuaEntity> created = new();
+	private readonly List<LuaEntity> players = new();
+	private Entity scores;
+
+	// what holds the scoreboard's numbers, or null while the server sent none
+	public Entity Scores => scores ??= lua.Client.Entities.All.FirstOrDefault( entity => entity.Class.FindSlot( SCORE_PROPERTY ) >= 0 );
 
 	// what gmod gives where there is no entity
 	public LuaEntity Null { get; }
 
 	// every entity that exists, in the order of their numbers
 	public IEnumerable<LuaEntity> All => lua.Client.Entities.All.Select( Find ).Concat( client_only );
+
+	// every player who is known here
+	public IReadOnlyList<LuaEntity> Players => players;
 
 	public LuaEntities( ClientLua lua )
 	{
@@ -52,6 +61,10 @@ public sealed class LuaEntities
 		};
 		known[entity] = found;
 		created.Enqueue( found );
+
+		if ( found.Kind == "Player" )
+			players.Add( found );
+
 		return found;
 	}
 
@@ -84,7 +97,7 @@ public sealed class LuaEntities
 	// gives lua the entities that appeared since the last frame, and runs their scripts
 	public void Update()
 	{
-		foreach ( var entity in lua.Client.Entities.All.ToList() )
+		foreach ( var entity in lua.Client.Entities.All )
 		{
 			Find( entity );
 		}
@@ -101,8 +114,10 @@ public sealed class LuaEntities
 			lua.RunHook( "NetworkEntityCreated", entity );
 		}
 
-		foreach ( var entity in known.Values.ToList() )
+		// scripts that are told may add or remove others
+		foreach ( var entity in known.Values.Where( entity => entity.SeenVersion != entity.Source.Version ).ToList() )
 		{
+			entity.SeenVersion = entity.Source.Version;
 			NetworkVarApi.TellChanges( lua, entity );
 		}
 
@@ -162,12 +177,16 @@ public sealed class LuaEntities
 
 	private void Remove( Entity entity )
 	{
+		if ( entity == scores )
+			scores = null;
+
 		if ( known.Remove( entity, out var found ) )
 			End( found );
 	}
 
 	private void End( LuaEntity entity )
 	{
+		players.Remove( entity );
 		lua.RunHook( "EntityRemoved", entity, LuaValue.False );
 		CallScript( entity, "OnRemove", LuaValue.False );
 		entity.IsValid = false;

@@ -7,7 +7,6 @@ public static class PlayerApi
 	private const int PLAYER_JUMP = 2;
 	private const int PLAYER_ATTACK = 5;
 	private const int PLAYER_RELOAD = 7;
-	private const string RESOURCE_PROPERTY = "m_iPing.000";
 	private const int MAX_INFO = 259;
 	private const int DUCKING = 2;
 	private const int MAX_WEAPONS = 48;
@@ -310,7 +309,7 @@ public static class PlayerApi
 	// returns a number the server keeps for the scoreboard
 	private static double GetScore( ClientLua lua, LuaEntity player, string property )
 	{
-		return lua.Client.Entities.All.FirstOrDefault( entity => entity.Class.FindSlot( RESOURCE_PROPERTY ) >= 0 )?.GetInt( $"{property}.{player.Index:000}" ) ?? 0;
+		return lua.Entities.Scores?.GetInt( $"{property}.{player.Index:000}" ) ?? 0;
 	}
 
 	public static int GetAmmo( LuaEntity player, int type )

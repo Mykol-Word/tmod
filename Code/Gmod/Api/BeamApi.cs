@@ -43,6 +43,9 @@ public sealed class BeamApi
 	// how far away what glows starts to fade
 	private const float GLOW_REACH = 1200;
 	private const float USUAL_GLOW_SIZE = 2;
+
+	// how bright of 255 a glow is that nobody notices
+	private const float FAINTEST_GLOW = 3;
 	private const float TEXTURE_LENGTH = 128;
 	private const float JOLTS_A_SECOND = 20;
 	private const float TRAIL_STEP = 0.03f;
@@ -69,11 +72,28 @@ public sealed class BeamApi
 		public int Attachment { get; set; }
 	}
 
+	// how an image that faces the player looks, read again only when the server or lua changes it
+	private sealed class Sprite
+	{
+		public int Version { get; set; } = -1;
+		public LuaMaterial Material { get; set; }
+		public float Size { get; set; }
+		public int Mode { get; set; }
+		public bool Fades { get; set; }
+		public Paint Colour { get; set; }
+		public float GlowSize { get; set; }
+		public LuaVisibility Visibility { get; } = new();
+
+		// what it is on
+		public int Target { get; set; }
+		public int Attachment { get; set; }
+	}
+
 	private readonly ClientLua lua;
 	private readonly List<TimedBeam> beams = new();
 	private readonly List<(LuaMaterial Material, Vector Position, float Size, Paint Colour, double End)> sprites = new();
 	private readonly Dictionary<LuaEntity, Trail> trails = new();
-	private readonly Dictionary<LuaEntity, LuaVisibility> glows = new();
+	private readonly Dictionary<LuaEntity, Sprite> glows = new();
 	private readonly List<StageCorner> corners = new();
 
 	public BeamApi( ClientLua lua )
@@ -179,33 +199,50 @@ public sealed class BeamApi
 	// draws an image that always faces the player
 	public void DrawSprite( LuaEntity entity )
 	{
-		var source = entity.Source;
-		var position = lua.GetEntityPlace( source.GetInt( "m_hAttachedToEntity" ), source.GetInt( "m_nAttachment" ) )?.Position ?? lua.GetPlace( entity ).Position;
-		var size = source.GetFloat( "m_flSpriteScale" ) is > 0 and var scale ? scale : 1;
-		var mode = source.GetInt( "m_nRenderMode" );
+		if ( !glows.TryGetValue( entity, out var sprite ) )
+			glows[entity] = sprite = new Sprite();
+
+		if ( sprite.Version != entity.Source.Version || entity.IsChanged )
+			Read( sprite, entity );
+
+		var position = lua.GetEntityPlace( sprite.Target, sprite.Attachment )?.Position ?? lua.GetPlace( entity ).Position;
 		var distance = Vector.Distance( position, lua.Stage.Camera.Position );
-		var share = 1f;
 
 		// one that glows looks as large from everywhere
-		if ( mode == GLOW )
-			size *= distance / GLOW_DISTANCE;
+		var size = sprite.Mode == GLOW ? sprite.Size * distance / GLOW_DISTANCE : sprite.Size;
+		var colour = sprite.Colour;
 
-		if ( !lua.Stage.IsInView( position, size * LARGEST_SPRITE ) || FindMaterial( source ) is not { Texture: { } texture } material )
-			return;
-
-		if ( mode is GLOW or WORLD_GLOW )
+		if ( sprite.Mode is GLOW or WORLD_GLOW )
 		{
-			if ( !glows.TryGetValue( entity, out var glow ) )
-				glows[entity] = glow = new LuaVisibility();
+			var share = sprite.Fades ? MathF.Min( 1, GLOW_REACH * GLOW_REACH / (distance * distance) ) : 1;
 
-			share = lua.Lights.Look( glow, position, source.GetFloat( "m_flGlowProxySize" ) is > 0 and var proxy ? proxy : USUAL_GLOW_SIZE );
+			if ( colour.Alpha * share < FAINTEST_GLOW || !lua.Stage.IsInView( position, size * LARGEST_SPRITE ) )
+				return;
 
-			if ( source.GetInt( "m_nRenderFX" ) != NEVER_FADES )
-				share *= MathF.Min( 1, GLOW_REACH * GLOW_REACH / (distance * distance) );
+			colour = colour with { Alpha = (byte)(colour.Alpha * share * lua.Lights.Look( sprite.Visibility, position, sprite.GlowSize )) };
 		}
 
-		var colour = Paint.Unpack( EntityApi.GetColour( entity ) ) with { Alpha = (byte)(Math.Clamp( source.GetInt( "m_nBrightness" ), 0, FULL ) * share) };
+		if ( sprite.Material is not { Texture: { } texture } material )
+			return;
+
+		if ( material.IsSprite )
+			material.Values[LuaMaterial.SPRITE_MODE] = sprite.Mode;
+
 		lua.Stage.DrawSprite( material, position, texture.Width * size, texture.Height * size, colour );
+	}
+
+	private void Read( Sprite sprite, LuaEntity entity )
+	{
+		var source = entity.Source;
+		sprite.Version = source.Version;
+		sprite.Material = FindMaterial( source );
+		sprite.Size = source.GetFloat( "m_flSpriteScale" ) is > 0 and var scale ? scale : 1;
+		sprite.Mode = source.GetInt( "m_nRenderMode" );
+		sprite.Fades = source.GetInt( "m_nRenderFX" ) != NEVER_FADES;
+		sprite.Colour = Paint.Unpack( EntityApi.GetColour( entity ) ) with { Alpha = (byte)Math.Clamp( source.GetInt( "m_nBrightness" ), 0, FULL ) };
+		sprite.GlowSize = source.GetFloat( "m_flGlowProxySize" ) is > 0 and var proxy ? proxy : USUAL_GLOW_SIZE;
+		sprite.Target = source.GetInt( "m_hAttachedToEntity" );
+		sprite.Attachment = source.GetInt( "m_nAttachment" );
 	}
 
 	// draws the band something leaves behind where it moves

@@ -26,6 +26,8 @@ public sealed class LuaTexture : LuaUserdata
 // how a surface looks: an image and the settings it is drawn with
 public sealed class LuaMaterial : LuaUserdata
 {
+	public const string SPRITE_MODE = "$spriterendermode";
+
 	public string Name { get; init; } = "";
 	public string Shader { get; set; } = "UnlitGeneric";
 	public bool IsMissing { get; init; }
@@ -36,7 +38,10 @@ public sealed class LuaMaterial : LuaUserdata
 	// what changes the settings for each entity the material is drawn on
 	public IReadOnlyList<KeyValues> Proxies { get; init; } = [];
 	public LuaTexture Texture => Values.GetValueOrDefault( "$basetexture" ).Reference as LuaTexture;
-	public bool IsAdditive => Is( "$additive" );
+	public bool IsAdditive => Is( "$additive" ) || IsSprite && GetNumber( SPRITE_MODE, 0 ) is 3 or 5 or 9;
+
+	// true if whatever shows it says how it is drawn, by the render mode in one of its settings
+	public bool IsSprite => Shader.Equals( "sprite", StringComparison.OrdinalIgnoreCase );
 
 	public bool IsParticle => Shader.Equals( "spritecard", StringComparison.OrdinalIgnoreCase );
 

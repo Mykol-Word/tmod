@@ -75,10 +75,14 @@ public sealed class LightApi
 	private const float VISIBILITY_SPEED = 10;
 	private const double VISIBILITY_SECONDS = 0.05;
 
+	// how many places are looked for in one frame, where the others wait for the next
+	private const int MAX_LOOKS = 12;
+
 	private readonly ClientLua lua;
 	private readonly Dictionary<int, LuaLight> lights = new();
 	private readonly Dictionary<int, LuaLight> small_lights = new();
 	private readonly List<LuaProjector> projectors = new();
+	private (int Frame, int Count) looks;
 
 	public LightApi( ClientLua lua )
 	{
@@ -103,7 +107,7 @@ public sealed class LightApi
 			Draw( stage, projector );
 		}
 
-		foreach ( var player in lua.Entities.All.Where( entity => entity.Kind == "Player" && entity.Source is { IsVisible: true } ) )
+		foreach ( var player in lua.Entities.Players.Where( entity => entity.Source is { IsVisible: true } ) )
 		{
 			if ( ((int)EntityApi.GetNumber( player, "m_fEffects" ) & DIM_LIGHT) != 0 )
 				DrawFlashlight( stage, player );
@@ -259,8 +263,12 @@ public sealed class LightApi
 	// returns how much of a place shows between everything in front of it, which changes smoothly
 	public float Look( LuaVisibility visibility, Vector place, float size )
 	{
-		if ( lua.Time >= visibility.Due )
+		if ( looks.Frame != lua.FrameNumber )
+			looks = (lua.FrameNumber, 0);
+
+		if ( lua.Time >= visibility.Due && looks.Count < MAX_LOOKS )
 		{
+			looks.Count++;
 			visibility.IsSeen = IsSeen( place, size );
 			visibility.Due = lua.Time + VISIBILITY_SECONDS;
 		}

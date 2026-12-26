@@ -1,6 +1,6 @@
 using Vector = System.Numerics.Vector3;
 
-// makes water a clear mirror only near and in sight, as far as the map's author wants, since each such pool draws the world again
+// shows water only where it could be in sight, and as a clear mirror only near, as far as the map's author wants, since each such pool draws the world again
 public sealed class WaterDetail : Component
 {
 	// how far apart the places are where water is checked for being in sight, and how high above it
@@ -8,7 +8,7 @@ public sealed class WaterDetail : Component
 	private const int MOST_PLACES = 16;
 	private const float HEIGHT = 4;
 
-	// how many seconds water stays clear after it was last in sight, so it does not change back and forth
+	// how many seconds water stays as it is after it was last in sight, so it does not change back and forth
 	private const float LINGERING = 2;
 
 	private readonly List<Pool> pools = new();
@@ -45,8 +45,15 @@ public sealed class WaterDetail : Component
 		{
 			var distance = Vector.Distance( eyes, Vector.Clamp( eyes, pool.Low, pool.High ) );
 
-			if ( distance == 0 || distance < Reach && IsSeen( pool ) )
-				pool.ClearUntil = Time.Now + LINGERING;
+			if ( distance == 0 || IsSeen( pool ) )
+			{
+				pool.ShownUntil = Time.Now + LINGERING;
+
+				if ( distance < Reach )
+					pool.ClearUntil = pool.ShownUntil;
+			}
+
+			pool.Body.Enabled = Time.Now < pool.ShownUntil;
 
 			var is_clear = Time.Now < pool.ClearUntil;
 			pool.Body.Reflections = is_clear ? WaterBody.ReflectionType.Planar : WaterBody.ReflectionType.ScreenSpace;
@@ -79,6 +86,7 @@ public sealed class WaterDetail : Component
 
 	private sealed record Pool( WaterBody Body, Vector Low, Vector High, HashSet<int> Parts )
 	{
+		public float ShownUntil { get; set; }
 		public float ClearUntil { get; set; }
 	}
 }
