@@ -430,7 +430,7 @@ public static class EntityApi
 		if ( entity.Source is not { } source || source.Class.FindSlot( property ) < 0 )
 			return standard;
 
-		return is_whole ? source.GetInt( property ) : source.GetFloat( property );
+		return is_whole ? source.GetInt( property ) : (double)source.GetFloat( property );
 	}
 
 	// returns an entity's flags as of the player's latest command, or as scripts changed them

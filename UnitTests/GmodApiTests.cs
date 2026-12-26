@@ -187,6 +187,29 @@ public class GmodApiTests
 	}
 
 	[TestMethod]
+	public void SeeThroughEntitiesKeepTheirColour()
+	{
+		var type = ClassLayout.Parse( ClassTables.TEXT ).Classes.Single( type => type.Name == "CSprite" );
+		var source = new Entity( 5, 9, type );
+		source.Values = new PropertyValue[type.Properties.Count];
+		source.Values[type.FindSlot( "m_clrRender" )] = new PropertyValue { Int = unchecked((int)0x96EDF5F8) };
+		Assert.AreEqual( 0x96EDF5F8, EntityApi.GetColour( new LuaEntity { Source = source } ) );
+	}
+
+	[TestMethod]
+	public void GamemodesListTheirSettings()
+	{
+		var output = new StringBuilder();
+		var lua = Make( output );
+		lua.Files.Add( new OneFile( "gamemodes/cars/cars.txt", """
+			"cars" { "base" "base" "settings" { 1 { "name" "cars_fast" "help" "faster cars" "type" "CheckBox" "default" "1" } } }
+			""" ) );
+		lua.ConVars.AddGamemode( "cars" );
+		lua.RunText( "local setting = GetConVar_Internal( 'cars_fast' ) print( setting:GetBool(), setting:GetHelpText() )", "test.lua" );
+		Assert.AreEqual( "true\tfaster cars\n", output.ToString() );
+	}
+
+	[TestMethod]
 	public void MaterialProxiesColourEntities()
 	{
 		var output = new StringBuilder();
