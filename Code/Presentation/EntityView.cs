@@ -61,6 +61,9 @@ public sealed class EntityView : Component
 	private int told_version = -1;
 	private bool can_rest;
 
+	// where its sounds come from in its own space, which is the middle for parts of the map, as those often have no place of their own
+	public Vector3 SoundPlace => GetBrushModel() is null ? Vector3.Zero : GetBounds().Center;
+
 	public Entity Entity
 	{
 		get => entity;

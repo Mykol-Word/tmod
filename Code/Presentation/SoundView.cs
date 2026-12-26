@@ -180,8 +180,8 @@ public sealed class SoundView : Component
 
 		if ( IsOwn( cue.Entity ) )
 			PlayInHead( handle );
-		else if ( World.FindIndex( cue.Entity ) is { } view && World.Client.Entities.Find( cue.Entity ).IsVisible )
-			Follow( handle, view.GameObject );
+		else if ( cue.Entity > 0 && World.FindIndex( cue.Entity ) is { } view && view.Entity.IsVisible )
+			Follow( handle, view.GameObject, view.SoundPlace );
 
 		return playing;
 	}
@@ -259,13 +259,13 @@ public sealed class SoundView : Component
 		handle.ListenLocal = false;
 		handle.SpacialBlend = 0;
 		handle.DistanceAttenuation = false;
-		Follow( handle, Scene.Camera.GameObject );
+		Follow( handle, Scene.Camera.GameObject, Vector3.Zero );
 	}
 
-	private static void Follow( SoundHandle handle, GameObject target )
+	private static void Follow( SoundHandle handle, GameObject target, Vector3 place )
 	{
 		handle.Parent = target;
-		handle.LocalTransform = global::Transform.Zero;
+		handle.LocalTransform = new global::Transform( place );
 		handle.FollowParent = true;
 	}
 
