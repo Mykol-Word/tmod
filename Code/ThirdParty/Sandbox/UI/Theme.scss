@@ -98,13 +98,13 @@ $ui-section-gap: 20px;
 	&:hover
 	{
 		filter: brightness( 1.10 );
-		sound-in: ui.hover;
+		sound-in: "sounds/kenney/ui/ui.button.over.sound";
 	}
 
 	&:active
 	{
 		transform: translateY( 1px );
-		sound-in: ui.select;
+		sound-in: "sounds/kenney/ui/ui.button.press.sound";
 	}
 
 	&.disabled
@@ -220,12 +220,12 @@ $ui-section-gap: 20px;
 	&:hover
 	{
 		background-color: $ui-blue-soft;
-		sound-in: ui.hover;
+		sound-in: "sounds/kenney/ui/ui.button.over.sound";
 	}
 
 	&:active
 	{
-		sound-in: ui.select;
+		sound-in: "sounds/kenney/ui/ui.button.press.sound";
 	}
 
 	&.active
@@ -338,13 +338,13 @@ $ui-section-gap: 20px;
 
 	&:hover
 	{
-		sound-in: ui.hover;
+		sound-in: "sounds/kenney/ui/ui.button.over.sound";
 		border-color: $ui-tile-outline;
 	}
 
 	&:active
 	{
-		sound-in: ui.select;
+		sound-in: "sounds/kenney/ui/ui.button.press.sound";
 	}
 }
 

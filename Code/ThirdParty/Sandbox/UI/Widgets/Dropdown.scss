@@ -94,7 +94,7 @@
 			&:hover
 			{
 				background-color: rgba( $ui-blue, 0.3 );
-				sound-in: ui.hover;
+				sound-in: "sounds/kenney/ui/ui.button.over.sound";
 			}
 
 			&.active

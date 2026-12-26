@@ -98,7 +98,7 @@
 					}
 				}
 
-				&:hover { sound-in: ui.hover; }
+				&:hover { sound-in: "sounds/kenney/ui/ui.button.over.sound"; }
 
 				&.selected
 				{
@@ -114,7 +114,7 @@
 
 				&:active
 				{
-					sound-in: ui.select;
+					sound-in: "sounds/kenney/ui/ui.button.press.sound";
 				}
 			}
 

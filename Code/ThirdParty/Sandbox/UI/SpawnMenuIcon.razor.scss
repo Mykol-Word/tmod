@@ -92,7 +92,7 @@
 
 		&:hover
 		{
-			sound-in: ui.hover;
+			sound-in: "sounds/kenney/ui/ui.button.over.sound";
 			.thumbnail
 			{
 				transform: translateY( -2px );
@@ -107,7 +107,7 @@
 
 		&:active
 		{
-			sound-in: ui.select;
+			sound-in: "sounds/kenney/ui/ui.button.press.sound";
 
 			.thumbnail
 			{

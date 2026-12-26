@@ -132,7 +132,7 @@ $list-entry-item-radius: 4px;
 
 					&:hover
 					{
-						sound-in: ui.hover;
+						sound-in: "sounds/kenney/ui/ui.button.over.sound";
 
 						.list-entry-action
 						{
@@ -142,7 +142,7 @@ $list-entry-item-radius: 4px;
 
 					&:active
 					{
-						sound-in: ui.select;
+						sound-in: "sounds/kenney/ui/ui.button.press.sound";
 					}
 				}
 			}
@@ -234,13 +234,13 @@ $list-entry-item-radius: 4px;
 
 					&:hover
 					{
-						sound-in: ui.hover;
+						sound-in: "sounds/kenney/ui/ui.button.over.sound";
 						filter: brightness( 1.1 );
 					}
 
 					&:active
 					{
-						sound-in: ui.select;
+						sound-in: "sounds/kenney/ui/ui.button.press.sound";
 						filter: brightness( 0.9 );
 					}
 				}
