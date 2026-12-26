@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 // what gmod's panels that show web pages can do, as far as the platform lets games open those
 public static class WebPanelApi
 {
+	private const int MAX_PAGE = 1024 * 1024;
 	private const int MAX_TEXT = 16384;
 
 	private static readonly Regex unseen = new( "<(script|style|head)\\b.*?</\\1>|<!--.*?-->", RegexOptions.IgnoreCase | RegexOptions.Singleline );
@@ -66,9 +67,10 @@ public static class WebPanelApi
 	// returns the text someone would read on a page
 	public static string ReadText( string html )
 	{
-		var text = unseen.Replace( html.Length > MAX_TEXT ? html[..MAX_TEXT] : html, "" );
+		var text = unseen.Replace( html.Length > MAX_PAGE ? html[..MAX_PAGE] : html, "" );
 		text = breaks.Replace( spaces.Replace( text, " " ), "\n" );
 		text = LuaText.ToBytes( WebUtility.HtmlDecode( LuaText.FromBytes( tags.Replace( text, "" ) ) ) );
-		return string.Join( '\n', text.Split( '\n' ).Select( line => line.Trim() ) ).Trim();
+		text = string.Join( '\n', text.Split( '\n' ).Select( line => line.Trim() ) ).Trim();
+		return text.Length > MAX_TEXT ? text[..MAX_TEXT] : text;
 	}
 }

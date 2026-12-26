@@ -272,6 +272,13 @@ public class GmodApiTests
 	}
 
 	[TestMethod]
+	public void LongPagesAreReadToTheirEnd()
+	{
+		var links = string.Concat( Enumerable.Repeat( $"<li><a href='{new string( 'x', 200 )}'>addon</a></li>", 100 ) );
+		Assert.IsTrue( WebPanelApi.ReadText( $"<ul>{links}</ul><p>the end</p>" ).EndsWith( "the end" ) );
+	}
+
+	[TestMethod]
 	public void HelpersIncludeBesideTheFileBeingRun()
 	{
 		var output = new StringBuilder();
