@@ -100,11 +100,13 @@ public static class ServerSession
 			{
 				Password = password,
 				HasFile = name => content.Files.Contains( name ),
+				FindScript = ScriptCache.Find,
 				FetchFile = name => downloads.Fetch( name, content.Files, client.ServerConVars )
 			};
 			client.UserInfo["name"] = Steam.PersonaName;
 			client.UserInfo[PlayerSettings.FIELD_OF_VIEW] = $"{PlayerSettings.FieldOfView}";
 			client.OnFile += cache.Save;
+			client.OnScript += ScriptCache.Save;
 			client.OnMapLeft += () =>
 			{
 				ClearWorld();

@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 // the client side lua a server has sent, by path
 public sealed class LuaFiles
 {
-	private const int HASH_BYTES = 32;
+	public const int HASH_BYTES = 32;
 
 	private readonly Dictionary<string, byte[]> files = new( StringComparer.OrdinalIgnoreCase );
 

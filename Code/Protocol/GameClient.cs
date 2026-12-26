@@ -139,6 +139,12 @@ public sealed class GameClient
 	// gets a file from somewhere other than the server, giving false if the server has to be asked
 	public Func<string, Task<bool>> FetchFile { get; init; } = _ => Task.FromResult( false );
 
+	// finds a script as a server once sent it, by its hash, giving null if it was never here
+	public Func<byte[], byte[]> FindScript { get; init; } = _ => null;
+
+	// raised with each script the server sends, still packed
+	public event Action<byte[]> OnScript;
+
 	public event Action<string> OnLog;
 
 	// raised with what joining is busy with, in words for the player
@@ -1144,7 +1150,9 @@ public sealed class GameClient
 				break;
 			case GmodMessage.LuaFile:
 				var path = FindTable( LUA_TABLE ).Entries[reader.ReadUShort()].Name;
-				Lua.Add( path, reader.ReadBytes( reader.Remaining / 8 ) );
+				var script = reader.ReadBytes( reader.Remaining / 8 );
+				Lua.Add( path, script );
+				OnScript?.Invoke( script );
 				break;
 			case GmodMessage.LuaCommand:
 				OnLuaCommand?.Invoke( reader.ReadString() );
@@ -1181,21 +1189,40 @@ public sealed class GameClient
 		writer.WriteBits( 0, CUSTOM_FILES );
 	}
 
-	// appends a request for every client side lua file, whose first table entry is the search paths
+	// appends a request for every client side lua file that is not here yet, whose first table entry is the search paths
 	private void WriteLuaRequest( BitWriter writer )
 	{
-		var count = FindTable( LUA_TABLE ).Entries.Count;
-		OnStep?.Invoke( $"getting {count - 1} lua files" );
+		var files = FindTable( LUA_TABLE ).Entries;
+		var wanted = Enumerable.Range( 1, Math.Max( files.Count - 1, 0 ) ).Where( i => !HasScript( files[i] ) ).ToList();
+		OnStep?.Invoke( $"getting {wanted.Count} lua files" );
 		writer.WriteBits( (uint)ClientMessage.Gmod, MESSAGE_BITS );
-		writer.WriteBits( (uint)(8 + count * 16), GMOD_LENGTH_BITS );
+		writer.WriteBits( (uint)(8 + (wanted.Count + 1) * 16), GMOD_LENGTH_BITS );
 		writer.WriteByte( (byte)GmodMessage.LuaFile );
 
-		for ( var i = 1; i < count; i++ )
+		foreach ( var i in wanted )
 		{
 			writer.WriteUShort( (ushort)i );
 		}
 
 		writer.WriteUShort( 0 );
+	}
+
+	// takes a script from what earlier joins left, returning false if the server has to send it
+	private bool HasScript( StringTable.Entry file )
+	{
+		if ( file.Data is not { Length: LuaFiles.HASH_BYTES } hash || FindScript( hash ) is not { } packed || !packed.AsSpan().StartsWith( hash ) )
+			return false;
+
+		try
+		{
+			Lua.Add( file.Name, packed );
+			return true;
+		}
+		catch ( Exception error ) when ( error is InvalidDataException or IndexOutOfRangeException or ArgumentException )
+		{
+			OnLog?.Invoke( $"asking for {file.Name} again: {error.Message}" );
+			return false;
+		}
 	}
 
 	// appends how far this client has got
