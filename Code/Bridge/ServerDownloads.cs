@@ -76,7 +76,7 @@ public sealed class ServerDownloads
 		var source = await bridge.Fetch( $"workshop/{id}", part => on_status( $"getting workshop addon {id}, {part:P0}" ) );
 		var path = $"{WORKSHOP_FOLDER}/{id}_{source.Version}{PACKAGE}";
 
-		if ( !FileSystem.Data.FileExists( path ) )
+		if ( !IsWhole( path ) )
 		{
 			FileSystem.Data.CreateDirectory( WORKSHOP_FOLDER );
 
@@ -89,6 +89,24 @@ public sealed class ServerDownloads
 		}
 
 		return new GmaArchive( FileSystem.Data.OpenRead( path ) );
+	}
+
+	// returns true if an addon is here, and not cut off by the game closing while it was stored
+	private static bool IsWhole( string path )
+	{
+		if ( !FileSystem.Data.FileExists( path ) )
+			return false;
+
+		try
+		{
+			using var addon = new GmaArchive( FileSystem.Data.OpenRead( path ) );
+			return true;
+		}
+		catch ( Exception error ) when ( error is InvalidDataException or EndOfStreamException )
+		{
+			Log.Info( $"getting {path} again: {error.Message}" );
+			return false;
+		}
 	}
 
 	// stores what the bridge fetched, under its real name only once it is whole
