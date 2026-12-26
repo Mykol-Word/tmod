@@ -10,6 +10,7 @@ public sealed class MaterialApi
 	private const int MATERIAL_ID = 21;
 	private const int TEXTURE_ID = 25;
 	private const string ERROR = "___error";
+	private const string SPRITE = "sprite";
 	private const int ERROR_SIZE = 32;
 	private const int SCREEN_TARGET = -1;
 	private const int MAX_TARGET = 4096;
@@ -131,7 +132,7 @@ public sealed class MaterialApi
 		};
 	}
 
-	// returns a path as gmod compares them, without materials/ and .vmt
+	// returns a path as gmod compares them, without materials/ and .vmt, or the .spr maps still call sprites by
 	private static string Clean( string path )
 	{
 		var name = path.Replace( '\\', '/' ).TrimStart( '/' ).ToLowerInvariant();
@@ -144,7 +145,7 @@ public sealed class MaterialApi
 		if ( name.StartsWith( "materials/" ) )
 			name = name["materials/".Length..];
 
-		return name.EndsWith( ".vmt" ) || name.EndsWith( ".vtf" ) ? name[..^4] : name;
+		return name.EndsWith( ".vmt" ) || name.EndsWith( ".vtf" ) || name.EndsWith( ".spr" ) ? name[..^4] : name;
 	}
 
 	private LuaMaterial Load( string name )
@@ -181,6 +182,10 @@ public sealed class MaterialApi
 			texture = FindTexture( known.Image );
 
 		var material = new LuaMaterial { Name = texture.IsMissing ? ERROR : name, IsMissing = texture.IsMissing, Meta = meta };
+
+		if ( known.Settings?.Contains( SPRITE ) == true )
+			material.Shader = SPRITE;
+
 		material.Values["$basetexture"] = texture;
 
 		foreach ( var setting in lua.Screen.FindLook( name ) ?? known.Settings ?? [] )
