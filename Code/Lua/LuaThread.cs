@@ -443,7 +443,7 @@ public sealed partial class LuaThread
 
 	private static string Describe( LuaPrototype prototype )
 	{
-		return prototype.Line == 0 ? "main chunk" : prototype.Name != "" ? $"function '{prototype.Name}'" : $"function <{prototype.File}:{prototype.Line}>";
+		return prototype.IsFile ? "main chunk" : prototype.Name != "" ? $"function '{prototype.Name}'" : $"function <{prototype.File}:{prototype.Line}>";
 	}
 
 	// makes sure the stack reaches a place, keeping what is on it

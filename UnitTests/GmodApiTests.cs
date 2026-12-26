@@ -272,6 +272,24 @@ public class GmodApiTests
 	}
 
 	[TestMethod]
+	public void HelpersIncludeBesideTheFileBeingRun()
+	{
+		var output = new StringBuilder();
+		var client = new GameClient( _ => { }, null, "" );
+		client.Lua.Set( "lua/helper/helper.lua", "function Shared() include( 'shared.lua' ) end"u8.ToArray() );
+		client.Lua.Set( "lua/helper/shared.lua", "print( 'wrong' )"u8.ToArray() );
+		client.Lua.Set( "lua/thing/init.lua", "Shared()"u8.ToArray() );
+		client.Lua.Set( "lua/thing/shared.lua", "print( 'right' )"u8.ToArray() );
+		var lua = new ClientLua( client, new MemoryFolder(), new MemoryFolder() );
+		lua.OnPrint += line => output.Append( line );
+
+		lua.Include( "helper/helper.lua" );
+		lua.Include( "thing/init.lua" );
+
+		Assert.AreEqual( "right", output.ToString() );
+	}
+
+	[TestMethod]
 	public void PictureLettersAreEditedWhole()
 	{
 		var editor = new TextEditor();

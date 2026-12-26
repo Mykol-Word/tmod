@@ -71,7 +71,7 @@ public static class LuaDebugLibrary
 			case 'S':
 				info["source"] = prototype is null ? "=[C]" : prototype.File.StartsWith( '[' ) ? prototype.File : "@" + prototype.File;
 				info["short_src"] = prototype?.File ?? "[C]";
-				info["what"] = prototype is null ? "C" : prototype.Line == 0 ? "main" : "Lua";
+				info["what"] = prototype is null ? "C" : prototype.IsFile ? "main" : "Lua";
 				info["linedefined"] = prototype?.Line ?? -1;
 				info["lastlinedefined"] = prototype?.LastLine ?? -1;
 				break;

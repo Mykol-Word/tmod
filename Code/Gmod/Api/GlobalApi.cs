@@ -91,14 +91,17 @@ public static class GlobalApi
 	private static int Include( ClientLua lua, LuaCall call )
 	{
 		var path = call.String( 1 );
-		var frames = call.Thread.Frames;
+		var prototypes = call.Thread.Frames.ToArray().Reverse().Select( frame => frame.Prototype ).OfType<LuaPrototype>();
 
-		// a function that includes for others means the folders of its callers too
-		for ( var i = frames.Length - 1; i >= 0; i-- )
+		// the file being run comes before the one a function that includes for others is from
+		foreach ( var prototype in prototypes.OrderByDescending( prototype => prototype.IsFile ) )
 		{
-			if ( lua.Scripts.Find( path, frames[i].Prototype?.File ?? "" ) is { } file )
+			if ( lua.Scripts.Find( path, prototype.File ) is { } file )
 				return RunFile( lua, call, file );
 		}
+
+		if ( lua.Scripts.Find( path ) is { } absolute )
+			return RunFile( lua, call, absolute );
 
 		lua.Warn( $"couldn't include file '{path}' - file not found" );
 		return call.Return();

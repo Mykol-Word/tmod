@@ -110,6 +110,10 @@ public sealed class LuaPrototype
 	public string File { get; init; }
 	public int Line { get; init; }
 	public int LastLine { get; init; }
+
+	// whether this is a whole file and not a function in one
+	public bool IsFile => Line == 0;
+
 	public int ParameterCount { get; init; }
 	public bool IsVararg { get; init; }
 	public int RegisterCount { get; init; }
