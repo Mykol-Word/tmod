@@ -45,8 +45,9 @@ public sealed class NetApi
 		api.Add( "net.ReadString", call => call.Return( reading is null ? "" : ReadText( reading ) ) );
 		api.Add( "net.ReadData", call =>
 		{
-			var count = call.Integer( 1 );
-			return call.Return( reading is not null && count >= 0 && (long)count * 8 <= reading.Remaining ? Encoding.Latin1.GetString( reading.ReadBytes( count ) ) : "\0" );
+			// scripts often ask for more than there is, and get what is left
+			var count = Math.Clamp( call.Integer( 1 ), 0, (reading?.Remaining ?? 0) / 8 );
+			return call.Return( count > 0 ? Encoding.Latin1.GetString( reading.ReadBytes( count ) ) : "" );
 		} );
 
 		AddWriter( "Bit", ( call, writer ) => writer.WriteBit( call[1].IsNumber ? call[1].Number != 0 : call[1].IsTrue ) );
