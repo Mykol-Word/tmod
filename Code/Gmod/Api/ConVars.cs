@@ -171,6 +171,12 @@ public sealed class ConVars
 		return variable;
 	}
 
+	// returns what a setting is as a number, or 0 if there is none
+	public float GetNumber( string name )
+	{
+		return (float)(Find( name )?.Number ?? 0);
+	}
+
 	// changes a setting, saving it or telling the server if it was made for that
 	public void Set( ConVar variable, string text )
 	{

@@ -22,7 +22,7 @@ public sealed class MapView
 	public Model SkySides { get; private set; }
 
 	// the name of the sky the map asks for, empty if it does not
-	public string SkyName => file.Entities.FirstOrDefault( entity => entity.ClassName == "worldspawn" )?.Get( "skyname" ) ?? "";
+	public string SkyName => FindEntity( "worldspawn" )?.Get( "skyname" ) ?? "";
 	public bool HasHdrLight => file.HasHdrLight;
 	public BspCollision Collision { get; }
 
@@ -77,13 +77,19 @@ public sealed class MapView
 		return file.FindWaterMaterial( is_above ) is { } name ? content.Materials.FindWater( name ) : null;
 	}
 
+	// returns the first entity of a kind, or null if the map has none
+	private BspEntity FindEntity( string class_name )
+	{
+		return file.Entities.FirstOrDefault( entity => entity.ClassName == class_name );
+	}
+
 	// adds what decides which water is clear and mirrors the world
 	private WaterDetail AddWaterDetail()
 	{
 		var detail = Root.AddComponent<WaterDetail>();
 		detail.Collision = Collision;
 		detail.Visibility = file.Visibility;
-		detail.Reach = file.Entities.FirstOrDefault( entity => entity.ClassName == "water_lod_control" )?.Get( "cheapwaterenddistance" ).ToFloat( MapWater.USUAL_REACH ) ?? MapWater.USUAL_REACH;
+		detail.Reach = FindEntity( "water_lod_control" )?.Get( "cheapwaterenddistance" ).ToFloat( MapWater.USUAL_REACH ) ?? MapWater.USUAL_REACH;
 		return detail;
 	}
 
@@ -163,7 +169,11 @@ public sealed class MapView
 
 		var fader = in_sky ? null : target.AddComponent<PropFader>();
 
-		foreach ( var prop in file.StaticProps.Where( prop => file.IsInSky( prop.Position ) == in_sky ) )
+		var details = file.Details.Where( detail => file.IsInSky( detail.Position ) == in_sky ).ToLookup( detail => detail.Shape == DetailShape.Model );
+		GroundDetail.Add( target, details[false], FindEntity( "worldspawn" ), FindEntity( "env_detail_controller" ), in_sky ? file.Sky : null, content.Materials );
+		var small = details[true].Select( detail => new BspStaticProp( detail.Model, detail.Position, detail.Angles, 0, false, GroundDetail.USUAL_FADE ) );
+
+		foreach ( var prop in file.StaticProps.Concat( small ).Where( prop => file.IsInSky( prop.Position ) == in_sky ) )
 		{
 			var view = new GameObject( target, true, prop.Model ).AddComponent<StaticPropView>();
 			view.Prop = prop;

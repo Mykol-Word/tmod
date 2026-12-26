@@ -64,6 +64,23 @@ def leaves(folder):
 	save(image, folder, "leaves", mix(LEAF_DARK, LEAF_LIGHT, 0.4))
 
 
+# a tuft of grass that stands on the picture's lower edge
+def tuft(folder):
+	random = np.random.default_rng(12)
+	image = Image.new("RGBA", (WIDE, WIDE), (0, 0, 0, 0))
+	draw = ImageDraw.Draw(image)
+
+	for blade in range(90):
+		foot = WIDE * random.normal(0.5, 0.13)
+		height, lean = WIDE * random.uniform(0.35, 0.92), (foot / WIDE - 0.5) * 0.9 + random.uniform(-0.25, 0.25)
+		wide = WIDE * random.uniform(0.006, 0.012)
+		colour = mix(LEAF_DARK, LEAF_LIGHT, min(1, blade / 90 * 0.7 + random.random() * 0.3))
+		spine = [(foot + lean * height * along ** 2, WIDE - height * (along - 0.12 * abs(lean) * along ** 2), wide * (1 - along) ** 0.7) for along in np.linspace(0, 1, 12)]
+		draw.polygon([(x - w, y) for x, y, w in spine] + [(x + w, y) for x, y, w in reversed(spine)], fill=colour + (255,))
+
+	save(image, folder, "tuft", mix(LEAF_DARK, LEAF_LIGHT, 0.4))
+
+
 # a branch that grows from the left, with smaller ones to both sides and needles on all of them
 def needles(folder):
 	random = np.random.default_rng(9)
@@ -109,3 +126,4 @@ if __name__ == "__main__":
 	leaves(target)
 	needles(target)
 	bark(target)
+	tuft(target)

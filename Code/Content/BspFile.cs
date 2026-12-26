@@ -60,6 +60,7 @@ public sealed class BspFile
 	private const int OVERLAY_FACES = 64;
 	private const float OVERLAY_GAP = 0.1f;
 	private const int STATIC_PROPS = 0x73707270;
+	private const int DETAILS = 0x64707270;
 	private const float MOST_BLEND = 255f;
 	private const int DISPLACEMENT_SIZE = 176;
 	private const int DISPLACEMENT_VERTEX_SIZE = 20;
@@ -93,6 +94,7 @@ public sealed class BspFile
 
 	public IReadOnlyList<BspEntity> Entities { get; }
 	public IReadOnlyList<BspStaticProp> StaticProps { get; }
+	public IReadOnlyList<BspDetail> Details { get; }
 	public BspVisibility Visibility { get; }
 	public int ModelCount => models.Length / MODEL_SIZE;
 
@@ -159,6 +161,7 @@ public sealed class BspFile
 		Reflections = Enumerable.Range( 0, places.Length / REFLECTION_SIZE ).Select( i => i * REFLECTION_SIZE ).Select( i => new Vector( places.Int( i ), places.Int( i + 4 ), places.Int( i + 8 ) ) ).ToList();
 		Visibility = new BspVisibility( ReadLump( VISIBILITY ) );
 		StaticProps = BspStaticProp.ReadAll( ReadGameLump( STATIC_PROPS ) );
+		Details = BspDetail.ReadAll( ReadGameLump( DETAILS, BspDetail.VERSION ) );
 
 		HasHdrLight = ReadLump( LIGHT_HDR ).Length > 0;
 
@@ -679,8 +682,8 @@ public sealed class BspFile
 		return Unpack( file.AsSpan( BitConverter.ToInt32( file, entry ), BitConverter.ToInt32( file, entry + 4 ) ) );
 	}
 
-	// returns a section that belongs to the game rather than the engine, or nothing if the map has none
-	private byte[] ReadGameLump( int id )
+	// returns a section that belongs to the game rather than the engine, or nothing if the map has none of a wanted version
+	private byte[] ReadGameLump( int id, int? version = null )
 	{
 		var view = new ByteView( file );
 		var list = view.Int( 8 + GAME_LUMPS * LUMP_ENTRY );
@@ -692,7 +695,7 @@ public sealed class BspFile
 		{
 			var entry = list + 4 + i * GAME_LUMP_SIZE;
 
-			if ( view.Int( entry ) != id )
+			if ( view.Int( entry ) != id || version is not null && view.UShort( entry + 6 ) != version )
 				continue;
 
 			// a packed section gives the size it unpacks to, and ends where the next one starts

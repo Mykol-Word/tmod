@@ -158,4 +158,42 @@ public class MapTests
 		Assert.AreEqual( new Vector( 3 ), LightPixels.Read( sheet, 3 ) );
 		Assert.AreEqual( new Vector( 6, 5, 5 ), LightPixels.Read( sheet, 5 ) );
 	}
+
+	[TestMethod]
+	public void GroundDetailKeepsItsPicturesAndMirrorsEverySecondOne()
+	{
+		var lump = new MemoryStream();
+		var writer = new BinaryWriter( lump );
+		writer.Write( 0 );
+		writer.Write( 1 );
+
+		foreach ( var number in new[] { -8f, 32, 8, -4, 0, 0.25f, 0.5f, 1 } )
+		{
+			writer.Write( number );
+		}
+
+		writer.Write( 2 );
+
+		for ( var i = 0; i < 2; i++ )
+		{
+			foreach ( var number in new[] { 1f, 2, 3, 0, 90, 0 } )
+			{
+				writer.Write( number );
+			}
+
+			writer.Write( new byte[] { 0, 0, 7, 0, 200, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 1, 0, 0, 0 } );
+			writer.Write( 1.5f );
+		}
+
+		var details = BspDetail.ReadAll( lump.ToArray() );
+		Assert.AreEqual( 2, details.Count );
+		Assert.AreEqual( (DetailShape.Card, DetailFacing.ViewerUpright, 1.5f), (details[0].Shape, details[0].Facing, details[0].Scale) );
+		Assert.AreEqual( new System.Numerics.Vector2( 0, 0.25f ), details[0].Picture.HighPlace );
+		Assert.AreEqual( new System.Numerics.Vector2( 0.5f, 0.25f ), details[1].Picture.HighPlace );
+		Assert.AreEqual( new System.Numerics.Vector2( 0, 1 ), details[1].Picture.LowPlace );
+
+		var broken = lump.ToArray();
+		broken[4 + 4 + 32 + 4 + 24] = 9;
+		Assert.ThrowsException<InvalidDataException>( () => BspDetail.ReadAll( broken ) );
+	}
 }
