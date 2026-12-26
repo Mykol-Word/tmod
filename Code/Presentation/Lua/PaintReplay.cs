@@ -43,9 +43,16 @@ public static class PaintReplay
 				if ( steps[i].Shape == PaintShape.Clip )
 					clip = steps[i].Area;
 				else
-					transform = steps[i].Transform;
+					transform = Flatten( steps[i].Transform );
 			}
 		}
+	}
+
+	// returns the part of a transform that matters on a flat screen, which moves everything to one point if it has no meaning
+	private static Matrix4x4 Flatten( Matrix4x4 transform )
+	{
+		var flat = new Matrix3x2( transform.M11, transform.M12, transform.M21, transform.M22, transform.M41, transform.M42 );
+		return float.IsFinite( flat.M11 + flat.M12 + flat.M21 + flat.M22 + flat.M31 + flat.M32 ) ? new Matrix4x4( flat ) : new Matrix4x4( default( Matrix3x2 ) );
 	}
 
 	private static void Draw( Painter painter, in PaintStep step )
