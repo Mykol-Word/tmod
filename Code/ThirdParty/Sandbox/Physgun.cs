@@ -29,6 +29,11 @@ public sealed class Physgun : Component
 	/// </summary>
 	[Property, Group( "Beam" ), Range( 0, 45 )] public float BeamMaxSway { get; set; } = 5.0f;
 
+	/// <summary>
+	/// How thin and how thick the beam gets, in units.
+	/// </summary>
+	[Property, Group( "Beam" )] public Vector2 BeamWidth { get; set; } = new( 0.4f, 1.1f );
+
 	Vector3.SpringDamped middleSpring = new Vector3.SpringDamped( 0, 0 );
 
 	float _prevBeamDistance;
@@ -70,6 +75,7 @@ public sealed class Physgun : Component
 	protected override void OnStart()
 	{
 		BeamRenderer = GameObject.Clone( BeamPrefab, new CloneConfig { Parent = GameObject, StartEnabled = false } ).GetComponent<LineRenderer>( true );
+		BeamRenderer.Width = BeamRenderer.Width with { ValueRange = BeamWidth };
 	}
 
 	protected override void OnDestroy() => HideBeam();
