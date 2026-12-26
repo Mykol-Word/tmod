@@ -48,6 +48,7 @@ public static class GlobalApi
 			return call.Return();
 		} );
 
+		AddTypes( api );
 		api.Add( "Global.Msg", call => Print( lua, call, 1, "" ) );
 		api.Add( "Global.MsgN", call => Print( lua, call, 1, "\n" ) );
 		api.Add( "Global.MsgC", call => Print( lua, call, 1, "" ) );
@@ -80,6 +81,40 @@ public static class GlobalApi
 			var value = call.Number( 3 ) + call.Number( 2 ) * Math.Min( call.Number( 3 ), 1 - call.Number( 3 ) );
 			return call.Return( MakeColour( lua, FromHue( call.Number( 1 ), value == 0 ? 0 : 2 * (1 - call.Number( 3 ) / value), value ) ) );
 		} );
+	}
+
+	// adds what tells types apart, which gmod's newer scripts replace but servers with older ones rely on
+	private static void AddTypes( LuaApi api )
+	{
+		void AddCheck( string name, Func<LuaValue, bool> check )
+		{
+			api.Add( $"Global.{name}", call => call.Return( check( call[1] ) ) );
+		}
+
+		api.Add( "Global.type", call => call.Return( GetTypeName( call.Any( 1 ) ) ) );
+		api.Add( "Global.TypeID", call => call.Return( GetTypeId( call[1] ) ) );
+		AddCheck( "isstring", value => value.Type == LuaType.String );
+		AddCheck( "isnumber", value => value.Type == LuaType.Number );
+		AddCheck( "isbool", value => value.Type == LuaType.Boolean );
+		AddCheck( "istable", value => value.Type == LuaType.Table );
+		AddCheck( "isfunction", value => value.Type == LuaType.Function );
+		AddCheck( "isvector", value => GetTypeName( value ) == "Vector" );
+		AddCheck( "isangle", value => GetTypeName( value ) == "Angle" );
+		AddCheck( "ismatrix", value => GetTypeName( value ) == "VMatrix" );
+		AddCheck( "ispanel", value => GetTypeName( value ) == "Panel" );
+		AddCheck( "isentity", value => value.Reference is LuaEntity );
+		AddCheck( "IsEntity", value => value.Reference is LuaEntity );
+	}
+
+	private static string GetTypeName( LuaValue value )
+	{
+		return value.Reference is LuaUserdata data ? data.Kind : value.TypeName;
+	}
+
+	// returns the number gmod's TYPE_ constants give a type
+	private static double GetTypeId( LuaValue value )
+	{
+		return value.Reference is LuaUserdata { Meta: { } meta } && meta["MetaID"].TryNumber( out var id ) ? id : (int)value.Type;
 	}
 
 	// returns a table with the methods gmod's lua gives colours
