@@ -1,5 +1,6 @@
 # the first line whose word is in a gmod model's path decides what is shown for it
 # word, then a shipped model or one of the shapes in StandInShapes, then degrees to turn it by if its size cannot tell
+models/error.mdl none
 _skybox none
 /tree_deciduous_card none
 /tree_springers_card none

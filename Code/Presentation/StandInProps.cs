@@ -9,6 +9,10 @@ public static class StandInProps
 	private const string SIZES = "stand_ins/sizes.txt";
 	private const string SEATS = "stand_ins/seats.txt";
 	private const string HIDDEN = "none";
+	private const string UNKNOWN = "";
+
+	// the volume up to which something unknown is shown as a solid box
+	private const float MOST_FILLED = 64 * 64 * 64;
 	private const string WEAPON = "/w_";
 	private const float EXACT_YAW = 270f;
 
@@ -84,6 +88,10 @@ public static class StandInProps
 		if ( size.Size.IsNearlyZero() )
 			size = GetSize( path ) ?? size;
 
+		// something large that is not what it should be must not block the view
+		if ( match.Look == UNKNOWN )
+			match = match with { Look = size.Size.x * size.Size.y * size.Size.z > MOST_FILLED ? StandInShapes.FRAME : StandInShapes.BOX };
+
 		var target = new GameObject( parent, true, "body" );
 		var creature = StandInBodies.Find( path );
 		var renderer = creature is not { Parts.Count: > 1 } ? target.AddComponent<ModelRenderer>() : target.AddComponent<SkinnedModelRenderer>();
@@ -119,7 +127,7 @@ public static class StandInProps
 		if ( path.Contains( WEAPON ) && StandIn.ForWeapon( "", path ) is { } weapon )
 			return new Match( path, weapon.WorldModel.ResourcePath, null );
 
-		return new Match( "", StandInShapes.BOX, null );
+		return new Match( "", UNKNOWN, null );
 	}
 
 	// returns where to put a model so that it fills a box, turned the way that stretches it least

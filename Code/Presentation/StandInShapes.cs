@@ -5,6 +5,7 @@ public static class StandInShapes
 {
 	public const string BOX = "box";
 	public const string BALL = "sphere";
+	public const string FRAME = "frame";
 
 	private const int SIDES = 24;
 	private const float TILE = 128f;
@@ -61,7 +62,7 @@ public static class StandInShapes
 			case "wedge":
 				parts.Add( (material, MakeWedge( box )) );
 				break;
-			case "frame":
+			case FRAME:
 				parts.Add( (material, MakeFrame( box )) );
 				break;
 			case "car":
