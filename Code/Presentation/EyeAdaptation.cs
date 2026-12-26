@@ -3,6 +3,7 @@ public sealed class EyeAdaptation : Component
 {
 	private const float LEAST = 0.5f;
 	private const float MOST = 2f;
+	private const float STEADY = 1f;
 
 	// scripts and maps give the bloom for gmod's screen, where 1 is what the scene is set up with
 	private const float USUAL_BLOOM = 1f;
@@ -25,6 +26,13 @@ public sealed class EyeAdaptation : Component
 
 	protected override void OnUpdate()
 	{
+		// source shows other maps just as they are
+		if ( !World.Map.HasHdrLight )
+		{
+			Show( STEADY, STEADY, USUAL_BLOOM );
+			return;
+		}
+
 		var control = World.Client.Entities.FindHandle( World.Client.Player.GetInt( "m_hTonemapController" ) );
 		Show( Read( control, "AutoExposureMin", LEAST ), Read( control, "AutoExposureMax", MOST ), Read( control, "BloomScale", USUAL_BLOOM ) );
 	}

@@ -94,6 +94,9 @@ public sealed class BspFile
 	public BspVisibility Visibility { get; }
 	public int ModelCount => models.Length / MODEL_SIZE;
 
+	// true if the map was made for eyes that get used to dark and bright places
+	public bool HasHdrLight { get; }
+
 	// the light the map was given when it was made, and what gave it
 	public BspLightmap Lightmap { get; }
 	public IReadOnlyList<BspLight> Lights { get; }
@@ -131,6 +134,8 @@ public sealed class BspFile
 		Reflections = Enumerable.Range( 0, places.Length / REFLECTION_SIZE ).Select( i => i * REFLECTION_SIZE ).Select( i => new Vector( places.Int( i ), places.Int( i + 4 ), places.Int( i + 8 ) ) ).ToList();
 		Visibility = new BspVisibility( ReadLump( VISIBILITY ) );
 		StaticProps = BspStaticProp.ReadAll( ReadGameLump( STATIC_PROPS ) );
+
+		HasHdrLight = ReadLump( LIGHT_HDR ).Length > 0;
 
 		// maps lit only for hdr keep their faces and light elsewhere
 		var is_hdr = faces.Length == 0 || ReadLump( LIGHT ).Length == 0 && ReadLump( LIGHT_HDR ).Length > 0;

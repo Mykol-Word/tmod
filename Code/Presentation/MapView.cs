@@ -23,6 +23,7 @@ public sealed class MapView
 
 	// the name of the sky the map asks for, empty if it does not
 	public string SkyName => file.Entities.FirstOrDefault( entity => entity.ClassName == "worldspawn" )?.Get( "skyname" ) ?? "";
+	public bool HasHdrLight => file.HasHdrLight;
 	public BspCollision Collision { get; }
 
 	// the solid parts of the props that belong to the map
