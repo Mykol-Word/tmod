@@ -57,6 +57,9 @@ public sealed class LuaView : Component, IHudEvents
 	// what the server told scripts before the world was there, which gmod's only hear of after it is
 	private readonly Queue<Action> early = new();
 
+	// what it told them before the player was in, which gmod's hear of just before it is
+	private readonly Queue<Action> joining = new();
+
 	public ClientLua Lua { get; private set; }
 
 	// what the settings scripts made look like
@@ -205,6 +208,7 @@ public sealed class LuaView : Component, IHudEvents
 		{
 			has_started = true;
 			Lua.Entities.Update();
+			RunAll( joining );
 			Lua.RunHook( "InitPostEntity" );
 		}
 
@@ -216,10 +220,7 @@ public sealed class LuaView : Component, IHudEvents
 		Lua.Think( player.World.Now, Time.Delta );
 
 		// scripts expect to have thought once before anyone tells them something
-		while ( early.TryDequeue( out var tell ) )
-		{
-			tell();
-		}
+		RunAll( early );
 
 		if ( since_save < SAVE_SECONDS )
 			return;
@@ -446,7 +447,16 @@ public sealed class LuaView : Component, IHudEvents
 		if ( has_started )
 			action();
 		else
-			early.Enqueue( action );
+			(Client.State == SignonState.Full ? early : joining).Enqueue( action );
+	}
+
+	// does everything that waited, in order
+	private static void RunAll( Queue<Action> waiting )
+	{
+		while ( waiting.TryDequeue( out var action ) )
+		{
+			action();
+		}
 	}
 
 	private void ReadNet( BitReader message )

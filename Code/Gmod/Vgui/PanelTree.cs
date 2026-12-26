@@ -204,7 +204,7 @@ public sealed class PanelTree
 		if ( Focused is { } focused && !IsShown( focused ) )
 			Focus( null );
 
-		var all = All.Where( IsShown ).ToList();
+		var all = GetShown();
 
 		foreach ( var panel in all.Where( panel => !panel.IsRemoved ) )
 		{
@@ -230,7 +230,7 @@ public sealed class PanelTree
 		var area = new ScreenRect( 0, 0, screen.Width, screen.Height );
 		PaintTree( World, (0, 0), area, 1 );
 
-		var on_top = All.Where( panel => panel.IsOnTop && !panel.IsPopup );
+		var on_top = GetShown().Where( panel => panel.IsOnTop && !panel.IsPopup );
 
 		foreach ( var panel in popups.OrderBy( popup => popup.IsOnTop ).Concat( on_top ).Where( IsShown ).ToList() )
 		{
@@ -425,6 +425,28 @@ public sealed class PanelTree
 		return list;
 	}
 
+	// returns every panel that is not hidden, by itself or with one around it
+	private List<LuaPanel> GetShown()
+	{
+		var list = new List<LuaPanel>();
+		AddShown( World, list );
+		AddShown( Hud, list );
+		return list;
+	}
+
+	private static void AddShown( LuaPanel panel, List<LuaPanel> list )
+	{
+		if ( !panel.IsVisible || panel.IsRemoved )
+			return;
+
+		list.Add( panel );
+
+		foreach ( var child in panel.Children )
+		{
+			AddShown( child, list );
+		}
+	}
+
 	private static void AddTree( LuaPanel panel, List<LuaPanel> list )
 	{
 		list.Add( panel );
@@ -435,7 +457,8 @@ public sealed class PanelTree
 		}
 	}
 
-	private void FollowScreen()
+	// makes the outermost panels as large as the screen
+	public void FollowScreen()
 	{
 		var size = (lua.Screen.Width, lua.Screen.Height);
 

@@ -282,6 +282,7 @@ public sealed class ClientLua
 	// runs every script in gmod's order, for a gamemode that may be built on others
 	public void Start( string gamemode )
 	{
+		Panels.FollowScreen();
 		Include( "includes/init.lua" );
 		Include( "derma/init.lua" );
 		Include( "includes/modules/notification.lua" );
