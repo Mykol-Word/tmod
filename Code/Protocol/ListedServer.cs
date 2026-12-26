@@ -15,6 +15,7 @@ public sealed record ListedServer
 	private const int MAX_PLAYERS_OFFSET = 152;
 	private const int BOTS_OFFSET = 156;
 	private const int PASSWORD_OFFSET = 160;
+	private const int VERSION_OFFSET = 168;
 	private const int NAME_OFFSET = 172;
 	private const int TAGS_OFFSET = 236;
 	private const int SHORT_TEXT = 32;
@@ -37,6 +38,10 @@ public sealed record ListedServer
 	public int MaxPlayers { get; init; }
 	public bool HasPassword { get; init; }
 
+	// the build of gmod it runs, as year, month and day in one number, or 0 if it does not say
+	public int Version { get; init; }
+	public bool IsTooOld => GameClient.IsTooOld( Version );
+
 	// milliseconds to the server and back, or null if it did not answer
 	public int? Ping { get; init; }
 
@@ -57,6 +62,7 @@ public sealed record ListedServer
 			Players = CountPeople( BitConverter.ToInt32( details[PLAYERS_OFFSET..] ), BitConverter.ToInt32( details[BOTS_OFFSET..] ) ),
 			MaxPlayers = BitConverter.ToInt32( details[MAX_PLAYERS_OFFSET..] ),
 			HasPassword = details[PASSWORD_OFFSET] != 0,
+			Version = BitConverter.ToInt32( details[VERSION_OFFSET..] ),
 			Ping = BitConverter.ToInt32( details[PING_OFFSET..] )
 		};
 	}
@@ -74,6 +80,7 @@ public sealed record ListedServer
 			Players = CountPeople( info.Players, info.Bots ),
 			MaxPlayers = info.MaxPlayers,
 			HasPassword = info.HasPassword,
+			Version = GameClient.ReadBuild( info.Version ),
 			Ping = ping
 		};
 	}

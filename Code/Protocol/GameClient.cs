@@ -51,6 +51,7 @@ public sealed class GameClient
 
 	// gmod build this client matches, for servers that do not say which they run
 	public const string GAME_VERSION = "2026.04.29";
+	private static readonly int GAME_BUILD = ReadBuild( GAME_VERSION );
 
 	// the version the server runs, which this then claims to be
 	public string GameVersion { get; }
@@ -209,6 +210,18 @@ public sealed class GameClient
 		GameVersion = game_version;
 		Entities.OnBaseline += AcknowledgeBaseline;
 		Events.OnChanged += SendWantedEvents;
+	}
+
+	// returns true if a server runs a gmod from before the one this matches, which no current gmod can join either
+	public static bool IsTooOld( int build )
+	{
+		return build > 0 && build < GAME_BUILD;
+	}
+
+	// returns the year, month and day of a version in one number, or 0 if it says something else
+	public static int ReadBuild( string version )
+	{
+		return int.TryParse( version.Replace( ".", "" ), NumberStyles.None, CultureInfo.InvariantCulture, out var build ) ? build : 0;
 	}
 
 	// sends whatever is due, called many times a second with a clock in seconds

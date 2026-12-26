@@ -87,6 +87,15 @@ public static class ServerSession
 
 			await InstalledGmod.Open();
 			var version = await GetVersion( bridge );
+
+			if ( GameClient.IsTooOld( GameClient.ReadBuild( version ) ) )
+			{
+				if ( current == bridge )
+					SetStatus( $"this server runs garry's mod from {version}, which is too old to join" );
+
+				return;
+			}
+
 			var ticket = await bridge.GetTicket();
 			var cache = new DownloadCache( address );
 
