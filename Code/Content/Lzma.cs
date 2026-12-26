@@ -5,7 +5,7 @@ using System.IO;
 public sealed class Lzma
 {
 	private const int HEADER_BYTES = 13;
-	private const int MAX_SIZE = 256 * 1024 * 1024;
+	private const long MAX_SIZE = 256 * 1024 * 1024;
 	private const int PROBABILITY_BITS = 11;
 	private const ushort HALF = 1 << PROBABILITY_BITS - 1;
 	private const int ADAPT_SHIFT = 5;
@@ -82,14 +82,14 @@ public sealed class Lzma
 	}
 
 	// returns the original data, throwing if it is malformed or too large
-	public static byte[] Decompress( byte[] input )
+	public static byte[] Decompress( byte[] input, long most = MAX_SIZE )
 	{
 		if ( input.Length < HEADER_BYTES + 5 )
 			throw new InvalidDataException( "lzma data too short" );
 
 		var size = BitConverter.ToInt64( input, 5 );
 
-		if ( size > MAX_SIZE )
+		if ( size > most )
 			throw new InvalidDataException( $"lzma data claims {size} bytes" );
 
 		return new Lzma( input ).Decode( size );

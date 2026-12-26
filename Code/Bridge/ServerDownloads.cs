@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 public sealed class ServerDownloads
 {
 	private const string WORKSHOP_FOLDER = "gmod/workshop";
+	private const long MAX_ADDON = 1024 * 1024 * 1024;
 	private const string PACKAGE = ".gma";
 	private const string URL_SETTING = "sv_downloadurl";
 	private const string PACKED = ".bz2";
@@ -128,7 +129,7 @@ public sealed class ServerDownloads
 		{
 			// old addons are packed as a whole
 			if ( is_packed )
-				await GameTask.RunInThreadAsync( () => target.Write( Lzma.Decompress( ReadAll( contents ) ) ) );
+				await GameTask.RunInThreadAsync( () => target.Write( Lzma.Decompress( ReadAll( contents ), MAX_ADDON ) ) );
 			else
 				await contents.CopyToAsync( target );
 		}
