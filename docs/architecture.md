@@ -60,9 +60,11 @@ Steam keeps the list of servers, and only a program signed in as gmod gets it, s
 
 ## Scenes and keys
 
-The game starts in `menu.scene`. Joining a server opens `gmod.scene`, and leaving it for any reason goes back to the menu, which says why. `GameMenu` is the same menu in both; escape opens it over a server, unless a script's `OnPauseMenuShow` says no.
+The game starts in `menu.scene`. Joining a server opens `gmod.scene`, and leaving it for any reason goes back to the menu, which says why. `GameMenu` is the same menu in both; escape opens it over a server, unless a script's `OnPauseMenuShow` says no. Escape twice, or with shift, opens it even then. Its console shows what scripts and the server print, and runs commands as gmod's does.
 
-The platform keeps F1 to F12 and no game can take them. `gm_showhelp`, `gm_showteam`, `gm_showspare1` and `gm_showspare2` are console commands, so players can bind the keys themselves (`bind f1 gm_showhelp`); the menu has buttons for them and shows the lines to type.
+The loading screen stays until the map is drawn smoothly. The first visit to a map compiles its shaders, which can hold up the game for many seconds, so `GameClient` does not count a long frame as a silent server.
+
+The platform keeps F1 to F12 and no game can take them. Alt and the row from 1 to = stand for them (`FunctionKeys`), for scripts that watch the key too. `gm_showhelp`, `gm_showteam`, `gm_showspare1` and `gm_showspare2` are console commands, so players can bind the keys themselves (`bind f1 gm_showhelp`); the menu has buttons for them and shows the lines to type.
 
 ## Downloads
 
@@ -136,7 +138,7 @@ A server never sends gmod's or half-life 2's own files, since it expects every p
 `Assets/stand_ins` says what is shown for which path. These are names and measurements, not content:
 
 - `exact.txt`: gmod's construction models that sandbox mode has its own copy of. The meshes match, turned by 270 degrees
-- `props.txt`: words in a path, and the shipped model, simple shape or plant to show. The first match decides
+- `props.txt`: words in a path, and the shipped model, simple shape or plant to show. The first match decides. Large things without a match are shown as frames or in muted colours
 - `sizes.txt`: the bounding boxes of gmod's own models, as a map does not say how large its static props are. Networked entities bring their own size
 - `people.txt`, `faces.txt`: words in a character's path, and the clothes, body and face to show
 - `bodies.txt`: the hit boxes and joints of creatures and machines, which are built from them. `CreatureMotion` steps their legs at the speed they go
@@ -149,6 +151,8 @@ A server never sends gmod's or half-life 2's own files, since it expects every p
 Map materials that are missing get a surface picked by the words in their name (`StandInMaterials`), in the average colour the map gives for them. Fronts of houses, doors, windows and pavements are drawn by `Tools/surface_images.py`, leaves and bark by `Tools/plant_images.py`. Road paint, graffiti, posters, signs, grates, dirt and ivy laid over them are drawn by `Tools/overlay_images.py`, and `overlays.txt` says which is shown for which name.
 
 A file the server does provide always wins over a stand-in.
+
+Players who have gmod installed can let the engine mount it (`InstalledGmod`, on by default, `gmod_use_installed`): its models, materials and sounds then come before stand-ins. Nothing may depend on it, so check changes with it off as well.
 
 ## What the platform does not allow
 

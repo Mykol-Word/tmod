@@ -53,7 +53,7 @@ Testing against a server on the same machine:
 - [x] Mdl, vvd, vtx, phy, vtf, vmt, with skins, body groups and animations. Checked against every model and texture a dedicated server comes with
 - [x] Stand-ins for props, vehicles, map textures, characters and weapons, from s&box and its sandbox mode
 - [x] Stand-ins for effects, creatures, plants and house fronts
-- [ ] Optional: read an installed gmod through the engine's mounts
+- [x] Optional: read an installed gmod through the engine's mounts
 
 Done when: spectating a server shows its map, props and players moving.
 
@@ -116,6 +116,7 @@ Done when: sandbox, then trouble in terrorist town, then darkrp are playable on 
 - [x] Particles from pcf files of addons, servers and maps. Systems whose files are not here are shown with s&box's own
 - [x] Particles that bend the light behind them
 - [x] Main menu, escape menu and server browser, with every server steam lists, favourites and those played before
+- [x] Gmod's console, and alt with a number for the function keys
 - [ ] Bridge installer. Its code is typed in once on the menu's bridge page
 
 ## How each part of gmod gets supported
