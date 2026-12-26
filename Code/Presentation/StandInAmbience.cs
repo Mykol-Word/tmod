@@ -6,10 +6,9 @@ public static class StandInAmbience
 	private const string PREFIX = "stand-in/";
 	private const string SOUNDSCAPES = "stand_ins/soundscapes.txt";
 	private const string SOUNDS = "stand_ins/ambience.txt";
-	private const int RATE = 22050;
+	private const int RATE = MadeSounds.RATE;
 	private const int SECONDS = 10;
 	private const int BLEND = RATE;
-	private const float LOUDEST = 0.6f;
 
 	// sounds that are heard now and then, and not all the time
 	private static readonly string[] SHORT = ["drip", "chirp"];
@@ -35,21 +34,13 @@ public static class StandInAmbience
 		return name is null || SHORT.Contains( name ) == is_looping ? null : Get( name );
 	}
 
-	private static SoundFile Get( string name )
+	// returns a sound by its name, or null if there is no such one
+	public static SoundFile Get( string name )
 	{
 		if ( sounds.TryGetValue( name, out var known ) )
 			return known;
 
-		return sounds[name] = Make( name ) is { } samples ? Load( name, samples ) : null;
-	}
-
-	private static SoundFile Load( string name, float[] samples )
-	{
-		var loudest = samples.Max( MathF.Abs );
-		var bytes = samples.SelectMany( sample => BitConverter.GetBytes( (short)(sample / loudest * LOUDEST * short.MaxValue) ) ).ToArray();
-		var sound = SoundFile.FromPcm( $"{PREFIX}{name}.wav", bytes, new SoundFile.PcmOptions { Channels = 1, Rate = RATE, Bits = 16, Loop = !SHORT.Contains( name ), LoopStart = SHORT.Contains( name ) ? -1 : 0 } );
-		_ = sound.LoadAsync();
-		return sound;
+		return sounds[name] = Make( name ) is { } samples ? MadeSounds.Load( $"{PREFIX}{name}", samples, !SHORT.Contains( name ) ) : null;
 	}
 
 	private static float[] Make( string name )

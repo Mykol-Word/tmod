@@ -1,5 +1,6 @@
 # the first line whose word is in a gmod sound's path decides what is played for it
-# word, then a shipped sound, a voice from StandInSpeech, or none for what is better left out, then how loud it is if not as loud as it is
+# word, where * is anything in between, then a shipped sound, a sound from made.txt, one from StandInAmbience, a voice from StandInSpeech, or none for what is better left out
+# and then how loud and how high it is played, if not as it is
 sentence/v_ speech/vortigaunt
 sentence/combine_ speech/soldier
 sentence/metropolice_ speech/police
@@ -13,9 +14,245 @@ npc/combine_soldier/vo speech/soldier
 npc/overwatch speech/police
 hl1/fvox speech/suit
 vo/ speech/male
-ambient/fire sounds/effects/fire/fire_burn_loop01.sound
-_loop none
 scrape none
+_roll_loop made/wheels 0.4
+antlion*_loop none
+breathe_loop none
+gurgle_loop none
+burning_loop none
+crowd_loop none
+battle_loop place/rumble
+rmine_seek_loop made/motor
+airboat_gun_loop none
+superphys_hold_loop weapons/physgun/sounds/gravgun.hold.sound
+energy_sing_loop made/hover 0.75
+ambient/fire/ignite made/flare 0.7
+ambient/fire/gascan made/flare
+ambient/fire/mtov made/flare
+ambient/fire sounds/effects/fire/fire_burn_loop01.sound
+ambient/alarms/siren made/siren 0.55
+siren_loop made/siren 0.55
+bell_loop made/alarmtones
+alarm_loop made/alarm
+alarm_citizen_loop made/alarmtones
+bank_alarm_loop made/alarm
+alarmdrone made/alarm
+ambient/alarms/alarm1 made/alarm
+warningbell made/gong
+horn made/horn
+ambient/alarms/ made/klaxon
+thunder made/thunder
+spark made/spark
+ambient/energy/zap made/zap
+ambient/energy/weld made/weld
+ambient/energy/power made/powerdown 0.6
+electric_loop made/current
+force_field_loop made/current
+shield_loop made/current
+transformer made/current
+ambient/gas/steam made/hiss
+steam_loop made/hiss
+cannister_loop made/hiss
+gas_loop made/hiss
+train_wheels made/wheels
+train_freight made/wheels
+fan2_loop made/fan
+turbine_loop made/turbine
+ambient/animal/dog_med_inside_bark made/bark
+ambient/animal/dog_med_inside_growl made/snarl
+ambient/animal/dog_growl made/snarl
+ambient/animal/dog_ none
+ambient/animal/dog made/bark
+bird_flapping made/flap
+npc/crow/flap made/flap
+npc/crow sounds/ambience/stings/sting-crow.sound
+animal/crow sounds/ambience/stings/sting-crow.sound
+frog_ sounds/ambience/stings/sting-frog.sound
+seagull sounds/ambience/stings/sting-gulls.sound
+squeal made/squeal
+skid_ made/skid
+vehicles/airboat/pontoon_fast made/hiss 0.5
+vehicles/airboat/pontoon_stopped none
+vehicles/airboat/pontoon_impact sounds/impacts/melee/impact-melee-metal.sound
+vehicles/airboat/fan_blade made/fan
+vehicles/airboat/fan_motor_shut made/powerdown 0.6
+vehicles/airboat/fan_motor*_loop made/fan
+turbo_on_loop made/turbine
+gear_rev_loop made/engineload
+rev_short_loop made/engineload
+throttle_ none
+start_loop made/engine
+idle_loop made/engine
+engine_idle made/engine
+engine_loop made/engine
+vehicle_impact made/heavyclang
+vehicle_rollover made/heavyclang
+rotor_loop made/rotor
+engine_rotor made/rotor
+chopper_rotor2 made/rotor
+helicopter/aheli_wash_loop made/rotor
+engine_whine made/turbine
+dropship_engine made/turbine
+gunship_engine made/turbine
+fire_loop none
+manhack/mh_engine_loop made/saw
+manhack/mh_blade_loop made/saw
+manhack/grind made/grind
+manhack/mh_blade_snick sounds/impacts/melee/impact-melee-metal.sound
+rmine_blip made/chirrup
+rmine_shockvehicle made/shock
+rmine_moveslow_loop made/motor
+rmine_movefast_loop made/motor
+rmine_ made/chirrup
+turret_floor/ping made/ping 0.35
+turret_floor/alarm made/turretalarm 0.5
+turret_floor/alert made/turretalarm 0.5
+turret_floor/active made/console
+turret_floor/click made/latch
+turret_floor/die made/powerdown 0.6
+turret_floor/shoot weapons/mp5/sounds/mp5_shoot.sound 1 1.2
+turret_floor/ made/console
+scanner/scanner_blip made/chirrup
+scanner/scanner_scan_loop none
+scanner/scanner_scan made/query
+scanner/scanner_talk made/query
+scanner/combat_scan_loop none
+scanner/scanner_photo made/latch
+scanner/scanner_pain made/shock
+zombie/claw_miss weapons/crowbar/sounds/crowbar.swing.sound
+fast_zombie/claw_miss weapons/crowbar/sounds/crowbar.swing.sound
+claw_strike sounds/impacts/melee/impact-melee-flesh.sound
+zombie/zombie_hit sounds/impacts/melee/impact-melee-flesh.sound
+zombie/zombie_pound sounds/impacts/melee/impact-melee-wood.sound
+zombie/zo_attack made/snarl
+zombie/zombie_pain made/snarl
+zombie/zombie_die made/groan 1 0.8
+zombie/zombie_alert made/growl
+zombie/zombie_voice made/groan
+zombie/moan none
+zombie/foot sounds/footsteps/footstep-dirt.sound
+fast_zombie/fz_scream made/shriek
+fast_zombie/fz_alert made/shriek
+fast_zombie/fz_frenzy made/shriek
+fast_zombie/foot sounds/footsteps/footstep-dirt.sound
+fast_zombie/leap made/shriek
+fast_zombie/wake made/growl
+fast_zombie/idle made/growl
+fast_zombie/ made/snarl
+zombie_poison/pz_throw made/snarl 1 0.8
+zombie_poison/pz_ made/growl 1 0.75
+zombine/striderbuster none
+zombine/gear weapons/m4a1/sounds/reload/gun_grab_foley.sound
+zombine/ made/growl 1 0.9
+headcrab_poison/ph_jump made/snarl 1 1.5
+headcrab_poison/ph_rattle made/chitter
+headcrab_poison/ made/squeal 0.7 0.7
+headcrab/idle made/chirrup 0.3
+headcrab/headbite made/crunch
+headcrab_fast/headbite made/crunch
+headcrab_fast/ made/squeal 1 1.1
+headcrab/ made/squeal
+antlion/fly made/wingbeat
+antlion/foot sounds/footsteps/footstep-dirt.sound
+antlion/land sounds/footsteps/footstep-dirt.sound
+antlion/shell_impact sounds/impacts/melee/impact-melee-wood.sound
+antlion/digdown made/rubble
+antlion/digup made/rubble
+antlion/rumble made/thunder
+antlion/ made/chitter
+antlion_guard/growl_ none
+antlion_guard/confused none
+antlion_guard/foot sounds/impacts/melee/impact-melee-dirt.sound
+antlion_guard/shove sounds/impacts/melee/impact-melee-flesh.sound
+antlion_guard/ made/snarl 1 0.6
+antlion_grub/ made/squish
+barnacle/barnacle_crunch made/crunch
+barnacle/barnacle_bark made/bark 1 0.7
+barnacle/barnacle_die made/growl
+barnacle/ made/gulp
+dog/dog_playfull made/chitchat
+dog/dog_growl made/snarl 1 0.7
+dog/dog_foot sounds/impacts/melee/impact-melee-metal.sound
+vort/foot sounds/footsteps/footstep-dirt.sound
+vort/attack_shoot made/zap
+vort/attack_charge made/charging
+strider/strider_step made/heavyclang
+strider/strider_minigun made/pulse 1 1.2
+strider/fire made/energy
+strider/ made/groan 1 0.5
+ministrider/ministrider_fire made/pulse 1 1.4
+ministrider/flechette_flesh sounds/impacts/melee/impact-melee-flesh.sound
+ministrider/flechette_impact sounds/impacts/melee/impact-melee-metal.sound
+ministrider/ made/chitchat 1 0.7
+sniper/ weapons/m4a1/sounds/m4a1_shoot.sound 1 0.75
+npc/combine_soldier/pain made/pain
+npc/combine_soldier/die made/pain 1 0.8
+npc/combine_soldier/gear weapons/m4a1/sounds/reload/gun_grab_foley.sound
+npc/combine_soldier/zipline made/gate
+npc/metropolice/pain made/pain
+npc/metropolice/die made/pain 1 0.8
+npc/metropolice/gear weapons/m4a1/sounds/reload/gun_grab_foley.sound
+incoming made/incoming
+incomming made/incoming
+thrusters/hover made/hover 0.75
+thrusters/mh made/hover 0.75
+thrusters/ made/jet
+plats/elevator_start made/latch
+plats/elevator_stop made/clang
+plats/elevator_large_start made/latch
+plats/elevator_large_stop made/heavyclang
+plats/elevatorbell made/bell
+plats/elevator_move_loop1 made/motor
+plats/hall_elev_move made/motor
+plats/heavymove made/motor
+plats/rackmove made/motor
+plats/skylift_move made/motor
+plats/squeekmove made/motor
+plats/talkmove2 made/motor
+plats/tram_motor_start made/latch
+plats/tram_motor made/motor
+plats/tram_move made/wheels
+plats/hall_elev_door made/gate
+player/pl_fallpain sounds/impacts/melee/impact-melee-flesh.sound
+player/pl_pain sounds/impacts/melee/impact-melee-flesh.sound
+player/pl_burnpain made/shock 0.6
+player/pl_drown made/bubbles
+player/drown made/bubbles
+player/pl_shell made/casing
+player/damage sounds/impacts/melee/impact-melee-flesh.sound
+player/death made/pain 1 0.8
+player/headshot sounds/impacts/melee/impact-melee-flesh.sound
+player/kevlar sounds/impacts/melee/impact-melee-cloth.sound
+player/bhit_helmet made/clang 0.8 1.6
+player/heartbeat made/heartbeat
+player/breathe none
+player/geiger made/click
+player/sprayer weapons/toolgun/sounds/shoot.spray.sound
+player/suit_sprint made/chirrup 0.5
+player/suit_denydevice made/deny 0.4
+common/bugreporter_failed made/deny 0.4
+common/bugreporter_succeeded made/query
+common/warning made/beep
+common/stuck made/deny 0.4
+common/bass made/thunder 0.6
+common/talk made/tap
+phx/hmetal sounds/impacts/melee/impact-melee-metal.sound
+phx/epicmetal made/heavyclang
+phx/eggcrack made/crunch 0.7
+foley/ weapons/m4a1/sounds/reload/gun_grab_foley.sound
+physics/nearmiss made/whizz
+impact_bullet sounds/impacts/bullets/impact-bullet-generic.sound
+physics/metal sounds/impacts/melee/impact-melee-metal.sound
+physics/wood sounds/impacts/melee/impact-melee-wood.sound
+physics/glass sounds/impacts/melee/impact-melee-glass.sound
+physics/concrete sounds/impacts/melee/impact-melee-concrete.sound
+physics/plaster sounds/impacts/melee/impact-melee-concrete.sound
+physics/surfaces sounds/impacts/melee/impact-melee-dirt.sound
+physics/flesh sounds/impacts/melee/impact-melee-flesh.sound
+physics/body sounds/impacts/melee/impact-melee-flesh.sound
+physics/cardboard sounds/impacts/melee/impact-melee-cloth.sound
+physics/rubber sounds/impacts/melee/impact-melee-cloth.sound
+physics/plastic sounds/impacts/bullets/impact-bullet-plastic.sound
 footsteps/concrete sounds/footsteps/footstep-concrete.sound
 footsteps/tile sounds/footsteps/footstep-concrete.sound
 footsteps/grass sounds/footsteps/footstep-grass.sound
@@ -29,31 +266,103 @@ footsteps/wade sounds/water/enter_small.sound
 footsteps/slosh sounds/water/enter_small.sound
 footsteps/ sounds/footsteps/footstep-dirt.sound
 footstep sounds/footsteps/footstep-concrete.sound
-player/pl_fallpain sounds/impacts/melee/impact-melee-flesh.sound
-impact_bullet sounds/impacts/bullets/impact-bullet-generic.sound
-physics/metal sounds/impacts/melee/impact-melee-metal.sound
-physics/wood sounds/impacts/melee/impact-melee-wood.sound
-physics/glass sounds/impacts/melee/impact-melee-glass.sound
-physics/concrete sounds/impacts/melee/impact-melee-concrete.sound
-physics/plaster sounds/impacts/melee/impact-melee-concrete.sound
-physics/surfaces sounds/impacts/melee/impact-melee-dirt.sound
-physics/flesh sounds/impacts/melee/impact-melee-flesh.sound
-physics/body sounds/impacts/melee/impact-melee-flesh.sound
-physics/cardboard sounds/impacts/melee/impact-melee-cloth.sound
-physics/rubber sounds/impacts/melee/impact-melee-cloth.sound
-physics/plastic sounds/impacts/bullets/impact-bullet-plastic.sound
-explode sounds/effects/explosion/explosion_small.sound
 explosion sounds/effects/explosion/explosion_small.sound
+flashbang_explode sounds/effects/explosion/explosion_small.sound 0.8 1.4
+sg_explode made/flare
+preexplode made/query
+explode sounds/effects/explosion/explosion_small.sound
+c4_exp_deb made/rubble
+debris made/rubble
 water_splash sounds/water/water_splash_medium.sound
+drip place/drip
+ambient/water/leak place/water
+ambient/water/underwater place/rumble
+generator_ambience_loop place/machine
+ambient/machines*_loop place/machine
+ambient/machines/thumper_amb place/machine
+ambient/machines*hum_ place/machine
+ambient/machines*hzhum place/machine
+ambient/machines/diesel made/engine
+ambient/machines/engine made/engine
+ambient/machines/big_truck made/engine
+ambient/machines/train_idle made/engine
+machine1_hit none
+ambient/machines*machine place/machine
+ambient/machines/laundry place/machine
+ambient/machines/deep_boil place/water
+ambient/machines/zap made/zap
+ambient/tones*_loop place/machine
+ambient/tones/fan made/fan
+ambient/tones*tone place/room
+ambient/tones/under place/room
+ambient/tones/garage place/room
+atmosphere*_loop place/room
+atmosphere*_hit none
+atmosphere*tone place/room
+atmosphere*amb place/room
+atmosphere/corridor place/room
+atmosphere/drone place/room
+atmosphere/indoor place/room
+atmosphere/tunnel place/room
+atmosphere/underground place/room
+atmosphere*room place/room
+atmosphere/cargo_hold place/room
+atmosphere/elev_shaft place/room
+atmosphere/pipe place/room
+atmosphere/sewer_air place/room
+atmosphere*outdoor place/wind
+atmosphere/noise place/wind
+construct_tone place/wind
+weather/rumble_rain place/rain
+weather/lake_water place/waves
+ambient/wind*_gusty place/wind
+ambient/wind*_gust none
+ambient/wind/smallgust none
+ambient/wind/windgust none
+ambient/wind/wind_hit none
+ambient/wind/wind_moan none
+ambient/wind/wind_roof place/wind
+ambient/wind/wind_snippet none
+ambient/wind/wind_med none
+ambient/wind*air place/wind
+ambient/wind*wind place/wind
+wind_loop place/wind
+winds_loop place/wind
+windloop place/wind
+rivulet place/water
+water_loop place/water
+waterrun place/water
+water_flow place/water
+water/lake_water place/waves
+water/water_in_boat place/water
+water/corridor_water place/water
+water_run place/water
+crickets place/crickets
+frogs_loop place/crickets
+ambient/animal/bird place/chirp
 ambient/water sounds/water/enter_medium.sound
+ambient/materials/metal sounds/impacts/melee/impact-melee-metal.sound
+weapons/grenade/tick made/tick
+c4_beep made/peep 0.2
+c4_click made/click
+c4_plant made/latch
+c4_disarm made/latch
+nearmiss made/whizz
+fx/rics made/ricochet
+fx/tink made/casing 0.5
+grenade_hit sounds/impacts/melee/impact-melee-metal.sound
+he_bounce sounds/impacts/melee/impact-melee-metal.sound
 weapons/smg1/smg1_reload weapons/m4a1/sounds/reload/m4a1_mag_in.sound
 weapons/smg1/switch sounds/player_use_fail.sound
 weapons/smg1 weapons/mp5/sounds/mp5_shoot.sound
-weapons/ar2/ar2_altfire weapons/mp5/sounds/mp5_grenade_launcher_shoot.sound
-weapons/ar2/npc_ar2_altfire weapons/mp5/sounds/mp5_grenade_launcher_shoot.sound
+weapons/ar2/ar2_altfire made/orb
+weapons/ar2/npc_ar2_altfire made/orb
+weapons/irifle/ made/orb
 weapons/ar2/ar2_reload weapons/m4a1/sounds/reload/m4a1_mag_in.sound
+weapons/ar2/npc_ar2_reload weapons/m4a1/sounds/reload/m4a1_mag_in.sound
 weapons/ar2/ar2_empty weapons/magnum/sounds/revolver_dry.sound
-weapons/ar2 weapons/m4a1/sounds/m4a1_shoot.sound
+weapons/ar2 made/pulse
+ar2_dist made/pulse 0.5
 weapons/pistol/pistol_reload weapons/usp/sounds/reload/pistol_mag_in.sound
 weapons/pistol/pistol_empty weapons/magnum/sounds/revolver_dry.sound
 weapons/pistol weapons/usp/sounds/glock_shoot.sound
@@ -63,40 +372,180 @@ weapons/357 weapons/magnum/sounds/revolver_shoot.sound
 weapons/shotgun/shotgun_reload weapons/magnum/sounds/revolver_cylinder_insert.sound
 weapons/shotgun/shotgun_cock weapons/m4a1/sounds/reload/gun_grab_foley.sound
 weapons/shotgun/shotgun_empty weapons/magnum/sounds/revolver_dry.sound
-weapons/shotgun weapons/magnum/sounds/revolver_shoot.sound
-weapons/crossbow/fire weapons/m4a1/sounds/m4a1_shoot.sound
+weapons/shotgun/shotgun_dbl weapons/magnum/sounds/revolver_shoot.sound 1 0.65
+weapons/shotgun weapons/magnum/sounds/revolver_shoot.sound 1 0.75
+alyx_shotgun_cock weapons/m4a1/sounds/reload/gun_grab_foley.sound
+weapons/alyx_gun weapons/usp/sounds/glock_shoot.sound 1 1.15
+weapons/crossbow/fire made/twang
+weapons/crossbow/bolt_fly made/whizz
+weapons/crossbow/bolt_load weapons/m4a1/sounds/reload/m4a1_mag_in.sound
+weapons/crossbow/bolt_skewer sounds/impacts/melee/impact-melee-flesh.sound
+weapons/crossbow/hitbod sounds/impacts/melee/impact-melee-flesh.sound
+weapons/crossbow/hit sounds/impacts/melee/impact-melee-wood.sound
 weapons/crossbow weapons/m4a1/sounds/reload/gun_grab_foley.sound
-weapons/rpg weapons/mp5/sounds/mp5_grenade_launcher_shoot.sound
+weapons/rpg/rocket1 made/rocket
+weapons/rpg/shotdown made/shock
+weapons/rpg made/launch
+weapons/stinger_fire made/launch
+weapons/mortar/mortar_fire made/launch
+grenade_launcher weapons/mp5/sounds/mp5_grenade_launcher_shoot.sound
+weapons/flaregun/burn made/flareburn
+weapons/flaregun made/flare
+weapons/gauss/chargeloop made/hover 0.75
+weapons/gauss made/energy
+weapons/cguard/charging made/powerdown 0.6 1.5
+weapons/airboat made/energy
+weapons/bugbait made/squish
+weapons/slam/mine_mode made/latch
+weapons/slam/buttonclick made/tap
+weapons/slam/throw weapons/crowbar/sounds/crowbar.swing.sound
+weapons/tripwire/ropeshoot made/hiss
+weapons/tripwire/mine_activate made/query
+weapons/tripwire weapons/m4a1/sounds/reload/gun_grab_foley.sound
+weapons/strider_buster made/query
 weapons/iceaxe weapons/crowbar/sounds/crowbar.swing.sound
 swing weapons/crowbar/sounds/crowbar.swing.sound
-weapons/stunstick weapons/crowbar/sounds/crowbar.hit.sound
+knife_slash weapons/crowbar/sounds/crowbar.swing.sound 0.7 1.4
+knife_deploy weapons/magnum/sounds/revolver_deploy.sound 0.6 1.4
+knife_hitwall sounds/impacts/melee/impact-melee-metal.sound
+knife_ sounds/impacts/melee/impact-melee-flesh.sound
+weapons/stunstick/stunstick_ made/shock
+alyx_stunner made/zap
 crowbar weapons/crowbar/sounds/crowbar.hit.sound
-weapons/airboat weapons/toolgun/sounds/shoot.sound
+physcannon/energy_bounce made/orbbounce
+physcannon/energy_disintegrate made/zap
+physcannon/energy_sing_flyby made/whizz 1 0.5
+physcannon/superphys_launch weapons/physgun/sounds/gravgun.shoot.launch.sound
+physcannon/superphys_small_zap made/zap
+physcannon/superphys made/energy
 weapons/physcannon/physcannon_pickup weapons/physgun/sounds/gravgun.look.open.sound
 weapons/physcannon/physcannon_drop weapons/physgun/sounds/gravgun.shoot.drop.sound
 weapons/physcannon/physcannon_dryfire weapons/physgun/sounds/gravgun.shoot.dry.sound
 weapons/physcannon/physcannon_claws_open weapons/physgun/sounds/gravgun.look.open.sound
 weapons/physcannon/physcannon_claws_close weapons/physgun/sounds/gravgun.look.close.sound
 weapons/physcannon/physcannon_tooheavy weapons/physgun/sounds/gravgun.shoot.dry.sound
+weapons/physcannon/hold_loop weapons/physgun/sounds/gravgun.hold.sound
 weapons/physcannon weapons/physgun/sounds/gravgun.shoot.launch.sound
 weapons/physgun_off weapons/physgun/sounds/physgun.shoot.end.sound
 weapons/clipempty weapons/magnum/sounds/revolver_dry.sound
-reload weapons/m4a1/sounds/reload/m4a1_mag_in.sound
-clipin weapons/m4a1/sounds/reload/m4a1_mag_in.sound
-clipout weapons/m4a1/sounds/reload/m4a1_mag_out.sound
+silencer_o weapons/magnum/sounds/revolver_cylinder_close.sound
 silenc weapons/usp/sounds/glock_shoot.sound 0.4
+reload weapons/m4a1/sounds/reload/m4a1_mag_in.sound
+insertshell weapons/magnum/sounds/revolver_cylinder_insert.sound
+clipin weapons/m4a1/sounds/reload/m4a1_mag_in.sound
+boxin weapons/m4a1/sounds/reload/m4a1_mag_in.sound
+clipout weapons/m4a1/sounds/reload/m4a1_mag_out.sound
+cliprelease weapons/m4a1/sounds/reload/m4a1_mag_out.sound
+boxout weapons/m4a1/sounds/reload/m4a1_mag_out.sound
+slide weapons/magnum/sounds/revolver_cylinder_close.sound
+bolt weapons/magnum/sounds/revolver_cylinder_open.sound
+forearm weapons/magnum/sounds/revolver_cylinder_close.sound
+pump weapons/magnum/sounds/revolver_cylinder_open.sound
+_cover weapons/magnum/sounds/revolver_cylinder_open.sound
+_chain weapons/m4a1/sounds/reload/gun_grab_foley.sound
+_deploy weapons/magnum/sounds/revolver_deploy.sound
+pinpull made/latch 0.6
+zoom made/tap 0.4 0.6
+weapons/deagle weapons/magnum/sounds/revolver_shoot.sound 1 1.1
+weapons/m3/ weapons/magnum/sounds/revolver_shoot.sound 1 0.7
+weapons/xm1014 weapons/magnum/sounds/revolver_shoot.sound 1 0.75
+weapons/awp weapons/m4a1/sounds/m4a1_shoot.sound 1 0.65
+weapons/scout weapons/m4a1/sounds/m4a1_shoot.sound 1 0.8
+weapons/g3sg1 weapons/m4a1/sounds/m4a1_shoot.sound 1 0.8
+weapons/sg550 weapons/m4a1/sounds/m4a1_shoot.sound 1 0.85
+weapons/ak47 weapons/m4a1/sounds/m4a1_shoot.sound 1 0.85
+weapons/m249 weapons/m4a1/sounds/m4a1_shoot.sound 1 0.9
+weapons/glock weapons/usp/sounds/glock_shoot.sound
+weapons/usp/usp1 weapons/usp/sounds/glock_shoot.sound 0.4
+weapons/usp weapons/usp/sounds/glock_shoot.sound 1 0.9
+weapons/p228 weapons/usp/sounds/glock_shoot.sound 1 0.95
+weapons/fiveseven weapons/usp/sounds/glock_shoot.sound 1 1.1
+weapons/elite weapons/usp/sounds/glock_shoot.sound
+weapons/mp5navy weapons/mp5/sounds/mp5_shoot.sound
+weapons/mac10 weapons/mp5/sounds/mp5_shoot.sound 1 1.1
+weapons/tmp weapons/mp5/sounds/mp5_shoot.sound 0.5 1.1
+weapons/ump45 weapons/mp5/sounds/mp5_shoot.sound 1 0.85
+weapons/p90 weapons/mp5/sounds/mp5_shoot.sound 1 1.1
+weapons/m4a1/m4a1-1 weapons/m4a1/sounds/m4a1_shoot.sound 0.4
 weapons/ weapons/m4a1/sounds/m4a1_shoot.sound
-doors/ sounds/sbox/doors/door-open-wood.sound
+doors/garage_move made/motor
+doors/drawbridge_move made/motor
+doors/doormove1 made/motor
+doors/doormove7 made/motor
+doors/door_wood_close sounds/sbox/doors/door-wood-close-end.sound
+doors/wood_stop sounds/sbox/doors/door-wood-close-end.sound
+doors/wood sounds/sbox/doors/door-open-wood.sound
+doors/door1_stop sounds/sbox/doors/door-wood-close-end.sound
+doors/door1_move sounds/sbox/doors/door-open-wood.sound
+doors/doorstop sounds/sbox/doors/door-wood-close-end.sound
+doors/default_locked made/rattle
+doors/door_locked made/rattle
+doors/latchlocked made/rattle
+doors/handle_pushbar_locked made/rattle
+doors/handle_pushbar made/latch
+doors/latchunlocked made/latch
+doors/door_latch made/latch
+doors/heavy_metal_stop made/heavyclang
+doors/heavy_metal_move made/gate 1 0.6
+doors/door_metal_large made/heavyclang
+doors/vent_open made/clang 1 0.8
+doors/door_squeek made/creak
+doors/door_metal_rusty made/creak 1 0.7
+doors/door_screen made/creak
+_close made/clang
+doors/door_metal_medium_open made/clang
+doors/door_metal_thin_open made/clang 1 1.3
+_stop made/clang
+doors/ made/gate
+items/ammo_pickup weapons/magnum/sounds/revolver_cylinder_insert.sound
 items/ammo weapons/m4a1/sounds/reload/gun_grab_foley.sound
 items/itempickup weapons/m4a1/sounds/reload/gun_grab_foley.sound
+items/gift_pickup made/bell
+items/gift_drop weapons/m4a1/sounds/reload/gun_grab_foley.sound
+items/defuser weapons/m4a1/sounds/reload/gun_grab_foley.sound
+items/equip_nvg weapons/m4a1/sounds/reload/gun_grab_foley.sound
+items/battery made/battery
+items/flashlight made/tap 1 0.5
+items/medcharge made/charging
+items/medshotno made/deny 0.4
+items/medshot made/medshot
+items/smallmedkit made/medkit
+items/suitchargeok made/charged
+items/suitchargeno made/deny 0.4
+items/suitcharge made/suitcharging
+items/nvg made/query
 items/ sounds/kenney/ui/ui.popup.message.open.sound
-buttons/button10 sounds/kenney/ui/ui.button.deny.sound
-buttons/button11 sounds/kenney/ui/ui.button.deny.sound
-buttons/button2 sounds/kenney/ui/ui.button.deny.sound
+buttons/bell made/bell
+buttons/blip made/blip
+buttons/button10 made/deny 0.4
+buttons/button11 made/deny 0.4
+buttons/button14 made/peeps 0.5
+buttons/button15 made/tap
+buttons/button16 made/tap 1 0.8
+buttons/button17 made/chirrup
+buttons/button18 made/chirrup 1 0.8
+buttons/button19 made/console
+buttons/button1. made/hum 0.35
+buttons/button2 made/deny 0.4
+buttons/button3 made/query
+buttons/button5 made/query
+buttons/button8 made/deny 0.4 0.8
+buttons/button9 made/query 1 1.2
+buttons/combine_button_locked made/deny 0.4
+buttons/combine_button made/console
+buttons/lever weapons/magnum/sounds/revolver_cylinder_open.sound
+buttons/latch made/latch
+buttons/lightswitch weapons/magnum/sounds/revolver_dry.sound
+buttons/weapon_cant made/deny 0.4
 buttons/ sounds/kenney/ui/ui.button.press.sound
 ui/buttonrollover sounds/kenney/ui/ui.button.over.sound
 ui/ sounds/kenney/ui/ui.button.press.sound
+garrysmod/ui_hover sounds/kenney/ui/ui.button.over.sound
 garrysmod/ui_ sounds/kenney/ui/ui.button.press.sound
 garrysmod/balloon_pop sounds/impacts/bullets/impact-bullet-plastic.sound
+garrysmod/save_load made/bell 0.5 2
+garrysmod/content_downloaded made/query
 common/null none
+common/wpn_denyselect made/deny 0.4
 common/wpn_ sounds/kenney/ui/ui.button.press.sound
+_loop none
