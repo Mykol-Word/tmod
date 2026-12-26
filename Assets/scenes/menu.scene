@@ -299,20 +299,6 @@
           "Tint": "1,1,1,1"
         },
         {
-          "__type": "Sandbox.Sharpen",
-          "__guid": "2a9b1c14-16ab-4f73-a78b-8b24d17b4b69",
-          "__enabled": true,
-          "Flags": 0,
-          "OnComponentDestroy": null,
-          "OnComponentDisabled": null,
-          "OnComponentEnabled": null,
-          "OnComponentFixedUpdate": null,
-          "OnComponentStart": null,
-          "OnComponentUpdate": null,
-          "Scale": 2,
-          "TexelSize": 1
-        },
-        {
           "__type": "Sandbox.DepthOfField",
           "__guid": "9f3c94d3-b80d-42c2-a46f-7f7432e047ca",
           "__enabled": false,
