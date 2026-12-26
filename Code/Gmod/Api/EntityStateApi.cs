@@ -23,7 +23,7 @@ public static class EntityStateApi
 	];
 
 	// questions whose answer is always the same here
-	private static readonly (string Name, LuaValue Answer)[] FIXED =
+	private static (string Name, LuaValue Answer)[] FIXED =>
 	[
 		("GetTransmitWithParent", LuaValue.False), ("GetShouldServerRagdoll", LuaValue.False), ("GetPredictable", LuaValue.False),
 		("GetBloodColor", 0), ("GetBrushPlaneCount", 0), ("GetModelContents", 1), ("GetBoneContents", 1), ("GetBoneSurfaceProp", "default"), ("GetBoneController", 0), ("GetParentPhysNum", LuaValue.Nil),

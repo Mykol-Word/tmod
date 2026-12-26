@@ -7,7 +7,7 @@ public static class NetworkVarApi
 	private const string NUMBERED_TABLE = "m_GMOD_DataTable";
 	private const int STRING_COUNT = 4;
 
-	private static readonly (string Name, LuaValue Default)[] TYPES =
+	private static (string Name, LuaValue Default)[] TYPES =>
 	[
 		("Bool", LuaValue.False), ("Int", 0), ("Float", 0), ("String", ""), ("Entity", default), ("Vector", default), ("Angle", default), ("Var", default)
 	];
