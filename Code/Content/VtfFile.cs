@@ -12,6 +12,8 @@ public enum VtfFormat
 	I8 = 5,
 	Ia88 = 6,
 	A8 = 8,
+	Rgb888Bluescreen = 9,
+	Bgr888Bluescreen = 10,
 	Argb8888 = 11,
 	Bgra8888 = 12,
 	Dxt1 = 13,
@@ -146,7 +148,7 @@ public sealed class VtfFile
 		return Format switch
 		{
 			VtfFormat.I8 or VtfFormat.A8 => 1,
-			VtfFormat.Rgb888 or VtfFormat.Bgr888 => 3,
+			VtfFormat.Rgb888 or VtfFormat.Bgr888 or VtfFormat.Rgb888Bluescreen or VtfFormat.Bgr888Bluescreen => 3,
 			VtfFormat.Rgb565 or VtfFormat.Bgr565 or VtfFormat.Bgrx5551 or VtfFormat.Bgra5551 or VtfFormat.Bgra4444 or VtfFormat.Ia88 or VtfFormat.Uv88 => 2,
 			VtfFormat.Rgba16161616F or VtfFormat.Rgba16161616 => 8,
 			_ => 4
@@ -181,6 +183,11 @@ public sealed class VtfFile
 			case VtfFormat.Bgr888:
 			case VtfFormat.Bgrx8888:
 				return (pixel[2], pixel[1], pixel[0], 255);
+			// pure blue stands for nothing being there
+			case VtfFormat.Rgb888Bluescreen:
+				return (pixel[0], pixel[1], pixel[2], GetBlueAlpha( pixel[0], pixel[1], pixel[2] ));
+			case VtfFormat.Bgr888Bluescreen:
+				return (pixel[2], pixel[1], pixel[0], GetBlueAlpha( pixel[2], pixel[1], pixel[0] ));
 			case VtfFormat.I8:
 				return (pixel[0], pixel[0], pixel[0], 255);
 			case VtfFormat.Ia88:
@@ -206,6 +213,12 @@ public sealed class VtfFile
 			default:
 				return (pixel[0], pixel[1], pixel[2], pixel[3]);
 		}
+	}
+
+	// returns how solid a pixel is where pure blue is see through
+	private static byte GetBlueAlpha( byte red, byte green, byte blue )
+	{
+		return (red, green, blue) == (0, 0, 255) ? (byte)0 : (byte)255;
 	}
 
 	// returns a pixel whose channels share 16 bits
