@@ -65,7 +65,7 @@ public struct SourceSurface : ISurface
 	[Group( "Look" )] float2 DetailScale = 4;
 	[Group( "Look" )] float DetailStrength = 1;
 
-	// what the normal map holds: 0 three directions, 1 two with something else in blue, 2 two turned by 45 degrees with roughness in blue
+	// what the normal map holds: 0 three directions, 1 two with something else in blue, 2 two turned by 45 degrees with roughness in blue, 3 how much light comes from each of source's three directions
 	[Group( "Shine" )] float NormalPacking = 0;
 	[Group( "Shine" )] float NormalPackingB = 0;
 
@@ -84,6 +84,9 @@ public struct SourceSurface : ISurface
 	float3 UnpackNormal( float3 texel, float packing )
 	{
 		float2 flat = texel.rg * 2.0 - 1.0;
+
+		if ( packing > 2.5 )
+			return normalize( float3( ( texel.r * 2.0 - texel.g - texel.b ) / 2.449490, ( texel.g - texel.b ) / 1.414214, max( texel.r + texel.g + texel.b, 0.01 ) / 1.732051 ) );
 
 		if ( packing > 1.5 )
 		{
@@ -123,7 +126,7 @@ public struct SourceSurface : ISurface
 
 			color = lerp( color, i.Sample( ColorB, i.Uv, g_SourceSampler ) * float4( TintB, 1 ), blend );
 			bump = normalize( lerp( bump, UnpackNormal( second, NormalPackingB ), blend ) );
-			roughness = lerp( roughness, NormalPackingB > 1.5 ? second.b : RoughnessDull, blend );
+			roughness = lerp( roughness, NormalPackingB > 1.5 && NormalPackingB < 2.5 ? second.b : RoughnessDull, blend );
 		}
 
 		// source stores the pattern as it looks, with the middle grey changing nothing
@@ -140,7 +143,7 @@ public struct SourceSurface : ISurface
 		o.Roughness = lerp( RoughnessDull, RoughnessShiny, shine );
 		o.Metalness = Metalness * shine;
 
-		if ( NormalPacking > 1.5 )
+		if ( NormalPacking > 1.5 && NormalPacking < 2.5 )
 			o.Roughness = roughness;
 
 		o.Emission = color.rgb * color.a * GlowTint;

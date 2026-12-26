@@ -11,6 +11,7 @@ public sealed class ContentMaterials
 	private const float DULL = 0.85f;
 	private const float SHINIEST = 0.15f;
 	private const float REFLECTIVE = 0.3f;
+	private const float LIGHT_PACKING = 3f;
 	private const float USUAL_REFRACTION = 2f;
 	private const float BLUR_SHARE = 0.5f;
 	private const float DEFAULT_EXPONENT = 5f;
@@ -81,6 +82,13 @@ public sealed class ContentMaterials
 			material.Set( "g_flTintFromEntity", 1f );
 		}
 
+		// what the shader calls a map of the light from each of source's three directions
+		if ( source.Is( "$ssbump" ) )
+		{
+			material.Set( "g_flNormalPacking", LIGHT_PACKING );
+			material.Set( "g_flNormalPackingB", LIGHT_PACKING );
+		}
+
 		SetLook( material, source );
 		SetShine( material, source );
 
@@ -89,6 +97,10 @@ public sealed class ContentMaterials
 			var mask = FindTexture( source.GetTexture( "$blendmodulatetexture" ) );
 			material.Set( "g_tColorB", second );
 			material.Set( "g_tNormalB", FindTexture( source.GetTexture( "$bumpmap2" ) ) ?? Texture.Load( FLAT ) );
+
+			if ( source.GetTexture( "$bumpmap2" ) is null )
+				material.Set( "g_flNormalPackingB", 0f );
+
 			material.Set( "g_tBlendMask", mask ?? Texture.White );
 			material.Set( "g_flHasBlendMask", mask is null ? 0f : 1f );
 			material.SetFeature( "F_USE_BLEND_LAYER", 1 );
