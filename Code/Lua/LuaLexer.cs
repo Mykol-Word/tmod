@@ -148,7 +148,7 @@ public sealed class LuaLexer
 	// moves to the end of the current line
 	private void SkipLine()
 	{
-		while ( position < source.Length && Current != '\n' )
+		while ( position < source.Length && Current is not ('\n' or '\r') )
 		{
 			position++;
 		}
@@ -369,7 +369,7 @@ public sealed class LuaLexer
 		var current = Current;
 		position++;
 
-		if ( current == '\n' )
+		if ( current == '\n' || current == '\r' && Peek( 0 ) != '\n' )
 			line++;
 
 		return current;

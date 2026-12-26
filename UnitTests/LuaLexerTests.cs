@@ -18,6 +18,14 @@ public class LuaLexerTests
 	}
 
 	[TestMethod]
+	public void OldMacLinesEndComments()
+	{
+		var tokens = LuaLexer.Tokenize( Encoding.Latin1.GetBytes( "a -- one\rb\r\nc" ) );
+		Assert.AreEqual( "a b c", Join( "a -- one\rb\r\nc" ) );
+		CollectionAssert.AreEqual( new[] { 1, 2, 3 }, tokens.Take( 3 ).Select( token => token.Line ).ToArray() );
+	}
+
+	[TestMethod]
 	public void StringsAreDecoded()
 	{
 		Assert.AreEqual( "a\nA\u00ff]]", Join( "'a\\n\\65\\xff' [=[\n]]]=]", "" ) );
