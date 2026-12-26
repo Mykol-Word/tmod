@@ -3,6 +3,9 @@ public static class Refusal
 {
 	private const string PREFIX = "#GameUI_";
 
+	// what servers print to addresses they have blocked
+	private const string BANNED = "Banned by server";
+
 	private static readonly Dictionary<string, string> REASONS = new()
 	{
 		["ServerRejectSteam"] = "this server only lets in steam accounts that own garry's mod",
@@ -21,6 +24,9 @@ public static class Refusal
 	public static string Describe( string reason )
 	{
 		var text = LuaText.FromBytes( reason ?? "" ).Trim();
+		if ( text == BANNED )
+			return REASONS["ServerRejectBanned"];
+
 		return text.StartsWith( PREFIX ) && REASONS.TryGetValue( text[PREFIX.Length..], out var known ) ? known : $"disconnected: {text}";
 	}
 }

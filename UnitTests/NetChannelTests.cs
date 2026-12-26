@@ -130,16 +130,7 @@ public class NetChannelTests
 			var wire = new List<byte[]>();
 			var server = new NetChannel( 0, wire.Add );
 
-			var challenge = new BitWriter();
-			challenge.WriteBytes( [255, 255, 255, 255, (byte)'A'] );
-			challenge.WriteInt( 1515145523 );
-			challenge.WriteInt( 0 );
-			challenge.WriteBytes( handshake.AsSpan( 5, 4 ).ToArray() );
-			challenge.WriteInt( 2 );
-			challenge.WriteUShort( 0 );
-			challenge.WriteULong( 0 );
-			challenge.WriteByte( 0 );
-			client.Receive( challenge.ToArray() );
+			client.Receive( MakeChallenge( handshake, 0 ) );
 			client.Receive( [255, 255, 255, 255, (byte)'B', 0] );
 			Assert.AreEqual( SignonState.Connected, client.State );
 
@@ -153,6 +144,44 @@ public class NetChannelTests
 			client.Receive( [254, 255, 255, 255, .. RandomBytes( random, 20 )] );
 			client.Receive( [253, 255, 255, 255, 0x4c, 0x5a, 0x53, 0x53, 40, 0, 0, 0, .. RandomBytes( random, 30 )] );
 		}
+	}
+
+	// some servers only take the answer to their latest challenge, and refuse older ones
+	[TestMethod]
+	public void EveryChallengeIsAnswered()
+	{
+		var sent = new List<byte[]>();
+		var client = new GameClient( sent.Add, new SteamTicket( 1, [] ), GameClient.GAME_VERSION );
+		var refusal = Connectionless.Begin( (byte)'9' );
+		refusal.WriteInt( 0 );
+		refusal.WriteString( "#GameUI_ServerRejectBadChallenge" );
+
+		for ( var i = 1; i <= 3; i++ )
+		{
+			sent.Clear();
+			client.Tick( i * 2 );
+			client.Receive( MakeChallenge( sent.Single(), i ) );
+			Assert.AreEqual( i, BitConverter.ToInt32( sent[1], 13 ) );
+			client.Receive( refusal.ToArray() );
+			Assert.AreEqual( SignonState.Challenge, client.State );
+		}
+
+		client.Receive( [255, 255, 255, 255, (byte)'l', .. System.Text.Encoding.ASCII.GetBytes( "Banned by server\n\0" )] );
+		Assert.AreEqual( "Banned by server", client.DisconnectReason );
+	}
+
+	// returns a server's answer to a client's first packet
+	private static byte[] MakeChallenge( byte[] request, int number )
+	{
+		var challenge = Connectionless.Begin( (byte)'A' );
+		challenge.WriteInt( 1515145523 );
+		challenge.WriteInt( number );
+		challenge.WriteBytes( request.AsSpan( 5, 4 ).ToArray() );
+		challenge.WriteInt( 2 );
+		challenge.WriteUShort( 0 );
+		challenge.WriteULong( 0 );
+		challenge.WriteByte( 0 );
+		return challenge.ToArray();
 	}
 
 	// delivers waiting packets in a random order, losing a third of them

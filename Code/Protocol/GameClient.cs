@@ -26,6 +26,8 @@ public sealed class GameClient
 	private const int TEXT_VALUES = 4;
 	private const int CONVAR_NOT_FOUND = 1;
 	private const double RETRY_SECONDS = 1;
+	private const string BAD_CHALLENGE = "#GameUI_ServerRejectBadChallenge";
+	private const int MAX_CHALLENGES = 5;
 	private const double TIMEOUT_SECONDS = 30;
 
 	// the longest the game may be held up between ticks before that no longer counts as the server being silent
@@ -65,7 +67,6 @@ public sealed class GameClient
 	private readonly int client_challenge = Random.Shared.Next();
 
 	private NetChannel channel;
-	private byte[] handshake;
 	private double last_handshake;
 	private double last_received;
 	private double now;
@@ -73,6 +74,7 @@ public sealed class GameClient
 	private string downloading;
 	private uint transfer;
 	private int server_challenge;
+	private int bad_challenges;
 	private int server_count = -1;
 	private int server_tick;
 
@@ -199,7 +201,6 @@ public sealed class GameClient
 		this.send = send;
 		this.ticket = ticket;
 		GameVersion = game_version;
-		handshake = Challenge.Request( client_challenge );
 		Entities.OnBaseline += AcknowledgeBaseline;
 		Events.OnChanged += SendWantedEvents;
 	}
@@ -353,7 +354,7 @@ public sealed class GameClient
 	{
 		var table = FindTable( VARIABLE_TABLE );
 		var number = table.Find( name );
-		return number < table.Entries.Count && table.Entries[number].Name == name ? number : -1;
+		return number < table.Entries.Count && table.Entries[number].Name.Equals( name, StringComparison.OrdinalIgnoreCase ) ? number : -1;
 	}
 
 	// returns the path of a numbered sound, or nothing if there is no such sound
@@ -412,14 +413,14 @@ public sealed class GameClient
 		OnLog?.Invoke( $"disconnected: {reason}" );
 	}
 
-	// sends the current handshake packet until it is answered
+	// asks for a new challenge until the server lets the player in, as some only accept an answer to their latest
 	private void RepeatHandshake()
 	{
 		if ( now - last_handshake < RETRY_SECONDS )
 			return;
 
 		last_handshake = now;
-		Send( handshake );
+		Send( Challenge.Request( client_challenge ) );
 	}
 
 	// takes in an answer from before the netchannel exists
@@ -431,22 +432,33 @@ public sealed class GameClient
 		if ( Connectionless.Open( packet, (byte)'9' ) is { } refusal )
 		{
 			refusal.ReadInt();
-			Close( refusal.ReadString() );
+			var reason = refusal.ReadString();
+
+			// an answer to an older challenge can arrive after a newer one was given
+			if ( reason != BAD_CHALLENGE || ++bad_challenges == MAX_CHALLENGES )
+				Close( reason );
+
+			return;
+		}
+
+		// servers print a line instead of refusing those they have blocked
+		if ( Connectionless.Open( packet, (byte)'l' ) is { } printed )
+		{
+			Close( printed.ReadString().Trim() );
 			return;
 		}
 
 		if ( Challenge.Parse( packet ) is { } challenge && challenge.ClientChallenge == client_challenge )
 		{
 			server_challenge = challenge.ServerChallenge;
-			handshake = new ConnectRequest
+			Send( new ConnectRequest
 			{
 				Challenge = challenge,
 				PlayerName = UserInfo["name"],
 				Password = Password,
 				GameVersion = GameVersion,
 				Ticket = ticket
-			}.ToPacket();
-			last_handshake = 0;
+			}.ToPacket() );
 			return;
 		}
 
