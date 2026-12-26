@@ -112,9 +112,8 @@ public sealed class PlayerControl : Component
 			return;
 
 		prediction.Update();
-		var time = World.ShownTime + 2 * Client.TickInterval;
 		var offset = new Vector3( GetOffset( 0 ), GetOffset( 1 ), GetOffset( 2 ) );
-		var origin = view.GetTransform( time ).Position;
+		var origin = view.GetTransform( World.ShownTime ).Position;
 
 		// a driver looks around relative to the seat, which says where their eyes are
 		var seat = World.Find( Client.Player.GetInt( "m_hVehicle" ) );

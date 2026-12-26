@@ -7,6 +7,8 @@ public sealed class PlayerPrediction
 {
 	private const int MAX_WAITING = 128;
 	private const float TELEPORT = 64;
+	private const float MAX_DRIFT = 0.05f;
+	private const float CATCH_UP_SPEED = 3f;
 	private const float SMOOTH_SECONDS = 0.1f;
 	private const float STAIR_SPEED = 160;
 	private const int DUCKING_FLAG = 2;
@@ -40,7 +42,7 @@ public sealed class PlayerPrediction
 	private float eye_height;
 	private float stair;
 	private int seen_tick = -1;
-	private RealTimeSince since_command;
+	private double clock;
 
 	private GameClient Client => world.Client;
 
@@ -97,6 +99,11 @@ public sealed class PlayerPrediction
 
 		var before = current;
 		last = current = confirmed;
+
+		// the eyes are still on their way from the step before
+		if ( done > old )
+			last.Origin += waiting[0].Result.Origin - waiting[1].Result.Origin;
+
 		carrier = world.Find( Client.Player.GetInt( "m_hGroundEntity" ) ) is { } ground && ground.Entity.GetInt( "movetype" ) == PUSHER ? ground : null;
 		carry = carrier is null ? Vector.Zero : (Vector)carrier.Velocity * Client.TickInterval;
 		carried = carrier is null ? Vector.Zero : -Vector.UnitZ * GetSunk( confirmed.Origin );
@@ -125,10 +132,18 @@ public sealed class PlayerPrediction
 			.MinBy( index => MathF.Round( Vector.Distance( waiting[index].Result.Origin, origin ), 1 ) );
 	}
 
+	// returns the time by a clock that goes on by as much as each frame lasts, however late in the frame this is asked
+	private double GetTime()
+	{
+		clock += RealTime.Delta;
+		var drift = RealTime.NowDouble - clock;
+		return clock += Math.Abs( drift ) > MAX_DRIFT ? drift : drift * Math.Min( 1, RealTime.Delta * CATCH_UP_SPEED );
+	}
+
 	// returns where the player's eyes are right now
 	public Vector3 GetEyes()
 	{
-		var fraction = (since_command / Client.TickInterval).Clamp( 0, 1 );
+		var fraction = Client.Commands.GetProgress( GetTime(), Client.TickInterval );
 		var origin = (Vector3)Vector.Lerp( last.Origin, current.Origin, fraction );
 		error = Vector3.Lerp( error, Vector3.Zero, (Time.Delta / SMOOTH_SECONDS).Clamp( 0, 1 ) );
 		stair = stair.Approach( 0, STAIR_SPEED * Time.Delta );
@@ -159,12 +174,11 @@ public sealed class PlayerPrediction
 
 		Move( command );
 		waiting.Add( (command, current) );
-		since_command = 0;
 
 		// a step is climbed in one tick, which the eyes follow more slowly
 		var rise = current.Origin.Z - last.Origin.Z;
 
-		if ( last.IsOnGround && current.IsOnGround && last.IsDucked == current.IsDucked && MathF.Abs( rise ) > MathF.Abs( current.Velocity.X ) + MathF.Abs( current.Velocity.Y ) * Client.TickInterval )
+		if ( last.IsOnGround && current.IsOnGround && last.IsDucked == current.IsDucked && MathF.Abs( rise ) > (MathF.Abs( current.Velocity.X ) + MathF.Abs( current.Velocity.Y )) * Client.TickInterval )
 			stair -= rise;
 	}
 

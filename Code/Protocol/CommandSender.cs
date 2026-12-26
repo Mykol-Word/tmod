@@ -7,6 +7,7 @@ public sealed class CommandSender
 	private const int BACKUP_BITS = 3;
 	private const int MAX_NEW = 8;
 	private const int BACKUPS = 3;
+	private const double MAX_AHEAD = 0.5;
 
 	private readonly List<UserCommand> recent = new();
 	private double next_time;
@@ -26,6 +27,12 @@ public sealed class CommandSender
 
 	// raised with each command as it is made, in order
 	public event Action<UserCommand> OnCommand;
+
+	// returns how much of the time from the last command to the next has passed, which can be a little more or less than all of it
+	public float GetProgress( double now, float interval )
+	{
+		return (float)Math.Clamp( 1 - (next_time - now) / interval, -MAX_AHEAD, 1 + MAX_AHEAD );
+	}
 
 	// starts over for a new map, whose ticks start over too
 	public void Reset()

@@ -3,7 +3,9 @@ using System;
 // shows every entity the server sends, slightly in the past so that they move smoothly
 public sealed class WorldView : Component
 {
-	private const int DELAY_TICKS = 3;
+
+	// how far in the past gmod shows everything else, which servers count on when they judge shots
+	private const float DELAY = 0.1f;
 	private const float MAX_DRIFT = 0.25f;
 	private const float USUAL_GRAVITY = 600f;
 	private const float CATCH_UP_SPEED = 3f;
@@ -41,7 +43,7 @@ public sealed class WorldView : Component
 	public IEnumerable<EntityView> All => entities.Values;
 
 	// the point in server time the world is shown at
-	public double ShownTime => clock - DELAY_TICKS * Client.TickInterval;
+	public double ShownTime => clock - DELAY;
 
 	protected override void OnStart()
 	{
