@@ -34,6 +34,9 @@ public interface IGameScreen
 	// returns the size of an image the game itself has under a gmod path, or null if it has none
 	(int Width, int Height)? FindImage( string path );
 
+	// returns the settings that say how a material of an installed gmod covers what is behind it, or null if there is none
+	string[] FindLook( string material );
+
 	// returns the colour of an image at a pixel, or of the screen for null
 	Paint GetPixel( LuaTexture image, int x, int y );
 
@@ -99,6 +102,11 @@ public sealed class BareScreen : IGameScreen
 	}
 
 	public (int Width, int Height)? FindImage( string path )
+	{
+		return null;
+	}
+
+	public string[] FindLook( string material )
 	{
 		return null;
 	}

@@ -49,11 +49,29 @@ public sealed class LuaImages
 		if ( name.StartsWith( ICONS ) && icon_names.Value.Contains( name[ICONS.Length..] ) )
 			return (ICON_SIZE, ICON_SIZE);
 
+		if ( FindInstalled( path ) is { } installed )
+			return (installed.Width, installed.Height);
+
 		if ( !FileSystem.Mounted.FileExists( $"{OWN}{name}.png" ) )
 			return FindThing( name ) is null ? null : (ModelPictures.SIZE, ModelPictures.SIZE);
 
 		using var image = ReadOwn( name );
 		return (image.Width, image.Height);
+	}
+
+	// returns the picture an installed gmod has by a path or on the material there, or null
+	private static Texture FindInstalled( string name )
+	{
+		return InstalledGmod.FindTexture( name ) ?? InstalledGmod.FindMaterial( name )?.GetTexture( "g_tColor" );
+	}
+
+	// returns how an installed gmod's material by a path covers what is behind it, or null if there is none
+	public static string[] FindLook( string name )
+	{
+		if ( InstalledGmod.FindMaterial( name ) is not { } source )
+			return null;
+
+		return new[] { ("F_ADDITIVE_BLEND", "additive"), ("F_ALPHA_TEST", "alphatest"), ("F_TRANSLUCENT", "translucent") }.Where( pair => source.GetFeature( pair.Item1 ) != 0 ).Select( pair => pair.Item2 ).ToArray();
 	}
 
 	// returns what to show for an image, or null if that is nothing
@@ -219,6 +237,9 @@ public sealed class LuaImages
 		if ( Content?.Materials.FindTexture( image.Name ) is { } texture )
 			return texture;
 
+		if ( FindInstalled( image.Name ) is { } installed )
+			return installed;
+
 		using var bitmap = Read( image );
 		return bitmap?.ToTexture() ?? (FindThing( Trim( image.Name ) ) is { } thing ? Pictures.Find( thing ) : null);
 	}
@@ -235,7 +256,7 @@ public sealed class LuaImages
 		var class_name = name[THINGS.Length..];
 		var model = SpawnList.FindModel( Lua, class_name );
 
-		if ( !Content.Files.Contains( model ) && SpawnList.WEAPONS.Has( Lua, class_name ) && StandIn.ForWeapon( class_name, model ) is { } weapon )
+		if ( !Content.Models.Has( model ) && SpawnList.WEAPONS.Has( Lua, class_name ) && StandIn.ForWeapon( class_name, model ) is { } weapon )
 			return weapon.WorldModel.ResourcePath;
 
 		return model.Length > 0 ? model : null;

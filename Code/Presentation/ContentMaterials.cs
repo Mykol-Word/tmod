@@ -30,7 +30,7 @@ public sealed class ContentMaterials
 	public Material Find( string name )
 	{
 		if ( !materials.TryGetValue( name, out var material ) )
-			materials[name] = material = Try( name, () => Make( name ) ?? FindStock?.Invoke( name ) );
+			materials[name] = material = Try( name, () => Make( name ) ?? Adopt( GetOriginal( name ) ) ?? FindStock?.Invoke( name ) );
 
 		return material;
 	}
@@ -42,7 +42,7 @@ public sealed class ContentMaterials
 			return null;
 
 		if ( !textures.TryGetValue( name, out var texture ) )
-			textures[name] = texture = Try( name, () => MakeTexture( name ) );
+			textures[name] = texture = Try( name, () => MakeTexture( name ) ?? InstalledGmod.FindTexture( name ) );
 
 		return texture;
 	}
@@ -94,6 +94,58 @@ public sealed class ContentMaterials
 		}
 
 		return material;
+	}
+
+	// returns a surface with the textures of a material of an installed gmod, or null if there is none with a picture
+	private static Material Adopt( string name )
+	{
+		if ( InstalledGmod.FindMaterial( name ) is not { } source || source.GetTexture( "g_tColor" ) is not { } color )
+			return null;
+
+		var material = SourceSurface.Create( $"installed {name}" );
+		material.Set( "g_tColor", color );
+		material.Set( "g_tNormal", source.GetTexture( "g_tNormal" ) ?? Texture.Load( FLAT ) );
+		material.Set( "g_flRoughnessDull", DULL );
+		material.Set( "g_flRoughnessShiny", DULL );
+		material.SetFeature( "F_USE_UNLIT", source.ShaderName.Contains( "unlit" ) ? 1 : 0 );
+
+		if ( source.GetFeature( "F_ADDITIVE_BLEND" ) != 0 )
+			material.SetFeature( "F_USE_ADDITIVE_BLEND", 1 );
+		else if ( source.GetFeature( "F_ALPHA_TEST" ) != 0 )
+			material.SetFeature( "F_USE_ALPHA_TEST", 1 );
+		else if ( source.GetFeature( "F_TRANSLUCENT" ) != 0 )
+			material.SetFeature( "F_USE_TRANSLUCENT", 1 );
+
+		if ( source.GetTexture( "g_tColor2" ) is { } second )
+		{
+			material.Set( "g_tColorB", second );
+			material.Set( "g_tNormalB", source.GetTexture( "g_tNormal2" ) ?? Texture.Load( FLAT ) );
+			material.Set( "g_tBlendMask", Texture.White );
+			material.SetFeature( "F_USE_BLEND_LAYER", 1 );
+		}
+
+		if ( source.GetTexture( "g_tDetail" ) is { } detail )
+		{
+			material.Set( "g_tDetail", detail );
+			material.Set( "g_vDetailScale", new Vector2( USUAL_DETAIL_SCALE ) );
+			material.Set( "g_flDetailStrength", 1f );
+			material.SetFeature( "F_USE_DETAIL", 1 );
+		}
+
+		return material;
+	}
+
+	// returns the material that one a map keeps for a single place was made from, like maps/gm_x/brick/wall_10_20_-30
+	private static string GetOriginal( string name )
+	{
+		var parts = name.Split( '/' );
+
+		if ( parts.Length < 3 || parts[0] != "maps" )
+			return name;
+
+		var words = parts[^1].Split( '_' );
+		var is_placed = words.Length > 3 && words[^3..].All( word => int.TryParse( word, out _ ) );
+		return string.Join( '/', [.. parts[2..^1], is_placed ? string.Join( '_', words[..^3] ) : parts[^1]] );
 	}
 
 	// sets how the material covers what is behind it

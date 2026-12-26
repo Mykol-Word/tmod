@@ -24,7 +24,7 @@ public sealed class ContentSounds
 	public SoundFile Find( string path )
 	{
 		if ( !sounds.TryGetValue( path, out var sound ) )
-			sounds[path] = sound = Load( path );
+			sounds[path] = sound = Load( path ) ?? (InstalledGmod.FindSound( path ) is { } installed ? Prepare( installed ) : null);
 
 		return sound;
 	}

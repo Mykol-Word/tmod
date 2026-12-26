@@ -16,7 +16,7 @@ public sealed class StaticPropView : Component
 		WorldRotation = Rotation.From( Prop.Angles.X, Prop.Angles.Y, Prop.Angles.Z );
 
 		// maps do not say how large their props are, so only gmod's own can be replaced
-		if ( !Content.Files.Contains( Prop.Model ) && StandInProps.GetSize( Prop.Model ) is { } size && StandInProps.Show( GameObject, Prop.Model, size ) is { } stand_in )
+		if ( !Content.Models.Has( Prop.Model ) && StandInProps.GetSize( Prop.Model ) is { } size && StandInProps.Show( GameObject, Prop.Model, size ) is { } stand_in )
 		{
 			MakeSolid( stand_in );
 			Fader?.Add( stand_in, Prop );

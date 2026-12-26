@@ -14,6 +14,15 @@ public static class PlayerSettings
 	[ConVar( "gmod_loading_pages", Sandbox.ConVarFlags.Saved )]
 	public static bool ShowsLoadingPages { get; set; } = true;
 
+	// true to show gmod's own models, pictures and sounds where there is an installed copy to take them from
+	[ConVar( "gmod_use_installed", Sandbox.ConVarFlags.Saved )]
+	public static bool UsesInstalledGmod { get; set; } = true;
+
+	public static void SetInstalledGmod( bool uses )
+	{
+		UsesInstalledGmod = uses;
+	}
+
 	public static void SetLoadingPages( bool shows )
 	{
 		ShowsLoadingPages = shows;

@@ -57,7 +57,7 @@ public sealed class PropsPage : ItemsPage
 
 	protected override string GetIcon( SpawnItem item )
 	{
-		return !ServerSession.Lua.Lua.Files.Contains( item.Model ) && StandInProps.FindModel( item.Model ) is { } path ? $"thumb:{path}" : null;
+		return !ServerSession.Player.World.Content.Models.Has( item.Model ) && StandInProps.FindModel( item.Model ) is { } path ? $"thumb:{path}" : null;
 	}
 
 	// lists a sidebar entry for each list, with its groups as headings

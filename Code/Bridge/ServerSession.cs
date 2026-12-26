@@ -85,6 +85,7 @@ public static class ServerSession
 			SetStatus( $"connecting to {address}" );
 			await bridge.Open( address );
 
+			await InstalledGmod.Open();
 			var version = await GetVersion( bridge );
 			var ticket = await bridge.GetTicket();
 			var cache = new DownloadCache( address );

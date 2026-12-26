@@ -7,6 +7,9 @@ public sealed class ContentModels
 	private const float MAX_COMBINED_VALUES = 3000000;
 	private const float SAME_PLACE = 0.01f;
 
+	// how long models of an installed gmod may hold up one frame
+	private const double INSTALLED_SECONDS = 0.004;
+
 	// everything read from a model's files, ready to hand to the engine
 	private sealed record Parts( MdlFile File, List<MdlMesh> Meshes, PhyFile Collision, List<(MdlSequence Sequence, List<Transform[]> Frames)> Animations, MdlDetails Details );
 
@@ -14,6 +17,7 @@ public sealed class ContentModels
 	private readonly ContentMaterials materials;
 	private readonly HashSet<string> loading = new( StringComparer.OrdinalIgnoreCase );
 	private readonly Dictionary<string, ContentModel> models = new( StringComparer.OrdinalIgnoreCase );
+	private readonly Queue<string> installed = new();
 
 	public ContentModels( ContentFiles files, ContentMaterials materials )
 	{
@@ -41,8 +45,53 @@ public sealed class ContentModels
 
 		if ( files.Contains( path ) )
 			_ = Load( path );
+		else if ( InstalledGmod.HasModel( path ) )
+			LoadInstalled( path );
 
 		return null;
+	}
+
+	// returns true if a model by its path is here or will be
+	public bool Has( string path )
+	{
+		return files.Contains( path ) || InstalledGmod.HasModel( path );
+	}
+
+	private void LoadInstalled( string path )
+	{
+		loading.Add( path );
+		installed.Enqueue( path );
+
+		if ( installed.Count == 1 )
+			_ = LoadInstalled();
+	}
+
+	// takes in the wanted models of an installed gmod, a few in each frame
+	private async Task LoadInstalled()
+	{
+		await GameTask.Yield();
+		var start = RealTime.NowDouble;
+
+		while ( installed.TryPeek( out var path ) )
+		{
+			try
+			{
+				models[path] = InstalledGmod.LoadModel( path ) is { } model ? InstalledModel.Describe( path, model ) : null;
+			}
+			catch ( Exception error )
+			{
+				Log.Warning( $"could not use {path}: {error.Message}" );
+			}
+
+			loading.Remove( path );
+			installed.Dequeue();
+
+			if ( RealTime.NowDouble - start < INSTALLED_SECONDS )
+				continue;
+
+			await GameTask.Delay( 1 );
+			start = RealTime.NowDouble;
+		}
 	}
 
 	// returns true while a model is being read

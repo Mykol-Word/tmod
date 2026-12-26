@@ -175,11 +175,15 @@ public sealed class MaterialApi
 
 		// the game's own images need no settings
 		var known = stock.GetValueOrDefault( name );
-		var texture = FindTexture( known.Image ?? name );
+		var texture = FindTexture( name );
+
+		if ( texture.IsMissing && known.Image is not null )
+			texture = FindTexture( known.Image );
+
 		var material = new LuaMaterial { Name = texture.IsMissing ? ERROR : name, IsMissing = texture.IsMissing, Meta = meta };
 		material.Values["$basetexture"] = texture;
 
-		foreach ( var setting in known.Settings ?? [] )
+		foreach ( var setting in lua.Screen.FindLook( name ) ?? known.Settings ?? [] )
 		{
 			var parts = setting.Split( '=' );
 			material.Values[$"${parts[0]}"] = parts.Length > 1 ? double.Parse( parts[1], CultureInfo.InvariantCulture ) : 1;
