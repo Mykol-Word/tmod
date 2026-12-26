@@ -35,9 +35,15 @@ public sealed class GameClient
 	private const string LUA_TABLE = "client_lua_files";
 	private const int LENGTH_BITS = 32;
 	private const string PLAYER_TABLE = "userinfo";
-	private const string VOICE_CODEC = "steam";
+
+	// servers name the engine's old codec even where voices are packed by steam, which is always
+	private static readonly string[] VOICE_CODECS = ["", "steam", "vaudio_speex"];
 	private const int VOICE_BAN_WORDS = 4;
 	private const string DOWNLOAD_TABLE = "downloadables";
+	private const string ADDON = ".gma";
+
+	// how many files from elsewhere are on their way at once
+	private const int MAX_ARRIVING = 8;
 	private const string BASELINE_TABLE = "instancebaseline";
 	private const string MODEL_TABLE = "modelprecache";
 	private const string EFFECT_TABLE = "EffectDispatch";
@@ -62,6 +68,7 @@ public sealed class GameClient
 	private readonly HashSet<string> logged = new();
 	private readonly List<StringTable> tables = new();
 	private readonly Queue<int> downloads = new();
+	private readonly Queue<(int Index, Task<bool> Arrival)> arriving = new();
 	private int download_count;
 	private readonly List<int> new_weapons = new();
 	private readonly Queue<(int Sequence, int Command)> sent_commands = new();
@@ -78,6 +85,9 @@ public sealed class GameClient
 	private int bad_challenges;
 	private int server_count = -1;
 	private int server_tick;
+
+	// how often what to download was decided anew
+	private int map_count;
 
 	public Dictionary<string, string> UserInfo { get; } = new()
 	{
@@ -106,7 +116,7 @@ public sealed class GameClient
 	public string LoadingPage { get; private set; } = "";
 
 	// how much of what the server offers is here, from 0 to 1
-	public float DownloadShare => download_count == 0 ? 1 : 1 - (float)downloads.Count / download_count;
+	public float DownloadShare => download_count == 0 ? 1 : 1 - (float)(downloads.Count + arriving.Count) / download_count;
 
 	public int MaxPlayers { get; private set; }
 	// what the suit the player wears still takes
@@ -652,9 +662,11 @@ public sealed class GameClient
 	{
 		var files = FindTable( DOWNLOAD_TABLE ).Entries;
 		downloads.Clear();
+		arriving.Clear();
+		map_count++;
 
 		// addons first, as they may hold what else is on the list
-		foreach ( var i in Enumerable.Range( 0, files.Count ).OrderBy( i => files[i].Name.EndsWith( ".gma" ) ? 0 : 1 ) )
+		foreach ( var i in Enumerable.Range( 0, files.Count ).OrderBy( i => files[i].Name.EndsWith( ADDON ) ? 0 : 1 ) )
 		{
 			downloads.Enqueue( i );
 		}
@@ -662,32 +674,56 @@ public sealed class GameClient
 		download_count = downloads.Count;
 	}
 
+	// starts getting the next few files that can come from elsewhere, an addon only on its own as it may hold what follows
+	private void FetchAhead()
+	{
+		var files = FindTable( DOWNLOAD_TABLE ).Entries;
+
+		while ( arriving.Count < MAX_ARRIVING && downloads.TryPeek( out var index ) )
+		{
+			var name = files[index].Name;
+
+			if ( name.EndsWith( ADDON ) && arriving.Count > 0 )
+				return;
+
+			downloads.Dequeue();
+			arriving.Enqueue( (index, HasFile( name ) ? Task.FromResult( true ) : FetchFile( name )) );
+
+			if ( name.EndsWith( ADDON ) )
+				return;
+		}
+	}
+
 	// requests the next queued file, or carries on joining once there are none
 	private async void DownloadNext()
 	{
 		downloading = null;
-		string name;
-		int index;
+		var joined = map_count;
+		(int Index, Task<bool> Arrival) next;
 
 		do
 		{
-			if ( State == SignonState.None )
-				return;
+			FetchAhead();
 
-			if ( !downloads.TryDequeue( out index ) )
+			if ( !arriving.TryDequeue( out next ) )
 			{
 				FinishDownloads();
 				return;
 			}
 
-			name = FindTable( DOWNLOAD_TABLE ).Entries[index].Name;
+			var is_here = await next.Arrival;
+
+			// the server may have moved on to another map meanwhile
+			if ( State == SignonState.None || map_count != joined )
+				return;
+
+			if ( !is_here )
+				break;
 		}
-		while ( HasFile( name ) || await FetchFile( name ) );
+		while ( true );
 
-		if ( State == SignonState.None )
-			return;
-
-		downloading = name;
+		var index = next.Index;
+		downloading = FindTable( DOWNLOAD_TABLE ).Entries[index].Name;
 		transfer++;
 		OnStep?.Invoke( $"downloading {downloading}" );
 
@@ -791,6 +827,8 @@ public sealed class GameClient
 
 		OnStep?.Invoke( "the server is changing the map" );
 		downloads.Clear();
+		arriving.Clear();
+		map_count++;
 		downloading = null;
 		Commands.Reset();
 		sent_commands.Clear();
@@ -1058,7 +1096,7 @@ public sealed class GameClient
 		if ( reader.ReadByte() == byte.MaxValue )
 			reader.ReadUShort();
 
-		if ( codec != "" && !codec.Equals( VOICE_CODEC, StringComparison.OrdinalIgnoreCase ) )
+		if ( !VOICE_CODECS.Contains( codec, StringComparer.OrdinalIgnoreCase ) )
 			LogOnce( $"voices packed as {codec} are not supported" );
 	}
 
