@@ -91,6 +91,15 @@ public struct SourceSurface : ISurface
 		return normalize( float3( flat, packing > 0.5 ? sqrt( saturate( 1.0 - dot( flat, flat ) ) ) : texel.b * 2.0 - 1.0 ) );
 	}
 
+	// turns a bump the way a surface faces, or leaves it flat where a model does not say which way its texture runs
+	float3 PlaceNormal( float3 bump, float3 normal, float3 along, float3 across )
+	{
+		if ( min( dot( along, along ), dot( across, across ) ) > 0.0001 )
+			return TransformNormal( bump, normal, along, across );
+
+		return normal;
+	}
+
 	public void Evaluate( SurfaceInput<Varyings> i, inout SurfaceOutput o )
 	{
 		float4 color = i.Sample( Color, i.Uv * Tiles, g_SourceSampler );
@@ -123,7 +132,7 @@ public struct SourceSurface : ISurface
 		tint = lerp( float3( 1, 1, 1 ), tint, TintFromAlpha > 0.5 ? color.a : 1.0 );
 
 		o.Albedo = color.rgb * tint * i.VertexTint.rgb;
-		o.Normal = TransformNormal( bump, i.Normal, i.TangentU, i.TangentV );
+		o.Normal = PlaceNormal( bump, i.Normal, i.TangentU, i.TangentV );
 		o.Roughness = lerp( RoughnessDull, RoughnessShiny, shine );
 		o.Metalness = Metalness * shine;
 
