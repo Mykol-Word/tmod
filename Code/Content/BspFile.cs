@@ -293,10 +293,11 @@ public sealed class BspFile
 		return point;
 	}
 
-	// returns the material of the map's water, or null if it has none
-	public string FindWaterMaterial()
+	// returns the material of the map's water seen from above or below, or null if it has none
+	public string FindWaterMaterial( bool is_above )
 	{
 		return Enumerable.Range( 0, faces.Length / FACE_SIZE ).Where( face => (GetFlags( face * FACE_SIZE ) & WATER_FLAG) != 0 )
+			.Where( face => ReadVector( planes, BitConverter.ToUInt16( faces, face * FACE_SIZE ) * PLANE_SIZE ).Z > 0 == is_above )
 			.Select( face => materials[BitConverter.ToInt32( texture_info, BitConverter.ToInt16( faces, face * FACE_SIZE + 10 ) * TEXTURE_INFO_SIZE + 68 )].Name )
 			.FirstOrDefault();
 	}

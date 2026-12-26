@@ -7,27 +7,41 @@ public static class MapWater
 	private static readonly WaterLook UNKNOWN = new( null, 0, 384 );
 
 	// source counts how far one looks through water and the engine how deep it is, which is this much of it at the usual slant
-	private const float SLANT = 0.5f;
+	private const float SLANT = 0.4f;
+
+	// how fast the colour of the depths takes over from the edge, where 1 is evenly
+	private const float DEPTH_CURVE = 0.75f;
+
+	// source's water is calm, with slow and wide ripples that hardly bend what is seen through it and no light playing on the ground
+	private const float RIPPLES = 0.17f;
+	private const float RIPPLE_SIZE = 500;
+	private const float BENDING = 0.5f;
+	private const float CAUSTICS = 0;
 
 	// how far away water is clear in maps that do not say
 	public const float USUAL_REACH = 2000;
 
 	// adds the water of a map in the colour its own water has, if that is known
-	public static void Add( GameObject target, IEnumerable<ConvexShape> pools, WaterLook look, WaterDetail detail )
+	public static void Add( GameObject target, IEnumerable<ConvexShape> pools, WaterLook look, WaterLook beneath, WaterDetail detail )
 	{
 		var material = Material.Load( USUAL ).CreateCopy();
-		var (colour, start, end) = look ?? UNKNOWN;
+		var (colour, start, end) = look ?? beneath ?? UNKNOWN;
+		var inside = beneath ?? look ?? UNKNOWN;
 		material.Set( "WaterFogDepthRange", new Vector2( start, end ) * SLANT );
 
 		// source's water is clear at its edge and only gets its colour with how deep it is
-		material.Set( "WaterFogDepthCurve", 1f );
+		material.Set( "WaterFogDepthCurve", DEPTH_CURVE );
 		material.Set( "Opacity", 0f );
+		material.Set( "DetailStrength", RIPPLES );
+		material.Set( "DetailScale", RIPPLE_SIZE );
+		material.Set( "RefractionStrength", BENDING );
+		material.Set( "CausticsIntensity", CAUSTICS );
 
 		if ( colour is { } fog )
 		{
 			material.Set( "WaterFogColor", (Vector3)fog );
 			material.Set( "SurfaceColor", (Vector3)fog );
-			material.Set( "UndersideColor", (Vector3)fog );
+			material.Set( "UndersideColor", (Vector3)(inside.Colour ?? fog) );
 		}
 
 		SourceSurface.LightByPlace( material );
@@ -46,9 +60,9 @@ public static class MapWater
 			body.Size = new Vector2( pool.High.X - pool.Low.X, pool.High.Y - pool.Low.Y );
 			body.Depth = pool.High.Z - pool.Low.Z;
 			body.ReflectionEnvironment = WaterBody.EnvironmentMode.SceneProbes;
-			body.OverrideUnderwaterFogColor = colour is not null;
-			body.UnderwaterFogColor = colour ?? Color.White;
-			body.UnderwaterFogAttenuationDistance = end;
+			body.OverrideUnderwaterFogColor = inside.Colour is not null;
+			body.UnderwaterFogColor = inside.Colour ?? Color.White;
+			body.UnderwaterFogAttenuationDistance = inside.End;
 			body.UnderwaterColorGrade = 0;
 			body.UnderwaterVignette = 0;
 			body.UnderwaterBlur = 0.1f;

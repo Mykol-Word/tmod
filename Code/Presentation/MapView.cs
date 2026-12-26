@@ -61,7 +61,7 @@ public sealed class MapView
 
 		map.AddOverlays( map.Root, false );
 		map.AddContents( map.Root, false );
-		MapWater.Add( map.Root, pools, file.FindWaterMaterial() is { } water ? content.Materials.FindWater( water ) : null, map.AddWaterDetail() );
+		MapWater.Add( map.Root, pools, map.FindWater( true ), map.FindWater( false ), map.AddWaterDetail() );
 
 		map.SkySides = MakeSkySides( file.GetSkySides() );
 
@@ -69,6 +69,12 @@ public sealed class MapView
 			SkyRoom.Show( map.Root, file.Sky, room => map.FillSky( room, sky ) );
 
 		return map;
+	}
+
+	// returns what the map's water looks like from above or below, or null if that is not known
+	private WaterLook FindWater( bool is_above )
+	{
+		return file.FindWaterMaterial( is_above ) is { } name ? content.Materials.FindWater( name ) : null;
 	}
 
 	// adds what decides which water is clear and mirrors the world
