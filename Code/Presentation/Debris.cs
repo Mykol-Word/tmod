@@ -100,7 +100,7 @@ public sealed class Debris
 		{
 			renderer = new GameObject( holder, true, "body" ).AddComponent<ModelRenderer>();
 			renderer.Model = real.Model;
-			renderer.MaterialGroup = request.Skin > 0 && request.Skin < real.Model.MaterialGroupCount ? real.Model.GetMaterialGroupName( request.Skin ) : null;
+			real.SetSkin( renderer, request.Skin );
 			real.SetBody( renderer, request.Body );
 			size = real.Model.Bounds;
 		}

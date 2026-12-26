@@ -29,18 +29,15 @@ public sealed class StaticPropView : Component
 	protected override void OnUpdate()
 	{
 		if ( shown is null && (shown = Content.Models.Find( Prop.Model )) is not null )
-			Show( shown.Model );
+			Show();
 	}
 
 	// adds the model and what makes it solid
-	private void Show( Model model )
+	private void Show()
 	{
 		var renderer = AddComponent<ModelRenderer>();
-		renderer.Model = model;
-
-		if ( Prop.Skin > 0 && Prop.Skin < model.MaterialGroupCount )
-			renderer.MaterialGroup = model.GetMaterialGroupName( Prop.Skin );
-
+		renderer.Model = shown.Model;
+		shown.SetSkin( renderer, Prop.Skin );
 		MakeSolid( renderer );
 		Fader?.Add( renderer, Prop );
 

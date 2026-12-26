@@ -6,6 +6,7 @@ using Sandbox.Mounting;
 public static class InstalledGmod
 {
 	private const string GAME = "gmod";
+	private const string MATERIALS = "materials/";
 	private const string ERROR_SHADER = "shaders/error.shader";
 
 	private static BaseGameMount mount;
@@ -44,6 +45,13 @@ public static class InstalledGmod
 	public static Material FindMaterial( string name )
 	{
 		return Has( $"materials/{name}.vmt.vmat" ) && Material.Load( GetAddress( $"materials/{name}.vmt.vmat" ) ) is { } material && material.ShaderName != ERROR_SHADER ? material : null;
+	}
+
+	// returns the path under materials of a material of an installed gmod
+	public static string GetMaterialName( Material material )
+	{
+		var start = material.Name.IndexOf( MATERIALS, StringComparison.OrdinalIgnoreCase );
+		return (start < 0 ? material.Name : material.Name[(start + MATERIALS.Length)..]).Split( '.' )[0];
 	}
 
 	// returns a sound by its path under sound, or null

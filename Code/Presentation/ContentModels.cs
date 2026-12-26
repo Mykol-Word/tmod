@@ -76,7 +76,7 @@ public sealed class ContentModels
 		{
 			try
 			{
-				models[path] = InstalledGmod.LoadModel( path ) is { } model ? InstalledModel.Describe( path, model ) : null;
+				models[path] = InstalledGmod.LoadModel( path ) is { } model ? InstalledModel.Describe( path, model, materials ) : null;
 			}
 			catch ( Exception error )
 			{

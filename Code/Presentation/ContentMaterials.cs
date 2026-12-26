@@ -3,12 +3,16 @@ using System;
 // turns source engine materials into s&box ones, keeping each for as long as the game runs
 public sealed class ContentMaterials
 {
+	private const string LENS_SHADER = "shaders/source_lens.shader";
+	private const string SCROLL = "texturescroll";
 	private const string FLAT = "materials/default/default_normal.tga";
 	private const float GAMMA = 2.2f;
 	private const float USUAL_DETAIL_SCALE = 4;
 	private const float DULL = 0.85f;
 	private const float SHINIEST = 0.15f;
 	private const float REFLECTIVE = 0.3f;
+	private const float USUAL_REFRACTION = 2f;
+	private const float BLUR_SHARE = 0.5f;
 	private const float DEFAULT_EXPONENT = 5f;
 	private const float SMOOTHEST_EXPONENT = 150f;
 
@@ -55,13 +59,20 @@ public sealed class ContentMaterials
 
 	private Material Make( string name )
 	{
-		if ( VmtFile.Load( name, files ) is not { } source || FindTexture( source.GetTexture( "$basetexture" ) ) is not { } color )
+		if ( VmtFile.Load( name, files ) is not { } source )
+			return null;
+
+		if ( source.Shader == "refract" )
+			return MakeLens( name, source );
+
+		if ( FindTexture( source.GetTexture( "$basetexture" ) ) is not { } color )
 			return null;
 
 		var material = SourceSurface.Create( $"gmod/{name}" );
 		material.Set( "g_tColor", color );
 		material.Set( "g_tNormal", FindTexture( source.GetTexture( "$bumpmap" ) ?? source.GetTexture( "$normalmap" ) ) ?? Texture.Load( FLAT ) );
 		material.Set( "g_vTint", ReadTint( source ) );
+		material.Set( "g_vScroll", ReadScroll( source, "$basetexturetransform" ) );
 		material.Set( "g_flTintFromAlpha", source.Is( "$blendtintbybasealpha" ) ? 1f : 0f );
 
 		if ( MaterialProxies.HasColour( source ) )
@@ -94,6 +105,38 @@ public sealed class ContentMaterials
 		}
 
 		return material;
+	}
+
+	// returns a surface that bends what is behind it, or null if the picture of how is not here
+	private Material MakeLens( string name, VmtFile source )
+	{
+		if ( (FindTexture( source.GetTexture( "$normalmap" ) ) ?? FindTexture( source.GetTexture( "$bumpmap" ) )) is not { } bump )
+			return null;
+
+		var tint = source.GetNumbers( "$refracttint" );
+		var material = Material.Create( $"gmod/{name}", LENS_SHADER );
+		material.Set( "g_tNormal", bump );
+		material.Set( "g_vTint", tint.Length < 3 ? Vector3.One : ToLinear( new Vector3( tint[0], tint[1], tint[2] ) ) );
+		material.Set( "g_flStrength", source.GetNumber( "$refractamount", USUAL_REFRACTION ) );
+		material.Set( "g_flBlur", source.GetNumber( "$bluramount", 0 ) * BLUR_SHARE );
+		material.Set( "g_vScroll", ReadScroll( source, "$bumptransform" ) );
+		material.SetFeature( "F_RENDER_BACKFACES", source.Is( "$nocull" ) ? 1 : 0 );
+		return material;
+	}
+
+	// returns how many times a second one of a material's textures passes by
+	private static Vector2 ReadScroll( VmtFile source, string transform )
+	{
+		foreach ( var proxy in source.Proxies.Where( proxy => proxy.Name.Equals( SCROLL, StringComparison.OrdinalIgnoreCase ) ) )
+		{
+			if ( !proxy.Get( "texturescrollvar" ).Equals( transform, StringComparison.OrdinalIgnoreCase ) )
+				continue;
+
+			var angle = proxy.Get( "texturescrollangle" ).ToFloat().DegreeToRadian();
+			return new Vector2( MathF.Cos( angle ), MathF.Sin( angle ) ) * proxy.Get( "texturescrollrate" ).ToFloat();
+		}
+
+		return Vector2.Zero;
 	}
 
 	// returns a surface with the textures of a material of an installed gmod, or null if there is none with a picture

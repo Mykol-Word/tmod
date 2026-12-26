@@ -58,6 +58,9 @@ public struct SourceSurface : ISurface
 	// how often the first layer repeats for each repeat of the surface's own texture
 	[Group( "Look" )] float2 Tiles = 1;
 
+	// how many times a second the first layer passes by
+	[Group( "Look" )] float2 Scroll = 0;
+
 	[Group( "Look" )] float HasBlendMask = 0;
 	[Group( "Look" )] float2 DetailScale = 4;
 	[Group( "Look" )] float DetailStrength = 1;
@@ -102,8 +105,9 @@ public struct SourceSurface : ISurface
 
 	public void Evaluate( SurfaceInput<Varyings> i, inout SurfaceOutput o )
 	{
-		float4 color = i.Sample( Color, i.Uv * Tiles, g_SourceSampler );
-		float4 normal = i.Sample( Normal, i.Uv * Tiles, g_SourceSampler );
+		float2 place = i.Uv * Tiles + Scroll * i.Time;
+		float4 color = i.Sample( Color, place, g_SourceSampler );
+		float4 normal = i.Sample( Normal, place, g_SourceSampler );
 
 		float3 bump = UnpackNormal( normal.rgb, NormalPacking );
 		float roughness = normal.b;
