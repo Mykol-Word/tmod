@@ -11,6 +11,7 @@ public sealed class MaterialApi
 	private const int TEXTURE_ID = 25;
 	private const string ERROR = "___error";
 	private const string SPRITE = "sprite";
+	private const string SPRITE_FOLDER = "sprites/";
 	private const int ERROR_SIZE = 32;
 	private const int SCREEN_TARGET = -1;
 	private const int MAX_TARGET = 4096;
@@ -183,12 +184,15 @@ public sealed class MaterialApi
 
 		var material = new LuaMaterial { Name = texture.IsMissing ? ERROR : name, IsMissing = texture.IsMissing, Meta = meta };
 
-		if ( known.Settings?.Contains( SPRITE ) == true )
+		var settings = lua.Screen.FindLook( name ) ?? known.Settings;
+
+		// an installed gmod gives only the image of those that are drawn by their render mode
+		if ( known.Settings?.Contains( SPRITE ) == true || settings is null && name.StartsWith( SPRITE_FOLDER ) )
 			material.Shader = SPRITE;
 
 		material.Values["$basetexture"] = texture;
 
-		foreach ( var setting in lua.Screen.FindLook( name ) ?? known.Settings ?? [] )
+		foreach ( var setting in settings ?? [] )
 		{
 			var parts = setting.Split( '=' );
 			material.Values[$"${parts[0]}"] = parts.Length > 1 ? double.Parse( parts[1], CultureInfo.InvariantCulture ) : 1;
