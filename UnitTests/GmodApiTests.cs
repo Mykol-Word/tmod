@@ -265,6 +265,23 @@ public class GmodApiTests
 	}
 
 	[TestMethod]
+	public void PictureLettersAreEditedWhole()
+	{
+		var editor = new TextEditor();
+		editor.Insert( "a😀b" );
+		editor.Step( false, false );
+		editor.Step( false, false );
+		Assert.AreEqual( 1, editor.Caret );
+
+		editor.Delete( true );
+		Assert.AreEqual( "ab", editor.Text );
+
+		editor.Insert( "😀" );
+		editor.Delete( false );
+		Assert.AreEqual( "ab", editor.Text );
+	}
+
+	[TestMethod]
 	public void DupesAreKeptAndFound()
 	{
 		var output = new StringBuilder();

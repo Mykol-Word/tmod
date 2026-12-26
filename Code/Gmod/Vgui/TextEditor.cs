@@ -39,6 +39,12 @@ public sealed class TextEditor
 			Anchor = Caret;
 	}
 
+	// moves the caret over one letter, or a whole picture letter
+	public void Step( bool is_forward, bool is_selecting )
+	{
+		Move( FindNext( is_forward ), is_selecting );
+	}
+
 	public void SelectAll()
 	{
 		Anchor = 0;
@@ -64,7 +70,7 @@ public sealed class TextEditor
 	public void Delete( bool is_forward )
 	{
 		if ( Start == End )
-			Anchor = Math.Clamp( Caret + (is_forward ? 1 : -1), 0, Text.Length );
+			Anchor = FindNext( is_forward );
 
 		if ( Start != End )
 			Insert( "" );
@@ -84,6 +90,17 @@ public sealed class TextEditor
 
 		Text = last.Text;
 		Move( last.Caret, false );
+	}
+
+	// returns the place one letter from the caret, never inside one made of two characters
+	private int FindNext( bool is_forward )
+	{
+		var next = Math.Clamp( Caret + (is_forward ? 1 : -1), 0, Text.Length );
+
+		if ( next > 0 && next < Text.Length && char.IsSurrogatePair( Text[next - 1], Text[next] ) )
+			next += is_forward ? 1 : -1;
+
+		return next;
 	}
 
 	// returns the line the caret is on and how far into it

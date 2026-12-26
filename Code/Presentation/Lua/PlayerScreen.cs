@@ -66,6 +66,19 @@ public sealed class PlayerScreen : IGameScreen
 		["invnext"] = "mwheeldown"
 	};
 
+	// gmod's names for keys the engine's interface calls something else
+	private static readonly Dictionary<string, string> KEY_NAMES = new( StringComparer.OrdinalIgnoreCase )
+	{
+		["up"] = "UPARROW",
+		["down"] = "DOWNARROW",
+		["left"] = "LEFTARROW",
+		["right"] = "RIGHTARROW",
+		["pageup"] = "PGUP",
+		["pagedown"] = "PGDN",
+		["insert"] = "INS",
+		["delete"] = "DEL"
+	};
+
 	private readonly LuaImages images;
 	private readonly LuaView view;
 
@@ -117,14 +130,20 @@ public sealed class PlayerScreen : IGameScreen
 
 	public bool IsButtonDown( int button )
 	{
-		return button == ESCAPE ? PlayScreen.IsEscapeDown : GetKey( button ) is { } key && Input.Keyboard.Down( key );
+		if ( button == ESCAPE )
+			return PlayScreen.IsEscapeDown;
+
+		if ( FunctionKeys.Find( button ) is { } number )
+			return FunctionKeys.IsDown( number );
+
+		return GetKey( button ) is { } key && Input.Keyboard.Down( key ) && !(FunctionKeys.IsHeld && FunctionKeys.Uses( key ));
 	}
 
 	// returns gmod's number for a key or mouse button the engine names, or 0
 	public static int FindButton( string key )
 	{
 		var keypad = Array.FindIndex( KEYPAD, name => name.Equals( key, StringComparison.OrdinalIgnoreCase ) );
-		return keypad >= 0 ? FIRST_KEYPAD + keypad : ScreenApi.FindButton( key );
+		return keypad >= 0 ? FIRST_KEYPAD + keypad : ScreenApi.FindButton( KEY_NAMES.GetValueOrDefault( key, key ) );
 	}
 
 	public string FindBinding( string command )
@@ -171,6 +190,11 @@ public sealed class PlayerScreen : IGameScreen
 	public (int Width, int Height)? FindImage( string path )
 	{
 		return images.FindSize( path );
+	}
+
+	public string[] FindLook( string material )
+	{
+		return LuaImages.FindLook( material );
 	}
 
 	public void Fade( in ScreenFade fade )

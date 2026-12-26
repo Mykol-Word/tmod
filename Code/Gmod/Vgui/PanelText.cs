@@ -115,11 +115,11 @@ public static class PanelText
 			switch ( key )
 			{
 				case KEY_LEFT:
-					editor.Move( editor.Caret - 1, is_selecting );
+					editor.Step( false, is_selecting );
 					break;
 
 				case KEY_RIGHT:
-					editor.Move( editor.Caret + 1, is_selecting );
+					editor.Step( true, is_selecting );
 					break;
 
 				case KEY_UP when editor.IsMultiline:
