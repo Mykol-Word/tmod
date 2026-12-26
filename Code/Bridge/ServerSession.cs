@@ -296,7 +296,11 @@ public static class ServerSession
 		client.OnFade += screen.Add;
 		client.OnHudText += screen.Add;
 
+		var captions = new GameObject( target, true, "captions" ).AddComponent<Captions>();
+		captions.World = world;
+
 		player.Effects = screen;
+		player.Captions = captions;
 		player.ViewWeapon = view;
 		player.Beam = beam;
 		player.Lua = Lua;

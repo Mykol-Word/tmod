@@ -22,7 +22,7 @@ gmod_language en
 gmod_maxammo 0
 gmod_mcore_test 0
 hud_deathnotice_time 6
-hud_fastswitch 0
+*hud_fastswitch 0
 hud_draw_active_reticle 0
 in_forceuser 0
 mat_bloomscale 1
@@ -99,8 +99,8 @@ cl_pitchdown 89
 cl_pitchup 89
 cl_yawspeed 210
 cl_pitchspeed 225
-closecaption 0
-cc_subtitles 0
++closecaption 0
+*cc_subtitles 0
 con_enable 1
 con_drawnotify 1
 dsp_enhance_stereo 0

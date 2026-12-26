@@ -16,8 +16,6 @@
 				<Label class="server-map" Tokenize=@false Text=@( $"{ServerSession.Client.Gamemode} on {ServerSession.Client.Map}" ) />
 			</div>
 			<div class="item strong" onclick=@Resume>Resume Game</div>
-			<div class="item" onclick=@ServerSession.Disconnect>Disconnect</div>
-			<div class="item @GetClass( MenuPage.Console )" onclick=@( () => Open( MenuPage.Console ) )>Console</div>
 			<div class="gap"></div>
 		}
 		<div class="item @GetClass( MenuPage.NewGame )" onclick=@( () => Open( MenuPage.NewGame ) )>Start New Game</div>
@@ -25,8 +23,19 @@
 		<div class="item @GetClass( MenuPage.Address )" onclick=@( () => Open( MenuPage.Address ) )>Join by Address</div>
 		<div class="gap"></div>
 		<div class="item @GetClass( MenuPage.Options )" onclick=@( () => Open( MenuPage.Options ) )>Options</div>
-		<div class="item @GetClass( MenuPage.Bridge )" onclick=@( () => Open( MenuPage.Bridge ) )>Bridge</div>
+		@if ( IsPlaying )
+		{
+			<div class="item @GetClass( MenuPage.Console )" onclick=@( () => Open( MenuPage.Console ) )>Console</div>
+		}
+		@if ( !PairingCode.IsSaved )
+		{
+			<div class="item @GetClass( MenuPage.Bridge )" onclick=@( () => Open( MenuPage.Bridge ) )>Bridge</div>
+		}
 		<div class="gap"></div>
+		@if ( IsPlaying )
+		{
+			<div class="item" onclick=@ServerSession.Disconnect>Disconnect</div>
+		}
 		<div class="item" onclick=@Quit>Quit</div>
 		<div class="space"></div>
 		@if ( !IsPlaying && ServerSession.Status.Length > 0 )
@@ -103,6 +112,6 @@
 
 	protected override int BuildHash()
 	{
-		return HashCode.Combine( page, IsPlaying, ServerSession.Status, ServerSession.Client?.ServerName );
+		return HashCode.Combine( page, IsPlaying, PairingCode.IsSaved, ServerSession.Status, ServerSession.Client?.ServerName );
 	}
 }

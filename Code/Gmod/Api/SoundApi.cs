@@ -252,8 +252,13 @@ public sealed class SoundApi
 			Channel = script.Channel
 		};
 
-		if ( request.Source is null || Change( ref sound, request.Path ) )
-			lua.World.PlaySound( sound );
+		if ( request.Source is not null && !Change( ref sound, request.Path ) )
+			return;
+
+		lua.World.PlaySound( sound );
+
+		if ( script is not null )
+			lua.World.ShowSoundCaption( script.Name, sound.Path );
 	}
 
 	// returns one of the files a sound can be

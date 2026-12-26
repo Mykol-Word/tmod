@@ -10,6 +10,7 @@ public static class PlayerSettings
 	public const string FOLDER = "gmod/settings";
 	public const string SHOWS_LOADING_PAGES = "cl_enable_loadingurl";
 	public const string HEARS_VOICE = "voice_enable";
+	public const string SWITCHES_FAST = "hud_fastswitch";
 	public const string DOWNLOADS = "cl_downloadfilter";
 
 	// the values gmod's own settings have until the player changes them

@@ -11,6 +11,7 @@ public sealed class GameClient
 	private const int MESSAGE_BITS = 6;
 	private const int TABLE_BITS = 5;
 	private const int GMOD_LENGTH_BITS = 20;
+	private const float CAPTION_STEPS = 10;
 	private const int USER_LENGTH_BITS = 11;
 
 	// the one thing servers tell an entity itself
@@ -216,6 +217,9 @@ public sealed class GameClient
 
 	public event Action<Pickup> OnPickup;
 	public event Action<ViewShake> OnShake;
+
+	// tells the name of a sound that is to be shown as text and for how many seconds
+	public event Action<string, float> OnCaption;
 	public event Action<ScreenFade> OnFade;
 	public event Action<HudText> OnHudText;
 
@@ -1086,6 +1090,9 @@ public sealed class GameClient
 				break;
 			case UserMessage.Shake:
 				OnShake?.Invoke( new ViewShake( (ShakeCommand)reader.ReadByte(), reader.ReadFloat(), reader.ReadFloat(), reader.ReadFloat() ) );
+				break;
+			case UserMessage.CloseCaption:
+				OnCaption?.Invoke( reader.ReadString(), reader.ReadUShort() / CAPTION_STEPS );
 				break;
 			case UserMessage.Fade:
 				OnFade?.Invoke( new ScreenFade( reader.ReadFloat(), reader.ReadFloat(), (FadeFlags)reader.ReadUShort(), reader.ReadBits( 32 ) ) );

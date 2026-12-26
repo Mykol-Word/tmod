@@ -105,6 +105,12 @@ public interface IGameWorld
 	IGameSound PlaySound( in SoundRequest request );
 	void StopSound( string name, LuaEntity source );
 
+	// shows what is said as text for some seconds, if the player wants that
+	void ShowCaption( string text, float seconds );
+
+	// shows the text there is for a named sound, if the player wants that
+	void ShowSoundCaption( string sound, string file );
+
 	// makes a sound that can be played by a name, which starts over from a sample at its end unless that is negative
 	void MakeSound( string name, short[] samples, int rate, int loop_start );
 
@@ -217,6 +223,14 @@ public sealed class BareWorld : IGameWorld
 	public IGameSound PlaySound( in SoundRequest request )
 	{
 		return null;
+	}
+
+	public void ShowCaption( string text, float seconds )
+	{
+	}
+
+	public void ShowSoundCaption( string sound, string file )
+	{
 	}
 
 	public void StopSound( string name, LuaEntity source )

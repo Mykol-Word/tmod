@@ -277,6 +277,16 @@ public sealed class ShownWorld : IGameWorld
 		World.Debris.Break( request );
 	}
 
+	public void ShowCaption( string text, float seconds )
+	{
+		player.Captions.Add( text, LuaText.FromBytes( text ), seconds );
+	}
+
+	public void ShowSoundCaption( string sound, string file )
+	{
+		player.Captions.Show( sound, (float)GetSoundLength( file ) );
+	}
+
 	public IGameSound PlaySound( in SoundRequest request )
 	{
 		var is_somewhere = request.Position is not null || request.Source is not null;

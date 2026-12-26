@@ -37,8 +37,14 @@ public static class ServiceApi
 
 		AddWorkshop( lua );
 
-		// captions are off by default, only the server moves held weapons, and spawn lists are those of the game itself
-		AddIdle( "gui.AddCaption", "Entity:Weapon_SetActivity", "spawnmenu.PopulateFromTextFiles", "spawnmenu.SaveToTextFiles", "jit.attach" );
+		api.Add( "gui.AddCaption", call =>
+		{
+			lua.World.ShowCaption( call.String( 1 ), (float)call.Number( 2 ) );
+			return call.Return();
+		} );
+
+		// only the server moves held weapons, and spawn lists are those of the game itself
+		AddIdle( "Entity:Weapon_SetActivity", "spawnmenu.PopulateFromTextFiles", "spawnmenu.SaveToTextFiles", "jit.attach" );
 		AddPhysics( api );
 
 		// achievements are gmod's own, on the player's account there

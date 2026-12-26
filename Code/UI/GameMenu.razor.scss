@@ -238,6 +238,18 @@ GameMenu
 			align-self: flex-start;
 		}
 
+		.menu-page
+		{
+			padding: 0;
+			background-color: transparent;
+			backdrop-filter: none;
+
+			.heading
+			{
+				display: none;
+			}
+		}
+
 		.heading
 		{
 			flex-shrink: 0;

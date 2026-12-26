@@ -32,6 +32,7 @@
 						</div>
 					}
 				</div>
+				@Switch( "Fast weapon switch", PlayerSettings.SWITCHES_FAST )
 				<div class="button" onclick=@Game.Overlay.ShowBinds>Change keys</div>
 				break;
 			case MOUSE:
@@ -46,6 +47,11 @@
 					</div>
 				}
 				@Switch( "Silence the audio while the game window is in the background", SoundSettings.MUTES_BEHIND )
+				@Switch( "Captions", Captions.SHOWS )
+				@if ( PlayerSettings.IsOn( Captions.SHOWS ) )
+				{
+					@Switch( "Only for speech", Captions.SPEECH_ONLY )
+				}
 				<div class="button" onclick=@( () => Game.Overlay.ShowSettingsModal( "audio" ) )>Speakers and s&box volumes</div>
 				break;
 			case VIDEO:
@@ -86,6 +92,9 @@
 					}
 				</div>
 				break;
+			case BRIDGE:
+				<BridgePage></BridgePage>
+				break;
 		}
 	</div>
 </root>
@@ -98,7 +107,8 @@
 	private const string VIDEO = "Video";
 	private const string VOICE = "Voice";
 	private const string MULTIPLAYER = "Multiplayer";
-	private static readonly string[] TABS = [KEYBOARD, MOUSE, AUDIO, VIDEO, VOICE, MULTIPLAYER];
+	private const string BRIDGE = "Bridge";
+	private static readonly string[] TABS = [KEYBOARD, MOUSE, AUDIO, VIDEO, VOICE, MULTIPLAYER, BRIDGE];
 
 	private static readonly (string Title, string Setting)[] VOLUMES =
 	[
@@ -164,7 +174,7 @@
 
 	protected override int BuildHash()
 	{
-		var settings = string.Concat( new[] { SoundSettings.MUTES_BEHIND, PlayerSettings.HEARS_VOICE, PlayerSettings.SHOWS_LOADING_PAGES, PlayerSettings.DOWNLOADS }.Select( PlayerSettings.Get ) );
+		var settings = string.Concat( new[] { SoundSettings.MUTES_BEHIND, PlayerSettings.HEARS_VOICE, PlayerSettings.SHOWS_LOADING_PAGES, PlayerSettings.DOWNLOADS, PlayerSettings.SWITCHES_FAST, Captions.SHOWS, Captions.SPEECH_ONLY }.Select( PlayerSettings.Get ) );
 		return HashCode.Combine( tab, IsDark, settings, string.Concat( KEYS.Select( key => Input.GetButtonOrigin( key.Action, true ) ) ) );
 	}
 }

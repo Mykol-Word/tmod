@@ -9,6 +9,15 @@
 		{
 			<label class="screen-text @( text.X < 0 ? "centered" : "" )" Tokenize=@false style=@GetStyle( text ) Text=@text.Text @key=@text />
 		}
+		@if ( Player.Captions.Lines.Count > 0 )
+		{
+			<div class="captions">
+				@foreach ( var line in Player.Captions.Lines )
+				{
+					<label class="caption-line" Tokenize=@false style=@GetStyle( line ) Text=@line.Caption.Text @key=@line />
+				}
+			</div>
+		}
 	}
 	<PickupFeed />
 </root>
@@ -26,6 +35,12 @@
 		return FormattableString.Invariant( $"left: {left}%; top: {top}%; color: {colour.Rgba};" );
 	}
 
+	private static string GetStyle( Captions.Line line )
+	{
+		var colour = line.Caption.Colour is { } own ? (Color)new Color32( own.Red, own.Green, own.Blue ) : Color.White;
+		return $"color: {colour.WithAlpha( line.Opacity ).Rgba};";
+	}
+
 	protected override int BuildHash()
 	{
 		var hash = new HashCode();
@@ -40,6 +55,12 @@
 		{
 			hash.Add( text );
 			hash.Add( Player.Effects.GetOpacity( text ) );
+		}
+
+		foreach ( var line in Player.Captions.Lines )
+		{
+			hash.Add( line );
+			hash.Add( line.Opacity );
 		}
 
 		return hash.ToHashCode();

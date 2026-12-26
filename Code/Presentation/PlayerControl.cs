@@ -48,6 +48,7 @@ public sealed class PlayerControl : Component
 	public ViewWeapon ViewWeapon { get; set; }
 	public PhysgunBeam Beam { get; set; }
 	public ScreenEffects Effects { get; set; }
+	public Captions Captions { get; set; }
 	public LuaView Lua { get; set; }
 
 	// where the player looks from, with the horizontal field of view a 4:3 screen would have
@@ -274,8 +275,12 @@ public sealed class PlayerControl : Component
 
 		var current = weapons.IndexOf( Picked ?? Weapon );
 		var next = current < 0 ? 0 : (current + direction + weapons.Count) % weapons.Count;
-		Picked = weapons[next];
 		since_pick = 0;
+
+		if ( PlayerSettings.IsOn( PlayerSettings.SWITCHES_FAST ) )
+			Switch( weapons[next] );
+		else
+			Picked = weapons[next];
 	}
 
 	// does what gmod binds to keys

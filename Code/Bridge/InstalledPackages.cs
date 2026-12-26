@@ -107,6 +107,22 @@ public static class InstalledPackages
 		return contents;
 	}
 
+	// returns a file that lies beside the packages, throwing if there is none
+	public static async Task<byte[]> ReadLoose( string path )
+	{
+		await turn.WaitAsync();
+
+		try
+		{
+			open = "";
+			return await Fetch( $"gmod/{path}" );
+		}
+		finally
+		{
+			turn.Release();
+		}
+	}
+
 	private static async Task<byte[]> Fetch( string source )
 	{
 		using var data = new MemoryStream();
