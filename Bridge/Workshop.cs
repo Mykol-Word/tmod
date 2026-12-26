@@ -5,6 +5,9 @@ public sealed class Workshop
 {
 	private const int POLL_MS = 250;
 	private const int START_TIMEOUT_MS = 30000;
+
+	// steam says nothing about removed addons, but the account may own a private one
+	private const int HIDDEN_TIMEOUT_MS = 3000;
 	private const uint INSTALLED = 4;
 	private const uint NEEDS_UPDATE = 8;
 
@@ -38,9 +41,13 @@ public sealed class Workshop
 	// has steam get an addon, returning its folder and when it was made
 	private async Task<(string Place, uint Version)> Download( ulong id, Action<ulong, ulong> on_progress, CancellationToken stop )
 	{
-		if ( !IsReady( id ) && !steam.DownloadItem( id ) )
+		if ( IsReady( id ) )
+			return steam.GetItemPlace( id );
+
+		if ( !steam.DownloadItem( id ) )
 			throw new InvalidOperationException( $"steam refused to download {id}" );
 
+		var timeout = await SteamTool.IsPublic( id, stop ) ? START_TIMEOUT_MS : HIDDEN_TIMEOUT_MS;
 		var idle = 0;
 
 		while ( !IsReady( id ) )
@@ -50,7 +57,7 @@ public sealed class Workshop
 			var (received, total) = steam.GetItemProgress( id );
 			idle = received == 0 ? idle + POLL_MS : 0;
 
-			if ( idle > START_TIMEOUT_MS )
+			if ( idle > timeout )
 				throw new InvalidOperationException( $"steam did not start downloading {id}, it may be private or removed" );
 
 			on_progress( received, total );

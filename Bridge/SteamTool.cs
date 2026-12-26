@@ -54,6 +54,24 @@ public static class SteamTool
 		}
 	}
 
+	// returns false if steam says that an addon is private or removed
+	public static async Task<bool> IsPublic( ulong id, CancellationToken stop )
+	{
+		try
+		{
+			await GetDetails( id, stop );
+			return true;
+		}
+		catch ( InvalidOperationException )
+		{
+			return false;
+		}
+		catch ( HttpRequestException )
+		{
+			return true;
+		}
+	}
+
 	// returns an addon's size and when it was last changed, throwing if it is not a public one of gmod's
 	private static async Task<(ulong Size, uint Version)> GetDetails( ulong id, CancellationToken stop )
 	{
