@@ -303,6 +303,8 @@ public sealed class ClientLua
 		Include( "skins/default.lua" );
 		LoadGamemode( gamemode );
 		Runtime.Globals["GAMEMODE"] = CallLibrary( "gamemode", "Get", gamemode );
+		RunHook( "CreateTeams" );
+		RunHook( "PreGamemodeLoaded" );
 
 		foreach ( var kind in SCRIPTED )
 		{
