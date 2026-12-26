@@ -57,7 +57,7 @@ public static class ServiceApi
 		AddIdle( "Global.SetPhysConstraintSystem", "Global.PrecacheSentenceFile", "Global.DOFModeHack", "sound.SetActorGender", "Global.NamedColor", "input.TranslateAlias" );
 		api.Add( "util.FilterText", call => call.Return( call.String( 1 ) ) );
 		api.Add( "game.GetWindSpeed", call => call.Return( VectorApi.Make( api, Vector.Zero ) ) );
-		api.Add( "Global.GetTimeoutInfo", call => call.Return( LuaValue.False, 0 ) );
+		api.Add( "Global.GetTimeoutInfo", call => call.Return( lua.Client.IsTimingOut, lua.Client.Silence ) );
 		api.Add( "game.CleanUpMap", call =>
 		{
 			lua.RunHook( "PreCleanupMap" );

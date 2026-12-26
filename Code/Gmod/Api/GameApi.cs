@@ -38,7 +38,7 @@ public static class GameApi
 		api.Add( "engine.TickInterval", call => call.Return( client.TickInterval ) );
 		api.Add( "engine.TickCount", call => call.Return( client.Entities.Tick ) );
 		api.Add( "engine.AbsoluteFrameTime", call => call.Return( lua.FrameTime ) );
-		api.Add( "engine.ServerFrameTime", call => call.Return( client.TickInterval, 0 ) );
+		api.Add( "engine.ServerFrameTime", call => call.Return( client.ServerFrame.Time, client.ServerFrame.Deviation ) );
 		api.Add( "engine.IsPlayingDemo", call => call.Return( LuaValue.False ) );
 		api.Add( "engine.IsRecordingDemo", call => call.Return( LuaValue.False ) );
 		api.Add( "engine.GetGamemodes", call =>

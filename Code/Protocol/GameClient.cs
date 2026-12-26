@@ -30,6 +30,12 @@ public sealed class GameClient
 	private const int MAX_CHALLENGES = 5;
 	private const double TIMEOUT_SECONDS = 30;
 
+	// how long a server may be silent before something seems wrong
+	private const double PROBLEM_SECONDS = 4;
+
+	// frame times are sent as whole numbers
+	private const float FRAME_SCALE = 100000;
+
 	// the longest the game may be held up between ticks before that no longer counts as the server being silent
 	private const double MAX_TICK_SECONDS = 1;
 	private const string LUA_TABLE = "client_lua_files";
@@ -137,6 +143,13 @@ public sealed class GameClient
 	public CommandSender Commands { get; } = new();
 	public NetworkVars NetworkVars { get; } = new();
 	public GameEvents Events { get; } = new();
+
+	// how many seconds the server took for its last frame, and how much that varies
+	public (float Time, float Deviation) ServerFrame { get; private set; }
+
+	// how long ago the server last said something, and whether that is too long
+	public double Silence => now - last_received;
+	public bool IsTimingOut => Silence > PROBLEM_SECONDS;
 
 	// seconds of game time in one server tick
 	public float TickInterval { get; private set; }
@@ -547,7 +560,7 @@ public sealed class GameClient
 				break;
 			case ServerMessage.Tick:
 				server_tick = reader.ReadInt();
-				reader.Skip( 32 );
+				ServerFrame = (reader.ReadUShort() / FRAME_SCALE, reader.ReadUShort() / FRAME_SCALE);
 				break;
 			case ServerMessage.StringCommand:
 				RunServerCommand( reader.ReadString() );
