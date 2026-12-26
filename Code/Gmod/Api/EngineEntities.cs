@@ -31,7 +31,7 @@ public sealed class EngineEntities
 			["CSpriteOriented"] = ( _, entity ) => lua.Beams.DrawSprite( entity ),
 			["CSpriteTrail"] = ( _, entity ) => lua.Beams.DrawTrail( entity ),
 			["CEntityFlame"] = ( _, entity ) => ShowFlame( entity ),
-			["CFireSmoke"] = ( _, entity ) => Show( entity, FIRE, lua.GetPlace( entity ), entity.Source.GetFloat( "m_flScale" ) * FIRE_HEIGHT / FIRE_SIZE ),
+			["CFireSmoke"] = ( _, entity ) => ShowFire( entity ),
 			["CFireTrail"] = ( _, entity ) => Show( entity, FIRE, lua.GetPlace( entity ), 1 ),
 			["CSteamJet"] = ( _, entity ) => ShowSmoke( entity ),
 			["CSmokeStack"] = ( _, entity ) => ShowSmoke( entity ),
@@ -75,7 +75,27 @@ public sealed class EngineEntities
 			return;
 
 		var (mins, maxs) = EntityApi.GetBounds( lua, burning );
-		Show( flame, FIRE, lua.GetPlace( burning ), (maxs - mins).Length() / FLAME_SIZE );
+		var place = lua.GetPlace( burning );
+
+		if ( lua.ParticleSystems.Library.Find( EngineParticles.BURNING ) is null )
+		{
+			Show( flame, FIRE, place, (maxs - mins).Length() / FLAME_SIZE );
+			return;
+		}
+
+		Show( flame, EngineParticles.BURNING, place, 1 );
+		particles[flame].Shown?.SetPoint( 0, place.Position, place.Angles, (mins, maxs) );
+		particles[flame].Shown?.SetPoint( 1, place.Position, place.Angles, (mins, maxs) );
+	}
+
+	private void ShowFire( LuaEntity fire )
+	{
+		var name = EngineParticles.FindFire( fire.Source.GetFloat( "m_flStartScale" ), fire.Source.GetInt( "m_nFlags" ) );
+
+		if ( lua.ParticleSystems.Library.Find( name ) is not null )
+			Show( fire, name, lua.GetPlace( fire ), 1 );
+		else
+			Show( fire, FIRE, lua.GetPlace( fire ), fire.Source.GetFloat( "m_flScale" ) * FIRE_HEIGHT / FIRE_SIZE );
 	}
 
 	private void ShowSmoke( LuaEntity entity )

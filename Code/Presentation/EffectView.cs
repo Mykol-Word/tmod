@@ -268,6 +268,7 @@ public sealed class EffectView : Component
 			explosion.GetComponentInChildren<SoundBoxComponent>( true )?.Destroy();
 
 		explosion.Enabled = true;
+		view.Player.Effects.AddBlast( view.Scene.Camera.WorldPosition.Distance( request.Origin ), size );
 	}
 
 	private static void ShowImpact( EffectView view, in EffectRequest request )

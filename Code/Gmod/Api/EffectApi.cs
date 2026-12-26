@@ -95,6 +95,9 @@ public sealed class EffectApi
 
 		if ( lua.CallLibrary( "effects", "Create", name ).Table is not { } script )
 		{
+			if ( EngineParticles.Find( request ) is { } system && lua.ParticleSystems.TryShow( system, false ) )
+				return;
+
 			lua.World.ShowEffect( request );
 			return;
 		}

@@ -365,7 +365,7 @@ public sealed class GameClient
 	// returns the class lua knows an entity by, or the engine's own name if the server sent none
 	public string GetClassName( Entity entity )
 	{
-		var name = GetEntry( NAME_TABLE, entity.GetInt( CLASS_PROPERTY ) );
+		var name = GetSharedName( entity.GetInt( CLASS_PROPERTY ) );
 		return name.Length > 0 ? name : entity.Class.Name;
 	}
 
@@ -390,7 +390,7 @@ public sealed class GameClient
 	// returns the path of a numbered material, or nothing if there is no such material
 	public string GetMaterialName( int number )
 	{
-		return GetEntry( NAME_TABLE, number );
+		return GetSharedName( number );
 	}
 
 	// returns the name of a numbered variable lua networks on entities
@@ -439,7 +439,13 @@ public sealed class GameClient
 	private string GetEntry( string table, int index )
 	{
 		var entries = FindTable( table ).Entries;
-		return index > 0 && index < entries.Count ? entries[index].Name : "";
+		return index >= 0 && index < entries.Count ? entries[index].Name : "";
+	}
+
+	// returns a name the server's lua shares, where 0 stands for none
+	private string GetSharedName( int number )
+	{
+		return number > 0 ? GetEntry( NAME_TABLE, number ) : "";
 	}
 
 	// leaves the server, telling it why
@@ -1201,7 +1207,7 @@ public sealed class GameClient
 	// returns the name behind the number of a lua message
 	public string GetNetworkString( int id )
 	{
-		return GetEntry( NAME_TABLE, id );
+		return GetSharedName( id );
 	}
 
 	// returns the number of a name the server's lua knows, or 0

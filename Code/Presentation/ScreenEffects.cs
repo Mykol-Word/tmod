@@ -3,11 +3,18 @@ using System;
 // how the server shakes, colours and writes on the player's screen
 public sealed class ScreenEffects
 {
-	private const float SHAKE_REACH = 3f;
 	private const float ROLL_REACH = 0.25f;
+
+	// how explosions shake, which is how gmod's grenades do
+	private const float BLAST_AMPLITUDE = 25;
+	private const float BLAST_FREQUENCY = 150;
+	private const float BLAST_SECONDS = 1;
+	private const float BLAST_REACH = 750;
+	private const float SAME_BLAST = 0.2f;
 
 	private sealed class Shake
 	{
+		public bool IsOwn;
 		public ViewShake Source;
 		public float Amplitude;
 		public float Frequency;
@@ -31,13 +38,35 @@ public sealed class ScreenEffects
 	public void Add( ViewShake shake )
 	{
 		if ( shake.Command == ShakeCommand.Start && shake is { Duration: > 0, Frequency: > 0 } )
-			shakes.Add( new Shake { Source = shake, Amplitude = shake.Amplitude, Frequency = shake.Frequency, End = RealTime.Now + shake.Duration } );
+		{
+			// the server may shake for an explosion that was seen already
+			shakes.RemoveAll( other => other.IsOwn && other.End - other.Source.Duration > RealTime.Now - SAME_BLAST );
+			shakes.Add( Start( shake ) );
+		}
 		else if ( shake.Command == ShakeCommand.Stop )
 			shakes.Clear();
 		else if ( shake.Command == ShakeCommand.Amplitude && shakes.Count > 0 )
 			shakes[^1].Amplitude = shake.Amplitude;
 		else if ( shake.Command == ShakeCommand.Frequency && shakes.Count > 0 && shake.Frequency > 0 )
 			shakes[^1].Frequency = shake.Frequency;
+	}
+
+	// shakes for an explosion some distance away that the server does not shake for, by its share of a grenade's
+	public void AddBlast( float distance, float size )
+	{
+		var strength = 1 - distance / (BLAST_REACH * size);
+
+		if ( strength <= 0 || shakes.Any( shake => shake.End - shake.Source.Duration > RealTime.Now - SAME_BLAST ) )
+			return;
+
+		var blast = Start( new ViewShake( ShakeCommand.Start, BLAST_AMPLITUDE * strength * MathF.Min( size, 1 ), BLAST_FREQUENCY, BLAST_SECONDS ) );
+		blast.IsOwn = true;
+		shakes.Add( blast );
+	}
+
+	private static Shake Start( ViewShake shake )
+	{
+		return new Shake { Source = shake, Amplitude = shake.Amplitude, Frequency = shake.Frequency, End = RealTime.Now + shake.Duration };
 	}
 
 	// starts covering or clearing the screen
@@ -116,7 +145,7 @@ public sealed class ScreenEffects
 		if ( RealTime.Now > shake.NextJolt )
 		{
 			shake.NextJolt = RealTime.Now + 1 / shake.Frequency;
-			shake.Offset = new Vector3( Jolt( shake ), Jolt( shake ), Jolt( shake ) ) * SHAKE_REACH;
+			shake.Offset = new Vector3( Jolt( shake ), Jolt( shake ), Jolt( shake ) );
 			shake.Roll = Jolt( shake ) * ROLL_REACH;
 		}
 
