@@ -106,6 +106,15 @@ public struct SourceSurface : ISurface
 		return normal;
 	}
 
+	// makes bumps too small to see on their own a wider, softer shine instead of sparkles
+	float SpreadShine( float roughness, float3 normal )
+	{
+		float3 across = ddx( normal );
+		float3 down = ddy( normal );
+		float spread = min( ( dot( across, across ) + dot( down, down ) ) * 0.5, 0.18 );
+		return sqrt( sqrt( saturate( pow( roughness, 4.0 ) + spread ) ) );
+	}
+
 	public void Evaluate( SurfaceInput<Varyings> i, inout SurfaceOutput o )
 	{
 		float2 place = i.Uv * Tiles + Scroll * i.Time;
@@ -146,6 +155,7 @@ public struct SourceSurface : ISurface
 		if ( NormalPacking > 1.5 && NormalPacking < 2.5 )
 			o.Roughness = roughness;
 
+		o.Roughness = SpreadShine( o.Roughness, o.Normal );
 		o.Emission = color.rgb * color.a * GlowTint;
 		o.Opacity = UseAlphaTest || UseTranslucent ? color.a * OpacityScale * i.VertexTint.a : i.VertexTint.a;
 		o.AlphaTestReference = AlphaTestReference;
