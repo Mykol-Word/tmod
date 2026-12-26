@@ -126,6 +126,11 @@ public sealed class EffectView : Component
 		return Rotation.LookAt( -normal, MathF.Abs( normal.z ) > FLOOR ? Vector3.Left : Vector3.Up );
 	}
 
+	protected override void OnDestroy()
+	{
+		RemoveDecals();
+	}
+
 	// takes all pictures away
 	public void RemoveDecals()
 	{
