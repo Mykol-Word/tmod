@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.IO;
 
 // a setting lua or the server made
 public sealed class ConVar : LuaUserdata
@@ -34,6 +35,7 @@ public sealed class ConVars
 	private const int ID = 27;
 	private const string SAVED = "convars.txt";
 	private const int MAX_TEXT = 255;
+	private const int MAX_BASES = 8;
 
 	// stands before the settings the server is told of and that are kept
 	private const char SENT = '+';
@@ -90,6 +92,42 @@ public sealed class ConVars
 			var value = parts.Length > 1 ? parts[1] : "";
 			var is_sent = parts[0][0] == SENT;
 			Declare( new ConVar { Name = parts[0].TrimStart( SENT ), Default = value, Text = value, Flags = is_sent ? ConVarFlags.Archive | ConVarFlags.UserInfo : ConVarFlags.None, Meta = lua.Api.GetClass( "ConVar" ) } );
+		}
+	}
+
+	// adds the settings a gamemode and those it is built on list in their files
+	public void AddGamemode( string name )
+	{
+		for ( var left = MAX_BASES; left > 0 && name.Length > 0; left-- )
+		{
+			if ( lua.Files.Read( $"gamemodes/{name}/{name}.txt" ) is not { } contents )
+				return;
+
+			var about = ReadGamemode( name, contents );
+
+			foreach ( var setting in about?.Find( "settings" )?.Children ?? [] )
+			{
+				var text = setting.Get( "default" );
+
+				if ( setting.Get( "name" ) is { Length: > 0 } called && !all.ContainsKey( called ) )
+					Declare( new ConVar { Name = called, Default = text, Text = text, Help = setting.Get( "help" ), Meta = lua.Api.GetClass( "ConVar" ) } );
+			}
+
+			var parent = about?.Get( "base" ) ?? "";
+			name = parent == name ? "" : parent;
+		}
+	}
+
+	private KeyValues ReadGamemode( string name, byte[] contents )
+	{
+		try
+		{
+			return KeyValues.Parse( LuaText.Decode( contents ) ).Children.FirstOrDefault();
+		}
+		catch ( InvalidDataException )
+		{
+			lua.Warn( $"the settings of the gamemode {name} could not be read" );
+			return null;
 		}
 	}
 

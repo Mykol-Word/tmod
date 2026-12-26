@@ -283,6 +283,7 @@ public sealed class ClientLua
 	public void Start( string gamemode )
 	{
 		Panels.FollowScreen();
+		ConVars.AddGamemode( gamemode );
 		Include( "includes/init.lua" );
 		Include( "derma/init.lua" );
 		Include( "includes/modules/notification.lua" );
