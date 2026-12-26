@@ -1,216 +1,177 @@
-using System.Runtime.InteropServices;
+using System.Diagnostics;
+using System.IO.Pipes;
 using System.Text;
 
 namespace TerrysMod;
 
-// the steam account signed in on this machine, acting as a gmod player
+// what the bridge asks of the program that is signed in to steam
+public enum SteamCall : byte
+{
+	CreateTicket,
+	DownloadItem,
+	Update,
+	GetItemState,
+	GetItemProgress,
+	GetItemPlace,
+	GetGameFolder,
+	RecordVoice,
+	ReadVoice,
+	DecodeVoice,
+	StartServerList,
+	TakeServers
+}
+
+// the steam account signed in on this machine, acting as a gmod player in a program of its own, since steam takes gmod to be running until that program ends
 public sealed class SteamUser : IDisposable
 {
-	private const string LIBRARY = "steam_api64";
-	private const string GMOD_APP = "4000";
-	private const int MAX_TICKET = 1024;
-	private const int MAX_PATH = 1024;
-	private const int MAX_VOICE = 16 * 1024;
-	private const int MAX_SAMPLES = 60 * 1024;
-	private const int VOICE_OK = 0;
-	private const int VOICE_OFF = 2;
+	private const int START_MS = 10000;
+	private const int STOP_MS = 1000;
 
-	// steam is signed in to once for everything that needs it at the same time
-	private static readonly object sign_in = new();
-	private static int users;
+	private static string game_folder;
 
-	private readonly IntPtr user;
-	private readonly IntPtr workshop;
-	private uint ticket_handle;
+	private readonly NamedPipeServerStream pipe;
+	private readonly Process process;
+	private readonly BinaryWriter writer;
+	private readonly BinaryReader reader;
+	private readonly object turn = new();
 
 	// signs in to steam as gmod, throwing if steam is closed or the account does not own it
 	public SteamUser()
 	{
-		Environment.SetEnvironmentVariable( "SteamAppId", GMOD_APP );
+		var name = $"terrys-mod-{Guid.NewGuid():N}";
+		pipe = new NamedPipeServerStream( name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly );
+		writer = new BinaryWriter( pipe, Encoding.UTF8 );
+		reader = new BinaryReader( pipe, Encoding.UTF8 );
+		process = Process.Start( new ProcessStartInfo( Environment.ProcessPath, [SteamHelper.WORD, name] ) { UseShellExecute = false, CreateNoWindow = true } );
 
-		lock ( sign_in )
+		try
 		{
-			if ( users == 0 && !SteamAPI_Init() )
-				throw new InvalidOperationException( "steam is not running, or this account does not own garry's mod" );
+			ProcessGroup.Add( process );
 
-			users++;
+			if ( !pipe.WaitForConnectionAsync().Wait( START_MS ) )
+				throw new InvalidOperationException( "the program for steam did not start" );
+
+			ReadReply();
 		}
-
-		user = SteamAPI_SteamUser_v020();
-		workshop = SteamAPI_SteamUGC_v014();
+		catch
+		{
+			Dispose();
+			throw;
+		}
 	}
 
 	// returns the player's steam id followed by a new ticket, cancelling the last one
 	public byte[] CreateTicket()
 	{
-		CancelTicket();
-
-		var ticket = new byte[MAX_TICKET];
-		ticket_handle = SteamAPI_ISteamUser_GetAuthSessionTicket( user, ticket, MAX_TICKET, out var length );
-
-		if ( ticket_handle == 0 )
-			throw new InvalidOperationException( "steam did not issue a ticket" );
-
-		return [.. BitConverter.GetBytes( SteamAPI_ISteamUser_GetSteamID( user ) ), .. ticket.AsSpan( 0, (int)length )];
+		return Ask( SteamCall.CreateTicket );
 	}
 
 	// asks steam to download a workshop item, before anything else if it is urgent, returning false if it will not
 	public bool DownloadItem( ulong id, bool is_urgent )
 	{
-		return SteamAPI_ISteamUGC_DownloadItem( workshop, id, is_urgent );
+		return Ask( SteamCall.DownloadItem, id, is_urgent )[0] != 0;
 	}
 
 	// lets steam carry on with what it was asked
 	public void Update()
 	{
-		lock ( sign_in )
-		{
-			SteamAPI_RunCallbacks();
-		}
+		Ask( SteamCall.Update );
 	}
 
 	// returns steam's flags for how far along a workshop item is
 	public uint GetItemState( ulong id )
 	{
-		return SteamAPI_ISteamUGC_GetItemState( workshop, id );
+		return BitConverter.ToUInt32( Ask( SteamCall.GetItemState, id ) );
 	}
 
 	// returns how many bytes of a workshop item are here, or zeros before its download starts
 	public (ulong Received, ulong Total) GetItemProgress( ulong id )
 	{
-		SteamAPI_ISteamUGC_GetItemDownloadInfo( workshop, id, out var received, out var total );
-		return (received, total);
+		var reply = Ask( SteamCall.GetItemProgress, id );
+		return (BitConverter.ToUInt64( reply ), BitConverter.ToUInt64( reply, sizeof( ulong ) ));
 	}
 
 	// returns where an installed workshop item is and when it was made
 	public (string Path, uint Version) GetItemPlace( ulong id )
 	{
-		var path = new byte[MAX_PATH];
-
-		if ( !SteamAPI_ISteamUGC_GetItemInstallInfo( workshop, id, out _, path, MAX_PATH, out var version ) )
-			throw new InvalidOperationException( $"steam does not have {id}" );
-
-		return (Encoding.UTF8.GetString( path ).TrimEnd( '\0' ), version);
+		var reply = Ask( SteamCall.GetItemPlace, id );
+		return (Encoding.UTF8.GetString( reply.AsSpan( sizeof( uint ) ) ), BitConverter.ToUInt32( reply ));
 	}
 
-	// returns where gmod is installed, throwing if it is not
-	public string GetGameFolder()
+	// returns where gmod is installed, signing in only the first time, throwing if it is not
+	public static string GetGameFolder( Func<SteamUser> sign_in )
 	{
-		var apps = SteamAPI_SteamApps_v008();
-		var app = uint.Parse( GMOD_APP );
-		var path = new byte[MAX_PATH];
-
-		if ( !SteamAPI_ISteamApps_BIsAppInstalled( apps, app ) )
-			throw new InvalidOperationException( "garry's mod is not installed" );
-
-		SteamAPI_ISteamApps_GetAppInstallDir( apps, app, path, MAX_PATH );
-		return Encoding.UTF8.GetString( path ).TrimEnd( '\0' );
+		return game_folder ??= Encoding.UTF8.GetString( sign_in().Ask( SteamCall.GetGameFolder ) );
 	}
 
 	// turns the player's microphone on or off for this
 	public void RecordVoice( bool is_on )
 	{
-		if ( is_on )
-			SteamAPI_ISteamUser_StartVoiceRecording( user );
-		else
-			SteamAPI_ISteamUser_StopVoiceRecording( user );
+		Ask( SteamCall.RecordVoice, 0, is_on );
 	}
 
 	// returns what was said since the last time as servers pass it on, which is empty if that was nothing, or null once the microphone is off
 	public byte[] ReadVoice()
 	{
-		var data = new byte[MAX_VOICE];
-		var result = SteamAPI_ISteamUser_GetVoice( user, true, data, MAX_VOICE, out var length, false, IntPtr.Zero, 0, IntPtr.Zero, 0 );
-		return result == VOICE_OFF ? null : result == VOICE_OK ? data[..(int)length] : [];
+		var reply = Ask( SteamCall.ReadVoice );
+		return reply[0] != 0 ? reply[1..] : null;
 	}
 
 	// returns the 16 bit samples of what someone said, or nothing if it is malformed
 	public byte[] DecodeVoice( byte[] data, uint rate )
 	{
-		var samples = new byte[MAX_SAMPLES];
-		return SteamAPI_ISteamUser_DecompressVoice( user, data, (uint)data.Length, samples, MAX_SAMPLES, out var length, rate ) == VOICE_OK ? samples[..(int)length] : [];
+		return Ask( SteamCall.DecodeVoice, rate, false, data );
 	}
 
-	// cancels the ticket, and signs out if nothing else needs steam
+	// starts asking for one of steam's lists of servers, throwing if there is no such list
+	public void StartServerList( string kind )
+	{
+		Ask( SteamCall.StartServerList, 0, false, Encoding.UTF8.GetBytes( kind ) );
+	}
+
+	// returns what steam knows of the next few servers that answered, or null once there are no more
+	public byte[] TakeServers()
+	{
+		var reply = Ask( SteamCall.TakeServers );
+		return reply[0] != 0 ? reply[1..] : null;
+	}
+
+	// signs out by ending the program that is signed in
 	public void Dispose()
 	{
-		CancelTicket();
+		pipe.Dispose();
 
-		lock ( sign_in )
+		if ( !process.WaitForExit( STOP_MS ) )
+			process.Kill();
+
+		process.Dispose();
+	}
+
+	private byte[] Ask( SteamCall call, ulong number = 0, bool is_on = false, byte[] data = null )
+	{
+		lock ( turn )
 		{
-			if ( --users == 0 )
-				SteamAPI_Shutdown();
+			try
+			{
+				writer.Write( (byte)call );
+				writer.Write( number );
+				writer.Write( is_on );
+				writer.Write( data?.Length ?? 0 );
+				writer.Write( data ?? [] );
+				writer.Flush();
+				return ReadReply();
+			}
+			catch ( Exception error ) when ( error is IOException or ObjectDisposedException )
+			{
+				throw new InvalidOperationException( "the program for steam has stopped", error );
+			}
 		}
 	}
 
-	// tells steam the last ticket is no longer in use
-	private void CancelTicket()
+	private byte[] ReadReply()
 	{
-		if ( ticket_handle != 0 )
-			SteamAPI_ISteamUser_CancelAuthTicket( user, ticket_handle );
-
-		ticket_handle = 0;
+		var is_good = reader.ReadBoolean();
+		var reply = reader.ReadBytes( reader.ReadInt32() );
+		return is_good ? reply : throw new InvalidOperationException( Encoding.UTF8.GetString( reply ) );
 	}
-
-	[DllImport( LIBRARY )]
-	[return: MarshalAs( UnmanagedType.I1 )]
-	private static extern bool SteamAPI_Init();
-
-	[DllImport( LIBRARY )]
-	private static extern void SteamAPI_Shutdown();
-
-	[DllImport( LIBRARY )]
-	private static extern IntPtr SteamAPI_SteamUser_v020();
-
-	[DllImport( LIBRARY )]
-	private static extern ulong SteamAPI_ISteamUser_GetSteamID( IntPtr user );
-
-	[DllImport( LIBRARY )]
-	private static extern uint SteamAPI_ISteamUser_GetAuthSessionTicket( IntPtr user, byte[] ticket, int max_length, out uint length );
-
-	[DllImport( LIBRARY )]
-	private static extern void SteamAPI_ISteamUser_CancelAuthTicket( IntPtr user, uint ticket_handle );
-
-	[DllImport( LIBRARY )]
-	private static extern void SteamAPI_ISteamUser_StartVoiceRecording( IntPtr user );
-
-	[DllImport( LIBRARY )]
-	private static extern void SteamAPI_ISteamUser_StopVoiceRecording( IntPtr user );
-
-	[DllImport( LIBRARY )]
-	private static extern int SteamAPI_ISteamUser_GetVoice( IntPtr user, [MarshalAs( UnmanagedType.I1 )] bool wants_data, byte[] data, uint max_length, out uint length, [MarshalAs( UnmanagedType.I1 )] bool unused, IntPtr unused_samples, uint unused_max, IntPtr unused_length, uint unused_rate );
-
-	[DllImport( LIBRARY )]
-	private static extern int SteamAPI_ISteamUser_DecompressVoice( IntPtr user, byte[] data, uint length, byte[] samples, uint max_samples, out uint samples_length, uint rate );
-
-	[DllImport( LIBRARY )]
-	private static extern void SteamAPI_RunCallbacks();
-
-	[DllImport( LIBRARY )]
-	private static extern IntPtr SteamAPI_SteamApps_v008();
-
-	[DllImport( LIBRARY )]
-	[return: MarshalAs( UnmanagedType.I1 )]
-	private static extern bool SteamAPI_ISteamApps_BIsAppInstalled( IntPtr apps, uint app );
-
-	[DllImport( LIBRARY )]
-	private static extern uint SteamAPI_ISteamApps_GetAppInstallDir( IntPtr apps, uint app, byte[] path, uint max_length );
-
-	[DllImport( LIBRARY )]
-	private static extern IntPtr SteamAPI_SteamUGC_v014();
-
-	[DllImport( LIBRARY )]
-	[return: MarshalAs( UnmanagedType.I1 )]
-	private static extern bool SteamAPI_ISteamUGC_DownloadItem( IntPtr workshop, ulong id, [MarshalAs( UnmanagedType.I1 )] bool is_urgent );
-
-	[DllImport( LIBRARY )]
-	private static extern uint SteamAPI_ISteamUGC_GetItemState( IntPtr workshop, ulong id );
-
-	[DllImport( LIBRARY )]
-	[return: MarshalAs( UnmanagedType.I1 )]
-	private static extern bool SteamAPI_ISteamUGC_GetItemDownloadInfo( IntPtr workshop, ulong id, out ulong received, out ulong total );
-
-	[DllImport( LIBRARY )]
-	[return: MarshalAs( UnmanagedType.I1 )]
-	private static extern bool SteamAPI_ISteamUGC_GetItemInstallInfo( IntPtr workshop, ulong id, out ulong size, byte[] path, uint max_length, out uint version );
 }

@@ -56,6 +56,8 @@ Binary websocket messages, one byte of type then the payload. Defined once in `C
 
 ## Finding servers
 
+Steam takes gmod to be running for as long as the program that signed in as it runs, and then refuses to start the real one. So the bridge signs in through a second program (`SteamHelper`, the same exe) that only lives while a connection needs steam: `SteamUser` starts it, asks it things through a pipe and ends it when the game leaves. Real gmod can be started whenever the player is not on a server.
+
 Steam keeps the list of servers, and only a program signed in as gmod gets it, so the bridge asks steam and `ServerBrowser` reads the answer as it comes in. Favourites and servers played before are kept by the game (`KnownServers`) next to steam's own, and asked about themselves one by one. Accounts without gmod get no list, but can join by address.
 
 ## Scenes and keys

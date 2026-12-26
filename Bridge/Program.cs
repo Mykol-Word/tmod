@@ -13,6 +13,12 @@ public static class Program
 	// runs the bridge until the window is closed
 	public static async Task Main( string[] words )
 	{
+		if ( words is [SteamHelper.WORD, var pipe] )
+		{
+			SteamHelper.Run( pipe );
+			return;
+		}
+
 		var listener = Listen( out var port );
 		var pairing = Pairing.Load();
 		var hosted = new HostedServer();

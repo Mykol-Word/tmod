@@ -10,7 +10,6 @@ public sealed class ServerList : IDisposable
 	private const uint GMOD_APP = 4000;
 	private const int DETAILS_SIZE = 372;
 	private const int MAX_BATCH = 128;
-	private const int POLL_MS = 50;
 
 	// steam says nothing at all about a list that is empty
 	private const int START_MS = 3000;
@@ -21,10 +20,11 @@ public sealed class ServerList : IDisposable
 	private readonly IntPtr functions = Marshal.AllocHGlobal( 3 * IntPtr.Size );
 	private readonly IntPtr listener = Marshal.AllocHGlobal( IntPtr.Size );
 	private readonly IntPtr request;
+	private readonly long start = Environment.TickCount64;
 	private bool is_complete;
 
 	// starts asking for one of steam's lists, throwing if there is no such list
-	private ServerList( string kind )
+	public ServerList( string kind )
 	{
 		listeners =
 		[
@@ -53,31 +53,12 @@ public sealed class ServerList : IDisposable
 		};
 	}
 
-	// passes on the servers of a list as they answer, until all of them had time to
-	public static async Task Read( string kind, SteamUser user, Func<byte[], Task> send, CancellationToken stop )
+	// returns what steam knows of the next few servers that answered, or null once all of them had time to
+	public byte[] Take()
 	{
-		using var list = new ServerList( kind );
-		var start = Environment.TickCount64;
+		if ( answered.IsEmpty && (is_complete || Environment.TickCount64 - start > START_MS && !SteamAPI_ISteamMatchmakingServers_IsRefreshing( steam, request )) )
+			return null;
 
-		while ( true )
-		{
-			user.Update();
-
-			while ( list.answered.Count > 0 )
-			{
-				await send( list.TakeBatch() );
-			}
-
-			if ( list.is_complete || Environment.TickCount64 - start > START_MS && !SteamAPI_ISteamMatchmakingServers_IsRefreshing( list.steam, list.request ) )
-				return;
-
-			await Task.Delay( POLL_MS, stop );
-		}
-	}
-
-	// returns what steam knows of the next few servers that answered
-	private byte[] TakeBatch()
-	{
 		var batch = new byte[Math.Min( answered.Count, MAX_BATCH ) * DETAILS_SIZE];
 
 		for ( var offset = 0; offset < batch.Length && answered.TryDequeue( out var index ); offset += DETAILS_SIZE )

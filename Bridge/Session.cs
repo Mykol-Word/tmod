@@ -12,6 +12,7 @@ public sealed class Session : IDisposable
 	private const int MAX_FRAME = 64 * 1024;
 	private const int STOP_MS = 1000;
 	private const int VOICE_MS = 40;
+	private const int SERVERS_MS = 50;
 	private const int VOICE_RATE_SIZE = sizeof( ushort );
 
 	// servers on this machine ignore datagrams from 127.0.0.1
@@ -106,6 +107,10 @@ public sealed class Session : IDisposable
 
 				case BridgeFrame.Chunk when transfer is not null && payload.Length == sizeof( long ):
 					await Send( BridgeFrame.Chunk, transfer.Read( BitConverter.ToInt64( payload.Span ) ) );
+					break;
+
+				case BridgeFrame.Chunk when transfer is not null && payload.Length == sizeof( long ) + sizeof( int ):
+					await Send( BridgeFrame.Chunk, transfer.Read( BitConverter.ToInt64( payload.Span ), BitConverter.ToInt32( payload.Span[sizeof( long )..] ) ) );
 					break;
 
 				case BridgeFrame.Datagram when server is not null:
@@ -227,7 +232,16 @@ public sealed class Session : IDisposable
 
 		try
 		{
-			await ServerList.Read( kind, GetSteam(), servers => Send( BridgeFrame.Servers, (byte[])[1, .. servers] ), lifetime.Token );
+			var steam = GetSteam();
+			steam.StartServerList( kind );
+
+			while ( steam.TakeServers() is { } servers )
+			{
+				if ( servers.Length > 0 )
+					await Send( BridgeFrame.Servers, (byte[])[1, .. servers] );
+				else
+					await Task.Delay( SERVERS_MS, lifetime.Token );
+			}
 		}
 		catch ( Exception error ) when ( !lifetime.IsCancellationRequested )
 		{
