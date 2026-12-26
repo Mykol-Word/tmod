@@ -173,4 +173,22 @@ public class NetChannelTests
 		random.NextBytes( data );
 		return data;
 	}
+
+	[TestMethod]
+	public void OnlySilentServersTimeOut()
+	{
+		var client = new GameClient( _ => { }, new SteamTicket( 1, [] ), GameClient.GAME_VERSION );
+		client.Tick( 1 );
+
+		// the game itself was held up
+		client.Tick( 100 );
+		Assert.AreNotEqual( SignonState.None, client.State );
+
+		for ( var time = 100; time < 135; time++ )
+		{
+			client.Tick( time );
+		}
+
+		Assert.AreEqual( SignonState.None, client.State );
+	}
 }

@@ -27,6 +27,9 @@ public sealed class GameClient
 	private const int CONVAR_NOT_FOUND = 1;
 	private const double RETRY_SECONDS = 1;
 	private const double TIMEOUT_SECONDS = 30;
+
+	// the longest the game may be held up between ticks before that no longer counts as the server being silent
+	private const double MAX_TICK_SECONDS = 1;
 	private const string LUA_TABLE = "client_lua_files";
 	private const int LENGTH_BITS = 32;
 	private const string PLAYER_TABLE = "userinfo";
@@ -206,6 +209,8 @@ public sealed class GameClient
 	{
 		if ( last_received == 0 )
 			last_received = time;
+		else
+			last_received += Math.Max( time - now - MAX_TICK_SECONDS, 0 );
 
 		now = time;
 
