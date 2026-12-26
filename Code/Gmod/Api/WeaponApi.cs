@@ -85,9 +85,8 @@ public static class WeaponApi
 
 		Get( "HasAmmo", weapon => HasAmmo( lua, weapon ) );
 		Get( "IsScripted", weapon => !lua.StockWeapons.ContainsKey( weapon.ClassName ) );
-		Get( "IsCarriedByLocalPlayer", weapon => GetOwner( lua, weapon ) == lua.LocalPlayer );
-		Get( "IsWeaponVisible", weapon => EntityApi.GetHandle( lua, GetOwner( lua, weapon ), "m_hActiveWeapon" ) == weapon );
-		Get( "GetOwner", weapon => GetOwner( lua, weapon ) );
+		Get( "IsCarriedByLocalPlayer", weapon => EntityApi.GetOwner( lua, weapon ) == lua.LocalPlayer );
+		Get( "IsWeaponVisible", weapon => EntityApi.GetHandle( lua, EntityApi.GetOwner( lua, weapon ), "m_hActiveWeapon" ) == weapon );
 		api.AddNumber( "Weapon", "Activity", "activity" );
 		Get( "LastShootTime", weapon => EntityApi.GetNumber( weapon, "last_shot" ) );
 		api.Add( "Weapon:SetLastShootTime", call =>
@@ -180,7 +179,7 @@ public static class WeaponApi
 	// starts filling a weapon's clip, which the server finishes, returning false if there is nothing to do
 	private static bool Reload( ClientLua lua, LuaEntity weapon, int activity )
 	{
-		var owner = GetOwner( lua, weapon );
+		var owner = EntityApi.GetOwner( lua, weapon );
 		var size = (weapon.Table["Primary"].Table?["ClipSize"] ?? default).TryNumber( out var number ) ? number : NONE;
 		var type = (int)EntityApi.GetNumber( weapon, "m_iPrimaryAmmoType", true, NO_AMMO );
 		var ready = EntityApi.GetNumber( weapon, "reload_end" );
@@ -221,14 +220,9 @@ public static class WeaponApi
 		}
 	}
 
-	private static LuaEntity GetOwner( ClientLua lua, LuaEntity weapon )
-	{
-		return EntityApi.GetHandle( lua, weapon, "m_hOwner" ) is { IsValid: true } owner ? owner : EntityApi.GetHandle( lua, weapon, "m_hOwnerEntity" );
-	}
-
 	private static bool HasAmmo( ClientLua lua, LuaEntity weapon )
 	{
-		var owner = GetOwner( lua, weapon );
+		var owner = EntityApi.GetOwner( lua, weapon );
 		var is_used = false;
 
 		for ( var i = 1; i <= 2; i++ )

@@ -61,7 +61,7 @@ public sealed class ViewWeapon : Component
 		var entity = IsHidden || Player.World.ShowsPlayer ? null : FindWeapon();
 		var name = entity is null ? "" : Player.Client.GetClassName( entity );
 		var path = entity is null ? "" : Lua.GetModel( SequenceApi.GetViewModel( Lua ) );
-		var found = IsScripted( name ) && path.Length > 0 ? Player.World.Content.Models.Find( path ) : null;
+		var found = path.Length > 0 ? Player.World.Content.Models.Find( path ) : null;
 
 		// what cannot move is not even held, as its arms are only in place while it is animated
 		if ( found is { Sequences.Count: 0 } )
@@ -74,6 +74,9 @@ public sealed class ViewWeapon : Component
 		velocity = Watched?.Velocity ?? velocity;
 		var is_on_ground = (player.GetInt( "m_fFlags" ) & FLAG_ON_GROUND) != 0;
 		real?.Refresh( Scene.Camera, motion, velocity, is_on_ground, Player.Eyes.FieldOfView );
+
+		if ( real is not null && !IsScripted( name ) && Watched is null )
+			FollowShots( entity );
 
 		if ( !model.IsValid() )
 			return;
@@ -169,6 +172,14 @@ public sealed class ViewWeapon : Component
 		shown = (name, path);
 		surface = (Color.White, null);
 
+		if ( entity is not null )
+		{
+			last_attack = entity.GetTime( "m_flNextPrimaryAttack" );
+			last_clip = WeaponAmmo.GetClip( entity );
+		}
+
+		is_loading = false;
+
 		if ( found is not null )
 		{
 			real = new RealViewModel( GameObject, found, Player.World.Images, Lua.Entities.Find( entity ) );
@@ -176,7 +187,7 @@ public sealed class ViewWeapon : Component
 		}
 
 		// scripts without a view model want nothing to be seen, and one that is here only needs to be read
-		if ( IsScripted( name ) && (path.Length == 0 || Player.World.Content.Files.Contains( path )) )
+		if ( IsScripted( name ) && (path.Length == 0 || Player.World.Content.Files.Contains( path )) || Player.World.Content.Models.IsLoading( path ) )
 			return;
 
 		var stand_in = StandIn.ForWeapon( name, path );
@@ -193,10 +204,6 @@ public sealed class ViewWeapon : Component
 
 		if ( is_item )
 			HeldItem.Replace( model, world_model );
-
-		last_attack = entity.GetTime( "m_flNextPrimaryAttack" );
-		last_clip = WeaponAmmo.GetClip( entity );
-		is_loading = false;
 
 		if ( model.GetComponent<PhygunViewmodel>().IsValid() )
 			model.AddComponent<PhysgunScreen>();
@@ -264,7 +271,27 @@ public sealed class ViewWeapon : Component
 	{
 		is_loading = false;
 		model.OnAttack();
+		ShowShot();
+	}
 
+	// makes the sounds and bullets of a gun whose model already moves the way the server says
+	private void FollowShots( Entity entity )
+	{
+		var clip = WeaponAmmo.GetClip( entity );
+		var next_attack = entity.GetTime( "m_flNextPrimaryAttack" );
+
+		if ( next_attack > last_attack && Input.Down( "Attack1" ) && clip != 0 )
+			ShowShot();
+		else if ( Input.Pressed( "Attack1" ) && clip == 0 )
+			Sounds.PlayOwn( EMPTY );
+
+		last_attack = next_attack;
+		last_clip = clip;
+	}
+
+	// shows and plays what comes out of the barrel
+	private void ShowShot()
+	{
 		if ( StandIn.ForWeapon( shown.Name, shown.Model ).Shot is { } sound )
 			Sounds.PlayOwn( sound );
 

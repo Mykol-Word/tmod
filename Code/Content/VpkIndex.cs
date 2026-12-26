@@ -20,6 +20,9 @@ public sealed class VpkIndex
 
 	private readonly Dictionary<string, VpkEntry> entries = new( StringComparer.OrdinalIgnoreCase );
 
+	// where the list ends and the files kept behind it start
+	public long End { get; }
+
 	// reads the list, throwing if it is malformed
 	public VpkIndex( byte[] data )
 	{
@@ -28,10 +31,13 @@ public sealed class VpkIndex
 		if ( reader.ReadUInt32() != MAGIC )
 			throw new InvalidDataException( "not a vpk" );
 
-		if ( reader.ReadUInt32() == 2 )
-			reader.BaseStream.Position += sizeof( uint ) + SECOND_HEADER;
-		else
-			reader.ReadUInt32();
+		var is_second = reader.ReadUInt32() == 2;
+		var length = reader.ReadUInt32();
+
+		if ( is_second )
+			reader.BaseStream.Position += SECOND_HEADER;
+
+		End = reader.BaseStream.Position + length;
 
 		while ( ReadText( reader ) is { Length: > 0 } extension )
 		{

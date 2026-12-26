@@ -81,6 +81,12 @@ public sealed class BridgeConnection : IDisposable
 		return Request( BridgeFrame.Chunk, BitConverter.GetBytes( offset ) );
 	}
 
+	// returns a piece that is no longer than wanted
+	public Task<byte[]> Read( long offset, int length )
+	{
+		return Request( BridgeFrame.Chunk, [.. BitConverter.GetBytes( offset ), .. BitConverter.GetBytes( length )] );
+	}
+
 	// returns how the player's own server is doing after asking something of it, which settings are for if it is to start
 	public async Task<HostStatus> AskHost( HostFrame frame, HostSettings settings = null )
 	{

@@ -89,6 +89,10 @@ public struct SourceSurface : ISurface
 	// how much the colour glows where its alpha is white
 	[Group( "Glow" )] float3 GlowTint = 0;
 
+	// whether the entity chooses what it glows with instead
+	[Group( "Glow" )] float GlowFromEntity = 0;
+	[Attribute( "EntityGlow" )] float3 EntityGlow = float3( 1, 1, 1 );
+
 	// the plane nothing is seen behind: where its front points, and how far along that it is
 	[Attribute( "CutPlane" )] float4 CutPlane = float4( 0, 0, 0, 0 );
 
@@ -189,7 +193,7 @@ public struct SourceSurface : ISurface
 			roughness = lerp( roughness, NormalPackingB > 1.5 && NormalPackingB < 2.5 ? second.b : RoughnessDull, blend );
 		}
 
-		float3 glow = color.rgb * color.a * GlowTint;
+		float3 glow = color.rgb * color.a * ( GlowFromEntity > 0.5 ? EntityGlow : GlowTint );
 
 		if ( UseDetail )
 		{

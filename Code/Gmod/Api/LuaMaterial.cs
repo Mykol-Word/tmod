@@ -40,6 +40,9 @@ public sealed class LuaMaterial : LuaUserdata
 	public LuaTexture Texture => Values.GetValueOrDefault( "$basetexture" ).Reference as LuaTexture;
 	public bool IsAdditive => Is( "$additive" ) || IsSprite && GetNumber( SPRITE_MODE, 0 ) is 3 or 5 or 9;
 
+	// true if lua chose its image instead of its file
+	public bool IsRepainted { get; set; }
+
 	// true if whatever shows it says how it is drawn, by the render mode in one of its settings
 	public bool IsSprite => Shader.Equals( "sprite", StringComparison.OrdinalIgnoreCase );
 

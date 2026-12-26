@@ -223,7 +223,7 @@ public class GmodApiTests
 			function matproxy.Init( name, id, material, values ) print( name, values.resultvar ) end
 			function matproxy.Call( id, material, entity ) material:SetVector( "$color2", Vector( 0, 0.5, 1 ) ) end
 			""", "test.lua" );
-		var colour = lua.MaterialProxies.GetColour( lua.Materials.Find( "shirt" ), lua.Entities.Create( "prop" ) );
+		var colour = lua.MaterialProxies.GetColours( lua.Materials.Find( "shirt" ), lua.Entities.Create( "prop" ) ).Tint;
 		Assert.AreEqual( new System.Numerics.Vector3( 0, 0.5f, 1 ), colour );
 		Assert.AreEqual( "PlayerColor\t$color2\n", output.ToString() );
 	}

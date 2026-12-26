@@ -54,8 +54,8 @@ public sealed class MapPictures
 	private async Task<Texture> ReadPicture( string archive, VpkEntry entry )
 	{
 		await bridge.Fetch( $"installed/{archive}", null );
-		var data = await bridge.Read( entry.Offset );
-		using var picture = Bitmap.CreateFromBytes( [.. entry.Start, .. data.AsSpan( 0, Math.Min( entry.Length, data.Length ) )] );
+		var data = await bridge.Read( entry.Offset, entry.Length );
+		using var picture = Bitmap.CreateFromBytes( [.. entry.Start, .. data] );
 		return picture?.ToTexture();
 	}
 }

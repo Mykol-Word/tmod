@@ -5,6 +5,7 @@ public sealed record ContentModel( Model Model, IReadOnlyDictionary<int, Sequenc
 	public IReadOnlyList<IReadOnlyDictionary<int, Material>> Repairs { get; init; } = [];
 
 	private const string TINT = "EntityTint";
+	private const string GLOW = "EntityGlow";
 
 	// follows the skin and parts of an entity, with what lua changed
 	public void SetLook( ModelRenderer renderer, LuaImages images, LuaEntity entity, IReadOnlyDictionary<int, LuaMaterial> covers = null )
@@ -22,12 +23,16 @@ public sealed record ContentModel( Model Model, IReadOnlyDictionary<int, Sequenc
 		for ( var i = 0; i < Textures.Count; i++ )
 		{
 			var name = EntityApi.GetSubMaterial( images.Lua, entity, Textures[i] );
-			var cover = covers?.GetValueOrDefault( Textures[i] ) ?? (name.Length > 0 ? images.Lua.Materials.Find( name ) : null);
+			var cover = covers?.GetValueOrDefault( Textures[i] ) ?? (name.Length > 0 ? images.Lua.Materials.Find( name ) : images.Lua.Materials.FindRepainted( Details.Materials.ElementAtOrDefault( Textures[i] ) ?? "" ));
 			renderer.Materials.SetOverride( i, images.FindSurface( cover ) ?? FindRepair( skin, i ) );
 		}
 
 		if ( Coloured.Count > 0 && renderer.SceneObject.IsValid() )
-			renderer.SceneObject.Attributes.Set( TINT, ContentMaterials.ToLinear( images.Lua.MaterialProxies.GetColour( images.Lua.Materials.Find( Coloured[0] ), entity ) ) );
+		{
+			var (tint, glow) = images.Lua.MaterialProxies.GetColours( images.Lua.Materials.Find( Coloured[0] ), entity );
+			renderer.SceneObject.Attributes.Set( TINT, ContentMaterials.ToLinear( tint ) );
+			renderer.SceneObject.Attributes.Set( GLOW, ContentMaterials.ToLinear( glow ) );
+		}
 	}
 
 	// shows one of the model's skins, or the first if it does not have that one

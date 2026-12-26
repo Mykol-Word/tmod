@@ -9,6 +9,7 @@ public sealed class MaterialApi
 {
 	private const int MATERIAL_ID = 21;
 	private const int TEXTURE_ID = 25;
+	private const string IMAGE = "$basetexture";
 	private const string ERROR = "___error";
 	private const string SPRITE = "sprite";
 	private const string SPRITE_FOLDER = "sprites/";
@@ -86,6 +87,12 @@ public sealed class MaterialApi
 		return materials[name] = Load( name );
 	}
 
+	// returns a material by its full path if lua chose its image, or null
+	public LuaMaterial FindRepainted( string name )
+	{
+		return materials.TryGetValue( name, out var known ) && known.IsRepainted ? known : null;
+	}
+
 	// returns a texture by its path under materials
 	public LuaTexture FindTexture( string path )
 	{
@@ -157,7 +164,7 @@ public sealed class MaterialApi
 		{
 			var image = FindTexture( name );
 			var shown = new LuaMaterial { Name = Path.ChangeExtension( name, null ), IsMissing = image.IsMissing, Meta = meta };
-			shown.Values["$basetexture"] = image;
+			shown.Values[IMAGE] = image;
 			shown.Values["$translucent"] = 1;
 			return shown;
 		}
@@ -171,7 +178,7 @@ public sealed class MaterialApi
 				loaded.Values[key.ToLowerInvariant()] = value;
 			}
 
-			loaded.Values["$basetexture"] = FindTexture( file.GetTexture( "$basetexture" ) ?? "" );
+			loaded.Values[IMAGE] = FindTexture( file.GetTexture( IMAGE ) ?? "" );
 			return loaded;
 		}
 
@@ -190,7 +197,7 @@ public sealed class MaterialApi
 		if ( known.Settings?.Contains( SPRITE ) == true || settings is null && name.StartsWith( SPRITE_FOLDER ) )
 			material.Shader = SPRITE;
 
-		material.Values["$basetexture"] = texture;
+		material.Values[IMAGE] = texture;
 
 		foreach ( var setting in settings ?? [] )
 		{
@@ -286,7 +293,7 @@ public sealed class MaterialApi
 				material.Values[setting.Text.ToLowerInvariant()] = value;
 		}
 
-		material.Values["$basetexture"] = FindTexture( material.Values.GetValueOrDefault( "$basetexture" ).String?.Text ?? "" );
+		material.Values[IMAGE] = FindTexture( material.Values.GetValueOrDefault( IMAGE ).String?.Text ?? "" );
 		return call.Return( materials[name] = material );
 	}
 
@@ -302,7 +309,14 @@ public sealed class MaterialApi
 			api.Add( $"IMaterial:{name}", call =>
 			{
 				var material = call.Object<LuaMaterial>( 1, "IMaterial" );
-				material.Values[call.String( 2 ).ToLowerInvariant()] = read( call );
+				var setting = call.String( 2 ).ToLowerInvariant();
+				var value = read( call );
+
+				if ( material.Values.GetValueOrDefault( setting ).Equals( value ) )
+					return call.Return();
+
+				material.Values[setting] = value;
+				material.IsRepainted |= setting == IMAGE;
 				material.Shown = null;
 				return call.Return();
 			} );

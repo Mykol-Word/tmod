@@ -19,6 +19,9 @@ public sealed class ContentModels
 	private readonly Dictionary<string, ContentModel> models = new( StringComparer.OrdinalIgnoreCase );
 	private readonly Queue<string> installed = new();
 
+	// the ends of the names of the files a model is in
+	private static readonly string[] FILES = [".mdl", ".vvd", ".dx90.vtx", ".phy", ".ani"];
+
 	public ContentModels( ContentFiles files, ContentMaterials materials )
 	{
 		this.files = files;
@@ -44,7 +47,9 @@ public sealed class ContentModels
 		models[path] = null;
 
 		if ( files.Contains( path ) )
-			_ = Load( path );
+			_ = Load( path, () => Task.FromResult( files ) );
+		else if ( InstalledPackages.Has( path ) )
+			_ = Load( path, () => Unpack( path ) );
 		else if ( InstalledGmod.HasModel( path ) )
 			LoadInstalled( path );
 
@@ -54,7 +59,7 @@ public sealed class ContentModels
 	// returns true if a model by its path is here or will be
 	public bool Has( string path )
 	{
-		return files.Contains( path ) || InstalledGmod.HasModel( path );
+		return files.Contains( path ) || InstalledPackages.Has( path ) || InstalledGmod.HasModel( path );
 	}
 
 	private void LoadInstalled( string path )
@@ -101,13 +106,14 @@ public sealed class ContentModels
 	}
 
 	// reads a model away from the main thread, then builds it
-	private async Task Load( string path )
+	private async Task Load( string path, Func<Task<ContentFiles>> open )
 	{
 		loading.Add( path );
 
 		try
 		{
-			var parts = await GameTask.RunInThreadAsync( () => Read( path ) );
+			var from = await open();
+			var parts = await GameTask.RunInThreadAsync( () => Read( path, from ) );
 			models[path] = Build( path, parts );
 		}
 		catch ( Exception error )
@@ -118,14 +124,43 @@ public sealed class ContentModels
 		loading.Remove( path );
 	}
 
-	private Parts Read( string path )
+	// takes the files of a model out of the packages of an installed gmod
+	private async Task<ContentFiles> Unpack( string path )
+	{
+		var found = new MemoryFiles();
+
+		foreach ( var name in FILES.Select( end => ContentPath.Clean( path[..^".mdl".Length] + end ) ) )
+		{
+			if ( await InstalledPackages.Read( name ) is { } contents )
+				found.Add( name, contents );
+		}
+
+		var unpacked = new ContentFiles();
+		unpacked.Add( found );
+		await UnpackMaterials( new MdlFile( unpacked.Read( path ) ) );
+		return unpacked;
+	}
+
+	// keeps what the materials of a model say of themselves, which the engine's versions of them leave out
+	private async Task UnpackMaterials( MdlFile file )
+	{
+		foreach ( var texture in file.Textures )
+		{
+			var name = file.TextureFolders.Append( "" ).Select( folder => ContentPath.Clean( $"materials/{folder}/{texture}.vmt".Replace( "//", "/" ) ) ).FirstOrDefault( name => files.Contains( name ) || InstalledPackages.Has( name ) );
+
+			if ( name is not null && !files.Contains( name ) )
+				materials.Scripts.Add( name, await InstalledPackages.Read( name ) );
+		}
+	}
+
+	private Parts Read( string path, ContentFiles from )
 	{
 		var start = path[..^".mdl".Length];
-		var file = new MdlFile( files.Read( path ) );
-		var meshes = file.ReadMeshes( path, files );
-		var collision = files.Read( $"{start}.phy" ) is { } shapes ? new PhyFile( shapes ) : null;
-		var details = MdlDetails.Read( file, collision, name => files.Contains( $"materials/{name}.vmt" ) );
-		return new Parts( file, meshes, collision, ReadAnimations( file, files.Read( $"{start}.ani" ) ), details );
+		var file = new MdlFile( from.Read( path ) );
+		var meshes = file.ReadMeshes( path, from );
+		var collision = from.Read( $"{start}.phy" ) is { } shapes ? new PhyFile( shapes ) : null;
+		var details = MdlDetails.Read( file, collision, name => files.Contains( $"materials/{name}.vmt" ) || InstalledPackages.Has( $"materials/{name}.vmt" ) );
+		return new Parts( file, meshes, collision, ReadAnimations( file, from.Read( $"{start}.ani" ) ), details );
 	}
 
 	// returns every animation's poses, or none if the model never leaves the pose it was made in

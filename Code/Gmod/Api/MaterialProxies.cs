@@ -4,6 +4,7 @@ using Vector = System.Numerics.Vector3;
 public sealed class MaterialProxies
 {
 	private static readonly string[] COLOURS = ["$color2", "$color"];
+	private static readonly string[] GLOWS = ["$selfillumtint"];
 
 	private readonly ClientLua lua;
 	private readonly Dictionary<LuaMaterial, List<string>> started = new();
@@ -25,18 +26,34 @@ public sealed class MaterialProxies
 		}
 	}
 
-	// returns the colour a material has on an entity
-	public Vector GetColour( LuaMaterial material, LuaEntity entity )
+	// returns the colour a material has on an entity and the one it glows with
+	public (Vector Tint, Vector Glow) GetColours( LuaMaterial material, LuaEntity entity )
 	{
 		Run( material, entity );
-		var colour = COLOURS.Select( name => material.Values.GetValueOrDefault( name ) ).FirstOrDefault( value => !value.IsNil );
+		return (ReadColour( material, COLOURS ), ReadColour( material, GLOWS ));
+	}
+
+	private static Vector ReadColour( LuaMaterial material, string[] settings )
+	{
+		var colour = settings.Select( name => material.Values.GetValueOrDefault( name ) ).FirstOrDefault( value => !value.IsNil );
 		return colour.IsNil ? Vector.One : MaterialApi.ReadVector( colour );
 	}
 
 	// returns true if one of a material's proxies chooses its colour
 	public static bool HasColour( VmtFile file )
 	{
-		return file.Proxies.Any( proxy => COLOURS.Contains( proxy.Get( "resultvar" ).ToLowerInvariant() ) );
+		return Changes( file, COLOURS );
+	}
+
+	// returns true if one of a material's proxies chooses what it glows with
+	public static bool HasGlow( VmtFile file )
+	{
+		return Changes( file, GLOWS );
+	}
+
+	private static bool Changes( VmtFile file, string[] settings )
+	{
+		return file.Proxies.Any( proxy => settings.Contains( proxy.Get( "resultvar" ).ToLowerInvariant() ) );
 	}
 
 	// starts the proxies of a material that lua has, returning the names to call them by

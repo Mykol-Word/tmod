@@ -118,7 +118,7 @@ public static class EntityApi
 		Get( "IsSolid", entity => GetNumber( entity, "m_nSolidType" ) != 0 && ((long)GetNumber( entity, "m_usSolidFlags" ) & NOT_SOLID) == 0 );
 		Get( "WaterLevel", entity => GetNumber( entity, "m_nWaterLevel" ) );
 		Get( "GetGroundEntity", entity => GetHandle( lua, entity, "m_hGroundEntity" ) );
-		Get( "GetOwner", entity => GetHandle( lua, entity, "m_hOwnerEntity" ) );
+		Get( "GetOwner", entity => GetOwner( lua, entity ) );
 		api.Add( "Entity:SetOwner", call =>
 		{
 			call.Entity( 1 ).Set( "m_hOwnerEntity", call[2] );
@@ -459,6 +459,12 @@ public static class EntityApi
 			return changed;
 
 		return entity.Source?.Get( SUB_MATERIALS ).Object is PropertyValue[] sent && index >= 0 && index < sent.Length ? lua.Client.GetMaterialName( sent[index].Int ) : "";
+	}
+
+	// returns whose an entity is, which weapons and view models say in a way of their own, or NULL
+	public static LuaEntity GetOwner( ClientLua lua, LuaEntity entity )
+	{
+		return GetHandle( lua, entity, "m_hOwner" ) is { IsValid: true } owner ? owner : GetHandle( lua, entity, "m_hOwnerEntity" );
 	}
 
 	// returns the entity a networked handle points at, or NULL

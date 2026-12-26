@@ -17,6 +17,7 @@ public sealed class LuaImages
 	private const int ICON_SIZE = 16;
 	private const int ICON_COLUMNS = 32;
 
+	private readonly Dictionary<(Material, Texture), Material> repainted = new();
 	private readonly Dictionary<LuaTexture, Bitmap> bitmaps = new();
 	private readonly Lazy<List<string>> icon_names = new( () => FileSystem.Mounted.ReadAllText( "lua/icons.txt" ).Split( '\n', StringSplitOptions.TrimEntries ).ToList() );
 	private readonly Lazy<Bitmap> icons = new( () => ReadOwn( "icon16" ) );
@@ -177,9 +178,24 @@ public sealed class LuaImages
 			return null;
 
 		if ( material.Shown is null )
-			material.Shown = Content.Materials.Find( material.Name ) ?? StandInMaterials.For( material.Texture?.Wanted ?? material.Name );
+			material.Shown = Repaint( material, Content.Materials.Find( material.Name ) ?? StandInMaterials.For( material.Texture?.Wanted ?? material.Name ) );
 
 		return material.Shown as Material;
+	}
+
+	// returns a surface with the image lua gave its material, or as it is without one
+	private Material Repaint( LuaMaterial material, Material surface )
+	{
+		if ( !material.IsRepainted || Find( material.Texture ) is not { } picture )
+			return surface;
+
+		if ( repainted.TryGetValue( (surface, picture), out var known ) )
+			return known;
+
+		var painted = repainted[(surface, picture)] = surface.CreateCopy( $"repainted {material.Name}" );
+		painted.Set( "g_tColor", picture );
+		SourceSurface.LightByPlace( painted );
+		return painted;
 	}
 
 	// returns the colour of an image at a pixel

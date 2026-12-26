@@ -112,6 +112,7 @@ public static class ServerSession
 				await OwnServer.WaitUntilUp( bridge, () => current == bridge );
 
 			await InstalledGmod.Open();
+			await InstalledPackages.Open();
 			var version = await GetVersion( bridge );
 
 			if ( GameClient.IsTooOld( GameClient.ReadBuild( version ) ) )
@@ -408,6 +409,7 @@ public static class ServerSession
 	{
 		var made = new ServerContent();
 		made.Files.Add( cache );
+		made.Files.Add( InstalledPackages.Phrases );
 		return made;
 	}
 
@@ -433,6 +435,7 @@ public static class ServerSession
 			current?.StopHost();
 
 		current?.Dispose();
+		InstalledPackages.Close();
 		current = null;
 		Client = null;
 		scene = null;

@@ -17,9 +17,10 @@ public enum LuaType
 // any lua value, where the reference tells the type and numbers are kept beside it
 public struct LuaValue : IEquatable<LuaValue>
 {
-	private static readonly object NUMBER = new();
-	private static readonly object TRUE = new();
-	private static readonly object FALSE = new();
+	// constants stay the same objects when the code is reloaded during play
+	private const string NUMBER = "number";
+	private const string TRUE = "true";
+	private const string FALSE = "false";
 
 	public static readonly LuaValue Nil = default;
 	public static readonly LuaValue True = new( TRUE, 0 );

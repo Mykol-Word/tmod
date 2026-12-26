@@ -35,13 +35,8 @@ public sealed class LuaView : Component, IHudEvents
 		("DrawDeathNotice", HudElement.KillFeed)
 	};
 
-	// the icons of gmod's kinds of notices
-	private static readonly string[] NOTICE_ICONS = ["info", "error", "undo", "lightbulb", "delete_sweep"];
-	private const string PROGRESS_ICON = "hourglass_top";
-
 	private readonly Dictionary<string, int> last_calls = new();
 	private readonly HashSet<string> open = new();
-	private readonly Dictionary<LuaValue, NoticePanel> progress = new();
 	private Studios studios;
 	private WorldViews views;
 	private ScreenPasses passes;
@@ -393,9 +388,6 @@ public sealed class LuaView : Component, IHudEvents
 			if ( call.String( 1 ) == DUPES_TAB )
 				ShowDupes();
 		} );
-		Lua.Replace( "notification.AddLegacy", call => Notices.AddNotice( NOTICE_ICONS[Math.Clamp( call.Integer( 2, 0 ), 0, NOTICE_ICONS.Length - 1 )], Lua.ReadText( call.String( 1 ) ), (float)call.Number( 3, 5 ) ) );
-		Lua.Replace( "notification.AddProgress", ShowProgress );
-		Lua.Replace( "notification.Kill", call => FindProgress( call )?.Dismiss() );
 	}
 
 	// hides what lua does not want to be seen, or shows in its own way
@@ -493,20 +485,6 @@ public sealed class LuaView : Component, IHudEvents
 
 		open.Add( name );
 		Lua.RunHook( $"{name}Opened" );
-	}
-
-	// shows something that is still going on, or how far it is now
-	private void ShowProgress( LuaCall call )
-	{
-		if ( FindProgress( call ) is not { Manual: true } notice )
-			progress[call.Any( 1 )] = notice = Notices.AddNotice( PROGRESS_ICON, "", 0 );
-
-		notice?.SetProgress( Lua.ReadText( call.String( 2 ) ), call[3].TryNumber( out var fraction ) ? (float)fraction : null );
-	}
-
-	private NoticePanel FindProgress( LuaCall call )
-	{
-		return progress.GetValueOrDefault( call.Any( 1 ) ) is { IsDeleting: false } notice ? notice : null;
 	}
 
 	private void ShowDeath( LuaCall call )

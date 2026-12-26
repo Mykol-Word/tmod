@@ -27,9 +27,13 @@ public sealed class ContentMaterials
 	// finds a picture of our own for a material whose files are not here
 	public Func<string, Material> FindStock { get; set; }
 
+	// materials out of the packages of an installed gmod, read when a model needs them
+	public MemoryFiles Scripts { get; } = new();
+
 	public ContentMaterials( ContentFiles files )
 	{
 		this.files = files;
+		files.Add( Scripts );
 	}
 
 	// returns a material by its path under materials, or null if neither its files nor a picture of our own are here
@@ -94,6 +98,12 @@ public sealed class ContentMaterials
 		{
 			coloured.Add( name );
 			material.Set( "g_flTintFromEntity", 1f );
+		}
+
+		if ( MaterialProxies.HasGlow( source ) )
+		{
+			coloured.Add( name );
+			material.Set( "g_flGlowFromEntity", 1f );
 		}
 
 		return material;
