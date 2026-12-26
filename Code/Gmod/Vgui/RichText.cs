@@ -77,7 +77,19 @@ public sealed class RichText
 
 	public void ScrollTo( int line )
 	{
-		Scroll = Math.Clamp( line, 0, Math.Max( lines.Count - 1, 0 ) );
+		Scroll = Math.Max( line, 0 );
+	}
+
+	public void ScrollToStart()
+	{
+		Scroll = int.MaxValue;
+	}
+
+	// returns the lines to show where only some of them fit
+	public List<List<RichPiece>> GetShown( int count )
+	{
+		Scroll = Math.Clamp( Scroll, 0, Math.Max( lines.Count - count, 0 ) );
+		return lines.SkipLast( Scroll ).TakeLast( count ).ToList();
 	}
 
 	// returns the lines for a width, broken between words

@@ -289,8 +289,8 @@ public static class PanelText
 
 	private static List<List<RichPiece>> GetShownLines( ClientLua lua, LuaPanel panel )
 	{
-		var lines = panel.Rich.Wrap( panel.Width - ENTRY_INSET * 2, panel.Font, lua.Surface );
+		panel.Rich.Wrap( panel.Width - ENTRY_INSET * 2, panel.Font, lua.Surface );
 		var shown = Math.Max( (int)((panel.Height - ENTRY_INSET * 2) / GetLineHeight( lua, panel )), 1 );
-		return lines.Take( Math.Max( lines.Count - panel.Rich.Scroll, Math.Min( shown, lines.Count ) ) ).TakeLast( shown ).ToList();
+		return panel.Rich.GetShown( shown );
 	}
 }

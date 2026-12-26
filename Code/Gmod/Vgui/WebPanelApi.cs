@@ -55,6 +55,7 @@ public static class WebPanelApi
 			web.Close();
 			panel.Rich.Clear();
 			panel.Rich.Append( ReadText( call.String( 2 ) ) );
+			panel.Rich.ScrollToStart();
 		} );
 
 		// and from running scripts in pages

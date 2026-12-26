@@ -378,7 +378,7 @@ public static class PanelApi
 		AddSet( api, "SetLineHeight", ( panel, call ) => SetRich( panel, rich => rich.LineHeight = (float)call.Number( 2 ) ) );
 		AddSet( api, "SetToFullHeight", ( panel, _ ) => SetRich( panel, _ => tree.SetSize( panel, panel.Width, PanelText.GetFullHeight( lua, panel ) ) ) );
 		AddSet( api, "GotoTextEnd", ( panel, _ ) => panel.Rich?.ScrollTo( 0 ) );
-		AddSet( api, "GotoTextStart", ( panel, _ ) => panel.Rich?.ScrollTo( int.MaxValue ) );
+		AddSet( api, "GotoTextStart", ( panel, _ ) => panel.Rich?.ScrollToStart() );
 	}
 
 	// adds which panels get the mouse and keyboard
