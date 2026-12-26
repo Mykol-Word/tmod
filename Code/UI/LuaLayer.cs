@@ -50,7 +50,9 @@ public sealed class LuaSurface : Panel
 		if ( Panels is null || IsHosted )
 			return;
 
-		Style.PointerEvents = Panels.WantsMouse ? PointerEvents.All : PointerEvents.None;
+		// the game's own context menu points at the world wherever gmod's lets clicks through
+		var is_world = SpawnMenuHost.IsContextOpen && Panels.Captured is null && Panels.Hovered is { IsWorldClicker: true };
+		Style.PointerEvents = Panels.WantsMouse && !is_world ? PointerEvents.All : PointerEvents.None;
 		var wants_keyboard = Panels.WantsKeyboard && !PlayScreen.IsPaused;
 
 		if ( wants_keyboard && !HasFocus )

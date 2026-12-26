@@ -36,6 +36,9 @@ public sealed class LuaView : Component, IHudEvents
 
 	private readonly Dictionary<string, int> last_calls = new();
 	private readonly HashSet<string> open = new();
+
+	// gmod's own context menu, or null if the gamemode has none
+	private LuaPanel ContextPanel => Lua.Runtime.Globals["g_ContextMenu"].Reference is LuaPanel { IsRemoved: false } panel ? panel : null;
 	private Studios studios;
 	private WorldViews views;
 	private ScreenPasses passes;
@@ -381,8 +384,14 @@ public sealed class LuaView : Component, IHudEvents
 		Lua.Replace( $"{BASE}:OnPlayerChat", ShowChat );
 		Lua.Replace( $"{SANDBOX}:OnSpawnMenuOpen", _ => OpenOwn( "SpawnMenu" ) );
 		Lua.Replace( $"{SANDBOX}:OnSpawnMenuClose", _ => Lua.RunHook( "SpawnMenuClosed" ) );
-		Lua.Replace( $"{SANDBOX}:OnContextMenuOpen", _ => OpenOwn( "ContextMenu" ) );
-		Lua.Replace( $"{SANDBOX}:OnContextMenuClose", _ => Lua.RunHook( "ContextMenuClosed" ) );
+		Lua.Replace( $"{SANDBOX}:OnContextMenuOpen", _ => OpenOwn( "ContextMenu", ShowContextPanel ) );
+		Lua.Replace( $"{SANDBOX}:OnContextMenuClose", _ =>
+		{
+			if ( ContextPanel is { } panel )
+				Lua.Panels.CallMethod( panel, "Close" );
+
+			Lua.RunHook( "ContextMenuClosed" );
+		} );
 		Lua.Replace( "spawnmenu.SwitchCreationTab", call =>
 		{
 			if ( call.String( 1 ) == DUPES_TAB )
@@ -478,13 +487,30 @@ public sealed class LuaView : Component, IHudEvents
 	}
 
 	// opens one of the game's own menus, if scripts let it
-	private void OpenOwn( string name )
+	private void OpenOwn( string name, Action show = null )
 	{
 		if ( !Lua.RunHook( $"{name}Open" ).IsTrue )
 			return;
 
 		open.Add( name );
+		show?.Invoke();
 		Lua.RunHook( $"{name}Opened" );
+	}
+
+	// shows gmod's menu bar and desktop icons, without the tool settings that the game shows in its own way
+	private void ShowContextPanel()
+	{
+		if ( ContextPanel is not { } panel )
+			return;
+
+		Lua.Panels.CallMethod( panel, "MakePopup" );
+		Lua.Panels.CallMethod( panel, "SetKeyboardInputEnabled", LuaValue.False );
+		Lua.Panels.CallMethod( panel, "SetVisible", LuaValue.True );
+
+		if ( panel.Table["Canvas"].Reference is LuaPanel settings )
+			settings.IsVisible = false;
+
+		Lua.CallLibrary( "menubar", "ParentTo", panel );
 	}
 
 	private void ShowDeath( LuaCall call )

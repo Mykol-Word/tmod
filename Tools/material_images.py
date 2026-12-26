@@ -538,6 +538,13 @@ def scratch(alpha, colour):
 	return blend(np.zeros_like(x), colour, WHITE, alpha(x, y))
 
 
+# a white frame around a symbol, as on the icons of windows in the context menu
+def desktop_icon(name, colour):
+	image = sketch(64, 64, lambda d, w, h: d.rounded_rectangle((w * 0.04, h * 0.04, w * 0.96, h * 0.96), w // 8, (24, 28, 34, 150), WHITE, w // 32))
+	image.alpha_composite(symbol(name, 64, colour, share=0.7))
+	return image
+
+
 def draw_menus():
 	x, y = grid(ICON)
 	cover = lambda a, b: np.clip(np.abs(a * 2 - 1) ** 4 * 0.8 + np.clip(0.12 - b, 0, 1) * 3, 0, 1)
@@ -558,6 +565,15 @@ def draw_menus():
 		"gui/workshop_rocket": symbol("rocket_launch", ICON),
 		"gui/steamworks_header": blend(grid(512, 64)[0], (24, 44, 70), (44, 92, 146)),
 		"gui/speech_lid": sketch(32, 32, lambda d, w, h: d.polygon([(0, 0), (w, 0), (0, h)], WHITE)),
+		"gui/noicon": symbol("help", ICON),
+		"gui/npc": symbol("person", ICON),
+		"gui/key": symbol("keyboard", 32),
+		"gui/spawnicon-npc": symbol("person", 64),
+		"icon64/playermodel": desktop_icon("person_edit", (120, 184, 244)),
+		"icon64/tool": desktop_icon("build", GOLD),
+		"icon32/folder": symbol("folder", 32, GOLD),
+		"icon32/tool": symbol("build", 32, INK),
+		"icon32/zoom_extend": symbol("zoom_out_map", 32, INK),
 		"icon32/muted": symbol("volume_off", 32, RED),
 		"icon32/unmuted": symbol("volume_up", 32),
 		"icon32/wand": symbol("wand_stars", 32, INK),
