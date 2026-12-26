@@ -38,12 +38,15 @@ public sealed class LuaVector : LuaUserdata
 
 		return key.String?.Text switch
 		{
-			"x" => 0,
-			"y" => 1,
-			"z" => 2,
-			"p" or "pitch" when IsAngle => 0,
+			"x" or "X" => 0,
+			"y" or "Y" => 1,
+			"z" or "Z" => 2,
+			"p" or "P" or "pitch" when IsAngle => 0,
 			"yaw" when IsAngle => 1,
-			"r" or "roll" when IsAngle => 2,
+			"r" or "R" or "roll" when IsAngle => 2,
+			"r" when !IsAngle => 0,
+			"g" when !IsAngle => 1,
+			"b" when !IsAngle => 2,
 			_ => -1
 		};
 	}

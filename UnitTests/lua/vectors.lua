@@ -33,5 +33,7 @@ M:SetForward(Vector(1,0,0)) M:SetRight(Vector(0,1,0)) M:SetUp(Vector(0,0,1)) p(M
 p(M+Matrix(),Matrix()-M) e("invert",function() return M:Invert() end) p(M)
 local s=Matrix() s:SetTranslation(Vector(5,6,7)) s:Rotate(Angle(0,90,0)) s:Translate(Vector(1,0,0)) p(s) s:Mul(s) p(s) s:Add(s) p(s) s:Sub(Matrix()) p(s)
 p(util.AimVector and util.AimVector(Angle(0,0,0),90,100,100,800,600))
+local v=Vector(1,2,3) p(v.r,v.g,v.b,v.X,v.Y,v.Z,v.R,v["1"],v.p) v.r=5 v.Y=6 v.b=7 p(v)
+v=Angle(1,2,3) p(v.p,v.pitch,v.x,v.X,v.y,v.yaw,v.Y,v.r,v.R,v.roll,v.z,v.Z,v.g,v.b,v.P,v["1"])
 if file.Write then file.Write("tm_vectors.txt",table.concat(o,"\n")) else print(table.concat(o,"\n")) end
 
