@@ -219,7 +219,7 @@ public sealed class ContentModels
 		}
 
 		if ( is_moving )
-			AddSkeleton( builder, file, animations );
+			AddSkeleton( builder, file, meshes, animations );
 
 		if ( is_moving && collision is { Solids.Count: > 1 } )
 			ModelBodies.Add( builder, file, collision, details );
@@ -254,7 +254,7 @@ public sealed class ContentModels
 	}
 
 	// adds the bones where the vertices expect them, and what they can do
-	private static void AddSkeleton( ModelBuilder builder, MdlFile file, List<(MdlSequence Sequence, List<Transform[]> Frames)> animations )
+	private static void AddSkeleton( ModelBuilder builder, MdlFile file, List<MdlMesh> meshes, List<(MdlSequence Sequence, List<Transform[]> Frames)> animations )
 	{
 		var rests = new List<Transform>();
 
@@ -262,7 +262,14 @@ public sealed class ContentModels
 		{
 			var rest = new Transform( bone.Position, bone.Rotation );
 			rests.Add( bone.Parent < 0 ? rest : rests[bone.Parent].ToWorld( rest ) );
-			builder.AddBone( bone.Name, rests[^1].Position, rests[^1].Rotation, bone.Parent < 0 ? null : file.Bones[bone.Parent].Name );
+		}
+
+		var boxes = MeasureBones( meshes, rests );
+
+		for ( var i = 0; i < rests.Count; i++ )
+		{
+			var bone = file.Bones[i];
+			builder.AddBone( bone.Name, rests[i].Position, rests[i].Rotation, boxes[i], bone.Parent < 0 ? null : file.Bones[bone.Parent].Name );
 		}
 
 		foreach ( var attachment in file.Attachments )
@@ -280,6 +287,30 @@ public sealed class ContentModels
 				animation.AddFrame( frame );
 			}
 		}
+	}
+
+	// returns the box around what each bone moves, as the bone sees it
+	private static BBox[] MeasureBones( List<MdlMesh> meshes, List<Transform> rests )
+	{
+		var boxes = new BBox?[rests.Count];
+
+		void Include( int bone, float weight, Vector3 position )
+		{
+			if ( weight <= 0 || bone >= rests.Count )
+				return;
+
+			var place = rests[bone].PointToLocal( position );
+			boxes[bone] = boxes[bone]?.AddPoint( place ) ?? new BBox( place, place );
+		}
+
+		foreach ( var vertex in meshes.SelectMany( mesh => mesh.Vertices ) )
+		{
+			Include( vertex.Bone0, 1, vertex.Position );
+			Include( vertex.Bone1, vertex.Weights.Y, vertex.Position );
+			Include( vertex.Bone2, vertex.Weights.Z, vertex.Position );
+		}
+
+		return boxes.Select( box => box ?? default ).ToArray();
 	}
 
 	// returns the number of the texture a mesh's material has in the first skin
