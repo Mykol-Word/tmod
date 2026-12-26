@@ -64,11 +64,21 @@ public sealed class PropsPage : ItemsPage
 	protected override void Rebuild()
 	{
 		var all = GetItems();
+		var tops = new Dictionary<string, SpawnMenuOption>();
 
 		foreach ( var list in PropList.LoadAll() )
 		{
-			var option = AddOption( "view_list", list.Title, () => MakeGrid( MakeItems( list ).ToList(), all ) );
-			option.Tokenize = false;
+			var option = AddOption( list.Parent is null ? null : tops[list.Parent], new SpawnMenuOption
+			{
+				Icon = list.Icon,
+				Name = list.Title,
+				Key = $"{list.Parent}/{list.Title}",
+				Tokenize = false,
+				PanelCreator = () => MakeGrid( MakeItems( list ).ToList(), all )
+			} );
+
+			if ( list.Parent is null )
+				tops[list.Title] = option;
 
 			if ( list.Title == FIRST_LIST )
 				SwitchOptionWhenReady( option );

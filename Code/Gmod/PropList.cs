@@ -12,6 +12,10 @@ public sealed class PropList
 	public sealed record Group( string Title, List<string> Models );
 
 	public string Title { get; set; }
+
+	// the title of the list this one is under, or null
+	public string Parent { get; set; }
+	public string Icon { get; set; }
 	public List<Group> Groups { get; set; }
 
 	// returns every list that ships with the game

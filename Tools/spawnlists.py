@@ -8,6 +8,8 @@ import sys
 from pathlib import Path
 
 PREFIX = "mount:mount://"
+# gmod itself keeps the lists under this one at the top
+FLAT = "garrys_mod.spawn"
 
 
 def read_items(path):
@@ -25,13 +27,16 @@ def read_items(path):
 
 
 def main():
-    source, output = Path(sys.argv[1]), Path(sys.argv[2])
+    source, output = Path(sys.argv[1]) / "Assets", Path(sys.argv[2])
+    paths = (source / "spawnlists/garrysmod").rglob("*.spawn")
+    about = {path.relative_to(source).as_posix(): json.loads(path.read_text(encoding="utf-8-sig")) for path in paths}
     lists = []
-    for path in sorted((source / "Assets/spawnlists/garrysmod").rglob("*.spawn")):
-        title = json.loads(path.read_text(encoding="utf-8-sig"))["Title"]
-        groups = read_items(path)
+    for path, entry in sorted(about.items(), key=lambda item: item[1]["Order"]):
+        groups = read_items(source / path)
         if groups:
-            lists.append({"Title": title, "Groups": groups})
+            parent = (entry["Parent"] or {}).get("Path", "")
+            is_top = not parent or parent.endswith("/" + FLAT)
+            lists.append({"Title": entry["Title"], "Parent": None if is_top else about[parent]["Title"], "Icon": entry["Icon"], "Groups": groups})
     output.write_text(json.dumps(lists, indent="\t"), encoding="utf-8")
     print(f"{len(lists)} lists, {sum(len(g['Models']) for l in lists for g in l['Groups'])} models")
 
