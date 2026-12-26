@@ -5,13 +5,16 @@ public static class PairingCode
 {
 	private const string CODE_FILE = "bridge-code.txt";
 
-	public static bool IsSaved => FileSystem.Data.FileExists( CODE_FILE );
+	private static bool? is_saved;
+
+	public static bool IsSaved => is_saved ??= FileSystem.Data.FileExists( CODE_FILE );
 
 	// saves the pairing code shown in the bridge window
 	[ConCmd( "gmod_pair" )]
 	public static void Save( string code )
 	{
 		FileSystem.Data.WriteAllText( CODE_FILE, code );
+		is_saved = true;
 		Log.Info( "pairing code saved" );
 	}
 

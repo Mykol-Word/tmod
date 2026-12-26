@@ -16,9 +16,10 @@ public static class PlayerSettings
 	// the values gmod's own settings have until the player changes them
 	private const string STANDARD = "lua/convars.txt";
 	private static Dictionary<string, string> standard;
+	private static SavedSettings saved;
 
-	// the settings that are known by gmod's names
-	public static SavedSettings Saved { get; } = new( new DiskFolder( FOLDER ) );
+	// the settings that are known by gmod's names, read once they are needed as the storage is not there yet when the game's code loads
+	public static SavedSettings Saved => saved ??= new SavedSettings( new DiskFolder( FOLDER ) );
 
 	// the horizontal field of view a 4:3 screen would have
 	[ConVar( "gmod_fov", Sandbox.ConVarFlags.Saved, Min = MIN_FIELD_OF_VIEW, Max = MAX_FIELD_OF_VIEW )]
