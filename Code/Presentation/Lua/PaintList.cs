@@ -10,7 +10,11 @@ public sealed class PaintList : ICanvas
 	private readonly LuaImages images;
 	private readonly Studios studios;
 	private readonly WorldViews views;
-	private readonly StencilMasks masks = new();
+	private readonly StencilMasks masks;
+
+	// everywhere that something could be drawn
+	private readonly Rect everything;
+
 	private readonly List<(Texture Texture, List<PaintStep> Steps)> targets = new();
 	private readonly Stack<(Texture Texture, List<PaintStep> Steps)> outer = new();
 	private readonly List<ScreenPass> passes = new();
@@ -29,9 +33,11 @@ public sealed class PaintList : ICanvas
 	// how the picture of the world is to be changed first
 	public IReadOnlyList<ScreenPass> Passes => passes;
 
-	// makes an empty list, with what shows other worlds and this one from elsewhere on it, or null for nothing
-	public PaintList( LuaImages images, Studios studios = null, WorldViews views = null )
+	// makes an empty list, with what shows other worlds and this one from elsewhere on it, or null for nothing, for a screen or for as far from the middle as given
+	public PaintList( LuaImages images, Studios studios = null, WorldViews views = null, float reach = 0 )
 	{
+		everything = reach > 0 ? new Rect( -reach, -reach, reach * 2, reach * 2 ) : new Rect( 0, 0, MAX_SIZE, MAX_SIZE );
+		masks = new StencilMasks( everything );
 		this.images = images;
 		this.studios = studios;
 		this.views = views;
@@ -158,7 +164,7 @@ public sealed class PaintList : ICanvas
 	public void DrawFilter( ScreenRect area, CanvasFilter filter )
 	{
 		var place = ToRect( area );
-		steps.Add( new PaintStep( PaintShape.Filter ) { Area = transform.IsIdentity ? Limit( place, clip ) : place, Filter = filter } );
+		steps.Add( new PaintStep( PaintShape.Filter ) { Area = transform.IsIdentity ? Limit( place, clip, everything ) : place, Filter = filter } );
 	}
 
 	public void DrawPass( ScreenPass pass )
@@ -214,10 +220,10 @@ public sealed class PaintList : ICanvas
 	}
 
 	// returns the part two areas share, the second of which may be unlimited
-	public static Rect Limit( Rect area, Rect limit )
+	public static Rect Limit( Rect area, Rect limit, Rect everything )
 	{
 		if ( limit.Width < 0 )
-			limit = new Rect( 0, 0, MAX_SIZE, MAX_SIZE );
+			limit = everything;
 
 		var low = Vector2.Max( area.TopLeft, limit.TopLeft );
 		return new Rect( low, Vector2.Max( Vector2.Min( area.BottomRight, limit.BottomRight ) - low, Vector2.Zero ) );

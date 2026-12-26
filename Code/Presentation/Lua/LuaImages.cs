@@ -206,7 +206,7 @@ public sealed class LuaImages
 		if ( bitmap is null )
 			return null;
 
-		area = PaintList.Limit( area, new Rect( 0, 0, bitmap.Width, bitmap.Height ) );
+		area = PaintList.Limit( area, new Rect( 0, 0, bitmap.Width, bitmap.Height ), default );
 
 		if ( area.Width < 1 || area.Height < 1 )
 			return null;

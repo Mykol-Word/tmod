@@ -8,6 +8,7 @@ public sealed class StencilMasks
 	private const int STEP = 32;
 	private const int MAX_MASKS = 512;
 
+	private readonly Rect everything;
 	private readonly List<Texture> free = new();
 	private readonly List<Texture> used = new();
 
@@ -16,6 +17,12 @@ public sealed class StencilMasks
 
 	// the part of the drawing that stencils matter to, which is not known before they are used
 	private Rect? area;
+
+	// makes masks for drawing in an area
+	public StencilMasks( Rect everything )
+	{
+		this.everything = everything;
+	}
 
 	// lets go of the last frame's masks, keeping those that were needed for the next one
 	public void Reset()
@@ -104,7 +111,7 @@ public sealed class StencilMasks
 	}
 
 	// returns everything stencils are used on from a group until they are cleared next
-	private static Rect FindArea( List<PaintStep> steps, int next, Rect clip, Matrix4x4 transform, List<PaintStep> group )
+	private Rect FindArea( List<PaintStep> steps, int next, Rect clip, Matrix4x4 transform, List<PaintStep> group )
 	{
 		var low = new Vector2( float.MaxValue );
 		var high = new Vector2( float.MinValue );
@@ -126,7 +133,7 @@ public sealed class StencilMasks
 				continue;
 
 			// clips are not moved by what moves drawing
-			var bounds = PaintList.Limit( step.GetBounds( transform ), clip );
+			var bounds = PaintList.Limit( step.GetBounds( transform ), clip, everything );
 
 			if ( bounds.Width <= 0 || bounds.Height <= 0 )
 				continue;
@@ -155,7 +162,7 @@ public sealed class StencilMasks
 		else if ( shown.Count > 0 && used.Count < MAX_MASKS )
 		{
 			// what is behind a group cannot be reached from within it
-			result.AddRange( group.Select( step => step.Shape == PaintShape.Filter ? step with { Area = PaintList.Limit( step.Area, area ) } : step ).Where( step => step.Shape is PaintShape.Filter or PaintShape.Clip or PaintShape.Transform ) );
+			result.AddRange( group.Select( step => step.Shape == PaintShape.Filter ? step with { Area = PaintList.Limit( step.Area, area, everything ) } : step ).Where( step => step.Shape is PaintShape.Filter or PaintShape.Clip or PaintShape.Transform ) );
 
 			if ( group.Any( step => step.IsDrawing ) )
 				result.Add( new PaintStep( PaintShape.Group ) { Steps = group.Where( step => step.Shape != PaintShape.Filter ).ToList(), Area = area, Texture = shown.Count == 1 ? shown[0] : Merge( shown, area.Size ) } );
