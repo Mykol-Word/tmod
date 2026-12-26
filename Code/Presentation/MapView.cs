@@ -42,8 +42,8 @@ public sealed class MapView
 		Root = root;
 	}
 
-	// builds a map from its file, telling how far that is and throwing if it is malformed
-	public static async Task<MapView> Load( byte[] contents, ServerContent content, Action<float> on_progress )
+	// builds a map from its file under an object, telling how far that is and throwing if it is malformed
+	public static async Task<MapView> Load( byte[] contents, ServerContent content, GameObject parent, Action<float> on_progress )
 	{
 		var file = await GameTask.RunInThreadAsync( () => new BspFile( contents ) );
 		var sky = await GameTask.RunInThreadAsync( () => file.GetSurfaces( 0, true ) );
@@ -52,7 +52,7 @@ public sealed class MapView
 		var collision = await GameTask.RunInThreadAsync( file.MakeCollision );
 		var pools = collision.FindPools().ToList();
 		var surfaces = await GameTask.RunInThreadAsync( () => file.GetSurfaces( 0, false, pools.Count == 0 ) );
-		var map = new MapView( file, collision, content, new GameObject( true, "map" ) );
+		var map = new MapView( file, collision, content, new GameObject( parent, true, "map" ) );
 		var world = map.BuildModel( surfaces, 0 );
 		map.light = file.Lightmap.HasLight ? await MapLight.Add( map.Root, file, map.Collision, await GameTask.RunInThreadAsync( () => LightStore.GetKey( contents ) ), on_progress ) : null;
 		map.Root.AddComponent<MapRenderer>().Model = world;

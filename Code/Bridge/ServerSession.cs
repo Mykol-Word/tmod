@@ -123,7 +123,7 @@ public static class ServerSession
 				if ( !bridge.IsConnected )
 					throw new InvalidOperationException( "the bridge was closed" );
 
-				client.Tick( RealTime.Now );
+				client.Tick( RealTime.NowDouble );
 
 				if ( client.State == SignonState.Full )
 					building ??= ShowWorld( client, address );
@@ -176,23 +176,31 @@ public static class ServerSession
 		try
 		{
 			SetStatus( "building the map" );
-			var map = await MapView.Load( content.Files.Read( path ), content, share => map_progress = share );
+			var map = await MapView.Load( content.Files.Read( path ), content, target, share => ShowProgress( target, share ) );
 
-			if ( !target.IsValid() )
-			{
-				map.Root.Destroy();
+			if ( root != target )
 				return;
-			}
 
-			map.Root.Parent = target;
 			Player = AddPlayer( target, client, map );
 			KnownServers.AddPlayed( address, LuaText.FromBytes( client.ServerName ) );
 		}
 		catch ( Exception error )
 		{
+			if ( root != target )
+				return;
+
 			Log.Warning( error );
 			client.Disconnect( $"could not show {path}: {error.Message}" );
 		}
+	}
+
+	// notes how much of the map is built, throwing if it is not wanted any more
+	private static void ShowProgress( GameObject target, float share )
+	{
+		if ( root != target )
+			throw new OperationCanceledException( "the server was left while its map was being built" );
+
+		map_progress = share;
 	}
 
 	// adds everything that shows the world and controls the player
