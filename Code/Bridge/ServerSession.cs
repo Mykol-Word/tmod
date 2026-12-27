@@ -325,8 +325,8 @@ public static class ServerSession
 	// shows text the server printed, or logs it if it is not meant for the screen
 	private static void ShowText( TextPlace place, string text )
 	{
-		if ( place == TextPlace.Center )
-			Notices.AddNotice( "info", text );
+		if ( place == TextPlace.Center && Player.IsValid() )
+			Player.Effects.Add( HudText.InCenter( text ) );
 		else
 			Log.Info( text );
 	}

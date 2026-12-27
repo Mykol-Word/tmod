@@ -61,7 +61,9 @@ GameHud
 	.screen-text
 	{
 		position: absolute;
-		font-size: 28px;
+		font-family: Roboto;
+		font-size: 26px;
+		font-weight: 600;
 		white-space: pre;
 		text-shadow: 1px 1px 2px black;
 
