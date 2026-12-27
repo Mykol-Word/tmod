@@ -18,8 +18,27 @@ public static class MapWater
 	private const float BENDING = 0.5f;
 	private const float CAUSTICS = 0;
 
+	// ripples are too small to see from afar, where they only blur what the water mirrors instead of glittering
+	private const float NEAR_ROUGHNESS = 0.06f;
+	private const float FAR_ROUGHNESS = 0.7f;
+
+	// seen at such a slant, water mostly shows the sky
+	private const float FAR_MIRROR = 0.35f;
+
 	// how far away water is clear in maps that do not say
 	public const float USUAL_REACH = 2000;
+
+	// returns what water of a colour looks like in the distance
+	public static Material MakeFar( Color colour )
+	{
+		var material = SourceSurface.Create( "far water" );
+		material.Set( "g_tColor", Texture.White );
+		material.Set( "g_tNormal", Texture.Load( SourceSurface.FLAT ) );
+		material.Set( "g_vTint", Vector3.Lerp( (Vector3)colour, Vector3.One, FAR_MIRROR ) );
+		material.Set( "g_flRoughnessDull", FAR_ROUGHNESS );
+		material.Set( "g_flRoughnessShiny", FAR_ROUGHNESS );
+		return material;
+	}
 
 	// adds the water of a map in the colour its own water has, if that is known
 	public static void Add( GameObject target, IEnumerable<ConvexShape> pools, WaterLook look, WaterLook beneath, WaterDetail detail )
@@ -36,6 +55,7 @@ public static class MapWater
 		material.Set( "DetailScale", RIPPLE_SIZE );
 		material.Set( "RefractionStrength", BENDING );
 		material.Set( "CausticsIntensity", CAUSTICS );
+		material.Set( "g_fRoughness", NEAR_ROUGHNESS );
 
 		if ( colour is { } fog )
 		{
@@ -50,6 +70,7 @@ public static class MapWater
 		SourceSurface.LightByPlace( detail.Plain );
 		detail.Plain.Set( "Opacity", 1f );
 		detail.Plain.Set( "UndersideOpacity", 1f );
+		detail.Plain.Set( "g_fRoughness", FAR_ROUGHNESS );
 
 		foreach ( var pool in pools )
 		{

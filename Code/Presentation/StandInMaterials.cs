@@ -6,7 +6,6 @@ public static class StandInMaterials
 	private const string PLAIN = "materials/default/white.vmat";
 	private const string GLASS = "materials/sbox/glass/glass_a.vmat";
 	private const string WATER = "materials/water/water_clear.vmat";
-	private const string FLAT = "materials/default/default_normal.tga";
 	private const float DULL = 0.85f;
 	private const float SHINY = 0.3f;
 	private const float GLOSSY = 0.12f;
@@ -181,7 +180,7 @@ public static class StandInMaterials
 
 		materials[key] = material = SourceSurface.Create( $"picture {source.Name}" );
 		material.Set( "g_tColor", picture );
-		material.Set( "g_tNormal", Texture.Load( FLAT ) );
+		material.Set( "g_tNormal", Texture.Load( SourceSurface.FLAT ) );
 		material.Set( "g_flRoughnessDull", source.Is( "$envmap" ) ? SHINY : DULL );
 		material.Set( "g_flRoughnessShiny", source.Is( "$envmap" ) ? SHINY : DULL );
 		material.Set( "g_flMetalness", source.Is( "$envmap" ) && !source.Is( "$translucent" ) ? SHINY_METALNESS : 0 );
@@ -253,7 +252,7 @@ public static class StandInMaterials
 
 		materials[key] = material = SourceSurface.Create( $"overlay {source.Name}" );
 		material.Set( "g_tColor", overlay.Picture );
-		material.Set( "g_tNormal", Texture.Load( FLAT ) );
+		material.Set( "g_tNormal", Texture.Load( SourceSurface.FLAT ) );
 		material.Set( "g_vTint", overlay.IsTinted ? Divide( source.Colour, GetAverage( overlay.Picture, true ) ) : Vector3.One );
 		material.SetFeature( "F_USE_TRANSLUCENT", 1 );
 		return material;
@@ -304,7 +303,7 @@ public static class StandInMaterials
 
 		materials[key] = material = SourceSurface.Create( $"stand-in {materials.Count}" );
 		material.Set( "g_tColor", colour );
-		material.Set( "g_tNormal", look.IsCutOut ? Texture.Load( FLAT ) : FindTexture( look, "Normal" ) );
+		material.Set( "g_tNormal", look.IsCutOut ? Texture.Load( SourceSurface.FLAT ) : FindTexture( look, "Normal" ) );
 		material.Set( "g_flNormalPacking", (float)look.Packing );
 		material.Set( "g_vTint", tint );
 		material.Set( "g_flRoughnessDull", look.Roughness );

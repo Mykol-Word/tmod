@@ -124,7 +124,7 @@ public sealed class MapView
 	private void FillSky( GameObject room, List<BspSurface> surfaces )
 	{
 		light?.AddTo( room );
-		room.AddComponent<MapRenderer>().Model = BuildModel( surfaces, 0 );
+		room.AddComponent<MapRenderer>().Model = BuildModel( surfaces, 0, true );
 		AddOverlays( room, true );
 		AddContents( room, true );
 	}
@@ -202,7 +202,7 @@ public sealed class MapView
 	}
 
 	// returns a model with collision, or null if there is nothing to see
-	private Model BuildModel( List<BspSurface> surfaces, int index )
+	private Model BuildModel( List<BspSurface> surfaces, int index, bool in_sky = false )
 	{
 		if ( surfaces.Count == 0 )
 			return null;
@@ -217,7 +217,7 @@ public sealed class MapView
 		foreach ( var surface in surfaces )
 		{
 			var kind = (byte)Array.IndexOf( GroundKind.All, GroundKind.For( surface.Material.Name, content.Files ) );
-			builder.AddMesh( MakeMesh( surface, MakeMaterial( surface ) ) );
+			builder.AddMesh( MakeMesh( surface, MakeMaterial( surface, in_sky ) ) );
 			builder.AddCollisionMesh( surface.Vertices.Select( vertex => (Vector3)vertex.Position ).ToList(), surface.Indices, Enumerable.Repeat( kind, surface.Indices.Count / 3 ).ToList() );
 		}
 
@@ -236,8 +236,12 @@ public sealed class MapView
 	}
 
 	// returns the map's own material, or a stand-in with its average colour
-	private Material MakeMaterial( BspSurface surface )
+	private Material MakeMaterial( BspSurface surface, bool in_sky )
 	{
+		// water in the skybox room goes on where that of the map ends
+		if ( in_sky && content.Materials.FindWater( surface.Material.Name ) is { Colour: { } colour } )
+			return MapWater.MakeFar( colour );
+
 		return content.Materials.Find( surface.Material.Name ) ?? StandInMaterials.For( surface.Material, surface.IsFlat );
 	}
 

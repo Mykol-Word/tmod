@@ -1,6 +1,9 @@
 // makes materials that look like those of the source engine
 public static class SourceSurface
 {
+	// the texture of the directions of something even
+	public const string FLAT = "materials/default/default_normal.tga";
+
 	private const string SHADER = "shaders/source_surface.shader";
 
 	// the engine lights only what asks for it by the light of the place it is at
