@@ -1,4 +1,5 @@
 @using System
+@using System.Threading.Tasks
 @using Sandbox
 @using Sandbox.UI
 @inherits Panel
@@ -9,7 +10,7 @@
 	<div class="bar">
 		@foreach ( var name in TABS )
 		{
-			<div class="tab @( tab == name ? "open" : "" )" onclick=@( () => tab = name )>@name</div>
+			<div class="tab @( tab == name ? "open" : "" )" onclick=@( () => Open( name ) )>@name</div>
 		}
 	</div>
 	<div class="column">
@@ -91,6 +92,13 @@
 						<div class="button @( PlayerSettings.Get( PlayerSettings.DOWNLOADS ) == value ? "main" : "" )" onclick=@( () => PlayerSettings.Set( PlayerSettings.DOWNLOADS, value ) )>@title</div>
 					}
 				</div>
+				<div class="option">
+					<label class="option-name">Stored on this computer: @( stored is { } size ? $"{size / GIGABYTE:0.0} GB" : "..." )</label>
+					@if ( ServerSession.Client is null && stored > 0 )
+					{
+						<div class="button" onclick=@DeleteDownloads>@( is_sure ? "Press again to delete" : "Delete downloads" )</div>
+					}
+				</div>
 				break;
 			case BRIDGE:
 				<BridgePage></BridgePage>
@@ -148,9 +156,42 @@
 		("This menu", "ESC TWICE")
 	];
 
+	private const double GIGABYTE = 1024 * 1024 * 1024;
+
 	private string tab = KEYBOARD;
+	private long? stored;
+	private bool is_sure;
 
 	private static bool IsDark => GamePreferences.Theme == InterfaceTheme.Dark;
+
+	private void Open( string name )
+	{
+		tab = name;
+		is_sure = false;
+
+		if ( name == MULTIPLAYER )
+			_ = Measure();
+	}
+
+	private async Task Measure()
+	{
+		stored = await StoredDownloads.Measure();
+	}
+
+	// deletes what servers sent, once the player pressed twice
+	private async Task DeleteDownloads()
+	{
+		if ( !is_sure )
+		{
+			is_sure = true;
+			return;
+		}
+
+		is_sure = false;
+		stored = null;
+		await StoredDownloads.Delete();
+		await Measure();
+	}
 
 	private static void SetDark( bool is_dark )
 	{
@@ -175,6 +216,6 @@
 	protected override int BuildHash()
 	{
 		var settings = string.Concat( new[] { SoundSettings.MUTES_BEHIND, PlayerSettings.HEARS_VOICE, PlayerSettings.SHOWS_LOADING_PAGES, PlayerSettings.DOWNLOADS, PlayerSettings.SWITCHES_FAST, Captions.SHOWS, Captions.SPEECH_ONLY }.Select( PlayerSettings.Get ) );
-		return HashCode.Combine( tab, IsDark, settings, string.Concat( KEYS.Select( key => Input.GetButtonOrigin( key.Action, true ) ) ) );
+		return HashCode.Combine( tab, IsDark, settings, stored, is_sure, ServerSession.Client is null, string.Concat( KEYS.Select( key => Input.GetButtonOrigin( key.Action, true ) ) ) );
 	}
 }
