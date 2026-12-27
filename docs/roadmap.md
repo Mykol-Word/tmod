@@ -53,6 +53,7 @@ Testing against a server on the same machine:
 - [x] Mdl, vvd, vtx, phy, vtf, vmt, with skins, body groups and animations. Checked against every model and texture a dedicated server comes with
 - [x] Stand-ins for props, vehicles, map textures, characters and weapons, from s&box and its sandbox mode
 - [x] Stand-ins for effects, creatures, plants and house fronts
+- [x] Grass and pebbles on the ground
 - [x] Optional: read an installed gmod through the engine's mounts
 
 Done when: spectating a server shows its map, props and players moving.
@@ -68,11 +69,13 @@ Done when: spectating a server shows its map, props and players moving.
 - [x] Prediction of what the `SetupMove`, `Move` and `FinishMove` hooks change
 - [x] Entity interpolation, animated players and human npcs
 - [x] Shots, tracers, impacts and attack, reload and jump gestures of every player
+- [x] Sounds of the player's own gun, bullet impacts by surface, closed captions, fast weapon switch
 - [x] Hand gestures and taunts, with gmod's own taunt camera
 - [x] Player models from addons, moved with s&box's animations, and outfits for gmod's own characters
 - [x] Creature npcs, breaking props and bubbles
 - [x] Creatures' own movement: legs that step as fast as they go, and wings
 - [x] Sounds the server starts, the player's own steps and shots. Files servers provide are played, gmod's own are substituted by the ones listed in `Assets/stand_ins/sounds.txt`, and unknown ones are logged
+- [x] Made sounds for those no shipped one resembles. Measured against the originals, not judged by ear yet
 - [x] Soundscapes, with generated ambience for those of gmod itself
 - [x] Voice chat, and wordless stand-ins for spoken sentences and voice lines
 
@@ -105,6 +108,7 @@ Done when: gmod's own `includes/` loads without errors and its `hook`, `net` and
 - [ ] Videos and sentences. They log their names
 - [x] Sandbox, darkrp and trouble in terrorist town checked on a local server
 - [x] Trying it on public servers: sandbox, darkrp, terrortown, murder, prop hunt, deathrun and zombie survival join and draw
+- [ ] 100 frames a second on a full server. 24 armed bots and 250 props spread over a downtown map run at about 88
 - [ ] Playing on public servers with others
 - [ ] Gmod's own maps for players without gmod, on servers that do not send them
 
@@ -118,6 +122,9 @@ Done when: sandbox, then trouble in terrorist town, then darkrp are playable on 
 - [x] Particles from pcf files of addons, servers and maps. Systems whose files are not here are shown with s&box's own
 - [x] Particles that bend the light behind them
 - [x] Main menu, escape menu and server browser, with every server steam lists, favourites and those played before
+- [x] Starting a server of one's own from the menu
+- [ ] Joining a server a friend started that way, from another machine
+- [ ] A limit on stored addons, and a button to clear them
 - [x] Gmod's console, and alt with a number for the function keys
 - [ ] Bridge installer. Its code is typed in once on the menu's bridge page
 
