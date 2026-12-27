@@ -17,6 +17,9 @@ public sealed class EffectView : Component
 	private const int MAX_DECALS = 256;
 	private const float BRASS_SPEED = 150;
 	private const float PROBE = 8;
+	private const int BLUE_FLASH = 5;
+	private const float SHORTEST_TRACER = 128;
+	private const float ENERGY_SECONDS = 0.25f;
 	private const float SAME_SHOT = 0.04f;
 	private const float DECAL_DEPTH = 8;
 
@@ -38,6 +41,7 @@ public sealed class EffectView : Component
 	private static readonly (string Word, Shower Show)[] KINDS =
 	{
 		("bubble", ShowBubbles),
+		("ar2impact", ShowEnergyImpact),
 		("tracer", ShowTracer),
 		("muzzle", ShowMuzzle),
 		("shell", ShowBrass),
@@ -236,8 +240,15 @@ public sealed class EffectView : Component
 	{
 		var start = view.FindMuzzle( request.Entity )?.Position ?? request.Start;
 		var end = (Vector3)request.Origin;
+
+		if ( start.Distance( end ) < SHORTEST_TRACER )
+			return;
+
 		var tracer = GameObject.Clone( TRACER, new CloneConfig { Transform = new Transform( start, Rotation.LookAt( end - start ) ), StartEnabled = true } );
 		tracer.GetComponentInChildren<ITargetedEffect>()?.SetTarget( end );
+
+		if ( EnergyLook.IsTracer( request.Name ) )
+			EnergyLook.Tint( tracer );
 	}
 
 	private static void ShowMuzzle( EffectView view, in EffectRequest request )
@@ -251,7 +262,22 @@ public sealed class EffectView : Component
 			return;
 
 		view.last_flash = (request.Entity, 0);
-		view.Add( MUZZLE, view.FindMuzzle( request.Entity ) ?? new Transform( request.Origin, Rotation.From( request.Angles.X, request.Angles.Y, request.Angles.Z ) ), 1 );
+		var flash = view.Add( MUZZLE, view.FindMuzzle( request.Entity ) ?? new Transform( request.Origin, Rotation.From( request.Angles.X, request.Angles.Y, request.Angles.Z ) ), 1 );
+
+		if ( request.Flags == BLUE_FLASH )
+			EnergyLook.Tint( flash );
+	}
+
+	// lights up where a shot of energy ends
+	private static void ShowEnergyImpact( EffectView view, in EffectRequest request )
+	{
+		var glow = view.Add( MUZZLE, new Transform( request.Origin + request.Normal ), 1 );
+		EnergyLook.Tint( glow );
+
+		foreach ( var particles in glow.GetComponentsInChildren<ParticleEffect>() )
+		{
+			particles.Lifetime = ENERGY_SECONDS;
+		}
 	}
 
 	private static void ShowBrass( EffectView view, in EffectRequest request )

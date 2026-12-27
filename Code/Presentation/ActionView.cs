@@ -5,6 +5,9 @@ public readonly record struct Shot( int Count, float Spread, float Rise )
 {
 	// true for what hits by hand, only what is near
 	public bool IsMelee { get; init; }
+
+	// one bullet in this many leaves a tracer, or none if that is 0
+	public int TracerEvery { get; init; }
 }
 
 // shows the shots and gestures the server reports, whoever makes them
@@ -52,6 +55,7 @@ public sealed class ActionView : Component
 
 	private readonly HashSet<string> logged = new();
 	private ImpactSounds impacts;
+	private int fired;
 
 	public PlayerControl Player { get; set; }
 
@@ -318,20 +322,20 @@ public sealed class ActionView : Component
 		if ( World.Client.Entities.Find( action.GetInt( "m_iPlayer" ) ) is not { } shooter || World.Find( shooter.GetHandle() ) is not { } view )
 			return;
 
-		var shot = new Shot( action.GetInt( "m_iShots" ), action.GetFloat( "m_flSpread" ), action.GetFloat( "m_flSpreadY" ) );
-		ShowBullets( view, action.GetVector( "m_vecOrigin" ), action.GetVector( "m_vecDir" ), shot, action.GetInt( "m_iSeed" ), action.GetInt( "m_bDoTracers" ) != 0, action.GetInt( "m_bDoImpacts" ) != 0 );
+		var shot = new Shot( action.GetInt( "m_iShots" ), action.GetFloat( "m_flSpread" ), action.GetFloat( "m_flSpreadY" ) ) { TracerEvery = action.GetInt( "m_bDoTracers" ) };
+		ShowBullets( view, action.GetVector( "m_vecOrigin" ), action.GetVector( "m_vecDir" ), shot, action.GetInt( "m_iSeed" ), action.GetInt( "m_bDoImpacts" ) != 0 );
 	}
 
 	// shows a shot of the player's own, which the server leaves to this side
 	public void ShowOwnShot( Shot shot )
 	{
 		if ( World.FindIndex( World.Client.PlayerIndex ) is { } view && BulletApi.Allows( World.Lua, World.Lua.LocalPlayer, shot.Count, new( shot.Spread, shot.Rise, 0 ) ) )
-			ShowBullets( view, Player.Eyes.Position, Player.Eyes.Angles.Forward, shot, Game.Random.Int( int.MaxValue - 1 ), !shot.IsMelee, true );
+			ShowBullets( view, Player.Eyes.Position, Player.Eyes.Angles.Forward, shot, Game.Random.Int( int.MaxValue - 1 ), true );
 	}
 
-	private void ShowBullets( EntityView view, Vector3 origin, Vector3 forward, Shot shot, int seed, bool has_tracers, bool has_impacts )
+	private void ShowBullets( EntityView view, Vector3 origin, Vector3 forward, Shot shot, int seed, bool has_impacts )
 	{
-		var weapon = (view.IsLocal || view == World.Watched) && !World.ShowsPlayer ? Player.ViewWeapon.Model : view.Character?.Weapon;
+		var is_energy = World.Client.Entities.FindHandle( view.Entity.GetInt( "m_hActiveWeapon" ) ) is { } weapon && World.Client.GetClassName( weapon ) == EnergyLook.GUN;
 		var aim = Rotation.LookAt( forward );
 		var random = new Random( seed );
 		impacts.BeginShot();
@@ -347,16 +351,17 @@ public sealed class ActionView : Component
 				.IgnoreGameObjectHierarchy( Player.ViewWeapon.GameObject )
 				.Run();
 
-			if ( has_tracers && weapon.IsValid() )
-				weapon.DoTracerEffect( hit.EndPosition );
-			else if ( has_tracers )
-				Play( new EffectRequest( TRACER, hit.EndPosition ) { Start = origin, Entity = World.Lua.Entities.Find( view.Entity ) } );
+			if ( shot.TracerEvery > 0 && fired++ % shot.TracerEvery == 0 )
+				Play( new EffectRequest( is_energy ? EnergyLook.TRACER : TRACER, hit.EndPosition ) { Start = origin, Entity = World.Lua.Entities.Find( view.Entity ) } );
 
 			if ( !has_impacts || !hit.Hit )
 				continue;
 
 			BaseCombatWeapon.ImpactPrefab( hit.GameObject, hit.Surface, hit.EndPosition, hit.Normal, direction );
 			impacts.Play( origin, hit.EndPosition, view.Entity );
+
+			if ( is_energy )
+				Play( new EffectRequest( EnergyLook.IMPACT, hit.EndPosition ) { Normal = hit.Normal } );
 		}
 	}
 

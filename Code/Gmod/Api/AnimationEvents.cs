@@ -6,6 +6,7 @@ public sealed class AnimationEvents
 {
 	private const string HOOK = "FireAnimationEvent";
 	private const string MUZZLE_FLASH = "MuzzleFlash";
+	private const string BLUE_GUN = "COMBINE";
 	private const string SPARK = "Spark";
 	private const string BRASS = "ShellEject";
 	private const float BEFORE_START = -0.01f;
@@ -28,6 +29,7 @@ public sealed class AnimationEvents
 	private const int EJECT = 6001;
 	private const int FLASH = 5001;
 	private const int NPC_FLASH = 5003;
+	private const int BLUE_FLASH = 5;
 	private const int DISPATCH = 9001;
 	private const int ATTACHMENT_STEP = 10;
 	private const int MAX_FLASHES = 4;
@@ -104,7 +106,7 @@ public sealed class AnimationEvents
 				Show( lua, entity, scripted, words[0], int.TryParse( words.ElementAtOrDefault( 1 ), out var attached ) ? attached : 0 );
 				return;
 			case "AE_MUZZLEFLASH" or "AE_NPC_MUZZLEFLASH":
-				Show( lua, entity, scripted, MUZZLE_FLASH, 1 );
+				Show( lua, entity, scripted, MUZZLE_FLASH, 1, BLUE_GUN.Equals( words.FirstOrDefault(), StringComparison.OrdinalIgnoreCase ) ? BLUE_FLASH : 0 );
 				return;
 		}
 
@@ -145,10 +147,10 @@ public sealed class AnimationEvents
 			lua.Sounds.Play( new SoundRequest( surface.GetStep( side == RIGHT ) ) { Source = entity }, happening.Number < LOUD_STEPS ? SOFT : 1 );
 	}
 
-	private static void Show( ClientLua lua, LuaEntity entity, LuaEntity scripted, string effect, int attachment )
+	private static void Show( ClientLua lua, LuaEntity entity, LuaEntity scripted, string effect, int attachment, int flags = 0 )
 	{
 		var (position, angles) = lua.GetAttachmentPlace( entity, attachment );
-		lua.Effects.Play( effect, new EffectRequest( effect, position ) { Start = position, Angles = angles, Normal = SourceMath.GetAxes( angles ).Forward, Entity = scripted, Attachment = attachment } );
+		lua.Effects.Play( effect, new EffectRequest( effect, position ) { Start = position, Angles = angles, Normal = SourceMath.GetAxes( angles ).Forward, Entity = scripted, Attachment = attachment, Flags = flags } );
 	}
 
 	// starts particles from the words of an event: their name, where they are, and which attachment by number or name

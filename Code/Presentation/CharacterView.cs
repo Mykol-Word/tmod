@@ -225,6 +225,9 @@ public sealed class CharacterView
 			held = (name, real);
 			weapon?.Delete();
 			weapon = real is not null ? new HeldWeapon( body, real ) : stand_in is not null ? new HeldWeapon( body, stand_in ) : HeldItem.IsItem( "", model ) ? new HeldWeapon( body, model ) : null;
+			if ( name == EnergyLook.GUN && Weapon.IsValid() )
+				EnergyLook.Apply( Weapon );
+
 			beam = name == PlayerControl.PHYSGUN ? Weapon.AddComponent<Physgun>() : null;
 			usual_hold_type = stand_in?.HoldType ?? "none";
 			gmod_hold_type = null;

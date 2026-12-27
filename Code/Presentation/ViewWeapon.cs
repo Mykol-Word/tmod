@@ -17,12 +17,12 @@ public sealed class ViewWeapon : Component
 	// what gmod's own weapons hit with
 	private static readonly Dictionary<string, Shot> HITS = new()
 	{
-		["weapon_pistol"] = new( 1, 0.03f, 0.03f ),
-		["weapon_alyxgun"] = new( 1, 0.02618f, 0.02618f ),
-		["weapon_357"] = new( 1, 0, 0 ),
-		["weapon_smg1"] = new( 1, 0.04362f, 0.04362f ),
-		["weapon_ar2"] = new( 1, 0.02618f, 0.02618f ),
-		["weapon_shotgun"] = new( 7, 0.08716f, 0.08716f ),
+		["weapon_pistol"] = new( 1, 0.03f, 0.03f ) { TracerEvery = 2 },
+		["weapon_alyxgun"] = new( 1, 0.02618f, 0.02618f ) { TracerEvery = 2 },
+		["weapon_357"] = new( 1, 0, 0 ) { TracerEvery = 4 },
+		["weapon_smg1"] = new( 1, 0.04362f, 0.04362f ) { TracerEvery = 2 },
+		[EnergyLook.GUN] = new( 1, 0.02618f, 0.02618f ) { TracerEvery = 2 },
+		["weapon_shotgun"] = new( 7, 0.08716f, 0.08716f ) { TracerEvery = 4 },
 		["weapon_crowbar"] = new( 1, 0, 0 ) { IsMelee = true },
 		["weapon_stunstick"] = new( 1, 0, 0 ) { IsMelee = true }
 	};
@@ -200,6 +200,8 @@ public sealed class ViewWeapon : Component
 
 		if ( is_item )
 			HeldItem.Replace( model, world_model );
+		else if ( name == EnergyLook.GUN )
+			EnergyLook.Apply( model );
 
 		if ( model.GetComponent<PhygunViewmodel>().IsValid() )
 			model.AddComponent<PhysgunScreen>();
