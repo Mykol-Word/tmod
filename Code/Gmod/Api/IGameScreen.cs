@@ -48,6 +48,9 @@ public interface IGameScreen
 
 	void AddChat( IReadOnlyList<ChatPiece> pieces );
 
+	// shows a text in the middle for a moment
+	void ShowCentered( string text );
+
 	// starts or stops typing in the chat
 	void OpenChat( bool is_team );
 	void CloseChat();
@@ -128,6 +131,11 @@ public sealed class BareScreen : IGameScreen
 	public void AddChat( IReadOnlyList<ChatPiece> pieces )
 	{
 		OnChat?.Invoke( string.Concat( pieces.Select( piece => piece.Text ) ) );
+	}
+
+	public void ShowCentered( string text )
+	{
+		OnChat?.Invoke( text );
 	}
 
 	public void OpenChat( bool is_team )

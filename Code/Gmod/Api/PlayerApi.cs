@@ -208,6 +208,8 @@ public static class PlayerApi
 
 			if ( place == TextPlace.Talk )
 				lua.Screen.AddChat( [new ChatPiece( call.String( 3 ), null )] );
+			else if ( place == TextPlace.Center )
+				lua.Screen.ShowCentered( call.String( 3 ) );
 			else
 				lua.Print( call.String( 3 ) + "\n" );
 

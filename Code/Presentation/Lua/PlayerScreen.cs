@@ -238,6 +238,11 @@ public sealed class PlayerScreen : IGameScreen
 		OnChat?.Invoke( pieces );
 	}
 
+	public void ShowCentered( string text )
+	{
+		Effects?.Add( HudText.InCenter( LuaText.FromBytes( text ) ) );
+	}
+
 	public void OpenUrl( string url )
 	{
 		Game.Overlay.OpenUrl( url );
