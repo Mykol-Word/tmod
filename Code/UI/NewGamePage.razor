@@ -7,42 +7,53 @@
 
 @* starts the player's own server on a map, like gmod's page of the same name *@
 <root class="menu-page wide">
+	<div class="top">
+		<label class="heading">Start New Game</label>
+	</div>
 	@if ( status is null || problem.Length > 0 )
 	{
-		<label class="heading">Start New Game</label>
-		<Label class="text" Tokenize=@false Text=@( problem.Length > 0 ? problem : "Asking the bridge" ) />
+		<Label class="body" Tokenize=@false Text=@( problem.Length > 0 ? problem : "Loading" ) />
 	}
 	else if ( status.State is HostState.Missing or HostState.Installing )
 	{
-		<label class="heading">Start New Game</label>
-		<label class="text">Needs the free Garry's Mod dedicated server: a 4 GB download, 7 GB on disk.</label>
-		@if ( status.State == HostState.Installing )
-		{
-			<div class="track">
-				<div class="done" style="width: @( (int)(status.Progress * 100) )%"></div>
+		<div class="body">
+			<div class="line">
+				<label class="line-name">Garry's Mod Dedicated Server, 7 GB</label>
+				@if ( status.State == HostState.Installing )
+				{
+					<label>@( status.Progress > 0 ? $"{(int)(status.Progress * 100)}%" : "Getting ready" )</label>
+				}
+				else
+				{
+					<div class="button main" onclick=@( () => Ask( HostFrame.Install ) )>Install</div>
+				}
 			</div>
-			<label class="text">@( status.Progress > 0 ? $"{(int)(status.Progress * 100)}%" : "Getting ready" )</label>
-		}
-		else
-		{
-			<Label class="text" Tokenize=@false Text=@status.Problem />
-			<div class="button main install" onclick=@( () => Ask( HostFrame.Install ) )>Install</div>
-		}
+			@if ( status.State == HostState.Installing )
+			{
+				<div class="track">
+					<div class="done" style="width: @( (int)(status.Progress * 100) )%"></div>
+				</div>
+			}
+			@if ( status.Problem.Length > 0 )
+			{
+				<Label class="problem" Tokenize=@false Text=@status.Problem />
+			}
+		</div>
 	}
 	else
 	{
 		<div class="lists">
-			<div class="categories">
+			<div class="column choices">
 				<TextEntry class="field" Placeholder="Search" Value:bind=@search />
 				@foreach ( var group in groups )
 				{
-					<div class="category @( group.Title == category ? "open" : "" )" onclick=@( () => category = group.Title ) @key=@group.Title>
-						<Label class="category-name" Tokenize=@false Text=@group.Title />
+					<div class="choice @( group.Title == category ? "open" : "" )" onclick=@( () => category = group.Title ) @key=@group.Title>
+						<Label class="choice-name" Tokenize=@false Text=@group.Title />
 						<label class="count">@group.Maps.Count( IsFound )</label>
 					</div>
 				}
 			</div>
-			<div class="maps">
+			<div class="column maps">
 				@foreach ( var name in Shown )
 				{
 					<div class="map-tile @( name == map ? "open" : "" )" onclick=@( () => map = name ) ondoubleclick=@Start @key=@name>
@@ -59,31 +70,39 @@
 					</div>
 				}
 			</div>
-			<div class="game-settings">
-				<label class="caption">Gamemode</label>
-				<DropDown Options=@gamemode_options Value=@gamemode.Name ValueChanged=@PickGamemode Tokenize=@false />
-				<label class="caption">Players</label>
-				<DropDown Options=@PLAYER_OPTIONS Value=@( $"{players}" ) ValueChanged=@PickPlayers />
+			<div class="column game-settings">
 				<div class="scroll">
+					<div class="line">
+						<label class="line-name">Gamemode</label>
+						<DropDown Options=@gamemode_options Value=@gamemode.Name ValueChanged=@PickGamemode Tokenize=@false />
+					</div>
+					<div class="line">
+						<label class="line-name">Players</label>
+						<DropDown Options=@PLAYER_OPTIONS Value=@( $"{players}" ) ValueChanged=@PickPlayers />
+					</div>
 					@if ( players > 1 )
 					{
-						<label class="caption">Server name</label>
-						<TextEntry class="field" Value:bind=@server_name />
-						<label class="caption">Password</label>
-						<TextEntry class="field" Placeholder="None" Value:bind=@password />
-						<label class="caption">Who can join</label>
-						<DropDown Options=@REACH_OPTIONS Value=@( $"{reach}" ) ValueChanged=@PickReach />
-						@if ( reach == HostReach.Internet )
-						{
-							<label class="text">Needs udp port 27015 forwarded</label>
-						}
+						<div class="line">
+							<label class="line-name">Name</label>
+							<TextEntry class="field" Value:bind=@server_name />
+						</div>
+						<div class="line">
+							<label class="line-name">Password</label>
+							<TextEntry class="field" Value:bind=@password />
+						</div>
+						<div class="line" tooltip=@( reach == HostReach.Internet ? "Needs udp port 27015 forwarded" : "" )>
+							<label class="line-name">Who can join</label>
+							<DropDown Options=@REACH_OPTIONS Value=@( $"{reach}" ) ValueChanged=@PickReach />
+						</div>
 					}
-					<label class="caption">Workshop collection</label>
-					<TextEntry class="field" Placeholder="Collection id" Value:bind=@collection />
+					<div class="line">
+						<label class="line-name">Collection id</label>
+						<TextEntry class="field" Value:bind=@collection />
+					</div>
 					@foreach ( var setting in gamemode.Settings.Where( setting => !setting.IsSwitch ) )
 					{
-						<div class="setting" tooltip=@setting.Help @key=@setting.Name>
-							<Label class="setting-name" Tokenize=@false Text=@GetTitle( setting.Text ) />
+						<div class="line" tooltip=@setting.Help @key=@setting.Name>
+							<Label class="line-name" Tokenize=@false Text=@GetTitle( setting.Text ) />
 							@if ( setting.Choices.Count > 0 )
 							{
 								<DropDown Options=@setting.Choices.Select( choice => new Option( GetTitle( choice.Text ), choice.Value ) ).ToList() Value=@GetValue( setting ) ValueChanged=@( (string value) => SetValue( setting, value ) ) />
@@ -96,14 +115,17 @@
 					}
 					@foreach ( var setting in gamemode.Settings.Where( setting => setting.IsSwitch ) )
 					{
-						<div class="setting" tooltip=@setting.Help @key=@setting.Name>
-							<Label class="setting-name" Tokenize=@false Text=@GetTitle( setting.Text ) />
+						<div class="line" tooltip=@setting.Help @key=@setting.Name>
+							<Label class="line-name" Tokenize=@false Text=@GetTitle( setting.Text ) />
 							<SwitchControl Value=@( GetValue( setting ) == "1" ) OnValueChanged=@( (bool value) => SetValue( setting, value ? "1" : "0" ) ) />
 						</div>
 					}
 				</div>
-				<div class="button main" onclick=@Start>Start Game</div>
 			</div>
+		</div>
+		<div class="foot">
+			<div class="space"></div>
+			<div class="button main" onclick=@Start>Start Game</div>
 		</div>
 	}
 </root>

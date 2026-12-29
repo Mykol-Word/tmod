@@ -1,0 +1,10 @@
+{
+  "UI": true,
+  "Volume": "0.3",
+  "Pitch": "0.97,1.03,1",
+  "Sounds": [
+    "ui/sounds/soft_press.vsnd"
+  ],
+  "__references": [],
+  "__version": 1
+}

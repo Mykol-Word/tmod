@@ -34,6 +34,11 @@ public sealed class Physgun : Component
 	/// </summary>
 	[Property, Group( "Beam" )] public Vector2 BeamWidth { get; set; } = new( 0.4f, 1.1f );
 
+	/// <summary>
+	/// Leaves out the sounds of the beam and of what it grabs.
+	/// </summary>
+	[Property] public bool IsSilent { get; set; }
+
 	Vector3.SpringDamped middleSpring = new Vector3.SpringDamped( 0, 0 );
 
 	float _prevBeamDistance;
@@ -75,10 +80,19 @@ public sealed class Physgun : Component
 	protected override void OnStart()
 	{
 		BeamRenderer = GameObject.Clone( BeamPrefab, new CloneConfig { Parent = GameObject, StartEnabled = false } ).GetComponent<LineRenderer>( true );
+		Silence( BeamRenderer.GameObject );
 		BeamRenderer.Width = BeamRenderer.Width with { ValueRange = BeamWidth };
 	}
 
 	protected override void OnDestroy() => HideBeam();
+
+	void Silence( GameObject effect )
+	{
+		if ( !IsSilent ) return;
+
+		foreach ( var sound in effect.GetComponentsInChildren<SoundPointComponent>( true ) )
+			sound.Enabled = false;
+	}
 
 	/// <summary>
 	/// Shows the beam from the muzzle to a point, which may be on an object it holds.
@@ -101,7 +115,11 @@ public sealed class Physgun : Component
 			{
 				_grabEffect = GameObject.Clone( GrabEffectPrefab, endTx );
 				if ( _grabEffect.IsValid() && _grabEffect.GetComponent<PhysgunGrabSpark>()?.Spark is { } spark )
-					GameObject.Clone( spark, new CloneConfig { Transform = endTx, StartEnabled = true } );
+				{
+					var sparks = GameObject.Clone( spark, new CloneConfig { Transform = endTx, StartEnabled = false } );
+					Silence( sparks );
+					sparks.Enabled = true;
+				}
 			}
 
 			if ( _grabEffect.IsValid() )

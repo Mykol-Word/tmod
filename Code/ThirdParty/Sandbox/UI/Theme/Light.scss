@@ -1,13 +1,13 @@
 // Light palette
 
-$ui-blue: #3e83eb;
-$ui-blue-soft: rgba( $ui-blue, 0.14 );
+$ui-accent: #2a9d56;
+$ui-accent-soft: rgba( $ui-accent, 0.14 );
 $ui-danger: #d04040;
 
-// a row of a menu under the mouse, a stronger blue than the soft one of the lists
-$ui-hover-fill: rgba( $ui-blue, 0.35 );
-$ui-hover-border: rgba( $ui-blue, 0.68 );
-$ui-selected-bg: $ui-blue;
+// a row of a menu under the mouse, a stronger green than the soft one of the lists
+$ui-hover-fill: rgba( $ui-accent, 0.35 );
+$ui-hover-border: rgba( $ui-accent, 0.68 );
+$ui-selected-bg: $ui-accent;
 $ui-selected-text: white;
 
 // text inside a section
@@ -23,7 +23,7 @@ $ui-menu-body: rgba( 222, 229, 235, 0.94 );
 $ui-catalog-surface: rgba( 246, 248, 250, 0.94 );
 $ui-resource-preview-bg: #c9ced3;
 $ui-resource-preview-hover-bg: #b9bfc5;
-$ui-catalog-selected-bg: #2967ba;
+$ui-catalog-selected-bg: $brand-deep;
 $ui-button-bg: $ui-catalog-selected-bg;
 $ui-sidebar-heading-text: $ui-catalog-selected-bg;
 

@@ -14,13 +14,11 @@ public sealed class MenuBackdrop : Component
 	[Property, Group( "Props" )] public float BobHeight { get; set; } = 3f;
 	[Property, Group( "Props" ), Description( "degrees a second" )] public float TurnSpeed { get; set; } = 6f;
 
-	[Property, Group( "Ground" )] public ModelRenderer Ground { get; set; }
-	[Property, Group( "Ground" ), Description( "a gmod material, shown as it is on maps" )] public string GroundMaterial { get; set; } = "nature/grassfloor002a";
-	[Property, Group( "Ground" ), Description( "how often the material repeats" )] public float GroundTiles { get; set; } = 60f;
-
 	[Property, Group( "Physgun" ), Description( "whose hand the physgun is in" )] public SkinnedModelRenderer Holder { get; set; }
 	[Property, Group( "Physgun" )] public GameObject Weapon { get; set; }
-	[Property, Group( "Physgun" ), Description( "what the beam ends at" )] public GameObject Held { get; set; }
+	[Property, Group( "Physgun" ), Description( "what the beam lifts" )] public GameObject Held { get; set; }
+	[Property, Group( "Physgun" ), Description( "where on it the beam ends" )] public Vector3 Grip { get; set; }
+	[Property, Group( "Physgun" )] public Color BeamColour { get; set; } = new( 0.45f, 1f, 0.6f );
 
 	private readonly List<Vector3> places = [];
 	private Physgun physgun;
@@ -29,13 +27,11 @@ public sealed class MenuBackdrop : Component
 	protected override void OnAwake()
 	{
 		physgun = AddComponent<Physgun>();
+		physgun.IsSilent = true;
 	}
 
 	protected override void OnStart()
 	{
-		var grass = StandInMaterials.For( GroundMaterial ).CreateCopy();
-		grass.Set( "g_vTiles", new Vector2( GroundTiles ) );
-		Ground.MaterialOverride = grass;
 		start = Eye.WorldRotation;
 		places.AddRange( Floating.Select( prop => prop.WorldPosition ) );
 	}
@@ -47,7 +43,7 @@ public sealed class MenuBackdrop : Component
 
 		Weapon.WorldTransform = hand.WithScale( Weapon.WorldScale );
 		var muzzle = Weapon.GetComponent<BaseWeaponModel>().GetMuzzleTransform();
-		physgun.UpdateBeam( muzzle, muzzle.Forward, Held.WorldPosition, -muzzle.Forward, true, Physgun.DefaultBeamColor );
+		physgun.UpdateBeam( muzzle, muzzle.Forward, Held.WorldTransform.PointToWorld( Grip ), -muzzle.Forward, true, BeamColour );
 	}
 
 	protected override void OnUpdate()

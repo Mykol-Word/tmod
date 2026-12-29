@@ -9,20 +9,25 @@ public static class PairingCode
 
 	public static bool IsSaved => is_saved ??= FileSystem.Data.FileExists( CODE_FILE );
 
-	// saves the pairing code shown in the bridge window
-	[ConCmd( "gmod_pair" )]
+	// keeps the code the bridge gave once the player allowed it
 	public static void Save( string code )
 	{
 		FileSystem.Data.WriteAllText( CODE_FILE, code );
 		is_saved = true;
-		Log.Info( "pairing code saved" );
+	}
+
+	// drops a code the bridge no longer takes
+	public static void Forget()
+	{
+		FileSystem.Data.DeleteFile( CODE_FILE );
+		is_saved = false;
 	}
 
 	// returns the saved code, throwing if there is none
 	public static string Load()
 	{
 		if ( !IsSaved )
-			throw new InvalidOperationException( "run gmod_pair with the code from the bridge window first" );
+			throw new InvalidOperationException( "the bridge is not set up yet, see the bridge page of the menu" );
 
 		return FileSystem.Data.ReadAllText( CODE_FILE );
 	}

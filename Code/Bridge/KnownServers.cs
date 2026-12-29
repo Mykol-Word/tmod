@@ -27,6 +27,12 @@ public static class KnownServers
 		return All.Exists( server => server.Address == address && server.IsFavorite );
 	}
 
+	// returns what a server called itself last, or its address
+	public static string GetName( string address )
+	{
+		return All.Find( server => server.Address == address ) is { Name.Length: > 0 } known ? known.Name : address;
+	}
+
 	// marks a server as a favourite, or no longer as one
 	public static void SetFavorite( string address, string name, bool is_favorite )
 	{

@@ -28,7 +28,7 @@ public partial class Notices : PanelComponent
 	/// <summary>
 	/// The colour of a notice's icon, and its timer bar, unless it is given another
 	/// </summary>
-	public static readonly Color DefaultColor = new Color( 0.302f, 0.565f, 0.988f ); // 4D90FC
+	public static readonly Color DefaultColor = new Color( 0.184f, 0.749f, 0.357f ); // 2FBF5B
 
 	/// <summary>
 	/// Displays an icon in the default colour and already formatted text.

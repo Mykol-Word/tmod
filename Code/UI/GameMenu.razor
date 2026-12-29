@@ -6,7 +6,7 @@
 <root class="@( IsPlaying ? "playing" : "" )">
 	<div class="side">
 		<div class="logo">
-			<div class="mark">t</div>
+			<Image class="mark" Texture=@Texture.Load( "ui/logo.png" ) />
 			<label class="name">terry's mod</label>
 		</div>
 		@if ( IsPlaying )
@@ -22,15 +22,13 @@
 		<div class="item @GetClass( MenuPage.Servers )" onclick=@( () => Open( MenuPage.Servers ) )>Find Multiplayer Game</div>
 		<div class="item @GetClass( MenuPage.Address )" onclick=@( () => Open( MenuPage.Address ) )>Join by Address</div>
 		<div class="gap"></div>
+		<div class="item @GetClass( MenuPage.Addons )" onclick=@( () => Open( MenuPage.Addons ) )>Addons</div>
 		<div class="item @GetClass( MenuPage.Options )" onclick=@( () => Open( MenuPage.Options ) )>Options</div>
 		@if ( IsPlaying )
 		{
 			<div class="item @GetClass( MenuPage.Console )" onclick=@( () => Open( MenuPage.Console ) )>Console</div>
 		}
-		@if ( !PairingCode.IsSaved )
-		{
-			<div class="item @GetClass( MenuPage.Bridge )" onclick=@( () => Open( MenuPage.Bridge ) )>Bridge</div>
-		}
+		<div class="item @( Shown == MenuPage.Bridge ? "open" : "" )" onclick=@( () => Open( MenuPage.Bridge ) )>Bridge</div>
 		<div class="gap"></div>
 		@if ( IsPlaying )
 		{
@@ -50,7 +48,7 @@
 		}
 	</div>
 	<div class="content">
-		@switch ( page )
+		@switch ( Shown )
 		{
 			case MenuPage.NewGame:
 				<NewGamePage></NewGamePage>
@@ -60,6 +58,9 @@
 				break;
 			case MenuPage.Address:
 				<AddressPage></AddressPage>
+				break;
+			case MenuPage.Addons:
+				<AddonsPage></AddonsPage>
 				break;
 			case MenuPage.Options:
 				<OptionsPage></OptionsPage>
@@ -82,21 +83,35 @@
 		NewGame,
 		Servers,
 		Address,
+		Addons,
 		Options,
 		Bridge,
 		Console
 	}
 
-	private MenuPage page = PairingCode.IsSaved ? MenuPage.None : MenuPage.Bridge;
+	private MenuPage page;
+
+	// true while nothing can be done, as the bridge is not there or not set up
+	private static bool IsLocked => !IsPlaying && !BridgeLink.IsReady;
+
+	// the page to show, which is the bridge's for as long as that is what is missing
+	private MenuPage Shown => IsLocked ? MenuPage.Bridge : page;
 
 	private static bool IsPlaying => ServerSession.Player.IsValid();
 
-	private string GetClass( MenuPage target ) => page == target ? "open" : "";
+	private string GetClass( MenuPage target ) => IsLocked ? "locked" : page == target ? "open" : "";
+
+	public override void Tick()
+	{
+		base.Tick();
+		BridgeLink.Update();
+	}
 
 	// shows a page, or hides it if it is the one shown
 	private void Open( MenuPage target )
 	{
-		page = page == target ? MenuPage.None : target;
+		if ( !IsLocked )
+			page = page == target ? MenuPage.None : target;
 	}
 
 	private static void Resume()
@@ -112,6 +127,6 @@
 
 	protected override int BuildHash()
 	{
-		return HashCode.Combine( page, IsPlaying, PairingCode.IsSaved, ServerSession.Status, ServerSession.Client?.ServerName );
+		return HashCode.Combine( page, IsPlaying, BridgeLink.State, ServerSession.Status, ServerSession.Client?.ServerName );
 	}
 }

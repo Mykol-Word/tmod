@@ -1,0 +1,21 @@
+// the game's own colour, shared by its menu and everything over a server
+$brand: #2fbf5b;
+$brand-light: #6fe394;
+$brand-fill: #23964a;
+$brand-deep: #1c7a40;
+
+// something to click, heard unless it can't be used
+@mixin clickable
+{
+	cursor: pointer;
+
+	&:hover:not( .locked )
+	{
+		sound-in: "ui/sounds/soft_over.sound";
+	}
+
+	&:active:not( .locked )
+	{
+		sound-in: "ui/sounds/soft_press.sound";
+	}
+}

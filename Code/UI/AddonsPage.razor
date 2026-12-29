@@ -1,0 +1,136 @@
+@using System
+@using System.Threading.Tasks
+@using Sandbox.UI
+@inherits Panel
+
+@* everything servers had the player download, to look through and delete *@
+<root class="menu-page wide">
+	<div class="top">
+		<label class="heading">Addons</label>
+		@foreach ( var (title, kind) in KINDS )
+		{
+			<div class="tab @( kind == shown_kind ? "open" : "" )" onclick=@( () => Open( kind ) )>@title</div>
+		}
+		<div class="space"></div>
+		<TextEntry class="field search" Placeholder="Search" Value:bind=@search />
+	</div>
+	<div class="column list">
+		<VirtualList class="rows" ItemHeight=@( 44f ) Items=@( Shown.ToList<object>() )>
+			<Item Context="entry">
+				@{ var item = (StoredItem)entry; }
+				<div class="stored @( picked.Contains( item ) ? "open" : "" )" onclick=@( () => Pick( item ) )>
+					<i>@( picked.Contains( item ) ? "check_box" : "check_box_outline_blank" )</i>
+					<Label class="title" Tokenize=@false Text=@item.Name />
+					<Label class="about" Tokenize=@false Text=@item.About />
+					<label class="size">@GetSize( item.Size )</label>
+				</div>
+			</Item>
+		</VirtualList>
+		@if ( !Shown.Any() )
+		{
+			<label class="empty">@( is_busy ? "Loading" : "Nothing here" )</label>
+		}
+	</div>
+	<div class="foot">
+		<div class="button" onclick=@PickAll>@( IsAllPicked ? "Select none" : "Select all" )</div>
+		<label>@( $"{GetSize( items.Sum( item => item.Size ) )} total" )</label>
+		<div class="space"></div>
+		@if ( ServerSession.IsBusy )
+		{
+			<label>Disconnect to delete</label>
+		}
+		else if ( picked.Count > 0 && is_sure )
+		{
+			<div class="button" onclick=@( () => is_sure = false )>Cancel</div>
+			<div class="button danger" onclick=@Delete>@( $"Delete {picked.Count}?" )</div>
+		}
+		else if ( picked.Count > 0 )
+		{
+			<div class="button danger" onclick=@( () => is_sure = true )>@( $"Delete {picked.Count} ({GetSize( picked.Sum( item => item.Size ) )})" )</div>
+		}
+	</div>
+</root>
+
+@code
+{
+	private const double MEGABYTE = 1024 * 1024;
+	private const double GIGABYTE = MEGABYTE * 1024;
+
+	private static readonly (string Title, StoredKind Kind)[] KINDS =
+	[
+		("Workshop", StoredKind.Addon),
+		("Servers", StoredKind.Server),
+		("Maps", StoredKind.Map),
+		("Other", StoredKind.Other)
+	];
+
+	private readonly HashSet<StoredItem> picked = new();
+	private List<StoredItem> items = new();
+	private StoredKind shown_kind = StoredKind.Addon;
+	private string search = "";
+	private bool is_busy;
+	private bool is_sure;
+
+	private IEnumerable<StoredItem> Shown => items.Where( item => item.Kind == shown_kind && (item.Name.Contains( search, StringComparison.OrdinalIgnoreCase ) || item.About.Contains( search )) );
+
+	private bool IsAllPicked => Shown.Any() && Shown.All( picked.Contains );
+
+	protected override void OnAfterTreeRender( bool is_first )
+	{
+		if ( is_first )
+			_ = Read();
+	}
+
+	private async Task Read()
+	{
+		is_busy = true;
+		items = await StoredDownloads.List();
+		is_busy = false;
+		StateHasChanged();
+	}
+
+	private void Open( StoredKind kind )
+	{
+		shown_kind = kind;
+		picked.Clear();
+		is_sure = false;
+	}
+
+	private void Pick( StoredItem item )
+	{
+		is_sure = false;
+
+		if ( !picked.Remove( item ) )
+			picked.Add( item );
+	}
+
+	private void PickAll()
+	{
+		is_sure = false;
+
+		if ( IsAllPicked )
+			picked.Clear();
+		else
+			picked.UnionWith( Shown );
+	}
+
+	private async Task Delete()
+	{
+		if ( ServerSession.IsBusy )
+			return;
+
+		var unwanted = picked.ToList();
+		picked.Clear();
+		is_sure = false;
+		items = items.Except( unwanted ).ToList();
+		await StoredDownloads.Delete( unwanted );
+		await Read();
+	}
+
+	private static string GetSize( long bytes ) => bytes >= GIGABYTE ? $"{bytes / GIGABYTE:0.0} GB" : $"{bytes / MEGABYTE:0.0} MB";
+
+	protected override int BuildHash()
+	{
+		return HashCode.Combine( items, shown_kind, search, picked.Count, picked.Sum( item => item.Size ), is_busy, is_sure, ServerSession.IsBusy );
+	}
+}

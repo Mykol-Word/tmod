@@ -28,11 +28,27 @@ public sealed class BridgeConnection : IDisposable
 	// false once the bridge is gone, which nothing comes back from
 	public bool IsConnected => socket.IsConnected;
 
+	// true if the bridge is from before what this game needs
+	public bool IsOutdated { get; private set; }
+
 	// connects to a running bridge and pairs with it, throwing if either fails
 	public async Task Connect( string pairing_code )
 	{
 		await ConnectSocket();
-		await Request( BridgeFrame.Hello, pairing_code );
+		await Pair( pairing_code );
+	}
+
+	// shows the bridge that the player allowed this game, throwing if the code is not its own
+	public async Task Pair( string pairing_code )
+	{
+		var version = await Request( BridgeFrame.Hello, pairing_code );
+		IsOutdated = version.Length == 0 || version[0] < BridgeVersion.CURRENT;
+	}
+
+	// returns the pairing code once the player allows it in the bridge's window, throwing if they do not
+	public async Task<string> AskForCode()
+	{
+		return Encoding.UTF8.GetString( await Request( BridgeFrame.Pair, "" ) );
 	}
 
 	// points the bridge at a server given as host:port, throwing if it cannot be reached
@@ -58,6 +74,12 @@ public sealed class BridgeConnection : IDisposable
 			throw new InvalidOperationException( Encoding.UTF8.GetString( answer.AsSpan( 1 ) ) );
 
 		return new BridgeFile( BitConverter.ToInt64( answer, 1 ), BitConverter.ToUInt32( answer, 1 + sizeof( long ) ) );
+	}
+
+	// tells the bridge that the game has all of the file it has ready, so that it need not keep a copy
+	public void ConfirmStored()
+	{
+		_ = SendFrame( BridgeFrame.Stored, Array.Empty<byte>() );
 	}
 
 	// writes the file the bridge has ready to a stream
@@ -151,8 +173,8 @@ public sealed class BridgeConnection : IDisposable
 			socket?.Dispose();
 	}
 
-	// opens a socket on the first port a bridge answers on
-	private async Task ConnectSocket()
+	// opens a socket on the first port a bridge answers on, throwing if there is none
+	public async Task ConnectSocket()
 	{
 		foreach ( var port in PORTS )
 		{

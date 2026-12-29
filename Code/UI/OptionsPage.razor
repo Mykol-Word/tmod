@@ -1,34 +1,33 @@
 @using System
-@using System.Threading.Tasks
 @using Sandbox
 @using Sandbox.UI
 @inherits Panel
 
 @* the settings gmod has pages for, each with a way to s&box's own *@
-<root class="menu-page">
-	<label class="heading">Options</label>
-	<div class="bar">
+<root class="menu-page options">
+	<div class="top">
+		<label class="heading">Options</label>
 		@foreach ( var name in TABS )
 		{
 			<div class="tab @( tab == name ? "open" : "" )" onclick=@( () => Open( name ) )>@name</div>
 		}
 	</div>
-	<div class="column">
+	<div class="body">
 		@switch ( tab )
 		{
 			case KEYBOARD:
 				<div class="binds">
 					@foreach ( var (title, action) in KEYS )
 					{
-						<div class="bind">
-							<label class="bind-name">@title</label>
+						<div class="bind line">
+							<label class="line-name">@title</label>
 							<label class="cap">@( Input.GetButtonOrigin( action, true )?.ToUpperInvariant() ?? "none" )</label>
 						</div>
 					}
 					@foreach ( var (title, keys) in FIXED_KEYS )
 					{
-						<div class="bind">
-							<label class="bind-name">@title</label>
+						<div class="bind line">
+							<label class="line-name">@title</label>
 							<label class="cap">@keys</label>
 						</div>
 					}
@@ -42,12 +41,12 @@
 			case AUDIO:
 				@foreach ( var (title, setting) in VOLUMES )
 				{
-					<div class="option">
-						<label class="option-name">@title</label>
+					<div class="line">
+						<label class="line-name">@title</label>
 						<SliderControl Min=@( 0f ) Max=@( 100f ) Step=@( 1f ) Value=@( PlayerSettings.GetNumber( setting ) * 100 ) OnValueChanged=@( (float value) => SetVolume( setting, value ) )></SliderControl>
 					</div>
 				}
-				@Switch( "Silence the audio while the game window is in the background", SoundSettings.MUTES_BEHIND )
+				@Switch( "Mute in the background", SoundSettings.MUTES_BEHIND )
 				@Switch( "Captions", Captions.SHOWS )
 				@if ( PlayerSettings.IsOn( Captions.SHOWS ) )
 				{
@@ -62,46 +61,36 @@
 				</div>
 				break;
 			case VOICE:
-				@Switch( "Enable voice in this game", PlayerSettings.HEARS_VOICE )
-				<div class="option">
-					<label class="option-name">Voice receive volume</label>
+				@Switch( "Voice chat", PlayerSettings.HEARS_VOICE )
+				<div class="line">
+					<label class="line-name">Voice volume</label>
 					<SliderControl Min=@( 0f ) Max=@( 100f ) Step=@( 1f ) Value=@( PlayerSettings.GetNumber( SoundSettings.SPEECH ) * 100 ) OnValueChanged=@( (float value) => SetVolume( SoundSettings.SPEECH, value ) )></SliderControl>
 				</div>
 				break;
 			case MULTIPLAYER:
-				<div class="option">
-					<label class="option-name">Field of view</label>
+				<div class="line">
+					<label class="line-name">Field of view</label>
 					<SliderControl Min=@PlayerSettings.MIN_FIELD_OF_VIEW Max=@PlayerSettings.MAX_FIELD_OF_VIEW Step=@( 1f ) Value=@PlayerSettings.FieldOfView OnValueChanged=@PlayerSettings.SetFieldOfView></SliderControl>
 				</div>
-				@Switch( "Show the loading pages of servers", PlayerSettings.SHOWS_LOADING_PAGES )
-				<div class="option">
-					<label class="option-name">Dark spawn menu</label>
+				@Switch( "Server loading pages", PlayerSettings.SHOWS_LOADING_PAGES )
+				<div class="line">
+					<label class="line-name">Dark spawn menu</label>
 					<SwitchControl Value=@IsDark OnValueChanged=@SetDark></SwitchControl>
 				</div>
 				@if ( InstalledGmod.IsInstalled )
 				{
-					<div class="option">
-						<label class="option-name">Use content of my installed GMod</label>
+					<div class="line">
+						<label class="line-name">Use my installed Garry's Mod</label>
 						<SwitchControl Value=@PlayerSettings.UsesInstalledGmod OnValueChanged=@PlayerSettings.SetInstalledGmod></SwitchControl>
 					</div>
 				}
-				<label class="section">Downloads from servers</label>
-				<div class="row">
+				<div class="line">
+					<label class="line-name">Downloads</label>
 					@foreach ( var (title, value) in DOWNLOADS )
 					{
 						<div class="button @( PlayerSettings.Get( PlayerSettings.DOWNLOADS ) == value ? "main" : "" )" onclick=@( () => PlayerSettings.Set( PlayerSettings.DOWNLOADS, value ) )>@title</div>
 					}
 				</div>
-				<div class="option">
-					<label class="option-name">Stored on this computer: @( stored is { } size ? $"{size / GIGABYTE:0.0} GB" : "..." )</label>
-					@if ( ServerSession.Client is null && stored > 0 )
-					{
-						<div class="button" onclick=@DeleteDownloads>@( is_sure ? "Press again to delete" : "Delete downloads" )</div>
-					}
-				</div>
-				break;
-			case BRIDGE:
-				<BridgePage></BridgePage>
 				break;
 		}
 	</div>
@@ -115,8 +104,7 @@
 	private const string VIDEO = "Video";
 	private const string VOICE = "Voice";
 	private const string MULTIPLAYER = "Multiplayer";
-	private const string BRIDGE = "Bridge";
-	private static readonly string[] TABS = [KEYBOARD, MOUSE, AUDIO, VIDEO, VOICE, MULTIPLAYER, BRIDGE];
+	private static readonly string[] TABS = [KEYBOARD, MOUSE, AUDIO, VIDEO, VOICE, MULTIPLAYER];
 
 	private static readonly (string Title, string Setting)[] VOLUMES =
 	[
@@ -127,10 +115,10 @@
 
 	private static readonly (string Title, string Value)[] DOWNLOADS =
 	[
-		("Allow all custom files", "all"),
-		("No custom sounds", "nosounds"),
-		("Only maps", "mapsonly"),
-		("No custom files", "none")
+		("All", "all"),
+		("No sounds", "nosounds"),
+		("Maps only", "mapsonly"),
+		("None", "none")
 	];
 
 	private static readonly (string Title, string Action)[] KEYS =
@@ -156,41 +144,13 @@
 		("This menu", "ESC TWICE")
 	];
 
-	private const double GIGABYTE = 1024 * 1024 * 1024;
-
 	private string tab = KEYBOARD;
-	private long? stored;
-	private bool is_sure;
 
 	private static bool IsDark => GamePreferences.Theme == InterfaceTheme.Dark;
 
 	private void Open( string name )
 	{
 		tab = name;
-		is_sure = false;
-
-		if ( name == MULTIPLAYER )
-			_ = Measure();
-	}
-
-	private async Task Measure()
-	{
-		stored = await StoredDownloads.Measure();
-	}
-
-	// deletes what servers sent, once the player pressed twice
-	private async Task DeleteDownloads()
-	{
-		if ( !is_sure )
-		{
-			is_sure = true;
-			return;
-		}
-
-		is_sure = false;
-		stored = null;
-		await StoredDownloads.Delete();
-		await Measure();
 	}
 
 	private static void SetDark( bool is_dark )
@@ -207,8 +167,8 @@
 	private RenderFragment Switch( string title, string setting )
 	{
 		return
-			@<div class="option">
-				<label class="option-name">@title</label>
+			@<div class="line">
+				<label class="line-name">@title</label>
 				<SwitchControl Value=@PlayerSettings.IsOn( setting ) OnValueChanged=@( (bool value) => PlayerSettings.Set( setting, value ? "1" : "0" ) )></SwitchControl>
 			</div>;
 	}
@@ -216,6 +176,6 @@
 	protected override int BuildHash()
 	{
 		var settings = string.Concat( new[] { SoundSettings.MUTES_BEHIND, PlayerSettings.HEARS_VOICE, PlayerSettings.SHOWS_LOADING_PAGES, PlayerSettings.DOWNLOADS, PlayerSettings.SWITCHES_FAST, Captions.SHOWS, Captions.SPEECH_ONLY }.Select( PlayerSettings.Get ) );
-		return HashCode.Combine( tab, IsDark, settings, stored, is_sure, ServerSession.Client is null, string.Concat( KEYS.Select( key => Input.GetButtonOrigin( key.Action, true ) ) ) );
+		return HashCode.Combine( tab, IsDark, settings, string.Concat( KEYS.Select( key => Input.GetButtonOrigin( key.Action, true ) ) ) );
 	}
 }

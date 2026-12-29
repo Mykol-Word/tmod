@@ -4,26 +4,27 @@
 
 @* every gmod server steam knows, by gamemode like in gmod's own list *@
 <root class="menu-page wide">
-	<div class="bar">
+	<div class="top">
+		<label class="heading">Servers</label>
 		@foreach ( var (title, kind) in SOURCES )
 		{
 			<div class="tab @( kind == source ? "open" : "" )" onclick=@( () => Read( kind ) )>@title</div>
 		}
 		<div class="space"></div>
-		<TextEntry class="field search" Placeholder="Search names, maps and gamemodes" Value:bind=@search />
+		<TextEntry class="field search" Placeholder="Search" Value:bind=@search />
 		<div class="icon-button" tooltip="Refresh" onclick=@( () => Read( source ) )><i>refresh</i></div>
 	</div>
 	<div class="lists">
-		<div class="gamemodes">
+		<div class="column choices">
 			@foreach ( var group in groups )
 			{
-				<div class="gamemode @( group.Title == gamemode ? "open" : "" )" onclick=@( () => PickGamemode( group.Title ) ) @key=@group.Title>
-					<Label class="gamemode-name" Tokenize=@false Text=@group.Title />
+				<div class="choice @( group.Title == gamemode ? "open" : "" )" onclick=@( () => PickGamemode( group.Title ) ) @key=@group.Title>
+					<Label class="choice-name" Tokenize=@false Text=@group.Title />
 					<label class="count">@group.Players</label>
 				</div>
 			}
 		</div>
-		<div class="servers">
+		<div class="column servers">
 			<div class="head">
 				@foreach ( var (title, column, style) in COLUMNS )
 				{
@@ -36,7 +37,7 @@
 					</div>
 				}
 			</div>
-			<VirtualList class="rows" ItemHeight=@( 34f ) Items=@shown>
+			<VirtualList class="rows" ItemHeight=@( 44f ) Items=@shown>
 				<Item Context="item">
 					@{ var server = (ListedServer)item; }
 					<div class="server @( server.Address == picked?.Address ? "open" : "" )" onclick=@( () => Pick( server ) ) ondoubleclick=@( () => Join( server ) )>
@@ -65,13 +66,13 @@
 		</div>
 		@if ( picked is not null )
 		{
-			<div class="details">
+			<div class="column details">
 				<Label class="details-name" Tokenize=@false Text=@picked.Name />
 				<Label class="fact" Tokenize=@false Text=@( $"{picked.GamemodeTitle} on {picked.Map}" ) />
 				<Label class="fact" Tokenize=@false Text=@( $"{picked.Address} {picked.Country.ToUpperInvariant()}" ) />
 				@if ( picked.IsTooOld )
 				{
-					<label class="fact">This server runs an old Garry's Mod and has to update before anyone can join</label>
+					<label class="fact">Too old to join</label>
 				}
 				@if ( picked.HasPassword )
 				{

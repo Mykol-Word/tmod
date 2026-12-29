@@ -22,7 +22,7 @@
 		font-size: 13px;
 		font-weight: 500;
 		color: $ui-text;
-		sound-in: "sounds/kenney/ui/ui.navigate.forward.sound";
+		sound-in: "ui/sounds/soft_press.sound";
 
 		> .menu
 		{
@@ -89,7 +89,7 @@
 			{
 				&.active, &.open
 				{
-					background-color: $ui-blue-soft;
+					background-color: $ui-accent-soft;
 					color: $ui-text-strong;
 
 					> .part
@@ -98,7 +98,7 @@
 					}
 				}
 
-				&:hover { sound-in: "sounds/kenney/ui/ui.button.over.sound"; }
+				&:hover { sound-in: "ui/sounds/soft_over.sound"; }
 
 				&.selected
 				{
@@ -114,7 +114,7 @@
 
 				&:active
 				{
-					sound-in: "sounds/kenney/ui/ui.button.press.sound";
+					sound-in: "ui/sounds/soft_press.sound";
 				}
 			}
 

@@ -73,20 +73,20 @@ $ui-menu-title-height: 51px;
 	&:hover, &.capturing
 	{
 		filter: brightness( 1 );
-		background-color: $ui-blue-soft;
+		background-color: $ui-accent-soft;
 		border-color: $ui-control-border-hover;
 	}
 
 	&:hover
 	{
-		sound-in: "sounds/kenney/ui/ui.button.over.sound";
+		sound-in: "ui/sounds/soft_over.sound";
 	}
 
 	&:active
 	{
 		transform: none;
-		border-color: $ui-blue;
-		sound-in: "sounds/kenney/ui/ui.button.press.sound";
+		border-color: $ui-accent;
+		sound-in: "ui/sounds/soft_press.sound";
 	}
 }
 
@@ -116,14 +116,14 @@ $ui-menu-title-height: 51px;
 	&:hover
 	{
 		filter: brightness( 1.25 );
-		sound-in: "sounds/kenney/ui/ui.button.over.sound";
+		sound-in: "ui/sounds/soft_over.sound";
 	}
 
 	&.active > .switch-frame
 	{
 		justify-content: flex-end;
-		background-color: $ui-blue;
-		border-color: $ui-blue;
+		background-color: $ui-accent;
+		border-color: $ui-accent;
 
 		> .switch-inner
 		{
@@ -153,7 +153,7 @@ $ui-menu-title-height: 51px;
 
 		> .track-active
 		{
-			background-color: $ui-blue;
+			background-color: $ui-accent;
 		}
 	}
 
@@ -204,8 +204,8 @@ $ui-menu-title-height: 51px;
 	color: $ui-text-label;
 	cursor: pointer;
 
-	&:hover { background-color: $ui-blue-soft; color: $ui-text-strong; sound-in: "sounds/kenney/ui/ui.button.over.sound"; }
-	&:active { sound-in: "sounds/kenney/ui/ui.button.press.sound"; }
+	&:hover { background-color: $ui-accent-soft; color: $ui-text-strong; sound-in: "ui/sounds/soft_over.sound"; }
+	&:active { sound-in: "ui/sounds/soft_press.sound"; }
 	&:focus { border-color: $ui-hover-border; }
 }
 

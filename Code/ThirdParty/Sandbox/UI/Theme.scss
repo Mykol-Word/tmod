@@ -1,14 +1,16 @@
 // Shared fonts, palette and controls for the Sandbox UI.
 
+@import "/UI/Brand.scss";
+
 $deadzone-x: 2vw;
 $deadzone-y: 2vw;
 
-$hud-accent: #4d90fc;
+$hud-accent: $brand;
 $hud-element-bg: #0006;
 $hud-radius: 8px;
 $hud-radius-sm: 4px;
 
-$color-accent: #0094ff;
+$color-accent: $brand;
 $color-text: #fafaff;
 
 $body-font: "Inter";
@@ -98,13 +100,13 @@ $ui-section-gap: 20px;
 	&:hover
 	{
 		filter: brightness( 1.10 );
-		sound-in: "sounds/kenney/ui/ui.button.over.sound";
+		sound-in: "ui/sounds/soft_over.sound";
 	}
 
 	&:active
 	{
 		transform: translateY( 1px );
-		sound-in: "sounds/kenney/ui/ui.button.press.sound";
+		sound-in: "ui/sounds/soft_press.sound";
 	}
 
 	&.disabled
@@ -211,7 +213,7 @@ $ui-section-gap: 20px;
 	background-color: $background;
 }
 
-// rows you can pick, a soft blue under the mouse and the blue fill on the active one
+// rows you can pick, a soft green under the mouse and the green fill on the active one
 @mixin ui-selectable( $selected-background: $ui-selected-bg )
 {
 	cursor: pointer;
@@ -219,13 +221,13 @@ $ui-section-gap: 20px;
 
 	&:hover
 	{
-		background-color: $ui-blue-soft;
-		sound-in: "sounds/kenney/ui/ui.button.over.sound";
+		background-color: $ui-accent-soft;
+		sound-in: "ui/sounds/soft_over.sound";
 	}
 
 	&:active
 	{
-		sound-in: "sounds/kenney/ui/ui.button.press.sound";
+		sound-in: "ui/sounds/soft_press.sound";
 	}
 
 	&.active
@@ -234,12 +236,12 @@ $ui-section-gap: 20px;
 	}
 }
 
-// blue border on the control that has the keyboard focus
+// green border on the control that has the keyboard focus
 @mixin ui-focus-ring
 {
 	&:focus
 	{
-		border-color: $ui-blue;
+		border-color: $ui-accent;
 	}
 }
 
@@ -338,13 +340,13 @@ $ui-section-gap: 20px;
 
 	&:hover
 	{
-		sound-in: "sounds/kenney/ui/ui.button.over.sound";
+		sound-in: "ui/sounds/soft_over.sound";
 		border-color: $ui-tile-outline;
 	}
 
 	&:active
 	{
-		sound-in: "sounds/kenney/ui/ui.button.press.sound";
+		sound-in: "ui/sounds/soft_press.sound";
 	}
 }
 

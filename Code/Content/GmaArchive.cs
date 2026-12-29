@@ -21,7 +21,19 @@ public sealed class GmaArchive : IContentSource, IDisposable
 	{
 		this.data = data;
 		var reader = new BinaryReader( data );
+		Name = ReadHeader( reader );
+		ReadEntries( reader );
+	}
 
+	// returns an addon's name without reading its file list, throwing if it is malformed
+	public static string ReadName( Stream data )
+	{
+		return ReadHeader( new BinaryReader( data ) );
+	}
+
+	// reads everything before the file list and returns the name in it
+	private static string ReadHeader( BinaryReader reader )
+	{
 		if ( reader.ReadUInt32() != MAGIC )
 			throw new InvalidDataException( "not a gma" );
 
@@ -40,11 +52,11 @@ public sealed class GmaArchive : IContentSource, IDisposable
 			}
 		}
 
-		Name = ReadString( reader );
+		var name = ReadString( reader );
 		ReadString( reader );
 		ReadString( reader );
 		reader.ReadInt32();
-		ReadEntries( reader );
+		return name;
 	}
 
 	// returns true if the addon has a file at this path

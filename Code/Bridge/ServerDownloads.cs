@@ -6,10 +6,7 @@ using System.Threading.Tasks;
 // gets the files a server asks its players to have from the web and the workshop
 public sealed class ServerDownloads
 {
-	private const string WORKSHOP_FOLDER = "gmod/workshop";
 	private const long MAX_ADDON = 1024 * 1024 * 1024;
-	private const string PACKAGE = ".gma";
-	private const int ADDONS_AHEAD = 5;
 	private const string INSTALLED = "installed/";
 	private const string MAP = ".bsp";
 	private const string SOUNDS = "sound/";
@@ -21,6 +18,7 @@ public sealed class ServerDownloads
 	private readonly BridgeConnection bridge;
 	private readonly DownloadCache cache;
 	private readonly Action<string> on_status;
+	private readonly Dictionary<ulong, uint> stored = new();
 	private Task last = Task.CompletedTask;
 
 	public ServerDownloads( BridgeConnection bridge, DownloadCache cache, Action<string> on_status )
@@ -78,17 +76,17 @@ public sealed class ServerDownloads
 		return InTurn( () => OpenAddon( id, next ) );
 	}
 
-	// returns the addons on a server's list after one, few enough not to fill the disk of someone who stops joining
+	// returns the addons on a server's list after one
 	private static List<ulong> FindNext( ulong id, GameClient client )
 	{
 		var addons = client.Offered.Select( name => TryReadAddon( name, out var addon ) ? addon : 0 ).Where( addon => addon != 0 );
-		return addons.SkipWhile( addon => addon != id ).Skip( 1 ).Take( ADDONS_AHEAD ).ToList();
+		return addons.SkipWhile( addon => addon != id ).Skip( 1 ).ToList();
 	}
 
 	private static bool TryReadAddon( string name, out ulong id )
 	{
 		id = 0;
-		return name.EndsWith( PACKAGE ) && ulong.TryParse( name[..^PACKAGE.Length], NumberStyles.None, CultureInfo.InvariantCulture, out id );
+		return name.EndsWith( StoredAddons.PACKAGE ) && ulong.TryParse( name[..^StoredAddons.PACKAGE.Length], NumberStyles.None, CultureInfo.InvariantCulture, out id );
 	}
 
 	// returns the server's map from another server or an installed gmod, or null, as servers often cannot send gmod's own
@@ -138,44 +136,33 @@ public sealed class ServerDownloads
 		}
 	}
 
-	// returns a workshop addon, downloading it if this version is not here yet
+	// returns a workshop addon, downloading it if the newest version is not here yet
 	private async Task<GmaArchive> OpenAddon( ulong id, IReadOnlyList<ulong> next )
 	{
 		on_status( $"getting workshop addon {id}" );
-		var source = await bridge.Fetch( $"workshop/{string.Join( ',', next.Prepend( id ) )}", part => on_status( $"getting workshop addon {id}, {part:P0}" ) );
-		var path = $"{WORKSHOP_FOLDER}/{id}_{source.Version}{PACKAGE}";
+		var wanted = next.Prepend( id ).Select( addon => $"{addon}:{GetStored( addon )}" );
+		var source = await bridge.Fetch( $"workshop/{string.Join( ',', wanted )}", part => on_status( $"getting workshop addon {id}, {part:P0}" ) );
+		var path = StoredAddons.Locate( id, source.Version );
 
-		if ( !IsWhole( path ) )
+		if ( source.Version != GetStored( id ) )
 		{
-			FileSystem.Data.CreateDirectory( WORKSHOP_FOLDER );
-
-			foreach ( var old in FileSystem.Data.FindFile( WORKSHOP_FOLDER, $"{id}_*" ).ToList() )
-			{
-				FileSystem.Data.DeleteFile( $"{WORKSHOP_FOLDER}/{old}" );
-			}
-
+			FileSystem.Data.CreateDirectory( StoredAddons.FOLDER );
+			StoredAddons.Delete( id );
 			await Save( source, path );
+			stored[id] = source.Version;
+			bridge.ConfirmStored();
 		}
 
 		return new GmaArchive( FileSystem.Data.OpenRead( path ) );
 	}
 
-	// returns true if an addon is here, and not cut off by the game closing while it was stored
-	private static bool IsWhole( string path )
+	// returns the version of an addon that is here or 0, looking only the first time
+	private uint GetStored( ulong id )
 	{
-		if ( !FileSystem.Data.FileExists( path ) )
-			return false;
+		if ( !stored.TryGetValue( id, out var version ) )
+			stored[id] = version = StoredAddons.GetVersion( id );
 
-		try
-		{
-			using var addon = new GmaArchive( FileSystem.Data.OpenRead( path ) );
-			return true;
-		}
-		catch ( Exception error ) when ( error is InvalidDataException or EndOfStreamException )
-		{
-			Log.Info( $"getting {path} again: {error.Message}" );
-			return false;
-		}
+		return version;
 	}
 
 	// stores what the bridge fetched, under its real name only once it is whole

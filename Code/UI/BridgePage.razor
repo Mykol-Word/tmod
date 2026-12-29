@@ -2,68 +2,97 @@
 @using Sandbox.UI
 @inherits Panel
 
+@* helps the player get the bridge going *@
 <root class="menu-page narrow">
-	<label class="heading">Bridge</label>
-	@if ( !is_working )
-	{
-		<label class="text">Joining gmod servers needs the bridge, a small program that runs beside the game.</label>
-	}
-	<div class="state">
-		<div class="light @( is_working ? "good" : "bad" )"></div>
-		<Label Tokenize=@false Text=@state />
+	<div class="top">
+		<label class="heading">@GetTitle()</label>
 	</div>
-	<label class="caption">Code from the bridge window</label>
-	<TextEntry class="field" Placeholder=@( PairingCode.IsSaved ? "Already saved" : "" ) Value:bind=@typed onsubmit=@Save />
-	<div class="row">
-		<div class="button main" onclick=@Save>Save code</div>
-		<div class="button" onclick=@Check>Check again</div>
+	<div class="body">
+		@if ( State == BridgeState.Outdated )
+		{
+			<div class="line">
+				<label class="line-name">1. Close the old bridge</label>
+			</div>
+			<div class="line">
+				<label class="line-name">2. Download the new one and open it</label>
+				<div class="button main" onclick=@Download>Download</div>
+			</div>
+		}
+		else if ( !PairingCode.IsSaved )
+		{
+			<div class="line">
+				<label class="line-name">1. Download the bridge</label>
+				<div class="button @( IsOpen ? "" : "main" )" onclick=@Download>Download</div>
+			</div>
+			<div class="line">
+				<label class="line-name">2. Open terrys-mod-bridge.exe</label>
+				@if ( IsOpen )
+				{
+					<i class="check">check</i>
+				}
+				else
+				{
+					<label class="count">Not open yet</label>
+				}
+			</div>
+			<div class="line">
+				<label class="line-name">3. Connect and press Allow</label>
+				<div class="button @( State == BridgeState.Unpaired ? "main" : "locked" )" onclick=@( () => _ = BridgeLink.Ask() )>Connect</div>
+			</div>
+		}
+		else if ( State == BridgeState.Ready )
+		{
+			<div class="line">
+				<label class="line-name">Connected, keep it open while you play</label>
+				<i class="check">check</i>
+			</div>
+		}
+		else
+		{
+			<div class="line">
+				<label class="line-name">Open terrys-mod-bridge.exe</label>
+				<div class="button" onclick=@Download>Download again</div>
+			</div>
+		}
+		@if ( BridgeLink.Problem.Length > 0 )
+		{
+			<Label class="problem" Tokenize=@false Text=@BridgeLink.Problem />
+		}
+		<div class="question" onclick=@( () => is_explained = !is_explained )>
+			<i>@( is_explained ? "expand_more" : "chevron_right" )</i>
+			<label>What is the bridge?</label>
+		</div>
+		@if ( is_explained )
+		{
+			<label class="answer">s&box can't connect to Garry's Mod servers on its own. The bridge forwards the traffic between them and signs you in through Steam as playing Garry's Mod, since servers only accept Garry's Mod players.</label>
+		}
 	</div>
 </root>
 
 @code
 {
-	private string typed = "";
-	private string state = "Looking for the bridge";
-	private bool is_working;
+	private const string DOWNLOAD = "https://github.com/Mykol-Word/tmod/releases/latest/download/terrys-mod-bridge.exe";
 
-	protected override void OnAfterTreeRender( bool is_first )
+	private bool is_explained;
+
+	private static BridgeState State => BridgeLink.State;
+	private static bool IsOpen => State is BridgeState.Unpaired or BridgeState.Asking;
+
+	private static string GetTitle() => State switch
 	{
-		if ( is_first )
-			Check();
-	}
+		BridgeState.Ready => "Bridge",
+		BridgeState.Outdated => "Update the bridge to play",
+		_ when PairingCode.IsSaved => "Open the bridge to play",
+		_ => "Set up the bridge to play"
+	};
 
-	private void Save()
+	private static void Download()
 	{
-		if ( typed.Trim().Length == 0 )
-			return;
-
-		PairingCode.Save( typed.Trim().ToUpperInvariant() );
-		typed = "";
-		Check();
-	}
-
-	// finds out whether the bridge is there and knows the code
-	private async void Check()
-	{
-		using var bridge = new BridgeConnection();
-
-		try
-		{
-			await bridge.Connect( PairingCode.IsSaved ? PairingCode.Load() : "" );
-			state = "The bridge is running";
-			is_working = true;
-		}
-		catch ( Exception error )
-		{
-			state = PairingCode.IsSaved ? error.Message : "Type in the code from the bridge window";
-			is_working = false;
-		}
-
-		StateHasChanged();
+		Game.Overlay.OpenUrl( DOWNLOAD );
 	}
 
 	protected override int BuildHash()
 	{
-		return HashCode.Combine( state, is_working, PairingCode.IsSaved );
+		return HashCode.Combine( is_explained, State, PairingCode.IsSaved, BridgeLink.Problem );
 	}
 }

@@ -61,11 +61,11 @@
 			&:hover { border-color: $ui-control-border-hover; }
 			&:focus
 			{
-				border-color: $ui-blue;
-				box-shadow: 0 0 0 2px $ui-blue-soft;
+				border-color: $ui-accent;
+				box-shadow: 0 0 0 2px $ui-accent-soft;
 			}
 
-			&:focus::before { color: $ui-blue; }
+			&:focus::before { color: $ui-accent; }
 		}
 
 		.textentry.menu-input, .menu-control
@@ -98,7 +98,7 @@
 
 				&:hover:not(.active)
 				{
-					background-color: $ui-blue-soft;
+					background-color: $ui-accent-soft;
 				}
 			}
 		}

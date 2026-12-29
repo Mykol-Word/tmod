@@ -10,7 +10,7 @@ public sealed class SoundSettings : GameObjectSystem<SoundSettings>
 	public const string MUTES_BEHIND = "snd_mute_losefocus";
 
 	private const string EFFECTS_MIXER = "Game";
-	private const string MUSIC_MIXER = "Music";
+	public const string MUSIC_MIXER = "Music";
 	private const string SPEECH_MIXER = "Voice";
 
 	// what stands before the names of sounds that are music

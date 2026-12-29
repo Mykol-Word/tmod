@@ -2,12 +2,23 @@
 @inherits Panel
 
 <root class="menu-page narrow">
-	<label class="heading">Join by address</label>
-	<label class="caption">Server address</label>
-	<TextEntry class="field" Placeholder="192.168.0.1:27015" Value:bind=@Address onsubmit=@Join />
-	<label class="caption">Password</label>
-	<TextEntry class="field" Placeholder="Only if it has one" Value:bind=@password onsubmit=@Join />
-	<div class="button main" onclick=@Join>Join</div>
+	<div class="top">
+		<label class="heading">Join by Address</label>
+	</div>
+	<div class="body">
+		<div class="line">
+			<label class="line-name">Address</label>
+			<TextEntry class="field" Placeholder="192.168.0.1:27015" Value:bind=@Address onsubmit=@Join />
+		</div>
+		<div class="line">
+			<label class="line-name">Password</label>
+			<TextEntry class="field" Value:bind=@password onsubmit=@Join />
+		</div>
+	</div>
+	<div class="foot">
+		<div class="space"></div>
+		<div class="button main" onclick=@Join>Join</div>
+	</div>
 </root>
 
 @code

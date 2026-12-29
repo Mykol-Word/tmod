@@ -50,7 +50,7 @@ $list-entry-item-radius: 4px;
 
 				&.active, &:focus
 				{
-					color: $ui-blue;
+					color: $ui-accent;
 				}
 
 				> .icon
@@ -93,7 +93,7 @@ $list-entry-item-radius: 4px;
 
 				> .button:hover
 				{
-					background-color: $ui-blue-soft;
+					background-color: $ui-accent-soft;
 					color: $ui-text-strong;
 				}
 			}
@@ -118,7 +118,7 @@ $list-entry-item-radius: 4px;
 
 				&:hover
 				{
-					background-color: $ui-blue-soft;
+					background-color: $ui-accent-soft;
 
 					.list-entry-action.danger
 					{
@@ -132,7 +132,7 @@ $list-entry-item-radius: 4px;
 
 					&:hover
 					{
-						sound-in: "sounds/kenney/ui/ui.button.over.sound";
+						sound-in: "ui/sounds/soft_over.sound";
 
 						.list-entry-action
 						{
@@ -142,7 +142,7 @@ $list-entry-item-radius: 4px;
 
 					&:active
 					{
-						sound-in: "sounds/kenney/ui/ui.button.press.sound";
+						sound-in: "ui/sounds/soft_press.sound";
 					}
 				}
 			}
@@ -234,13 +234,13 @@ $list-entry-item-radius: 4px;
 
 					&:hover
 					{
-						sound-in: "sounds/kenney/ui/ui.button.over.sound";
+						sound-in: "ui/sounds/soft_over.sound";
 						filter: brightness( 1.1 );
 					}
 
 					&:active
 					{
-						sound-in: "sounds/kenney/ui/ui.button.press.sound";
+						sound-in: "ui/sounds/soft_press.sound";
 						filter: brightness( 0.9 );
 					}
 				}

@@ -1,0 +1,10 @@
+{
+  "UI": true,
+  "Volume": "0.12",
+  "Pitch": "0.97,1.03,1",
+  "Sounds": [
+    "ui/sounds/soft_over.vsnd"
+  ],
+  "__references": [],
+  "__version": 1
+}

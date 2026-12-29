@@ -4,14 +4,16 @@
 
 @* gmod's console: what scripts print, and commands for them and the server *@
 <root class="menu-page console">
-	<label class="heading">Console</label>
+	<div class="top">
+		<label class="heading">Console</label>
+	</div>
 	<div class="lines" @ref="Lines">
 		@foreach ( var (text, is_warning) in ConsoleLog.Lines )
 		{
 			<Label class="console-line @( is_warning ? "warning" : "" )" Tokenize=@false Text=@text />
 		}
 	</div>
-	<TextEntry @ref="Entry" class="console-entry" Placeholder="a command, like gmod_language or say hello" onsubmit=@Run></TextEntry>
+	<TextEntry @ref="Entry" class="console-entry" Placeholder="Command" onsubmit=@Run></TextEntry>
 </root>
 
 @code

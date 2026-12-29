@@ -93,8 +93,8 @@
 
 			&:hover
 			{
-				background-color: rgba( $ui-blue, 0.3 );
-				sound-in: "sounds/kenney/ui/ui.button.over.sound";
+				background-color: rgba( $ui-accent, 0.3 );
+				sound-in: "ui/sounds/soft_over.sound";
 			}
 
 			&.active

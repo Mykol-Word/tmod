@@ -1,10 +1,10 @@
 $font-default: "Inter";
 $font-heading: "Poppins";
-$default-50: #C2C9DB;
-$default-100: #B5BED4;
-$default-200: #9BA7C4;
-$default-300: #8291B5;
-$default-900: #191D2A;
+$default-50: #C4DBCD;
+$default-100: #B7D4C3;
+$default-200: #9DC2AD;
+$default-300: #84B097;
+$default-900: #16211B;
 $default-text: #fafaff;
 $text-small: 12px;
 $text-medium: 16px;
@@ -32,7 +32,7 @@ $easing: ease;
 }
 
 .name {
-    color: #0094ff;
+    color: #6fe394;
     font-family: $font-heading;
     font-weight: 800;
     font-size: 18px;
@@ -65,7 +65,7 @@ ChatPanel
 		border-radius: $rounding-small;
 		flex-shrink: 0;
 		letter-spacing: 0.5px;
-		background-color: #383850;
+		background-color: #2b4034;
 		color: $default-200;
 		opacity: 1;
 		box-shadow: 1px 1px 3px rgba( black, 0.25 );
