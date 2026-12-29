@@ -124,10 +124,11 @@ Done when: sandbox, then trouble in terrorist town, then darkrp are playable on 
 - [x] Main menu, escape menu and server browser, with every server steam lists, favourites and those played before
 - [x] Starting a server of one's own from the menu
 - [ ] Joining a server a friend started that way, from another machine
-- [x] The options say how much is stored, and can delete it
+- [x] A page that lists what is stored, and can delete it
 - [ ] A limit on stored addons
 - [x] Gmod's console, and alt with a number for the function keys
-- [ ] Bridge installer. Its code is typed in once on the menu's bridge page
+- [x] The bridge is one file with a window, allowed once with a button
+- [ ] Sign the bridge, so that windows does not warn about it
 
 ## How each part of gmod gets supported
 

@@ -33,7 +33,7 @@ Any web page or other s&box game on the machine can try to reach a localhost por
 
 - listens on localhost only
 - refuses requests with an `Origin` header (web pages) or a host other than localhost (dns rebinding)
-- relays nothing until the game sends the pairing code shown in the bridge window
+- relays nothing until the game sends the pairing code, which it gets once the player presses Allow in the bridge's window
 - talks to one server per connection and drops datagrams from anywhere else
 - starts one program only, gmod's own dedicated server, with map, gamemode and setting names checked and their values cleaned of what could end them in a config
 - downloads only from addresses given as an ip, never follows redirects, and refuses private networks unless the game server is at that very address
@@ -44,17 +44,19 @@ Binary websocket messages, one byte of type then the payload. Defined once in `C
 
 | Frame | Direction | Payload |
 | --- | --- | --- |
-| Hello | both | pairing code; echoed empty when accepted |
+| Hello | both | pairing code; answered with the bridge's version (1 byte, `BridgeVersion`) when accepted |
 | Open | both | `host:port`; echoed empty when ready |
 | Ticket | both | empty request; steam id (8 bytes), then the ticket |
 | Datagram | both | one raw udp datagram |
 | Error | to game | reason, utf8 |
-| Fetch | both | `workshop/<id>`, with the ids of the next ones after commas, `installed/` and a map or package of the server or gmod installed here, `gmod/` and a package, phrases, captions or particle file of the installed gmod, or a web address; a 1 with the file's size (8 bytes) and version (4 bytes), or a 0 and why not |
+| Fetch | both | `workshop/<id>:<version>`, with the next ones after commas and version 0 for those not here, `installed/` and a map or package of the server or gmod installed here, `gmod/` and a package, phrases, captions or particle file of the installed gmod, or a web address; a 1 with the file's size (8 bytes) and version (4 bytes), or a 0 and why not |
 | Progress | to game | bytes received and expected (8 bytes each) |
 | Chunk | both | offset (8 bytes) and, if less than 1 mb is wanted, the length (4 bytes); the fetched file from there |
 | Close | to bridge | empty; the bridge passes on what came before it, then hangs up |
 | Servers | both | `internet`, `lan`, `friends`, `favorites` or `history`; any number of times a 1 with servers as steam's `gameserveritem_t` describes them (372 bytes each), then a 0 and why there are no more, which is empty if that was all |
 | Voice | both | a byte for what it is about (`VoiceFrame`). To the bridge: turn the microphone off or on, or decode with the sample rate (2 bytes), who speaks (1 byte) and their packet. To the game: a packet of the player's own, or who speaks and their voice as 16 bit samples |
+| Pair | both | empty request; the pairing code once the player allowed it |
+| Stored | to bridge | empty; the game has all of the fetched file, so the bridge can delete its copy |
 | Host | both | a byte for what to do (`HostFrame`: status, install, start, stop), with `HostSettings` as json to start; how the server is doing, as a `HostStatus` in json |
 
 ## Finding servers
@@ -71,7 +73,7 @@ It is kept in the bridge's folder; `server-folder.txt` there names another one f
 
 ## Scenes and keys
 
-The game starts in `menu.scene`. Joining a server opens `gmod.scene`, and leaving it for any reason goes back to the menu, which says why. `GameMenu` is the same menu in both; escape opens it over a server, unless a script's `OnPauseMenuShow` says no. Escape twice, or with shift, opens it even then. Its console shows what scripts and the server print, and runs commands as gmod's does.
+The game starts in `menu.scene`. What is behind the menu is part of that scene: `MenuBackdrop` moves it and `GroundLook` gives its ground and ramps gmod materials, from what maps use for missing content. `MenuMusic` plays its quiet loop there, on the music volume. That loop and the taps every menu's buttons make come from `Tools/menu_sounds.py`; a sound's path must not be one s&box itself has, or that one is played instead. Joining a server opens `gmod.scene`, and leaving it for any reason goes back to the menu, which says why. `GameMenu` is the same menu in both; escape opens it over a server, unless a script's `OnPauseMenuShow` says no. Escape twice, or with shift, opens it even then. `BridgeLink` looks for the bridge while the menu is shown, which is locked to the page that sets it up until it is there. Its console shows what scripts and the server print, and runs commands as gmod's does.
 
 The loading screen stays until the map is drawn smoothly. The first visit to a map compiles its shaders, which can hold up the game for many seconds, so `GameClient` does not count a long frame as a silent server.
 
@@ -81,7 +83,7 @@ The platform keeps F1 to F12 and no game can take them. Alt and the row from 1 t
 
 A server lists files its players need in the `downloadables` table. Workshop addons come first, as `<id>.gma`, since they may hold the rest.
 
-- **Workshop**: the bridge has steam download the addon for the signed in account, then the game copies it to `gmod/workshop`, shared between servers and replaced when the addon is updated. If steam cannot, because the account has no gmod, the bridge gets valve's steamcmd (about 180 mb with its updates) and has it download the addon without an account, as gmod's own servers do
+- **Workshop**: the bridge has steam download the addon for the signed in account, then the game copies it to `gmod/workshop`, shared between servers and replaced when the addon is updated. If steam cannot, because the account has no gmod, the bridge gets valve's steamcmd (about 180 mb with its updates) and has it download the addon without an account, as gmod's own servers do. The bridge asks steam's web api for the versions of all the server's addons at once, so those already here are not fetched again. After the game has stored an addon the bridge deletes steam's copy, if steam only had it because the bridge asked (`WorkshopCopies`) and the player is not subscribed to it. Steam still calls such an addon installed, so the bridge looks at the disk
 - **FastDL** (`sv_downloadurl`): the game asks for the `.bz2` first, then the plain file. Addresses without a name go through the bridge
 - **The connection**: whatever the web does not have is asked of the server itself
 
@@ -93,6 +95,8 @@ Files from the web and the server are kept apart per server in `gmod/downloads`.
 - **The map** (`MapCopy`): servers refuse files over 16 MB unless told otherwise, and expect players to have `gm_construct` and `gm_flatgrass`, which are larger. A copy another server sent is used, or that of an installed gmod, which the bridge reads. Without either such a server cannot be joined
 
 Servers from before gmod's current network format are refused with their version, as gmod itself cannot join them either.
+
+The menu's addons page lists and deletes all of this (`StoredDownloads`).
 
 Addons a script asks for while playing (`steamworks.DownloadUGC`) come the same way.
 
@@ -152,7 +156,7 @@ The server simulates the game, so visuals can be better without breaking anythin
 - **Sky**: a map's own six pictures or gmod's painted sky, in `source_sky.shader`. The miniature skybox room is drawn at its real scale
 - **Sky openings**: maps have rooms behind their sky that source never draws, thanks to its visibility data. `SkyOpenings` draws the sky's sides instead: they hide what is behind them, then become as far away as the sky itself
 - **Overlays and decals** are cut to the faces they cover, each keeping the light of what is under it. `StandInOverlays` gives those whose files are not here a picture of our own
-- **Halos** are the engine's outline of each object with a soft edge, in `halo.shader`. An object has one at most
+- **Halos** are drawn as gmod's are: the objects flat into a texture (`halo_shape.shader`), then a glow around that shape (`halo.shader`). The camera's `Halos` does it for every `Halo`, once for all that look the same, so the cost does not grow with a model's triangles. Scripts, the freeze flash, the context menu and the main menu share it
 - **Held things** that no shipped weapon resembles are put in the hands of a shipped one by `HeldItem`
 - **Entities** are shown slightly in the past to move smoothly. Models from a server keep their own bones; `BorrowedMotion` moves players' ones with s&box's animations, as gmod's are in files servers do not send. Those out of sight are posed every fourth frame only
 

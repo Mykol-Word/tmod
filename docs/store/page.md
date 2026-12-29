@@ -1,0 +1,36 @@
+# The game's page on sbox.game
+
+## Summary
+
+Play on real Garry's Mod servers from s&box.
+
+## Description
+
+Join real Garry's Mod servers from s&box. Sandbox, DarkRP, TTT and more, with the server's own maps, addons and scripts.
+
+**You need the bridge to play.** It is a small free app. The game shows you how to set it up the first time.
+
+**What you need**
+- Windows and Steam
+- The bridge
+- To own Garry's Mod, for most servers. You don't have to install it.
+
+**What you can do**
+- Browse every Garry's Mod server, or join by address
+- Start your own server
+- See and delete the addons you downloaded
+
+This is a beta. Some addons will look wrong or not work.
+
+A fan project, not made or endorsed by Facepunch or Valve.
+
+## Pictures
+
+| File | Where |
+| --- | --- |
+| `thumb.png`, 512 x 512 | Square thumbnail, also for the publish wizard's Workshop step |
+| `thumb_wide.png`, 910 x 512 | Wide thumbnail |
+| `thumb_tall.png`, 512 x 910 | Tall thumbnail |
+| `logo.png`, 512 x 512 | Logo |
+
+`Tools/brand_images.py` draws them.
