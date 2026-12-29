@@ -4,6 +4,11 @@ public sealed record ContentModel( Model Model, IReadOnlyDictionary<int, Sequenc
 	// surfaces for what the model's own materials cannot show, for each skin by the material's place
 	public IReadOnlyList<IReadOnlyDictionary<int, Material>> Repairs { get; init; } = [];
 
+	private bool? is_person;
+
+	// true if it has the skeleton gmod's players share
+	public bool IsPerson => is_person ??= BorrowedMotion.Fits( Model );
+
 	private const string TINT = "EntityTint";
 	private const string GLOW = "EntityGlow";
 

@@ -48,7 +48,7 @@ public sealed class LuaRuntime
 	{
 		try
 		{
-			return new LuaClosure { Prototype = LuaCompiler.Compile( source, file ), Captures = Array.Empty<LuaCell>(), Environment = Globals };
+			return new LuaClosure { Prototype = LuaCompiler.Compile( source, file ), Captures = Array.Empty<LuaValue>(), Environment = Globals };
 		}
 		catch ( LuaSyntaxException error )
 		{

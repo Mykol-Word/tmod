@@ -35,7 +35,7 @@ public sealed class WorldPainter
 		eyes = lua.World.Eyes.Position;
 		forward = SourceMath.GetAxes( lua.World.Eyes.Angles ).Forward;
 
-		foreach ( var entity in lua.Entities.All.ToList() )
+		foreach ( var entity in lua.Entities.All )
 		{
 			if ( entity.ClassName != EffectApi.CLASS && IsPainted( entity ) && IsDrawn( entity ) )
 				painters.Add( entity );

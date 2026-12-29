@@ -9,7 +9,9 @@ public abstract class LuaFunction
 public sealed class LuaClosure : LuaFunction
 {
 	public LuaPrototype Prototype { get; init; }
-	public LuaCell[] Captures { get; init; }
+
+	// the values of outer variables, or the cells of those that change
+	public LuaValue[] Captures { get; init; }
 }
 
 // does the work of a native function, returning how many values it gave

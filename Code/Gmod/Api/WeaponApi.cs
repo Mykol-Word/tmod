@@ -215,11 +215,13 @@ public static class WeaponApi
 	// tells scripted weapons when someone else has them
 	public static void FollowOwners( ClientLua lua )
 	{
-		foreach ( var weapon in lua.Entities.All.Where( entity => entity.Kind == "Weapon" && !lua.StockWeapons.ContainsKey( entity.ClassName ) ).ToList() )
+		// scripts that are told may make weapons come or go
+		for ( var i = 0; i < lua.Entities.Weapons.Count; i++ )
 		{
+			var weapon = lua.Entities.Weapons[i];
 			var owner = EntityApi.GetNumber( weapon, "m_hOwner" );
 
-			if ( owner == EntityApi.GetNumber( weapon, TOLD_OWNER ) )
+			if ( owner == EntityApi.GetNumber( weapon, TOLD_OWNER ) || lua.StockWeapons.ContainsKey( weapon.ClassName ) )
 				continue;
 
 			weapon.Set( TOLD_OWNER, owner );

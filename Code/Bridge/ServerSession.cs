@@ -289,6 +289,7 @@ public static class ServerSession
 
 		var actions = new GameObject( target, true, "actions" ).AddComponent<ActionView>();
 		actions.Player = player;
+		actions.Effects = effects;
 		view.Actions = actions;
 
 		var screen = new ScreenEffects();

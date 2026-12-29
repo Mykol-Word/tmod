@@ -15,11 +15,16 @@ public sealed class LuaEntities
 	private readonly List<LuaEntity> client_only = new();
 	private readonly Queue<LuaEntity> created = new();
 	private readonly List<LuaEntity> players = new();
+	private readonly List<LuaEntity> weapons = new();
 	private readonly List<LuaEntity> changed = new();
 	private readonly List<LuaEntity> thinkers = new();
 
 	// the server's entities that lua was given last, in a list that is another once one appears or goes
 	private IReadOnlyList<Entity> given;
+
+	// every entity, in a list that is another once one appears or goes, and the server's entities it was made from
+	private IReadOnlyList<LuaEntity> listed;
+	private IReadOnlyList<Entity> listed_from;
 	private Entity scores;
 
 	// what holds the scoreboard's numbers, or null while the server sent none
@@ -29,10 +34,25 @@ public sealed class LuaEntities
 	public LuaEntity Null { get; }
 
 	// every entity that exists, in the order of their numbers
-	public IEnumerable<LuaEntity> All => lua.Client.Entities.All.Select( Find ).Concat( client_only );
+	public IReadOnlyList<LuaEntity> All
+	{
+		get
+		{
+			if ( listed is null || listed_from != lua.Client.Entities.All )
+			{
+				listed_from = lua.Client.Entities.All;
+				listed = listed_from.Select( Find ).Concat( client_only ).ToArray();
+			}
+
+			return listed;
+		}
+	}
 
 	// every player who is known here
 	public IReadOnlyList<LuaEntity> Players => players;
+
+	// every weapon the server has told of
+	public IReadOnlyList<LuaEntity> Weapons => weapons;
 
 	public LuaEntities( ClientLua lua )
 	{
@@ -69,6 +89,8 @@ public sealed class LuaEntities
 
 		if ( found.Kind == "Player" )
 			players.Add( found );
+		else if ( found.Kind == "Weapon" )
+			weapons.Add( found );
 
 		return found;
 	}
@@ -88,6 +110,7 @@ public sealed class LuaEntities
 	{
 		var entity = new LuaEntity { Index = LuaEntity.CLIENT_ONLY, ClassName = class_name, Model = model, IsValid = true, Position = Vector.Zero, Angles = Vector.Zero, Meta = lua.Api.GetClass( kind ) };
 		client_only.Add( entity );
+		listed = null;
 		ForgetLists( entity );
 		return entity;
 	}
@@ -95,8 +118,11 @@ public sealed class LuaEntities
 	// removes an entity only this client has
 	public void Remove( LuaEntity entity )
 	{
-		if ( client_only.Remove( entity ) )
-			End( entity );
+		if ( !client_only.Remove( entity ) )
+			return;
+
+		listed = null;
+		End( entity );
 	}
 
 	// gives lua the entities that appeared since the last frame, and runs their scripts
@@ -213,6 +239,7 @@ public sealed class LuaEntities
 	private void End( LuaEntity entity )
 	{
 		players.Remove( entity );
+		weapons.Remove( entity );
 		lua.RunHook( "EntityRemoved", entity, LuaValue.False );
 		CallScript( entity, "OnRemove", LuaValue.False );
 		entity.IsValid = false;

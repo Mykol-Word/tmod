@@ -323,7 +323,22 @@ public sealed class EffectView : Component
 			.Run();
 
 		if ( hit.Hit )
-			BaseCombatWeapon.ImpactPrefab( hit.GameObject, hit.Surface, hit.EndPosition, hit.Normal, direction );
+			AddImpact( hit, direction );
+	}
+
+	// shows what the surface a shot hit does, with a mark that stays until there are too many
+	public void AddImpact( in SceneTraceResult hit, Vector3 direction )
+	{
+		BaseCombatWeapon.ImpactPrefab( hit.GameObject, hit.Surface, hit.EndPosition, hit.Normal, direction );
+		var mark = hit.GameObject.Children.LastOrDefault();
+
+		if ( mark?.GetComponentInChildren<Decal>() is not { } decal || decals.Contains( mark ) )
+			return;
+
+		// the engine looks at whatever ends by itself all the time, and these are taken away here
+		decal.Transient = false;
+		mark.GetComponent<TemporaryEffect>()?.Destroy();
+		Keep( decals, mark, MAX_DECALS );
 	}
 
 	// starts a prefab that ends by itself once it has made particles for some seconds

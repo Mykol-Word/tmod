@@ -16,7 +16,6 @@ public static class LuaDebugLibrary
 			("setfenv", SetEnvironment),
 			("sethook", call => call.Return()),
 			("setmetatable", SetMeta),
-			("setupvalue", SetCapture),
 			("traceback", GetTraceback) );
 
 		var jit = runtime.AddLibrary( "jit",
@@ -125,7 +124,7 @@ public static class LuaDebugLibrary
 			return call.Return( LuaValue.Nil );
 
 		var value = call.Thread.Read( frames[^level].First + index - 1 );
-		return call.Return( running.ParameterNames[index - 1], value.Reference is LuaCell cell ? cell.Value : value );
+		return call.Return( running.ParameterNames[index - 1], ReadVariable( value ) );
 	}
 
 	private static int GetCapture( LuaCall call )
@@ -135,18 +134,13 @@ public static class LuaDebugLibrary
 		if ( call.Callable( 1 ) is not LuaClosure closure || index < 0 || index >= closure.Captures.Length )
 			return call.Return();
 
-		return call.Return( closure.Prototype.CaptureNames[index], closure.Captures[index].Value );
+		return call.Return( closure.Prototype.CaptureNames[index], ReadVariable( closure.Captures[index] ) );
 	}
 
-	private static int SetCapture( LuaCall call )
+	// returns the value of a variable, which is in a cell if functions share it
+	private static LuaValue ReadVariable( in LuaValue value )
 	{
-		var index = call.Integer( 2 ) - 1;
-
-		if ( call.Callable( 1 ) is not LuaClosure closure || index < 0 || index >= closure.Captures.Length )
-			return call.Return();
-
-		closure.Captures[index].Value = call.Any( 3 );
-		return call.Return( closure.Prototype.CaptureNames[index] );
+		return value.Reference is LuaCell cell ? cell.Value : value;
 	}
 
 	private static int SetEnvironment( LuaCall call )

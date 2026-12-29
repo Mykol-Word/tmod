@@ -3,11 +3,17 @@ public sealed class LuaLocal
 {
 	public string Name { get; init; }
 	public bool IsCaptured { get; set; }
+
+	// true if it changes after it got its first value
+	public bool IsAssigned { get; set; }
+
+	// true if inner functions have to share the variable itself, where otherwise its value is enough
+	public bool IsShared => IsCaptured && IsAssigned;
 	public int Register { get; set; }
 }
 
-// a variable of an outer function: one of the locals around it, or one it has from further out
-public sealed record LuaCapture( string Name, LuaLocal Local, int Outer );
+// a variable of an outer function: one of the locals around it, or one it has from further out, with where that is a local
+public sealed record LuaCapture( string Name, LuaLocal Local, int Outer, LuaLocal Source );
 
 // a function's source, or a whole file's
 public sealed class LuaFunctionSource
@@ -33,7 +39,7 @@ public sealed record LuaFunctionExpression( int Line, LuaFunctionSource Source )
 
 public sealed record LuaLocalExpression( int Line, LuaLocal Local ) : LuaExpression( Line );
 
-public sealed record LuaCaptureExpression( int Line, int Index, string Name ) : LuaExpression( Line );
+public sealed record LuaCaptureExpression( int Line, int Index, string Name, LuaLocal Source ) : LuaExpression( Line );
 
 public sealed record LuaGlobalExpression( int Line, string Name ) : LuaExpression( Line );
 

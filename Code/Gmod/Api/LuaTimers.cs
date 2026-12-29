@@ -17,6 +17,7 @@ public sealed class LuaTimers
 	private readonly ClientLua lua;
 	private readonly Dictionary<LuaValue, Timer> timers = new();
 	private readonly List<Timer> simple = new();
+	private readonly List<(LuaValue Name, Timer Timer)> due = new();
 
 	public LuaTimers( ClientLua lua )
 	{
@@ -49,13 +50,29 @@ public sealed class LuaTimers
 	// calls the functions of every timer that is due
 	public void Run()
 	{
-		foreach ( var timer in simple.Where( IsDue ).OrderBy( timer => timer.Next ).ToList() )
+		due.Clear();
+
+		foreach ( var timer in simple )
+		{
+			if ( IsDue( timer ) )
+				due.Add( (default, timer) );
+		}
+
+		foreach ( var (_, timer) in due.OrderBy( entry => entry.Timer.Next ) )
 		{
 			simple.Remove( timer );
 			lua.Call( timer.Function );
 		}
 
-		foreach ( var (name, timer) in timers.Where( pair => IsDue( pair.Value ) ).OrderBy( pair => pair.Value.Next ).ToList() )
+		due.Clear();
+
+		foreach ( var (name, timer) in timers )
+		{
+			if ( IsDue( timer ) )
+				due.Add( (name, timer) );
+		}
+
+		foreach ( var (name, timer) in due.OrderBy( entry => entry.Timer.Next ) )
 		{
 			// an earlier one may have removed or replaced it
 			if ( !timers.TryGetValue( name, out var current ) || current != timer )

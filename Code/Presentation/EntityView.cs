@@ -448,7 +448,7 @@ public sealed class EntityView : Component
 		var found = model.EndsWith( ".mdl", StringComparison.OrdinalIgnoreCase ) ? World.Content.Models.Find( model ) : null;
 
 		// people move with animations that servers do not send, so theirs have to be borrowed
-		if ( IsCharacter && found is not null && !BorrowedMotion.Fits( found.Model ) )
+		if ( IsCharacter && found is not null && !found.IsPerson )
 			found = null;
 
 		// gmod's own weapons look the same on the ground as in a hand

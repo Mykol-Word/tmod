@@ -18,6 +18,7 @@ public sealed class StaticPropView : Component
 		// maps do not say how large their props are, so only gmod's own can be replaced
 		if ( !Content.Models.Has( Prop.Model ) && StandInProps.GetSize( Prop.Model ) is { } size && StandInProps.Show( GameObject, Prop.Model, size ) is { } stand_in )
 		{
+			Enabled = false;
 			MakeSolid( stand_in );
 			Fader?.Add( stand_in, Prop );
 
@@ -40,6 +41,7 @@ public sealed class StaticPropView : Component
 	// adds the model and what makes it solid
 	private void Show()
 	{
+		Enabled = false;
 		var renderer = AddComponent<ModelRenderer>();
 		renderer.Model = shown.Model;
 		shown.SetSkin( renderer, Prop.Skin );

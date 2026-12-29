@@ -64,7 +64,6 @@ public sealed class EyeAdaptation : Component
 		var control = World.Client.Entities.FindHandle( World.Client.Player.GetInt( "m_hTonemapController" ) );
 		var least = Read( control, "AutoExposureMin", LEAST );
 		var most = System.MathF.Max( least, Read( control, "AutoExposureMax", MOST ) );
-		Count();
 
 		if ( seen is not null )
 		{
@@ -76,9 +75,13 @@ public sealed class EyeAdaptation : Component
 	}
 
 	// has the picture looked at from time to time, and takes what was seen in it a little later
-	private void Count()
+	// this is done late, as the engine first finishes drawing the last frame
+	protected override void OnPreRender()
 	{
 		counting.Reset();
+
+		if ( !World.Map.HasHdrLight )
+			return;
 
 		if ( is_counted && !is_reading )
 		{

@@ -252,6 +252,7 @@ public sealed class LuaParser
 
 		var function = ReadFunction( line, is_method );
 		function.Source.Name = name;
+		MarkAssigned( target );
 		return new LuaAssignStatement( line, new() { target }, new() { function } );
 	}
 
@@ -261,6 +262,9 @@ public sealed class LuaParser
 		var local = Declare( name );
 		var function = ReadFunction( line, false );
 		function.Source.Name = name;
+
+		// one that calls itself is made before its variable has it
+		local.IsAssigned |= local.IsCaptured;
 		return new LuaLocalFunctionStatement( line, local, function );
 	}
 
@@ -301,9 +305,23 @@ public sealed class LuaParser
 		if ( targets.Any( target => target is not (LuaLocalExpression or LuaCaptureExpression or LuaGlobalExpression or LuaIndexExpression) ) )
 			throw Fail( "syntax error" );
 
+		foreach ( var target in targets )
+		{
+			MarkAssigned( target );
+		}
+
 		Expect( "=" );
 
 		return new LuaAssignStatement( line, targets, ReadExpressions() );
+	}
+
+	// notes that a variable does not keep its first value
+	private static void MarkAssigned( LuaExpression target )
+	{
+		if ( target is LuaLocalExpression local )
+			local.Local.IsAssigned = true;
+		else if ( target is LuaCaptureExpression capture )
+			capture.Source.IsAssigned = true;
 	}
 
 	private List<LuaExpression> ReadExpressions()
@@ -557,7 +575,7 @@ public sealed class LuaParser
 			return new LuaLocalExpression( line, local );
 
 		var capture = FindCapture( scope, name );
-		return capture >= 0 ? new LuaCaptureExpression( line, capture, name ) : new LuaGlobalExpression( line, name );
+		return capture >= 0 ? new LuaCaptureExpression( line, capture, name, scope.Source.Captures[capture].Source ) : new LuaGlobalExpression( line, name );
 	}
 
 	private static LuaLocal FindLocal( Scope scope, string name )
@@ -587,7 +605,7 @@ public sealed class LuaParser
 		if ( local is not null )
 			local.IsCaptured = true;
 
-		captures.Add( new LuaCapture( name, local, outer ) );
+		captures.Add( new LuaCapture( name, local, outer, local ?? scope.Outer.Source.Captures[outer].Source ) );
 		return captures.Count - 1;
 	}
 

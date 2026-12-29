@@ -199,7 +199,7 @@ public sealed class LuaCompiler
 	// makes a filled register the home of a local
 	private void Declare( LuaLocal local )
 	{
-		if ( local.IsCaptured )
+		if ( local.IsShared )
 			Emit( LuaOp.NewCell, local.Register );
 	}
 
@@ -207,7 +207,7 @@ public sealed class LuaCompiler
 	{
 		var register = statement.Local.Register = Reserve();
 
-		if ( !statement.Local.IsCaptured )
+		if ( !statement.Local.IsShared )
 		{
 			AddTo( statement.Function, register );
 			return;
@@ -276,7 +276,7 @@ public sealed class LuaCompiler
 
 	private void AddSingleAssignment( LuaExpression target, LuaExpression value )
 	{
-		if ( target is LuaLocalExpression { Local.IsCaptured: false } local )
+		if ( target is LuaLocalExpression { Local.IsShared: false } local )
 		{
 			// these write their target before they are done reading
 			if ( value is LuaLogicalExpression or LuaTableExpression or LuaBracketExpression or LuaCallExpression )
@@ -297,7 +297,7 @@ public sealed class LuaCompiler
 		switch ( target )
 		{
 			case LuaLocalExpression local:
-				Emit( local.Local.IsCaptured ? LuaOp.SetCell : LuaOp.Move, local.Local.Register, value );
+				Emit( local.Local.IsShared ? LuaOp.SetCell : LuaOp.Move, local.Local.Register, value );
 				break;
 			case LuaCaptureExpression capture:
 				Emit( LuaOp.SetCapture, value, capture.Index );
@@ -513,7 +513,7 @@ public sealed class LuaCompiler
 	// returns a register holding a value, which is its own if it is a local
 	private int AddAny( LuaExpression expression )
 	{
-		if ( expression is LuaLocalExpression { Local.IsCaptured: false } local )
+		if ( expression is LuaLocalExpression { Local.IsShared: false } local )
 			return local.Local.Register;
 
 		return AddCopy( expression );
@@ -560,13 +560,13 @@ public sealed class LuaCompiler
 				Emit( LuaOp.Closure, target, 0, 0, inner.Count - 1 );
 				break;
 			case LuaLocalExpression local:
-				if ( local.Local.IsCaptured )
+				if ( local.Local.IsShared )
 					Emit( LuaOp.GetCell, target, local.Local.Register );
 				else if ( local.Local.Register != target )
 					Emit( LuaOp.Move, target, local.Local.Register );
 				break;
 			case LuaCaptureExpression capture:
-				Emit( LuaOp.GetCapture, target, capture.Index );
+				Emit( capture.Source.IsShared ? LuaOp.GetSharedCapture : LuaOp.GetCapture, target, capture.Index );
 				break;
 			case LuaGlobalExpression global:
 				Emit( LuaOp.GetGlobal, target, 0, 0, AddConstant( global.Name ) );
@@ -809,6 +809,9 @@ public sealed class LuaCompiler
 	// returns the place of a constant, adding it if it is new
 	private int AddConstant( LuaValue value )
 	{
+		if ( value.String is { } text )
+			value = LuaString.Share( text );
+
 		// the zeros are equal, but not the same number
 		if ( value.IsNumber && value.Number == 0 && double.IsNegative( value.Number ) )
 		{

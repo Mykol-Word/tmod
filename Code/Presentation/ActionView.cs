@@ -58,6 +58,7 @@ public sealed class ActionView : Component
 	private int fired;
 
 	public PlayerControl Player { get; set; }
+	public EffectView Effects { get; set; }
 
 	private WorldView World => Player.World;
 
@@ -357,7 +358,7 @@ public sealed class ActionView : Component
 			if ( !has_impacts || !hit.Hit )
 				continue;
 
-			BaseCombatWeapon.ImpactPrefab( hit.GameObject, hit.Surface, hit.EndPosition, hit.Normal, direction );
+			Effects.AddImpact( hit, direction );
 			impacts.Play( origin, hit.EndPosition, view.Entity );
 
 			if ( is_energy )

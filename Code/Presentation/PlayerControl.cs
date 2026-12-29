@@ -386,7 +386,7 @@ public sealed class PlayerControl : Component
 	{
 		FunctionKeys.ReleaseNumbers();
 
-		foreach ( var action in Input.ActionNames.Except( MENU_ACTIONS ).Where( Input.Pressed ).Where( Lua.Blocks ).ToList() )
+		foreach ( var action in Input.ActionNames.Where( Input.Pressed ).Where( action => !MENU_ACTIONS.Contains( action ) && Lua.Blocks( action ) ).ToList() )
 		{
 			Input.ReleaseAction( action );
 		}

@@ -73,6 +73,45 @@ public sealed class LuaTable
 		return default;
 	}
 
+	// returns the value of a string key like the above, given where it was found last, which saves looking for it if it still is there
+	public LuaValue Get( LuaString key, ref ushort place )
+	{
+		var known = nodes;
+
+		if ( place < known.Length && ReferenceEquals( known[place].Key.Reference, key ) )
+			return known[place].Value;
+
+		var node = Find( key );
+
+		if ( node == NONE )
+			return default;
+
+		if ( node <= ushort.MaxValue )
+			place = (ushort)node;
+
+		return nodes[node].Value;
+	}
+
+	// changes the value of a string key without asking the metatable, given where it was found last
+	public void Set( LuaString key, in LuaValue value, ref ushort place )
+	{
+		var known = nodes;
+
+		if ( place >= known.Length || !ReferenceEquals( known[place].Key.Reference, key ) )
+		{
+			SetNode( key, value );
+			var node = Find( key );
+
+			if ( node is not NONE and <= ushort.MaxValue )
+				place = (ushort)node;
+
+			return;
+		}
+
+		known[place].Value = value;
+		missing_events = 0;
+	}
+
 	// returns the value of a number key without asking the metatable
 	public LuaValue Get( double key )
 	{

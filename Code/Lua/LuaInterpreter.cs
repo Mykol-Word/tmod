@@ -25,7 +25,7 @@ public sealed partial class LuaThread
 
 		while ( true )
 		{
-			ref readonly var step = ref code[position++];
+			ref var step = ref code[position++];
 			frame.Position = position;
 
 			switch ( step.Op )
@@ -43,11 +43,15 @@ public sealed partial class LuaThread
 					break;
 
 				case LuaOp.GetCapture:
-					registers[step.A] = closure.Captures[step.B].Value;
+					registers[step.A] = closure.Captures[step.B];
+					break;
+
+				case LuaOp.GetSharedCapture:
+					registers[step.A] = Open( closure.Captures[step.B] );
 					break;
 
 				case LuaOp.SetCapture:
-					closure.Captures[step.B].Value = registers[step.A];
+					Open( closure.Captures[step.B] ) = registers[step.A];
 					break;
 
 				case LuaOp.NewCell:
@@ -55,16 +59,16 @@ public sealed partial class LuaThread
 					break;
 
 				case LuaOp.GetCell:
-					registers[step.A] = ((LuaCell)registers[step.B].Reference).Value;
+					registers[step.A] = Open( registers[step.B] );
 					break;
 
 				case LuaOp.SetCell:
-					((LuaCell)registers[step.A].Reference).Value = registers[step.B];
+					Open( registers[step.A] ) = registers[step.B];
 					break;
 
 				case LuaOp.GetGlobal:
 				{
-					registers[step.A] = closure.Environment.Get( constants[step.C].String );
+					registers[step.A] = closure.Environment.Get( constants[step.C].String, ref step.D );
 
 					if ( registers[step.A].IsNil && closure.Environment.Meta is not null )
 					{
@@ -79,7 +83,7 @@ public sealed partial class LuaThread
 				case LuaOp.SetGlobal:
 					if ( closure.Environment.Meta is null )
 					{
-						closure.Environment.Set( constants[step.C], registers[step.A] );
+						closure.Environment.Set( constants[step.C].String, registers[step.A], ref step.D );
 						break;
 					}
 
@@ -111,7 +115,7 @@ public sealed partial class LuaThread
 				{
 					if ( registers[step.B].Reference is LuaTable table )
 					{
-						var found = table.Get( constants[step.C].String );
+						var found = table.Get( constants[step.C].String, ref step.D );
 
 						if ( !found.IsNil || table.Meta is null )
 						{
@@ -144,7 +148,7 @@ public sealed partial class LuaThread
 				{
 					if ( registers[step.A].Reference is LuaTable { Meta: null } table )
 					{
-						table.Set( constants[step.C], registers[step.B] );
+						table.Set( constants[step.C].String, registers[step.B], ref step.D );
 						break;
 					}
 
@@ -585,24 +589,9 @@ public sealed partial class LuaThread
 					break;
 
 				case LuaOp.Vararg:
-				{
-					var wanted = step.D - 1;
-					var count = frame.ExtraCount;
-
-					if ( wanted < 0 )
-					{
-						wanted = count;
-						open = first + step.A + count;
-						Reserve( open );
-						registers = GetRegisters( frame );
-					}
-
-					var target = stack.AsSpan( first + step.A, wanted );
-					var copied = Math.Min( wanted, count );
-					stack.AsSpan( frame.ExtraFirst, copied ).CopyTo( target );
-					target[copied..].Clear();
+					SpreadTo( first + step.A, frame, step.D - 1 );
+					registers = GetRegisters( frame );
 					break;
-				}
 
 				case LuaOp.Call:
 				{
@@ -652,7 +641,11 @@ public sealed partial class LuaThread
 						goto enter;
 					}
 
-					stack.AsSpan( start, count ).CopyTo( stack.AsSpan( frame.Slot ) );
+					if ( count == 1 )
+						stack[frame.Slot] = stack[start];
+					else if ( count > 1 )
+						stack.AsSpan( start, count ).CopyTo( stack.AsSpan( frame.Slot ) );
+
 					frame_count--;
 					Finish( frame.Slot, count, frame.Wanted );
 
@@ -753,6 +746,22 @@ public sealed partial class LuaThread
 		return false;
 	}
 
+	// puts a number of a function's extra arguments on the stack, or all of them if that is negative
+	private void SpreadTo( int place, LuaFrame frame, int wanted )
+	{
+		if ( wanted < 0 )
+		{
+			wanted = frame.ExtraCount;
+			open = place + wanted;
+			Reserve( open );
+		}
+
+		var target = stack.AsSpan( place, wanted );
+		var copied = Math.Min( wanted, frame.ExtraCount );
+		stack.AsSpan( frame.ExtraFirst, copied ).CopyTo( target );
+		target[copied..].Clear();
+	}
+
 	private void MeasureTo( int place, in LuaValue value )
 	{
 		var result = GetLength( value );
@@ -793,6 +802,12 @@ public sealed partial class LuaThread
 			loop.Slice( 5, wanted - 2 ).Clear();
 	}
 
+	// returns what a variable that functions share holds
+	private static ref LuaValue Open( in LuaValue shared )
+	{
+		return ref ((LuaCell)shared.Reference).Value;
+	}
+
 	// returns a function's registers, which move when the stack grows
 	private Span<LuaValue> GetRegisters( LuaFrame frame )
 	{
@@ -802,12 +817,12 @@ public sealed partial class LuaThread
 	// makes a function value that shares the variables it uses with the function around it
 	private static LuaClosure Close( LuaPrototype prototype, LuaClosure outer, Span<LuaValue> registers )
 	{
-		var captures = prototype.Captures.Length == 0 ? Array.Empty<LuaCell>() : new LuaCell[prototype.Captures.Length];
+		var captures = prototype.Captures.Length == 0 ? Array.Empty<LuaValue>() : new LuaValue[prototype.Captures.Length];
 
 		for ( var i = 0; i < captures.Length; i++ )
 		{
 			var (is_register, index) = prototype.Captures[i];
-			captures[i] = is_register ? (LuaCell)registers[index].Reference : outer.Captures[index];
+			captures[i] = is_register ? registers[index] : outer.Captures[index];
 		}
 
 		return new LuaClosure { Prototype = prototype, Captures = captures, Environment = outer.Environment };

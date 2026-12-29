@@ -50,8 +50,9 @@ public sealed class EntityMotion
 			}
 		}
 
-		if ( samples.Count == MAX_SAMPLES )
-			samples.RemoveAt( 0 );
+		// the oldest go many at once, as the rest have to be moved
+		if ( samples.Count == MAX_SAMPLES * 2 )
+			samples.RemoveRange( 0, MAX_SAMPLES );
 
 		samples.Add( new Sample( time, position, rotation ) );
 	}
@@ -81,11 +82,11 @@ public sealed class EntityMotion
 		if ( samples[^1].Time < time || IsAtRest( time ) )
 			return new Transform( samples[^1].Position, samples[^1].Rotation );
 
-		var next = 0;
+		var next = samples.Count - 1;
 
-		while ( samples[next].Time < time )
+		while ( next > 0 && samples[next - 1].Time >= time )
 		{
-			next++;
+			next--;
 		}
 
 		if ( next == 0 )

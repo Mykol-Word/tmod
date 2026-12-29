@@ -1259,7 +1259,13 @@ public sealed class GameClient
 	// returns the table with this name, throwing if the server never made it
 	private StringTable FindTable( string name )
 	{
-		return tables.Find( table => table.Name == name ) ?? throw new InvalidDataException( $"no string table {name}" );
+		foreach ( var table in tables )
+		{
+			if ( table.Name == name )
+				return table;
+		}
+
+		throw new InvalidDataException( $"no string table {name}" );
 	}
 
 	// appends who the player is

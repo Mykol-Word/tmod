@@ -128,8 +128,10 @@ public static class PlayerActionApi
 	// tells scripts which class of the gamemode each player has, when that changes
 	public static void FollowClasses( ClientLua lua )
 	{
-		foreach ( var player in lua.Entities.Players.ToList() )
+		// scripts that are told may make players come or go
+		for ( var i = 0; i < lua.Entities.Players.Count; i++ )
 		{
+			var player = lua.Entities.Players[i];
 			var number = EntityApi.GetNumber( player, CLASS );
 
 			if ( number == EntityApi.GetNumber( player, TOLD_CLASS ) )

@@ -13,7 +13,7 @@ public sealed class BorrowedMotion
 	private static readonly Dictionary<string, Match> BONES = CreateBones();
 
 	// one bone of the model, with how to turn the person's rotation of theirs into one for it
-	private sealed record Link( int Index, int Parent, Transform Local, string Source, Rotation Turn );
+	private sealed record Link( int Index, int Parent, Transform Local, BoneCollection.Bone Source, Rotation Turn, bool IsRoot );
 
 	private readonly SkinnedModelRenderer source;
 	private readonly SkinnedModelRenderer target;
@@ -40,7 +40,7 @@ public sealed class BorrowedMotion
 		{
 			var rest = bone.LocalTransform;
 			var parent = bone.Parent;
-			links.Add( new Link( bone.Index, parent?.Index ?? -1, parent is null ? rest : parent.LocalTransform.ToLocal( rest ), FindMatch( bone.Name )?.Bone, GetTurn( bone.Name, rest ) ) );
+			links.Add( new Link( bone.Index, parent?.Index ?? -1, parent is null ? rest : parent.LocalTransform.ToLocal( rest ), FindMatch( bone.Name ) is { } match ? source.Model.Bones.GetBone( match.Bone ) : null, GetTurn( bone.Name, rest ), FindMatch( bone.Name ) == BONES[ROOT] ) );
 		}
 	}
 
@@ -83,7 +83,7 @@ public sealed class BorrowedMotion
 				bone = place.ToLocal( bone );
 				follow.Rotation = bone.Rotation * link.Turn;
 
-				if ( link.Source == BONES[ROOT].Bone )
+				if ( link.IsRoot )
 					follow.Position = target_hips + (bone.Position - source_hips) * scale;
 			}
 

@@ -7,7 +7,7 @@ public sealed class MaterialProxies
 	private static readonly string[] GLOWS = ["$selfillumtint"];
 
 	private readonly ClientLua lua;
-	private readonly Dictionary<LuaMaterial, List<string>> started = new();
+	private readonly Dictionary<LuaMaterial, List<LuaString>> started = new();
 
 	public MaterialProxies( ClientLua lua )
 	{
@@ -35,8 +35,13 @@ public sealed class MaterialProxies
 
 	private static Vector ReadColour( LuaMaterial material, string[] settings )
 	{
-		var colour = settings.Select( name => material.Values.GetValueOrDefault( name ) ).FirstOrDefault( value => !value.IsNil );
-		return colour.IsNil ? Vector.One : MaterialApi.ReadVector( colour );
+		foreach ( var name in settings )
+		{
+			if ( material.Values.TryGetValue( name, out var colour ) && !colour.IsNil )
+				return MaterialApi.ReadVector( colour );
+		}
+
+		return Vector.One;
 	}
 
 	// returns true if one of a material's proxies chooses its colour
@@ -57,9 +62,9 @@ public sealed class MaterialProxies
 	}
 
 	// starts the proxies of a material that lua has, returning the names to call them by
-	private List<string> Start( LuaMaterial material )
+	private List<LuaString> Start( LuaMaterial material )
 	{
-		var names = new List<string>();
+		var names = new List<LuaString>();
 
 		foreach ( var proxy in material.Proxies )
 		{
@@ -75,7 +80,7 @@ public sealed class MaterialProxies
 
 			var name = $"{material.Name}/{names.Count}/{proxy.Name}";
 			lua.CallLibrary( "matproxy", "Init", proxy.Name, name, material, values );
-			names.Add( name );
+			names.Add( new LuaString( name ) );
 		}
 
 		return names;

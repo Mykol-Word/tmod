@@ -7,21 +7,22 @@ public enum LuaOp : ushort
 	LoadConstant,
 	// A and the B registers after it = nil
 	LoadNil,
-	// A = the captured variable B, and back
+	// A = the captured value B
 	GetCapture,
+	// what the captured variable B holds = A
 	SetCapture,
 	// A = a new captured variable holding A
 	NewCell,
 	// A = what captured variable B holds, and what captured variable A holds = B
 	GetCell,
 	SetCell,
-	// A = the global named by constant C, and back
+	// A = the global named by constant C, and back, where D remembers its place in the table
 	GetGlobal,
 	SetGlobal,
-	// A = B[D], A = B[constant C]
+	// A = B[D], A = B[constant C], where D remembers the constant's place in the table
 	GetIndex,
 	GetField,
-	// A[D] = B, A[constant C] = B
+	// A[D] = B, A[constant C] = B, where D remembers the constant's place in the table
 	SetIndex,
 	SetField,
 	// A + 1 = B, A = B[constant C]
@@ -90,7 +91,9 @@ public enum LuaOp : ushort
 	// A + 3 and on = D results of calling A with A + 1 and A + 2
 	EachCall,
 	// continue at C with A + 2 = A + 3, unless that is nil
-	EachNext
+	EachNext,
+	// A = what the captured variable B holds
+	GetSharedCapture
 }
 
 // one step of a compiled function
