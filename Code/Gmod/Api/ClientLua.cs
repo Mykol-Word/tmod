@@ -300,6 +300,7 @@ public sealed class ClientLua
 		Panels.FollowScreen();
 		ConVars.AddGamemode( gamemode );
 		Include( "includes/init.lua" );
+		EntityApi.TakeOverLookups( this );
 		Include( "derma/init.lua" );
 		Include( "includes/modules/notification.lua" );
 		ReplaceLibraries( address => !address.StartsWith( GLOBAL ) );

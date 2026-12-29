@@ -4,6 +4,7 @@ using System;
 public sealed class LuaApi
 {
 	private const string GLOBAL = "Global";
+	private static readonly LuaString BASE_CLASS = new( "MetaBaseClass" );
 
 	private readonly HashSet<string> reported = new();
 	private readonly Dictionary<string, LuaValue> missing = new();
@@ -46,7 +47,7 @@ public sealed class LuaApi
 
 		var parent = GetClass( base_name );
 		meta["MetaBaseClass"] = parent;
-		meta["__index"] = Runtime.MakeFunction( "__index", call => call.Return( Find( meta, call[2] ) ) );
+		meta["__index"] = Runtime.MakeGetter( ( _, in _, in key ) => Find( meta, key ) );
 		return meta;
 	}
 
@@ -80,7 +81,7 @@ public sealed class LuaApi
 	// returns what a class or one of its bases has under a key
 	public static LuaValue Find( LuaTable meta, in LuaValue key )
 	{
-		for ( ; meta is not null; meta = meta["MetaBaseClass"].Table )
+		for ( ; meta is not null; meta = meta.Get( BASE_CLASS ).Table )
 		{
 			var value = meta.Get( key );
 

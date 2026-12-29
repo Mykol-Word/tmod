@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using Vector = System.Numerics.Vector3;
 
 // the parts of gmod's render, cam and mesh libraries that draw in the world
@@ -33,6 +34,9 @@ public sealed class StageApi
 	private readonly Stack<Action> endings = new();
 	private readonly List<StageCorner> beam = new();
 	private readonly List<StageCorner> shape = new();
+
+	// the corners of the shape being drawn, in room that is used again
+	private StageCorner[] ready = [];
 	private readonly LuaMaterial plain = new() { Name = "plain" };
 
 	private LuaMaterial material;
@@ -247,7 +251,12 @@ public sealed class StageApi
 		add( "IMesh:Destroy", call => (call.Object<LuaMesh>( 1, "IMesh" ).IsValid, call.Object<LuaMesh>( 1, "IMesh" ).Corners) = (false, []) );
 		add( "IMesh:Draw", call =>
 		{
-			shape.AddRange( call.Object<LuaMesh>( 1, "IMesh" ).Corners.Take( MAX_CORNERS - shape.Count ) );
+			var mesh = call.Object<LuaMesh>( 1, "IMesh" );
+
+			if ( DrawMesh( mesh ) )
+				return;
+
+			shape.AddRange( mesh.Corners.AsSpan( 0, Math.Clamp( MAX_CORNERS - shape.Count, 0, mesh.Corners.Length ) ) );
 			Finish();
 		} );
 		add( "IMesh:BuildFromTriangles", call =>
@@ -681,6 +690,19 @@ public sealed class StageApi
 		}
 	}
 
+	// draws a kept shape where it is, returning false if that takes its triangles
+	private bool DrawMesh( LuaMesh mesh )
+	{
+		if ( Stage is null || shape.Count > 0 || lua.Render.Cuts.Count > 0 || drawn_corners + mesh.Corners.Length >= MAX_CORNERS || !IsSeen() )
+			return false;
+
+		if ( !Stage.DrawMesh( material == plain ? null : material, mesh, lua.Surface.Transform, ignores_depth || material.IgnoresDepth ) )
+			return false;
+
+		drawn_corners += mesh.Corners.Length;
+		return true;
+	}
+
 	// draws the shape made so far
 	private void Finish()
 	{
@@ -689,7 +711,12 @@ public sealed class StageApi
 		if ( Stage is not null && shape.Count > 0 && drawn_corners < MAX_CORNERS && IsSeen() )
 		{
 			var transform = lua.Surface.Transform;
-			var corners = shape.ToArray();
+
+			if ( ready.Length < shape.Count )
+				ready = new StageCorner[shape.Count * 2];
+
+			shape.CopyTo( ready );
+			var corners = ready.AsSpan( 0, shape.Count );
 
 			if ( !transform.IsIdentity )
 			{
@@ -712,7 +739,7 @@ public sealed class StageApi
 	}
 
 	// returns the triangles that are left of others on the side of a plane that is seen
-	private static StageCorner[] CutOff( StageCorner[] corners, StageCut cut )
+	private static StageCorner[] CutOff( ReadOnlySpan<StageCorner> corners, StageCut cut )
 	{
 		var result = new List<StageCorner>( corners.Length );
 		var left = new List<StageCorner>( 4 );

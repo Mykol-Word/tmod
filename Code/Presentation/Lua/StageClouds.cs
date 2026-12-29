@@ -31,7 +31,7 @@ public sealed class StageClouds : SceneCustomObject
 		cover = 0;
 	}
 
-	public void Add( Material material, StageCorner[] corners )
+	public void Add( Material material, ReadOnlySpan<StageCorner> corners )
 	{
 		batches.Add( material, corners );
 		var camera = scene.Camera;

@@ -46,12 +46,12 @@ public sealed class StencilMasks
 	// returns steps that look as others do with their stencils, without having any
 	public List<PaintStep> Apply( List<PaintStep> steps )
 	{
-		if ( !steps.Any( step => step.Stencil is not null ) )
+		if ( !steps.Any( step => step.Shape == PaintShape.Stencil && step.Stencil is not null ) )
 			return steps;
 
 		var result = new List<PaintStep>();
 		var group = new List<PaintStep>();
-		var (clip, transform) = (PaintStep.UNLIMITED, Matrix4x4.Identity);
+		var (clip, transform) = (PaintStep.UNLIMITED, Matrix3x2.Identity);
 		Stencil? stencil = null;
 		Clear( 0 );
 
@@ -62,7 +62,7 @@ public sealed class StencilMasks
 
 			group.Clear();
 			group.Add( PaintStep.Clip( clip ) );
-			group.Add( PaintStep.Move( transform ) );
+			group.Add( PaintStep.Move( new Matrix4x4( transform ) ) );
 		}
 
 		for ( var i = 0; i < steps.Count; i++ )
@@ -111,7 +111,7 @@ public sealed class StencilMasks
 	}
 
 	// returns everything stencils are used on from a group until they are cleared next
-	private Rect FindArea( List<PaintStep> steps, int next, Rect clip, Matrix4x4 transform, List<PaintStep> group )
+	private Rect FindArea( List<PaintStep> steps, int next, Rect clip, Matrix3x2 transform, List<PaintStep> group )
 	{
 		var low = new Vector2( float.MaxValue );
 		var high = new Vector2( float.MinValue );

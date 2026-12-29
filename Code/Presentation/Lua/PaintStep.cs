@@ -31,18 +31,24 @@ public readonly record struct PaintStep( PaintShape Shape )
 	public float Degrees { get; init; }
 	public Texture Texture { get; init; }
 	public BlendMode Blend { get; init; }
-	public Vector2[] Corners { get; init; }
-	public string Text { get; init; }
 	public LuaFont Font { get; init; }
-	public Matrix4x4 Transform { get; init; }
-	public CanvasFilter Filter { get; init; }
-	public Stencil? Stencil { get; init; }
 
 	// the number a mark gives every pixel
 	public int Number { get; init; }
 
+	// what only one kind of step has, which would make all of them large to keep apart
+	private object Extra { get; init; }
+
+	public Vector2[] Corners { get => Extra as Vector2[]; init => Extra = value; }
+	public string Text { get => Extra as string; init => Extra = value; }
+	public CanvasFilter Filter { get => (CanvasFilter)Extra; init => Extra = value; }
+	public Stencil? Stencil { get => Extra as Stencil?; init => Extra = value; }
+
 	// what a group is made of, whose texture is white where it is seen
-	public List<PaintStep> Steps { get; init; }
+	public List<PaintStep> Steps { get => Extra as List<PaintStep>; init => Extra = value; }
+
+	// how what follows is moved, of which only the part that matters on a flat screen is kept
+	public Matrix3x2 Transform => new( Place.x, Place.y, Place.z, Place.w, Area.Left, Area.Top );
 
 	// true if this covers pixels
 	public bool IsDrawing => Shape is PaintShape.Rect or PaintShape.Texture or PaintShape.Polygon or PaintShape.Line or PaintShape.Text;
@@ -54,7 +60,7 @@ public readonly record struct PaintStep( PaintShape Shape )
 
 	public static PaintStep Move( Matrix4x4 transform )
 	{
-		return new PaintStep( PaintShape.Transform ) { Transform = transform };
+		return new PaintStep( PaintShape.Transform ) { Place = new Vector4( transform.M11, transform.M12, transform.M21, transform.M22 ), Area = new Rect( transform.M41, transform.M42, 0, 0 ) };
 	}
 
 	// returns the same shape in one plain colour, since what is seen through a texture does not matter to stencils
@@ -69,7 +75,7 @@ public readonly record struct PaintStep( PaintShape Shape )
 	}
 
 	// returns the pixels this covers once it is moved
-	public Rect GetBounds( Matrix4x4 transform )
+	public Rect GetBounds( Matrix3x2 transform )
 	{
 		var points = GetCorners().Select( corner => (Vector2)System.Numerics.Vector2.Transform( corner, transform ) ).ToList();
 		var low = points.Aggregate( Vector2.Min );

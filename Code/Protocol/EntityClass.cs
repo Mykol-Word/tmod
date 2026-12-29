@@ -3,8 +3,15 @@ using System;
 // a kind of networked entity, with its properties in the order the server numbers them
 public sealed class EntityClass
 {
+	private const int KEPT = 256;
+
+	private sealed record KnownSlot( string Name, int Slot );
+
 	private readonly Dictionary<string, int> slots = new();
 	private readonly int[] property_slots;
+
+	// the names looked up lately, as most are asked for again in every frame
+	private readonly KnownSlot[] recent = new KnownSlot[KEPT];
 
 	public IReadOnlyCollection<string> Names => slots.Keys;
 
@@ -45,6 +52,11 @@ public sealed class EntityClass
 	// returns where a named property's value is kept, or -1 if the class has no such property
 	public int FindSlot( string name )
 	{
-		return slots.GetValueOrDefault( name, -1 );
+		ref var known = ref recent[(name.Length * 31 + name[^1] * 7 + name[name.Length / 2]) & (KEPT - 1)];
+
+		if ( known is null || known.Name != name )
+			known = new KnownSlot( name, slots.GetValueOrDefault( name, -1 ) );
+
+		return known.Slot;
 	}
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using Vector = System.Numerics.Vector3;
 
 // shows what lua draws in a scene
@@ -19,6 +20,7 @@ public sealed class LuaStage : IStage
 	private readonly StageModels models;
 	private readonly StageLights lights;
 	private readonly StageOutlines outlines;
+	private readonly StageMeshes meshes = new();
 	private readonly List<StagePlane> planes = new();
 	private readonly HashSet<EntityView> changed = new();
 	private int used_planes;
@@ -62,6 +64,7 @@ public sealed class LuaStage : IStage
 	// hides what was not drawn since the last reset, and draws what goes into textures
 	public void Finish()
 	{
+		meshes.Finish();
 		clouds.Finish();
 		models.Finish();
 		lights.Finish();
@@ -87,6 +90,7 @@ public sealed class LuaStage : IStage
 		clouds.Delete();
 		lenses.Delete();
 		front_shapes.Delete();
+		meshes.Delete();
 
 		foreach ( var plane in planes )
 		{
@@ -102,7 +106,20 @@ public sealed class LuaStage : IStage
 		return planes[used_planes++].Begin( position, angles, scale );
 	}
 
-	public void DrawTriangles( LuaMaterial material, StageCorner[] corners, bool ignores_depth )
+	public bool DrawMesh( LuaMaterial material, LuaMesh mesh, in Matrix4x4 transform, bool ignores_depth )
+	{
+		if ( material is { IsLens: true } or { IsParticle: true } || meshes.Find( mesh, transform ) is not { } corners )
+			return false;
+
+		if ( ignores_depth && images.FindFrontShape( material ) is { } front )
+			front_shapes.Add( front.Material, corners, front.Attributes );
+		else if ( !ignores_depth && images.FindShape( material ) is { } shown )
+			shapes.Add( shown, corners );
+
+		return true;
+	}
+
+	public void DrawTriangles( LuaMaterial material, ReadOnlySpan<StageCorner> corners, bool ignores_depth )
 	{
 		// the engine has a layer for what is in front, but never lets go of what is in it where the world is seen in water
 		if ( material is { IsLens: true } )

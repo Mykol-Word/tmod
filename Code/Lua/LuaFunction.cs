@@ -15,6 +15,9 @@ public sealed class LuaClosure : LuaFunction
 // does the work of a native function, returning how many values it gave
 public delegate int LuaCallback( LuaCall call );
 
+// tells what a key of a value gives, for metatables
+public delegate LuaValue LuaGetter( LuaThread thread, in LuaValue target, in LuaValue key );
+
 public enum LuaNativeKind
 {
 	Plain,
@@ -31,6 +34,9 @@ public sealed class LuaNative : LuaFunction
 	public string Name { get; }
 	public LuaCallback Callback { get; }
 	public LuaNativeKind Kind { get; init; }
+
+	// what the function does if it only looks up a key, which needs no call then, or null
+	public LuaGetter Getter { get; init; }
 
 	public LuaNative( string name, LuaCallback callback )
 	{

@@ -63,6 +63,12 @@ public sealed class LuaRuntime
 		return new LuaNative( name, callback ) { Kind = kind, Environment = Globals };
 	}
 
+	// returns a native function that gives what a key of a value is, for a metatable's __index
+	public LuaNative MakeGetter( LuaGetter getter )
+	{
+		return new LuaNative( "__index", call => call.Return( getter( call.Thread, call[1], call[2] ) ) ) { Getter = getter, Environment = Globals };
+	}
+
 	// adds a global table of native functions, returning it
 	public LuaTable AddLibrary( string name, params (string Name, LuaCallback Callback)[] functions )
 	{

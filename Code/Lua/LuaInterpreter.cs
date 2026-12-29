@@ -68,7 +68,9 @@ public sealed partial class LuaThread
 
 					if ( registers[step.A].IsNil && closure.Environment.Meta is not null )
 					{
-						IndexTo( first + step.A, closure.Environment, constants[step.C] );
+						if ( !IndexTo( first + step.A, closure.Environment, constants[step.C]  ) )
+							goto enter;
+
 						registers = GetRegisters( frame );
 					}
 					break;
@@ -98,7 +100,9 @@ public sealed partial class LuaThread
 						}
 					}
 
-					IndexTo( first + step.A, registers[step.B], registers[step.D] );
+					if ( !IndexTo( first + step.A, registers[step.B], registers[step.D]  ) )
+						goto enter;
+
 					registers = GetRegisters( frame );
 					break;
 				}
@@ -116,7 +120,9 @@ public sealed partial class LuaThread
 						}
 					}
 
-					IndexTo( first + step.A, registers[step.B], constants[step.C] );
+					if ( !IndexTo( first + step.A, registers[step.B], constants[step.C]  ) )
+						goto enter;
+
 					registers = GetRegisters( frame );
 					break;
 				}
@@ -150,7 +156,9 @@ public sealed partial class LuaThread
 				case LuaOp.GetMethod:
 				{
 					registers[step.A + 1] = registers[step.B];
-					IndexTo( first + step.A, registers[step.A + 1], constants[step.C] );
+					if ( !IndexTo( first + step.A, registers[step.A + 1], constants[step.C]  ) )
+						goto enter;
+
 					registers = GetRegisters( frame );
 					break;
 				}
@@ -616,8 +624,10 @@ public sealed partial class LuaThread
 					if ( stack[slot].Reference is LuaClosure next )
 					{
 						stack.AsSpan( slot, count + 1 ).CopyTo( stack.AsSpan( frame.Slot ) );
+						var target = frame.Target;
 						frame_count--;
 						Push( next, frame.Slot, count, frame.Wanted );
+						frames[frame_count - 1].Target = target;
 						goto enter;
 					}
 
@@ -634,6 +644,14 @@ public sealed partial class LuaThread
 				{
 					var start = first + step.A;
 					var count = step.B == 0 ? open - start : step.B - 1;
+
+					if ( frame.Target != NONE )
+					{
+						stack[frame.Target] = count > 0 ? stack[start] : default;
+						frame_count--;
+						goto enter;
+					}
+
 					stack.AsSpan( start, count ).CopyTo( stack.AsSpan( frame.Slot ) );
 					frame_count--;
 					Finish( frame.Slot, count, frame.Wanted );
@@ -714,10 +732,25 @@ public sealed partial class LuaThread
 		stack[place] = result;
 	}
 
-	private void IndexTo( int place, in LuaValue target, in LuaValue key )
+	// returns false if a lua function was started that puts the value there once it is done
+	private bool IndexTo( int place, LuaValue target, in LuaValue key )
 	{
-		var result = Index( target, key, 0 );
-		stack[place] = result;
+		var result = Find( ref target, key, 0, out var handler );
+
+		if ( handler is not LuaClosure closure )
+		{
+			result = handler is null ? result : Call( handler, target, key );
+			stack[place] = result;
+			return true;
+		}
+
+		var slot = top;
+		Reserve( slot + 3 );
+		stack[slot + 1] = target;
+		stack[slot + 2] = key;
+		Push( closure, slot, 2, 1 );
+		frames[frame_count - 1].Target = place;
+		return false;
 	}
 
 	private void MeasureTo( int place, in LuaValue value )

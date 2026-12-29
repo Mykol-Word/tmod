@@ -17,6 +17,9 @@ public sealed class LuaFrame
 	public int ExtraFirst { get; set; }
 	public int ExtraCount { get; set; }
 
+	// where on the stack its first result goes instead, if it answers for a metatable, or none
+	public int Target { get; set; }
+
 	// true for a protected call, which has no code of its own
 	public bool IsProtected { get; set; }
 	public LuaValue Handler { get; set; }

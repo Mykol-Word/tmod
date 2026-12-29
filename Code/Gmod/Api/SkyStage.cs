@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using Vector = System.Numerics.Vector3;
 
 // the sky as gmod's lua draws on it, which is so far away that everything in the world is in front
@@ -22,13 +23,16 @@ public sealed class SkyStage : IStage
 		return world.AddPlane( Move( position, share ), angles, scale * share );
 	}
 
-	public void DrawTriangles( LuaMaterial material, StageCorner[] corners, bool ignores_depth )
+	public void DrawTriangles( LuaMaterial material, ReadOnlySpan<StageCorner> corners, bool ignores_depth )
 	{
-		if ( corners.Length == 0 )
-			return;
+		var moved = corners.ToArray();
+		var share = moved.Select( corner => GetShare( corner.Position ) ).DefaultIfEmpty().Min();
+		world.DrawTriangles( material, Array.ConvertAll( moved, corner => corner with { Position = Move( corner.Position, share ) } ), false );
+	}
 
-		var share = corners.Min( corner => GetShare( corner.Position ) );
-		world.DrawTriangles( material, Array.ConvertAll( corners, corner => corner with { Position = Move( corner.Position, share ) } ), false );
+	public bool DrawMesh( LuaMaterial material, LuaMesh mesh, in Matrix4x4 transform, bool ignores_depth )
+	{
+		return false;
 	}
 
 	public void DrawModel( in StageModel model )

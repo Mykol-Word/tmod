@@ -21,6 +21,12 @@ public sealed class PaintList : ICanvas
 	private List<PaintStep> screen = new();
 	private List<PaintStep> steps;
 
+	// what is shown of the screen's steps, which is all of them unless there are stencils
+	private List<PaintStep> shown = new();
+
+	// the steps of the frame before, whose room is used again
+	private List<PaintStep> spare = new();
+
 	// the texture being drawn on, or null for the screen
 	private Texture target;
 
@@ -47,7 +53,8 @@ public sealed class PaintList : ICanvas
 	// forgets the last frame
 	public void Reset()
 	{
-		screen = new List<PaintStep>();
+		(screen, spare) = (spare, screen);
+		screen.Clear();
 		steps = screen;
 		target = null;
 		targets.Clear();
@@ -75,7 +82,7 @@ public sealed class PaintList : ICanvas
 	public void Finish()
 	{
 		PaintTargets();
-		screen = masks.Apply( screen );
+		shown = masks.Apply( screen );
 	}
 
 	// draws what went on the screen so far on a texture instead
@@ -87,7 +94,7 @@ public sealed class PaintList : ICanvas
 	// draws what goes on the screen
 	public void Paint( Painter painter )
 	{
-		PaintReplay.Replay( painter, screen );
+		PaintReplay.Replay( painter, shown );
 	}
 
 	public void Delete()

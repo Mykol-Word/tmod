@@ -1,3 +1,5 @@
+using System;
+using System.Numerics;
 using Vector = System.Numerics.Vector3;
 
 // a corner of a triangle in the world, with where in the texture it is
@@ -49,7 +51,10 @@ public interface IStage
 	ICanvas AddPlane( Vector position, Vector angles, float scale );
 
 	// draws triangles, each of which is three corners
-	void DrawTriangles( LuaMaterial material, StageCorner[] corners, bool ignores_depth );
+	void DrawTriangles( LuaMaterial material, ReadOnlySpan<StageCorner> corners, bool ignores_depth );
+
+	// draws a shape that is kept, returning false if its triangles have to be drawn instead
+	bool DrawMesh( LuaMaterial material, LuaMesh mesh, in Matrix4x4 transform, bool ignores_depth );
 
 	// shows a model in this frame
 	void DrawModel( in StageModel model );

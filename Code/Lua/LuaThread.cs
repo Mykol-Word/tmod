@@ -21,6 +21,7 @@ public sealed partial class LuaThread
 	// how many functions a traceback has from either end
 	private const int SHOWN_FRAMES = 11;
 	private const int ALL = -1;
+	private const int NONE = -1;
 
 	private readonly bool is_main;
 	private LuaValue[] stack = new LuaValue[FIRST_STACK];
@@ -102,6 +103,15 @@ public sealed partial class LuaThread
 		Reserve( slot + 1 + arguments.Length );
 		stack[slot] = function;
 		arguments.CopyTo( stack.AsSpan( slot + 1 ) );
+
+		// lua that is running already takes care of what goes wrong in here
+		if ( entries > 0 && function.Reference is LuaNative { Kind: LuaNativeKind.Plain } native )
+		{
+			top = slot + 1 + arguments.Length;
+			var count = native.Callback( new LuaCall( this, native, slot + 1, arguments.Length ) );
+			top = slot;
+			return count;
+		}
 
 		try
 		{
@@ -301,6 +311,7 @@ public sealed partial class LuaThread
 		frame.Closure = closure;
 		frame.Slot = slot;
 		frame.Wanted = wanted;
+		frame.Target = NONE;
 		frame.IsProtected = closure is null;
 		return frame;
 	}

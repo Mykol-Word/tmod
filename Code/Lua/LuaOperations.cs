@@ -15,8 +15,17 @@ public sealed partial class LuaThread
 		return Index( target, key, UNNAMED );
 	}
 
-	private LuaValue Index( LuaValue target, LuaValue key, int operand )
+	private LuaValue Index( LuaValue target, in LuaValue key, int operand )
 	{
+		var found = Find( ref target, key, operand, out var handler );
+		return handler is null ? found : Call( handler, target, key );
+	}
+
+	// returns a value's field, or gives the function that knows it and what to ask that about
+	private LuaValue Find( ref LuaValue target, in LuaValue key, int operand, out LuaFunction function )
+	{
+		function = null;
+
 		for ( var i = 0; i < MAX_CHAIN; i++ )
 		{
 			LuaValue handler;
@@ -44,8 +53,11 @@ public sealed partial class LuaThread
 					throw Complain( "index", target, i == 0 ? operand : UNNAMED );
 			}
 
-			if ( handler.Function is not null )
-				return Call( handler, target, key );
+			if ( handler.Reference is LuaNative { Getter: { } getter } )
+				return getter( this, target, key );
+
+			if ( (function = handler.Function) is not null )
+				return default;
 
 			target = handler;
 		}

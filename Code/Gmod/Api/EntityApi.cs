@@ -5,6 +5,7 @@ using Vector = System.Numerics.Vector3;
 public static class EntityApi
 {
 	private const string SUB_MATERIALS = "m_OverrideSubMaterials";
+	private static readonly LuaValue OWNER = "Owner";
 	private const int ID = 9;
 	private const int NO_DRAW = 32;
 	private const int NOT_SOLID = 4;
@@ -49,9 +50,11 @@ public static class EntityApi
 		}
 
 		// gmod's scripts look up what these keep only for entities, players and weapons
+		var call_reader = api.Runtime.MakeGetter( ReadKey );
+
 		foreach ( var type in new[] { "NPC", "NextBot", "Vehicle", "CSEnt" } )
 		{
-			api.Add( $"{type}:__index", ReadKey );
+			api.GetClass( type )["__index"] = call_reader;
 		}
 
 		void Get( string name, Func<LuaEntity, LuaValue> get )
@@ -525,11 +528,33 @@ public static class EntityApi
 		return $"{(entity.Kind == "CSEnt" ? "Entity" : entity.Kind)} [{entity.Index}][{entity.ClassName}]";
 	}
 
-	private static int ReadKey( LuaCall call )
+	// puts the lookups gmod's own scripts have just given entities, players and weapons in the game's own code, which finds the same much sooner
+	public static void TakeOverLookups( ClientLua lua )
 	{
-		var entity = call.Object<LuaEntity>( 1, "Entity" );
-		var member = LuaApi.Find( entity.Meta, call[2] );
-		return call.Return( member.IsNil && entity.IsValid ? entity.Table.Get( call[2] ) : member );
+		var getter = lua.Runtime.MakeGetter( ( thread, in target, in key ) =>
+		{
+			var value = ReadKey( thread, target, key );
+			return value.IsNil && key.Equals( OWNER ) && target.Reference is LuaEntity entity && entity.Kind != "Player" ? GetOwner( lua, entity ) : value;
+		} );
+
+		foreach ( var type in new[] { "Entity", "Player", "Weapon" } )
+		{
+			lua.Api.GetClass( type )["__index"] = getter;
+		}
+	}
+
+	// returns what an entity's class or its own table has under a key
+	private static LuaValue ReadKey( LuaThread thread, in LuaValue target, in LuaValue key )
+	{
+		if ( target.Reference is not LuaEntity entity )
+			throw new LuaException( $"attempt to index a {target.TypeName} value as an entity" );
+
+		var member = LuaApi.Find( entity.Meta, key );
+
+		if ( !member.IsNil || !entity.IsValid )
+			return member;
+
+		return entity.Table.Meta is null ? entity.Table.Get( key ) : thread.Index( entity.Table, key );
 	}
 
 	private static int SetKey( LuaCall call )
