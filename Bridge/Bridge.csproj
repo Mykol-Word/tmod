@@ -5,7 +5,7 @@
 		<TargetFramework>net10.0-windows</TargetFramework>
 		<UseWindowsForms>true</UseWindowsForms>
 		<ApplicationIcon>bridge.ico</ApplicationIcon>
-		<Version>0.1.0</Version>
+		<Version>0.1.1</Version>
 		<Product>Terry's Mod Bridge</Product>
 		<AssemblyTitle>Terry's Mod Bridge</AssemblyTitle>
 		<Company>Terry's Mod</Company>
