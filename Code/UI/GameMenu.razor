@@ -34,7 +34,10 @@
 		{
 			<div class="item" onclick=@ServerSession.Disconnect>Disconnect</div>
 		}
-		<div class="item" onclick=@Quit>Quit</div>
+		@if ( !Game.IsOnMenu )
+		{
+			<div class="item" onclick=@Quit>Quit</div>
+		}
 		<div class="space"></div>
 		@if ( !IsPlaying && ServerSession.Status.Length > 0 )
 		{

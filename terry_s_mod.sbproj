@@ -1,12 +1,12 @@
 {
   "Title": "Terry's Mod",
   "Type": "game",
-  "Org": "local",
+  "Org": "bionicbooger",
   "OrgTitle": null,
   "Ident": "terry_s_mod",
   "Schema": 1,
   "IncludeSourceFiles": false,
-  "Resources": "/animations/*\n/weapons/*\n/shaders/*\n/fonts/*\n/ui/*\n/spawnlists/*\n/stand_ins/*\n/models/*\n/materials/*\n/vehicles/*\n/scenes/sky_room.scene\n/scenes/gmod.scene\n/lua/*\n/textures/*",
+  "Resources": "/animations/*\n/weapons/*\n/shaders/*\n/fonts/*\n/ui/*\n/spawnlists/*\n/stand_ins/*\n/models/*\n/materials/*\n/vehicles/*\n/scenes/sky_room.scene\n/scenes/gmod.scene\n/lua/*\n/textures/*\neffects/blood.prefab",
   "PublishUsedAssetsOnly": true,
   "PackageReferences": [],
   "EditorReferences": null,
@@ -28,6 +28,15 @@
     "PerMapRanking": false,
     "LeaderboardType": "None",
     "CsProjName": "",
-    "StartupScene": "scenes/menu.scene"
+    "StartupScene": "scenes/menu.scene",
+    "RecommendedMinPlayers": 0,
+    "RecommendedMaxPlayers": 0,
+    "Coop": false,
+    "Versus": false,
+    "WorkshopTags": [
+      "Sandbox"
+    ],
+    "WorkshopId": 3866008418,
+    "MenuScene": "scenes/menu.scene"
   }
-}
+}
