@@ -698,10 +698,14 @@ public sealed class BspFile
 			if ( view.Int( entry ) != id || version is not null && view.UShort( entry + 6 ) != version )
 				continue;
 
-			// a packed section gives the size it unpacks to, and ends where the next one starts
 			var start = view.Int( entry + 8 );
-			var is_packed = (view.UShort( entry + 4 ) & 1) != 0;
-			return Unpack( view.Slice( start, is_packed ? view.Int( entry + GAME_LUMP_SIZE + 8 ) - start : view.Int( entry + 12 ) ) );
+
+			if ( (view.UShort( entry + 4 ) & 1) == 0 )
+				return Unpack( view.Slice( start, view.Int( entry + 12 ) ) );
+
+			// a packed section gives the size it unpacks to, and ends where the next one starts or with the rest of them
+			var next = view.Int( entry + GAME_LUMP_SIZE + 8 );
+			return Unpack( view.Slice( start, (next > start ? next : list + view.Int( 8 + GAME_LUMPS * LUMP_ENTRY + 4 )) - start ) );
 		}
 
 		return [];
