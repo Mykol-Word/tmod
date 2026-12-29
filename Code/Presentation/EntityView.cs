@@ -405,11 +405,11 @@ public sealed class EntityView : Component
 		if ( body == last_body && (World.Lua.FrameNumber + Entity.Index) % UNSEEN_FRAMES != 0 && !World.IsWatched( WorldPosition, shown_bounds.Size.Length ) )
 			return false;
 
-		if ( renderer.IsValid() )
-			SetSurface( renderer );
-
 		if ( real is not null )
 			UpdateReal();
+
+		if ( renderer.IsValid() )
+			SetSurface( renderer );
 
 		UpdatePose( time );
 		creature?.Update( WorldRotation.Inverse * Velocity, Time.Delta );
@@ -637,6 +637,6 @@ public sealed class EntityView : Component
 		target.Tint = is_recent && lua_tint is { } tint ? tint : ScreenEffects.Unpack( EntityApi.GetColour( Lua ) );
 		target.RenderType = Lua.HasShadow && World.Lua.ConVars.GetNumber( SHOWS_SHADOWS ) != 0 ? ModelRenderer.ShadowRenderType.On : ModelRenderer.ShadowRenderType.Off;
 		target.MaterialOverride = is_recent ? lua_material : World.Images.FindSurface( Lua );
-		ModelCut.Apply( target, is_recent ? lua_cut : Lua.IsCut ? Lua.Cut : null );
+		World.Images.Cuts.Apply( target, is_recent ? lua_cut : Lua.IsCut ? Lua.Cut : null );
 	}
 }

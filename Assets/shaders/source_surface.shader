@@ -25,6 +25,9 @@ public struct SourceSurface : ISurface
 	// a fine pattern over the colour that shows up close
 	[Group( "Look" ), Feature] bool UseDetail;
 
+	// whether a plane cuts some of it off, which the engine can hide less of when it is out of sight
+	[Group( "Look" ), Feature] bool UseCut;
+
 	[Srgb, Opacity] Texture2D Color;
 	[Srgb] Texture2D ColorB;
 	Texture2D Normal;
@@ -99,7 +102,8 @@ public struct SourceSurface : ISurface
 	// flattens what is behind the plane onto it, which every pass agrees on
 	public void Vertex( inout WorldVertexInput v, inout Varyings values )
 	{
-		v.Position -= CutPlane.xyz * min( dot( v.Position, CutPlane.xyz ) - CutPlane.w, 0 );
+		if ( UseCut )
+			v.Position -= CutPlane.xyz * min( dot( v.Position, CutPlane.xyz ) - CutPlane.w, 0 );
 	}
 
 	float3 UnpackNormal( float3 texel, float packing )

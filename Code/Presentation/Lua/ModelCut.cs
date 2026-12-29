@@ -1,14 +1,66 @@
-// cuts a part of a model off along a plane
-public static class ModelCut
+// cuts parts of models off along planes
+public sealed class ModelCut
 {
 	private const string PLANE = "CutPlane";
+	private const string FEATURE = "F_USE_CUT";
+
+	private readonly Dictionary<Material, Material> copies = new();
+	private readonly Dictionary<Material, Material> originals = new();
 
 	// shows only the side of a plane its normal points to, or all of the model if there is no plane
-	public static void Apply( ModelRenderer renderer, StageCut? cut )
+	public void Apply( ModelRenderer renderer, StageCut? cut )
 	{
 		if ( !renderer.SceneObject.IsValid() )
 			return;
 
-		renderer.SceneObject.Attributes.Set( PLANE, cut is { } plane ? new Vector4( (Vector3)plane.Normal, plane.Distance ) : Vector4.Zero );
+		if ( cut is { } plane )
+		{
+			renderer.SceneObject.Attributes.Set( PLANE, new Vector4( (Vector3)plane.Normal, plane.Distance ) );
+			Cut( renderer );
+		}
+		else if ( originals.Count > 0 )
+		{
+			Restore( renderer );
+		}
+	}
+
+	private void Cut( ModelRenderer renderer )
+	{
+		if ( renderer.MaterialOverride is { } whole )
+		{
+			renderer.MaterialOverride = GetCopy( whole );
+			return;
+		}
+
+		for ( var i = 0; i < renderer.Materials.Count; i++ )
+		{
+			if ( (renderer.Materials.GetOverride( i ) ?? renderer.Materials.GetOriginal( i )) is { } material )
+				renderer.Materials.SetOverride( i, GetCopy( material ) );
+		}
+	}
+
+	private void Restore( ModelRenderer renderer )
+	{
+		for ( var i = 0; i < renderer.Materials.Count; i++ )
+		{
+			if ( renderer.Materials.GetOverride( i ) is { } material && originals.TryGetValue( material, out var original ) )
+				renderer.Materials.SetOverride( i, original );
+		}
+	}
+
+	// returns the same material in a form that can be cut
+	private Material GetCopy( Material material )
+	{
+		if ( originals.ContainsKey( material ) )
+			return material;
+
+		if ( copies.TryGetValue( material, out var known ) )
+			return known;
+
+		var copy = copies[material] = material.CreateCopy( $"cut {material.Name}" );
+		originals[copy] = material;
+		copy.SetFeature( FEATURE, 1 );
+		SourceSurface.LightByPlace( copy );
+		return copy;
 	}
 }

@@ -90,13 +90,17 @@ public sealed class StageModels
 			renderer.Tint = (found.Person?.GetTint( renderer ) ?? Color.White) * new Color32( model.Colour.Red, model.Colour.Green, model.Colour.Blue, model.Colour.Alpha );
 			renderer.RenderType = model.Entity.HasShadow ? ModelRenderer.ShadowRenderType.On : ModelRenderer.ShadowRenderType.Off;
 			renderer.MaterialOverride = images.FindSurface( model.Material );
-			ModelCut.Apply( renderer, model.Cut );
 		}
 
 		if ( found.Real is not null )
 			Dress( found, model );
 		else
 			found.Person?.Pose.Update( lua, model.Entity );
+
+		foreach ( var renderer in found.Parts )
+		{
+			images.Cuts.Apply( renderer, model.Cut );
+		}
 	}
 
 	// returns what lua moves, turns and stretches an entity's model by

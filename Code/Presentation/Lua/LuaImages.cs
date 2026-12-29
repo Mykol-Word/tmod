@@ -36,6 +36,9 @@ public sealed class LuaImages
 	// the server's entities as they are shown, once there are any
 	public WorldView World { get; set; }
 
+	// the models lua shows only a part of
+	public ModelCut Cuts { get; } = new();
+
 	// returns the size of an image the game itself has under a gmod path, or null if it has none
 	public (int Width, int Height)? FindSize( string path )
 	{
