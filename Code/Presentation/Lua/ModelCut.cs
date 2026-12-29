@@ -2,7 +2,8 @@
 public sealed class ModelCut
 {
 	private const string PLANE = "CutPlane";
-	private const string FEATURE = "F_USE_CUT";
+	private const string ALPHA_TEST = "F_USE_ALPHA_TEST";
+	private static readonly string[] SEE_THROUGH = [ALPHA_TEST, "F_USE_TRANSLUCENT", "F_USE_ADDITIVE_BLEND"];
 
 	private readonly Dictionary<Material, Material> copies = new();
 	private readonly Dictionary<Material, Material> originals = new();
@@ -59,7 +60,14 @@ public sealed class ModelCut
 
 		var copy = copies[material] = material.CreateCopy( $"cut {material.Name}" );
 		originals[copy] = material;
-		copy.SetFeature( FEATURE, 1 );
+
+		// only what can have holes can have a part missing
+		if ( SEE_THROUGH.All( feature => material.GetFeature( feature ) == 0 ) )
+		{
+			copy.SetFeature( ALPHA_TEST, 1 );
+			copy.Set( "g_flSolidUntilCut", 1 );
+		}
+
 		SourceSurface.LightByPlace( copy );
 		return copy;
 	}

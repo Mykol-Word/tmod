@@ -25,9 +25,6 @@ public struct SourceSurface : ISurface
 	// a fine pattern over the colour that shows up close
 	[Group( "Look" ), Feature] bool UseDetail;
 
-	// whether a plane cuts some of it off, which the engine can hide less of when it is out of sight
-	[Group( "Look" ), Feature] bool UseCut;
-
 	[Srgb, Opacity] Texture2D Color;
 	[Srgb] Texture2D ColorB;
 	Texture2D Normal;
@@ -99,12 +96,8 @@ public struct SourceSurface : ISurface
 	// the plane nothing is seen behind: where its front points, and how far along that it is
 	[Attribute( "CutPlane" )] float4 CutPlane = float4( 0, 0, 0, 0 );
 
-	// flattens what is behind the plane onto it, which every pass agrees on
-	public void Vertex( inout WorldVertexInput v, inout Varyings values )
-	{
-		if ( UseCut )
-			v.Position -= CutPlane.xyz * min( dot( v.Position, CutPlane.xyz ) - CutPlane.w, 0 );
-	}
+	// whether the alpha test is there only for the plane, on something solid
+	[Group( "Look" )] float SolidUntilCut = 0;
 
 	float3 UnpackNormal( float3 texel, float packing )
 	{
@@ -232,5 +225,16 @@ public struct SourceSurface : ISurface
 		o.AlphaTestReference = AlphaTestReference;
 		o.Additive = UseAdditiveBlend;
 		o.Unlit = UseUnlit;
+
+		if ( SolidUntilCut > 0.5 )
+			o.Opacity = 1;
+
+		if ( dot( i.Position, CutPlane.xyz ) < CutPlane.w )
+		{
+			o.Opacity = 0;
+			o.Albedo = 0;
+			o.Emission = 0;
+			o.Specular = false;
+		}
 	}
 }
