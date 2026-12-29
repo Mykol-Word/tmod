@@ -49,4 +49,8 @@ To build the bridge as one file, with the .NET 10 SDK or newer:
 dotnet publish Bridge/Bridge.csproj -c Release -o release
 ```
 
+## License
+
+[MIT](LICENSE). Parts made by others keep their own licenses, which are listed in [docs/existing-tools.md](docs/existing-tools.md).
+
 Terry's Mod is a fan project. It is not made or endorsed by Facepunch or Valve.
