@@ -596,7 +596,17 @@ public sealed partial class LuaThread
 				case LuaOp.Call:
 				{
 					var slot = first + step.A;
-					Begin( slot, step.B == 0 ? open - slot - 1 : step.B - 1, step.D - 1 );
+					var count = step.B == 0 ? open - slot - 1 : step.B - 1;
+
+					if ( stack[slot].Reference is LuaNative { Kind: LuaNativeKind.Plain } native )
+					{
+						CallNative( native, slot, count, step.D - 1 );
+						top = first + prototype.RegisterCount;
+						registers = stack.AsSpan( first, prototype.RegisterCount );
+						break;
+					}
+
+					Begin( slot, count, step.D - 1 );
 
 					if ( is_yielding )
 						return;
@@ -641,11 +651,7 @@ public sealed partial class LuaThread
 						goto enter;
 					}
 
-					if ( count == 1 )
-						stack[frame.Slot] = stack[start];
-					else if ( count > 1 )
-						stack.AsSpan( start, count ).CopyTo( stack.AsSpan( frame.Slot ) );
-
+					CopyDown( start, frame.Slot, count );
 					frame_count--;
 					Finish( frame.Slot, count, frame.Wanted );
 
@@ -756,10 +762,9 @@ public sealed partial class LuaThread
 			Reserve( open );
 		}
 
-		var target = stack.AsSpan( place, wanted );
 		var copied = Math.Min( wanted, frame.ExtraCount );
-		stack.AsSpan( frame.ExtraFirst, copied ).CopyTo( target );
-		target[copied..].Clear();
+		CopyDown( frame.ExtraFirst, place, copied );
+		stack.AsSpan( place + copied, wanted - copied ).Clear();
 	}
 
 	private void MeasureTo( int place, in LuaValue value )

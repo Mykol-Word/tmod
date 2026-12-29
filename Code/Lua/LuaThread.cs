@@ -20,6 +20,9 @@ public sealed partial class LuaThread
 
 	// how many functions a traceback has from either end
 	private const int SHOWN_FRAMES = 11;
+
+	// up to how many values are quicker to copy one by one
+	private const int FEW = 4;
 	private const int ALL = -1;
 	private const int NONE = -1;
 
@@ -230,9 +233,7 @@ public sealed partial class LuaThread
 					return;
 
 				case LuaNative { Kind: LuaNativeKind.Plain } native:
-					Reserve( slot + count + NATIVE_ROOM );
-					top = slot + 1 + count;
-					Finish( slot, native.Callback( new LuaCall( this, native, slot + 1, count ) ), wanted );
+					CallNative( native, slot, count, wanted );
 					return;
 
 				case LuaNative { Kind: LuaNativeKind.Yield }:
@@ -268,6 +269,29 @@ public sealed partial class LuaThread
 					count++;
 					break;
 			}
+		}
+	}
+
+	// calls a function that is done at once
+	private void CallNative( LuaNative native, int slot, int count, int wanted )
+	{
+		Reserve( slot + count + NATIVE_ROOM );
+		top = slot + 1 + count;
+		Finish( slot, native.Callback( new LuaCall( this, native, slot + 1, count ) ), wanted );
+	}
+
+	// copies values to another place on the stack, from the first on
+	private void CopyDown( int from, int to, int count )
+	{
+		if ( count > FEW )
+		{
+			stack.AsSpan( from, count ).CopyTo( stack.AsSpan( to ) );
+			return;
+		}
+
+		for ( var i = 0; i < count; i++ )
+		{
+			stack[to + i] = stack[from + i];
 		}
 	}
 
