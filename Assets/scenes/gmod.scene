@@ -198,8 +198,8 @@
           "Rate": 1
         },
         {
-          "__type": "Sandbox.Highlight",
-          "__guid": "4656e8a8-3a7e-4713-8432-bcdcff6070df",
+          "__type": "Halos",
+          "__guid": "5d96a199-a1ea-4ee4-acb5-51688f708086",
           "__enabled": true,
           "Flags": 0,
           "OnComponentDestroy": null,

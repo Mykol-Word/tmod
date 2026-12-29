@@ -2,12 +2,10 @@
 public sealed class StageOutlines
 {
 	// how wide the glow is for a pixel of blur
-	private const float WIDTH = 0.14f;
-
-	private static readonly Material GLOW = Material.FromShader( "shaders/halo.shader" );
+	private const float WIDTH = 2f;
 
 	private readonly GameObject root;
-	private readonly List<HighlightOutline> outlines = new();
+	private readonly List<Halo> outlines = new();
 	private int used;
 
 	public StageOutlines( GameObject root )
@@ -29,7 +27,6 @@ public sealed class StageOutlines
 
 		var outline = outlines[used++];
 		outline.Show( target, new HighlightStyle( colour, ignores_depth ? colour : Color.Transparent, width * WIDTH ) );
-		outline.Material = GLOW;
 	}
 
 	// hides the lines that were not asked for in this frame

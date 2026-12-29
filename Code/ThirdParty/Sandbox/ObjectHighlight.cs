@@ -1,7 +1,7 @@
 /// <summary>
 /// How an object highlight looks: its outline colour, the colour where something closer hides it, and its width.
 /// </summary>
-public readonly record struct HighlightStyle( Color Color, Color ObscuredColor, float Width = 0.2f )
+public readonly record struct HighlightStyle( Color Color, Color ObscuredColor, float Width = 3f )
 {
 	/// <summary>
 	/// Something we're acting on - held by the physgun, frozen, or selected in the inspector. In the local player's physgun colour.
@@ -11,29 +11,18 @@ public readonly record struct HighlightStyle( Color Color, Color ObscuredColor, 
 
 public static class ObjectHighlight
 {
-	static Material _material;
-
 	/// <summary>
-	/// The highlight material every sandbox outline draws with.
+	/// Add a hidden outline to <paramref name="host"/>, to point at things later with <see cref="Show(Halo, GameObject, HighlightStyle)"/>.
 	/// </summary>
-	public static Material Material => _material ??= Material.FromShader( "shaders/postprocess/objecthighlight/objecthighlight.shader" );
-
-	/// <summary>
-	/// Add a hidden outline to <paramref name="host"/>, to point at things later with <see cref="Show(HighlightOutline, GameObject, HighlightStyle)"/>.
-	/// </summary>
-	public static HighlightOutline Create( GameObject host )
+	public static Halo Create( GameObject host )
 	{
-		var outline = host.AddComponent<HighlightOutline>( false );
-		outline.OverrideTargets = true;
-		outline.Targets = new();
-		outline.Material = Material;
-		return outline;
+		return host.AddComponent<Halo>( false );
 	}
 
 	/// <summary>
 	/// Outline <paramref name="target"/>, or hide the outline if it's not valid.
 	/// </summary>
-	public static void Show( this HighlightOutline outline, GameObject target, HighlightStyle style )
+	public static void Show( this Halo outline, GameObject target, HighlightStyle style )
 	{
 		if ( !outline.IsValid() ) return;
 
@@ -42,26 +31,22 @@ public static class ObjectHighlight
 		outline.Enabled = outline.Targets.Count > 0;
 	}
 
-	static void Prepare( HighlightOutline outline, HighlightStyle style )
+	static void Prepare( Halo outline, HighlightStyle style )
 	{
-		outline.Material = Material;
-		outline.OverrideTargets = true;
-		outline.Color = style.Color;
-		outline.ObscuredColor = style.ObscuredColor;
+		outline.Colour = style.Color;
+		outline.HiddenColour = style.ObscuredColor;
 		outline.Width = style.Width;
-
-		outline.Targets ??= new();
 		outline.Targets.Clear();
 	}
 
 	/// <summary>
 	/// Stop outlining anything.
 	/// </summary>
-	public static void Hide( this HighlightOutline outline )
+	public static void Hide( this Halo outline )
 	{
 		if ( !outline.IsValid() ) return;
 
-		outline.Targets?.Clear();
+		outline.Targets.Clear();
 		outline.Enabled = false;
 	}
 
@@ -76,7 +61,7 @@ public static class ObjectHighlight
 		var go = new GameObject( true, "Outline Flash" );
 		go.Flags |= GameObjectFlags.NotSaved | GameObjectFlags.NotNetworked;
 
-		var outline = go.AddComponent<HighlightOutline>();
+		var outline = go.AddComponent<Halo>();
 		outline.Show( target, style );
 
 		var flash = go.AddComponent<OutlineFlash>();

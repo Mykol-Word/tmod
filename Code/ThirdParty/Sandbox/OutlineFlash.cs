@@ -14,10 +14,10 @@ public sealed class OutlineFlash : Component
 	/// </summary>
 	public float Brightness { get; set; } = 3.0f;
 
-	HighlightOutline _outline;
+	Halo _outline;
 	TimeSince _timeSinceStart;
 
-	internal void Play( HighlightOutline outline )
+	internal void Play( Halo outline )
 	{
 		_outline = outline;
 		_timeSinceStart = 0;
@@ -44,7 +44,7 @@ public sealed class OutlineFlash : Component
 		var boost = MathX.Lerp( 1, Brightness, weight );
 
 		_outline.Width = Style.Width;
-		_outline.Color = (Style.Color * boost).WithAlpha( Style.Color.a * weight );
-		_outline.ObscuredColor = (Style.ObscuredColor * boost).WithAlpha( Style.ObscuredColor.a * weight );
+		_outline.Colour = (Style.Color * boost).WithAlpha( Style.Color.a * weight );
+		_outline.HiddenColour = (Style.ObscuredColor * boost).WithAlpha( Style.ObscuredColor.a * weight );
 	}
 }
