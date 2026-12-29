@@ -1,0 +1,35 @@
+[h2]Summary[/h2]
+
+Play on real Garry's Mod servers from s&box.
+
+[h2]Description[/h2]
+
+Join real Garry's Mod servers from s&box. Sandbox, DarkRP, TTT and more, with the server's own maps, addons and scripts.
+
+[b]You need the bridge to play.[/b] It is a small free app. The game shows you how to set it up the first time.
+
+[b]What you need[/b]
+[list]
+[*]Windows and Steam
+[*]The bridge
+[*]To own Garry's Mod, for most servers. You don't have to install it.
+[/list]
+
+[b]What you can do[/b]
+[list]
+[*]Browse every Garry's Mod server, or join by address
+[*]Start your own server
+[*]See and delete the addons you downloaded
+[/list]
+
+This is a beta. Some addons will look wrong or not work.
+
+[b]Feedback, issues or suggestions[/b]
+
+Terry's Mod is open source. Make an issue on GitHub, or tell us on Discord.
+[list]
+[*]Discord: https://discord.gg/QTuUY58f42
+[*]GitHub: https://github.com/Mykol-Word/tmod
+[/list]
+
+A fan project, not made or endorsed by Facepunch or Valve.

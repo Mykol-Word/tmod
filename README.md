@@ -33,7 +33,11 @@ It only accepts connections from your own computer, and only from games you allo
 | The game takes up too much space | Open **Addons** in the menu and delete what you don't need. |
 | F1 to F4 do nothing | Hold Alt and press 1 to 4. |
 
-Still stuck? [Open an issue](https://github.com/Mykol-Word/tmod/issues) and attach `%localappdata%\terrys-mod-bridge\log.txt`.
+Still stuck? Ask on [Discord](https://discord.gg/QTuUY58f42) or [make an issue](https://github.com/Mykol-Word/tmod/issues), and attach `%localappdata%\terrys-mod-bridge\log.txt`.
+
+## Feedback
+
+For feedback, issues or suggestions, [make an issue](https://github.com/Mykol-Word/tmod/issues) or join the [Discord](https://discord.gg/QTuUY58f42).
 
 ## For developers
 
