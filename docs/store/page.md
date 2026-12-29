@@ -6,8 +6,6 @@ Play on real Garry's Mod servers from s&box.
 
 ## Description
 
-`steam.txt` is the same text for the Steam Workshop, so change both.
-
 Join real Garry's Mod servers from s&box. Sandbox, DarkRP, TTT and more, with the server's own maps, addons and scripts.
 
 **You need the bridge to play.** It is a small free app. The game shows you how to set it up the first time.
@@ -40,8 +38,8 @@ A fan project, not made or endorsed by Facepunch or Valve.
 | `thumb_wide.png`, 910 x 512 | Wide thumbnail |
 | `thumb_tall.png`, 512 x 910 | Tall thumbnail |
 | `logo.png`, 512 x 512 | Logo |
-| `screenshot_construct.png`, 1920 x 1080 | Screenshot, a sandbox game on gm_construct |
+| `screenshot_construct.png`, 1600 x 900 | Screenshot, a sandbox game on gm_construct |
 | `screenshot_servers.png`, 1920 x 1080 | Screenshot, the server browser |
-| `screenshot_menu.png`, 1920 x 1080 | Screenshot, the main menu |
+| `screenshot_menu.png`, 1600 x 900 | Screenshot, the main menu |
 
 `Tools/brand_images.py` draws the thumbnails and the logo. The screenshots are taken in the game.
