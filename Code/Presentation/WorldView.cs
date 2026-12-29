@@ -5,6 +5,7 @@ public sealed class WorldView : Component
 {
 
 	// how far in the past gmod shows everything else, which servers count on when they judge shots
+	private const uint MASK_SHOT = 0x4600400B;
 	private const float DELAY = 0.1f;
 	private const float MAX_DRIFT = 0.25f;
 	private const float USUAL_GRAVITY = 600f;
@@ -14,6 +15,9 @@ public sealed class WorldView : Component
 	private const float NEAR = 400f;
 
 	private readonly Dictionary<int, EntityView> entities = new();
+
+	// the same by their numbers, as scripts ask for them all the time
+	private readonly EntityView[] places = new EntityView[EntityList.MAX_ENTITIES];
 	private readonly Dictionary<int, RopeView> ropes = new();
 
 	// where everything solid is, found again once something may have moved
@@ -95,13 +99,13 @@ public sealed class WorldView : Component
 	// returns the view of the entity a handle points at, or null if there is none
 	public EntityView Find( int handle )
 	{
-		return Client.Entities.FindHandle( handle ) is { } entity ? entities.GetValueOrDefault( entity.Index ) : null;
+		return Client.Entities.FindHandle( handle ) is { } entity ? places[entity.Index] : null;
 	}
 
 	// returns the view of an entity by its number, or null if there is none
 	public EntityView FindIndex( int index )
 	{
-		return entities.GetValueOrDefault( index );
+		return index >= 0 && index < places.Length ? places[index] : null;
 	}
 
 	// returns what is solid and could touch a box in the world
@@ -116,6 +120,13 @@ public sealed class WorldView : Component
 	{
 		UpdateSolids();
 		return solids.FindAlong( start, end, half );
+	}
+
+	// returns what a shot between two points hits, going past the one who fires it
+	public ShotHit Shoot( Vector3 start, Vector3 end, Entity shooter = null )
+	{
+		var hit = Lua.World.Trace( new TraceQuery( start, end, default, default, MASK_SHOT, false, entity => entity != shooter ) );
+		return new ShotHit( hit, Vector3.Lerp( start, end, hit.Fraction ), hit.Entity is null ? Map.Root : FindIndex( hit.Entity.Index ).GameObject );
 	}
 
 	// finds out where everything solid is, once for each time the server said something
@@ -166,7 +177,7 @@ public sealed class WorldView : Component
 
 		if ( !entities.TryGetValue( entity.Index, out var view ) )
 		{
-			entities[entity.Index] = view = AddView<EntityView>( entity );
+			entities[entity.Index] = places[entity.Index] = view = AddView<EntityView>( entity );
 			view.Entity = entity;
 			view.World = this;
 		}
@@ -185,6 +196,7 @@ public sealed class WorldView : Component
 	{
 		if ( entities.Remove( entity.Index, out var view ) )
 		{
+			places[entity.Index] = null;
 			solids.Remove( view );
 			view.DestroyGameObject();
 		}

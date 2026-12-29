@@ -317,20 +317,17 @@ public sealed class EffectView : Component
 	{
 		var position = (Vector3)request.Position;
 		var direction = from is { } start && !(position - start).IsNearZeroLength ? (position - start).Normal : -(Vector3)request.Normal;
-		var hit = Scene.Trace.Ray( position - direction * PROBE, position + direction * PROBE )
-			.UseRenderMeshes( true )
-			.IgnoreGameObjectHierarchy( Player.ViewWeapon.GameObject )
-			.Run();
+		var hit = World.Shoot( position - direction * PROBE, position + direction * PROBE, World.Client.Player );
 
-		if ( hit.Hit )
+		if ( hit.IsHit )
 			AddImpact( hit, direction );
 	}
 
 	// shows what the surface a shot hit does, with a mark that stays until there are too many
-	public void AddImpact( in SceneTraceResult hit, Vector3 direction )
+	public void AddImpact( in ShotHit hit, Vector3 direction )
 	{
-		BaseCombatWeapon.ImpactPrefab( hit.GameObject, hit.Surface, hit.EndPosition, hit.Normal, direction );
-		var mark = hit.GameObject.Children.LastOrDefault();
+		BaseCombatWeapon.ImpactPrefab( hit.Target, hit.Surface, hit.Position, hit.Normal, direction );
+		var mark = hit.Target.Children.LastOrDefault();
 
 		if ( mark?.GetComponentInChildren<Decal>() is not { } decal || decals.Contains( mark ) )
 			return;

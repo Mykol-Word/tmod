@@ -73,13 +73,9 @@
 	private EntityView FindHovered()
 	{
 		var camera = this.Scene.Camera;
-		var hit = this.Scene.Trace.Ray( camera.ScreenPixelToRay( Mouse.Position ), REACH )
-			.UseRenderMeshes( true )
-			.IgnoreGameObjectHierarchy( ServerSession.Player.ViewWeapon.GameObject )
-			.Run();
-
-		var view = hit.GameObject?.GetComponentInParent<EntityView>();
-		return view.IsValid() && EntityAction.CanTarget( view, camera.WorldPosition ) ? view : null;
+		var ray = camera.ScreenPixelToRay( Mouse.Position );
+		var hit = ServerSession.Player.World.Shoot( ray.Position, ray.Project( REACH ), ServerSession.Player.Client.Player );
+		return hit.Target.GetComponent<EntityView>() is { } view && EntityAction.CanTarget( view, camera.WorldPosition ) ? view : null;
 	}
 
 	// opens the menu of an entity under the mouse

@@ -7,6 +7,11 @@ public static class LuaNumber
 {
 	private const int DIGITS = 14;
 	private const int EXTRA_DIGITS = 24;
+
+	// how large and precise numbers can be while a double still tells which way their last digit rounds
+	private const int MOST_QUICK_DECIMALS = 6;
+	private const double MOST_QUICK = 1e9;
+	private const double CLOSE = 1e-5;
 	private const double LARGEST_PLAIN = 1e14;
 
 	// returns a number the way tostring shows it
@@ -41,6 +46,9 @@ public static class LuaNumber
 		if ( FormatSpecial( value ) is { } special )
 			return special;
 
+		if ( FormatSmall( value, decimals ) is { } small )
+			return small;
+
 		var size = Math.Abs( value );
 		var (_, exponent) = Round( size, 1, false );
 		var (digits, place) = Round( size, exponent + 1 + decimals );
@@ -50,6 +58,38 @@ public static class LuaNumber
 			(digits, place) = (new string( '0', decimals + 1 - digits.Length ) + digits, 0);
 
 		return (double.IsNegative( value ) ? "-" : "") + PlacePoint( digits, place );
+	}
+
+	// returns the same as above without working out every digit, or null for numbers too large or too close to halfway for that
+	private static string FormatSmall( double value, int decimals )
+	{
+		if ( decimals > MOST_QUICK_DECIMALS )
+			return null;
+
+		var scale = 1L;
+
+		for ( var i = 0; i < decimals; i++ )
+		{
+			scale *= 10;
+		}
+
+		var scaled = Math.Abs( value ) * scale;
+
+		if ( scaled > MOST_QUICK )
+			return null;
+
+		var whole = (long)scaled;
+		var rest = scaled - whole;
+
+		if ( Math.Abs( rest - 0.5 ) < CLOSE )
+			return null;
+
+		if ( rest > 0.5 )
+			whole++;
+
+		var sign = double.IsNegative( value ) ? "-" : "";
+		var text = (whole / scale).ToString( CultureInfo.InvariantCulture );
+		return decimals == 0 ? sign + text : $"{sign}{text}.{(whole % scale).ToString( CultureInfo.InvariantCulture ).PadLeft( decimals, '0' )}";
 	}
 
 	// returns a number the way c's %e does

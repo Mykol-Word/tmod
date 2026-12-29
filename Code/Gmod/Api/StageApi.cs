@@ -238,7 +238,7 @@ public sealed class StageApi
 		api.Add( "Vector:ToScreen", call =>
 		{
 			var (x, y, is_visible) = ToScreen( call.Vector( 1 ) );
-			return call.Return( new LuaTable { ["x"] = x, ["y"] = y, ["visible"] = is_visible } );
+			return call.Return( new LuaTable( 0, 3 ) { ["x"] = x, ["y"] = y, ["visible"] = is_visible } );
 		} );
 	}
 

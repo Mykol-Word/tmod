@@ -20,8 +20,11 @@ public sealed class BspCollision
 	public const int SOLID = 0x1;
 	private const int BLOCKS_PLAYERS = 0x1 | 0x2 | 0x8 | 0x4000 | 0x10000 | 0x2000000;
 
-	// a piece of terrain, whose triangles are only looked at near it
-	private sealed record Terrain( List<ConvexShape> Triangles, Vector Low, Vector High );
+	// how many triangles of terrain are looked at together
+	private const int PIECE = 16;
+
+	// a few triangles of terrain next to each other, which are only looked at near them
+	private sealed record Terrain( ConvexShape[] Triangles, Vector Low, Vector High );
 
 	// a part of a path that has yet to be followed below a node, as fractions of the whole
 	private readonly record struct Stretch( int Node, float From, float To );
@@ -39,7 +42,7 @@ public sealed class BspCollision
 	private readonly ConvexShape[] brushes;
 	private readonly int[] contents;
 	private readonly int[] seen;
-	private readonly List<Terrain> terrain;
+	private readonly BoxGrid<Terrain> terrain = new();
 	private int search;
 
 	// what covers the map's surfaces, by the numbers traces have
@@ -57,7 +60,11 @@ public sealed class BspCollision
 		contents = ReadContents( new ByteView( brushes ) );
 		this.brushes = ReadBrushes( new ByteView( brushes ), new ByteView( sides ) );
 		seen = new int[this.brushes.Length];
-		this.terrain = terrain.Select( MakeTerrain ).ToList();
+
+		foreach ( var piece in terrain.SelectMany( MakeTerrain ) )
+		{
+			this.terrain.Add( piece, piece.Low, piece.High );
+		}
 	}
 
 	// returns the box shaped bodies of water that are part of the world
@@ -74,14 +81,13 @@ public sealed class BspCollision
 		if ( (mask & SOLID) == 0 )
 			return;
 
-		var low = Vector.Min( start, end ) - half - Vector.One;
-		var high = Vector.Max( start, end ) + half + Vector.One;
+		// what is behind the wall that was hit no longer matters
+		var reach = Vector.Lerp( start, end, trace.Fraction );
+		var low = Vector.Min( start, reach ) - half - Vector.One;
+		var high = Vector.Max( start, reach ) + half + Vector.One;
 
-		foreach ( var piece in terrain )
+		foreach ( var piece in terrain.FindAlong( start, reach, half + Vector.One ) )
 		{
-			if ( !IsNear( piece, low, high ) || !ConvexShape.Crosses( start, end, half, piece.Low, piece.High ) )
-				continue;
-
 			foreach ( var triangle in piece.Triangles )
 			{
 				if ( triangle.Overlaps( low, high ) && ConvexShape.Crosses( start, end, half, triangle.Low, triangle.High ) )
@@ -172,7 +178,13 @@ public sealed class BspCollision
 	// returns the number of the part a point is in as visibility has it, or -1 if it is outside all
 	public int GetPart( Vector point )
 	{
-		return FindLeaf( point ) is { } leaf ? leaves.Short( leaf * leaf_size + 4 ) : -1;
+		return FindLeaf( point ) is { } leaf ? GetLeafPart( leaf ) : -1;
+	}
+
+	// returns the number of the part a leaf belongs to as visibility has it, or -1 if it is outside all
+	public int GetLeafPart( int leaf )
+	{
+		return leaves.Short( leaf * leaf_size + 4 );
 	}
 
 	private int? FindLeaf( Vector point )
@@ -252,16 +264,14 @@ public sealed class BspCollision
 		return (planes.Vector( index * PLANE_SIZE ), planes.Float( index * PLANE_SIZE + 12 ));
 	}
 
-	// returns a piece of terrain from the corners of its triangles
-	private static Terrain MakeTerrain( (Vector[] Corners, int Surface) piece )
+	// returns terrain in small pieces, from the corners of its triangles
+	private static IEnumerable<Terrain> MakeTerrain( (Vector[] Corners, int Surface) terrain )
 	{
-		var corners = piece.Corners;
-		var triangles = Enumerable.Range( 0, corners.Length / 3 ).Select( i => ConvexShape.FromTriangle( corners[i * 3], corners[i * 3 + 1], corners[i * 3 + 2], piece.Surface ) ).Where( shape => shape is not null ).ToList();
-		return new Terrain( triangles, corners.Aggregate( Vector.Min ), corners.Aggregate( Vector.Max ) );
-	}
-
-	private static bool IsNear( Terrain piece, Vector low, Vector high )
-	{
-		return piece.Low.X <= high.X && piece.High.X >= low.X && piece.Low.Y <= high.Y && piece.High.Y >= low.Y && piece.Low.Z <= high.Z && piece.High.Z >= low.Z;
+		var corners = terrain.Corners;
+		return Enumerable.Range( 0, corners.Length / 3 )
+			.Select( i => ConvexShape.FromTriangle( corners[i * 3], corners[i * 3 + 1], corners[i * 3 + 2], terrain.Surface ) )
+			.Where( shape => shape is not null )
+			.Chunk( PIECE )
+			.Select( piece => new Terrain( piece, piece.Select( shape => shape.Low ).Aggregate( Vector.Min ), piece.Select( shape => shape.High ).Aggregate( Vector.Max ) ) );
 	}
 }

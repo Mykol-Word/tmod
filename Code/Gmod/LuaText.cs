@@ -18,6 +18,12 @@ public static class LuaText
 	// returns text from lua as the letters its bytes stand for
 	public static string FromBytes( string text )
 	{
-		return Encoding.UTF8.GetString( Encoding.Latin1.GetBytes( text ) );
+		foreach ( var letter in text )
+		{
+			if ( !char.IsAscii( letter ) )
+				return Encoding.UTF8.GetString( Encoding.Latin1.GetBytes( text ) );
+		}
+
+		return text;
 	}
 }

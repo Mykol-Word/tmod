@@ -333,7 +333,7 @@ public sealed class SurfaceApi
 	public void DrawText( string text, string font, float x, float y, Paint colour )
 	{
 		if ( Canvas is not null && text.Length > 0 && Find( font ) is { } found )
-			Canvas.DrawText( Decode( Translate( text ) ), found, Origin.X + x, Origin.Y + y, Fade( colour ) );
+			Canvas.DrawText( LuaText.FromBytes( Translate( text ) ), found, Origin.X + x, Origin.Y + y, Fade( colour ) );
 	}
 
 	public void DrawImage( LuaMaterial image, float width, float height )
@@ -361,7 +361,7 @@ public sealed class SurfaceApi
 		var width = 0f;
 		var height = 0f;
 
-		foreach ( var line in Decode( Translate( text ) ).Split( '\n' ) )
+		foreach ( var line in LuaText.FromBytes( Translate( text ) ).Split( '\n' ) )
 		{
 			var size = lua.Screen.Measure( line.Length > 0 ? line : " ", found );
 			width = Math.Max( width, line.Length > 0 ? size.Width : 0 );
@@ -404,11 +404,6 @@ public sealed class SurfaceApi
 	public string Translate( string text )
 	{
 		return text.Length > 1 && text[0] == '#' && lua.Phrases.TryGetValue( text[1..], out var phrase ) ? phrase : text;
-	}
-
-	private static string Decode( string text )
-	{
-		return System.Text.Encoding.UTF8.GetString( System.Text.Encoding.Latin1.GetBytes( text ) );
 	}
 
 	private void SetFont( string name )

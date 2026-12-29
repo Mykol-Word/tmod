@@ -12,11 +12,8 @@ public sealed class WaterDetail : Component
 	private const float LINGERING = 2;
 
 	private readonly List<Pool> pools = new();
-	private int eye_part = -1;
-	private bool[] seen;
 
-	public BspCollision Collision { get; set; }
-	public BspVisibility Visibility { get; set; }
+	public MapSight Sight { get; set; }
 
 	// how far away water is still clear
 	public float Reach { get; set; }
@@ -33,19 +30,12 @@ public sealed class WaterDetail : Component
 	protected override void OnUpdate()
 	{
 		Vector eyes = Scene.Camera.WorldPosition;
-		var part = Collision.GetPart( eyes );
-
-		if ( part != eye_part )
-		{
-			eye_part = part;
-			seen = Visibility.GetSeen( part );
-		}
 
 		foreach ( var pool in pools )
 		{
 			var distance = Vector.Distance( eyes, Vector.Clamp( eyes, pool.Low, pool.High ) );
 
-			if ( distance == 0 || IsSeen( pool ) )
+			if ( distance == 0 || Sight.CanSee( pool.Parts ) )
 			{
 				pool.ShownUntil = Time.Now + LINGERING;
 
@@ -61,11 +51,6 @@ public sealed class WaterDetail : Component
 		}
 	}
 
-	private bool IsSeen( Pool pool )
-	{
-		return seen is null || pool.Parts.Count == 0 || pool.Parts.Any( part => part < seen.Length && seen[part] );
-	}
-
 	// returns the parts of the map that are right above some water
 	private HashSet<int> FindParts( Vector low, Vector high )
 	{
@@ -77,7 +62,7 @@ public sealed class WaterDetail : Component
 		{
 			var x = MathX.Lerp( low.X, high.X, (i % across + 0.5f) / across );
 			var y = MathX.Lerp( low.Y, high.Y, (i / across + 0.5f) / along );
-			parts.Add( Collision.GetPart( new Vector( x, y, high.Z + HEIGHT ) ) );
+			parts.Add( Sight.Collision.GetPart( new Vector( x, y, high.Z + HEIGHT ) ) );
 		}
 
 		parts.Remove( -1 );

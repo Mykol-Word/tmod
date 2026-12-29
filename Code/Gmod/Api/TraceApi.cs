@@ -13,6 +13,9 @@ public static class TraceApi
 	private const int STUDIO_MATERIAL = 80;
 	private const int TERRAIN_SURFACE = 1;
 
+	// how many things a trace says about what it found
+	private const int RESULT_SIZE = 24;
+
 	public static void Add( ClientLua lua )
 	{
 		var api = lua.Api;
@@ -103,7 +106,7 @@ public static class TraceApi
 	// returns what a trace found as the table lua reads it from, which can be one it has
 	public static LuaTable Describe( ClientLua lua, Vector start, Vector end, in TraceHit hit, LuaTable output = null )
 	{
-		var result = output ?? new LuaTable();
+		var result = output ?? new LuaTable( 0, RESULT_SIZE );
 		var api = lua.Api;
 		var surface = lua.Surfaces.Find( hit.Surface );
 		var is_world = hit is { IsHit: true, Entity: null };

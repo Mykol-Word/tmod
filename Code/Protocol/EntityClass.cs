@@ -3,7 +3,7 @@ using System;
 // a kind of networked entity, with its properties in the order the server numbers them
 public sealed class EntityClass
 {
-	private const int KEPT = 256;
+	private const int KEPT = 1024;
 
 	private sealed record KnownSlot( string Name, int Slot );
 
@@ -52,7 +52,7 @@ public sealed class EntityClass
 	// returns where a named property's value is kept, or -1 if the class has no such property
 	public int FindSlot( string name )
 	{
-		ref var known = ref recent[(name.Length * 31 + name[^1] * 7 + name[name.Length / 2]) & (KEPT - 1)];
+		ref var known = ref recent[(name.Length * 31 + name[^1] * 7 + name[name.Length / 2] * 131 + name[name.Length / 3] * 17) & (recent.Length - 1)];
 
 		if ( known is null || known.Name != name )
 			known = new KnownSlot( name, slots.GetValueOrDefault( name, -1 ) );

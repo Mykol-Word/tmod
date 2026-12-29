@@ -1,7 +1,6 @@
 // plays what is heard when bullets hit something, which gmod leaves to each client
 public sealed class ImpactSounds
 {
-	private const uint MASK_SHOT = 0x4600400B;
 	private const float PAST = 8;
 
 	// how near to another of the same shot a hit is not heard by itself
@@ -28,10 +27,10 @@ public sealed class ImpactSounds
 			return;
 
 		var past = end + (end - start).Normal * PAST;
-		var hit = world.Lua.World.Trace( new TraceQuery( start, past, default, default, MASK_SHOT, false, entity => entity != shooter ) );
+		var hit = world.Shoot( start, past, shooter );
 
 		if ( hit.IsHit )
-			Play( world.Lua.Surfaces.Find( hit.Surface ), end );
+			Play( world.Lua.Surfaces.Find( hit.Trace.Surface ), end );
 	}
 
 	// plays a hit on something at a place

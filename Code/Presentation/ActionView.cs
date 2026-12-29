@@ -284,9 +284,9 @@ public sealed class ActionView : Component
 	// returns the way the nearest surface to a point faces
 	private Vector3 FindNormal( Vector3 point )
 	{
-		return SIDES.Select( side => Scene.Trace.Ray( point + side * REACH_NEAR, point - side * REACH_NEAR ).UseRenderMeshes( true ).Run() )
-			.Where( hit => hit.Hit && !hit.StartedSolid )
-			.OrderBy( hit => hit.EndPosition.DistanceSquared( point ) )
+		return SIDES.Select( side => World.Shoot( point + side * REACH_NEAR, point - side * REACH_NEAR ) )
+			.Where( hit => hit.IsHit && !hit.Trace.StartsSolid )
+			.OrderBy( hit => hit.Position.DistanceSquared( point ) )
 			.Select( hit => hit.Normal )
 			.FirstOrDefault( Vector3.Up );
 	}
@@ -346,23 +346,19 @@ public sealed class ActionView : Component
 			var side = GetSpread( random ) * shot.Spread;
 			var rise = GetSpread( random ) * shot.Rise;
 			var direction = (aim.Forward + aim.Right * side + aim.Up * rise).Normal;
-			var hit = Scene.Trace.Ray( origin, origin + direction * (shot.IsMelee ? MELEE_REACH : REACH) )
-				.UseRenderMeshes( true )
-				.IgnoreGameObjectHierarchy( view.GameObject )
-				.IgnoreGameObjectHierarchy( Player.ViewWeapon.GameObject )
-				.Run();
+			var hit = World.Shoot( origin, origin + direction * (shot.IsMelee ? MELEE_REACH : REACH), view.Entity );
 
 			if ( shot.TracerEvery > 0 && fired++ % shot.TracerEvery == 0 )
-				Play( new EffectRequest( is_energy ? EnergyLook.TRACER : TRACER, hit.EndPosition ) { Start = origin, Entity = World.Lua.Entities.Find( view.Entity ) } );
+				Play( new EffectRequest( is_energy ? EnergyLook.TRACER : TRACER, hit.Position ) { Start = origin, Entity = World.Lua.Entities.Find( view.Entity ) } );
 
-			if ( !has_impacts || !hit.Hit )
+			if ( !has_impacts || !hit.IsHit )
 				continue;
 
 			Effects.AddImpact( hit, direction );
-			impacts.Play( origin, hit.EndPosition, view.Entity );
+			impacts.Play( origin, hit.Position, view.Entity );
 
 			if ( is_energy )
-				Play( new EffectRequest( EnergyLook.IMPACT, hit.EndPosition ) { Normal = hit.Normal } );
+				Play( new EffectRequest( EnergyLook.IMPACT, hit.Position ) { Normal = hit.Normal } );
 		}
 	}
 

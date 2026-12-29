@@ -9,12 +9,16 @@ public sealed class MapView
 	// maps store light with 1 as what shows a white surface as white
 	private const float SUN_SCALE = 1f / 255f;
 	private const float LAMP_SCALE = 1f / 100f;
+
+	// how many layers of ever wider shadows the sun throws, each of which draws the world again
+	private const int SUN_LAYERS = 3;
 	private const float LAMP_RADIUS_SCALE = 30f;
 
 	private readonly BspFile file;
 	private readonly ServerContent content;
 	private readonly Dictionary<int, Model> brush_models = new();
 	private MapLight light;
+	private MapSight sight;
 
 	public GameObject Root { get; }
 
@@ -59,6 +63,10 @@ public sealed class MapView
 		map.Root.AddComponent<MapRenderer>().Model = world;
 		map.Root.AddComponent<ModelCollider>().Model = world;
 
+		map.sight = map.Root.AddComponent<MapSight>();
+		map.sight.Collision = collision;
+		map.sight.Visibility = file.Visibility;
+
 		map.AddOverlays( map.Root, false );
 		map.AddContents( map.Root, false );
 		MapWater.Add( map.Root, pools, map.FindWater( true ), map.FindWater( false ), map.AddWaterDetail() );
@@ -87,8 +95,7 @@ public sealed class MapView
 	private WaterDetail AddWaterDetail()
 	{
 		var detail = Root.AddComponent<WaterDetail>();
-		detail.Collision = Collision;
-		detail.Visibility = file.Visibility;
+		detail.Sight = sight;
 		detail.Reach = FindEntity( "water_lod_control" )?.Get( "cheapwaterenddistance" ).ToFloat( MapWater.USUAL_REACH ) ?? MapWater.USUAL_REACH;
 		return detail;
 	}
@@ -168,6 +175,9 @@ public sealed class MapView
 		}
 
 		var fader = in_sky ? null : target.AddComponent<PropFader>();
+
+		if ( fader is not null )
+			fader.Sight = sight;
 
 		var details = file.Details.Where( detail => file.IsInSky( detail.Position ) == in_sky ).ToLookup( detail => detail.Shape == DetailShape.Model );
 		GroundDetail.Add( target, details[false], FindEntity( "worldspawn" ), FindEntity( "env_detail_controller" ), in_sky ? file.Sky : null, content.Materials );
@@ -256,6 +266,8 @@ public sealed class MapView
 		sun.LightColor = ReadLight( entity, "_light", SUN_SCALE );
 		sun.SkyColor = ReadLight( entity, "_ambient", SUN_SCALE );
 		sun.Shadows = true;
+		sun.ShadowCascadeCount = SUN_LAYERS;
+		sun.ContactShadows = false;
 	}
 
 	// adds a lamp the map was lit by

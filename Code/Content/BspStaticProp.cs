@@ -9,6 +9,9 @@ public sealed record BspStaticProp( string Model, Vector Position, Vector Angles
 	private const int SMALLEST = 56;
 	private const int FADES = 1;
 
+	// the leaves of the map it is in, or none if that is not known
+	public IReadOnlyList<int> Leaves { get; init; } = [];
+
 	// returns every prop in a map's list of them
 	public static List<BspStaticProp> ReadAll( byte[] lump )
 	{
@@ -28,10 +31,10 @@ public sealed record BspStaticProp( string Model, Vector Position, Vector Angles
 		if ( count > 0 && size < SMALLEST )
 			throw new InvalidDataException( "list of static props is cut off" );
 
-		return Enumerable.Range( 0, count ).Select( i => Read( file, start + 4 + i * size, names ) ).ToList();
+		return Enumerable.Range( 0, count ).Select( i => Read( file, start + 4 + i * size, names, leaves + 4 ) ).ToList();
 	}
 
-	private static BspStaticProp Read( ByteView file, int at, List<string> names )
+	private static BspStaticProp Read( ByteView file, int at, List<string> names, int leaves )
 	{
 		var name = file.UShort( at + 24 );
 
@@ -40,6 +43,10 @@ public sealed record BspStaticProp( string Model, Vector Position, Vector Angles
 
 		var end = file.Float( at + 40 );
 		FadeRange? fade = (file.Byte( at + 31 ) & FADES) != 0 && end > 0 ? new FadeRange( file.Float( at + 36 ), end ) : null;
-		return new BspStaticProp( names[name], file.Vector( at ), file.Vector( at + 12 ), file.Int( at + 32 ), file.Byte( at + 30 ) != 0, fade );
+		var first = file.UShort( at + 26 );
+		return new BspStaticProp( names[name], file.Vector( at ), file.Vector( at + 12 ), file.Int( at + 32 ), file.Byte( at + 30 ) != 0, fade )
+		{
+			Leaves = Enumerable.Range( first, file.UShort( at + 28 ) ).Select( i => (int)file.UShort( leaves + i * 2 ) ).ToList()
+		};
 	}
 }

@@ -47,6 +47,7 @@ public sealed class WorldViews
 		}
 
 		view.Camera.WorldPosition = camera.Position;
+		root.Scene.Get<MapSight>()?.Look( camera.Position );
 		view.Camera.WorldRotation = Rotation.From( camera.Angles.X, camera.Angles.Y, camera.Angles.Z );
 		view.Camera.FieldOfView = Math.Clamp( camera.FieldOfView, 1, 179 );
 		Flatten( view.Camera, camera );
