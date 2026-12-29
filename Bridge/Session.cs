@@ -32,11 +32,17 @@ public sealed class Session : IDisposable
 	private bool is_voice_missing;
 	private bool paired;
 
+	private readonly Func<Task<bool>> ask_player;
+
+	// raised once the game has shown that the player allowed it
+	public event Action OnPaired;
+
 	// true to act as if no steam account here had gmod
 	private readonly bool is_anonymous;
 
-	public Session( WebSocket game, Pairing pairing, HostedServer hosted, bool is_anonymous )
+	public Session( WebSocket game, Pairing pairing, HostedServer hosted, bool is_anonymous, Func<Task<bool>> ask_player )
 	{
+		this.ask_player = ask_player;
 		this.is_anonymous = is_anonymous;
 		this.game = game;
 		this.pairing = pairing;
@@ -58,7 +64,7 @@ public sealed class Session : IDisposable
 			var frame = (BridgeFrame)buffer[0];
 			var payload = buffer.AsMemory( 1, length - 1 );
 
-			if ( !paired && frame != BridgeFrame.Hello )
+			if ( !paired && frame is not (BridgeFrame.Hello or BridgeFrame.Pair) )
 			{
 				await Fail( "not paired" );
 				return;
@@ -75,10 +81,23 @@ public sealed class Session : IDisposable
 					}
 
 					if ( !paired )
+					{
 						hosted.Enter();
+						OnPaired?.Invoke();
+					}
 
 					paired = true;
-					await Send( BridgeFrame.Hello, default );
+					await Send( BridgeFrame.Hello, (byte[])[BridgeVersion.CURRENT] );
+					break;
+
+				case BridgeFrame.Pair:
+					if ( !await ask_player() )
+					{
+						await Fail( "the bridge was told not to allow this game" );
+						return;
+					}
+
+					await Send( BridgeFrame.Pair, Encoding.UTF8.GetBytes( pairing.Code ) );
 					break;
 
 				case BridgeFrame.Open:
@@ -111,6 +130,10 @@ public sealed class Session : IDisposable
 
 				case BridgeFrame.Chunk when transfer is not null && payload.Length == sizeof( long ) + sizeof( int ):
 					await Send( BridgeFrame.Chunk, transfer.Read( BitConverter.ToInt64( payload.Span ), BitConverter.ToInt32( payload.Span[sizeof( long )..] ) ) );
+					break;
+
+				case BridgeFrame.Stored when transfer is not null && fetching.IsCompleted:
+					Discard();
 					break;
 
 				case BridgeFrame.Datagram when server is not null:
@@ -223,6 +246,21 @@ public sealed class Session : IDisposable
 			Console.WriteLine( $"{source}: {error.Message}" );
 			await Send( BridgeFrame.Fetch, (byte[])[0, .. Encoding.UTF8.GetBytes( error.Message )] );
 		}
+	}
+
+	// lets go of the file the game has stored, deleting it if nothing else needs it
+	private void Discard()
+	{
+		try
+		{
+			transfer.Discard();
+		}
+		catch ( Exception error ) when ( error is IOException or UnauthorizedAccessException or InvalidOperationException )
+		{
+			Console.WriteLine( $"could not delete a copy: {error.Message}" );
+		}
+
+		transfer = null;
 	}
 
 	// passes on one of steam's lists of servers as they answer, then why there are no more, which is empty if that was all

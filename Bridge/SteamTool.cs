@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Text.Json;
@@ -13,6 +14,10 @@ public static class SteamTool
 	private const int GMOD_APP = 4000;
 	private const int FOUND = 1;
 	private const int POLL_MS = 250;
+	private const int MAX_ASKED = 100;
+
+	// joining asks about the same addons one after the other
+	private static readonly TimeSpan KNOWN_FOR = TimeSpan.FromMinutes( 5 );
 
 	// it updates itself when it runs for the first time, and may stop after that
 	private const int ATTEMPTS = 3;
@@ -21,6 +26,10 @@ public static class SteamTool
 	private static readonly string workshop = Path.Combine( folder, "steamapps", "workshop" );
 	private static readonly HttpClient client = new();
 	private static readonly SemaphoreSlim turn = new( 1 );
+	private static readonly ConcurrentDictionary<ulong, ItemDetails> known = new();
+
+	// what steam says of an addon, and when
+	private readonly record struct ItemDetails( bool IsPublic, ulong Size, uint Version, DateTime Asked );
 
 	// returns the folder of an addon and when it was made, throwing if it cannot be had
 	public static async Task<(string Place, uint Version)> Download( ulong id, Action<ulong, ulong> on_progress, CancellationToken stop )
@@ -75,38 +84,58 @@ public static class SteamTool
 		}
 	}
 
-	// returns false if steam says that an addon is private or removed
-	public static async Task<bool> IsPublic( ulong id, CancellationToken stop )
+	// deletes the copy of an addon that was downloaded here
+	public static void Delete( ulong id )
 	{
+		File.Delete( Path.Combine( folder, $"{id}.version" ) );
+		Directory.Delete( Path.Combine( workshop, "content", $"{GMOD_APP}", $"{id}" ), true );
+
+		// steamcmd would take the addon to be here still
+		File.Delete( Path.Combine( workshop, $"appworkshop_{GMOD_APP}.acf" ) );
+	}
+
+	// returns when each public addon was last changed, which is none if steam cannot be asked
+	public static async Task<Dictionary<ulong, uint>> GetVersions( IEnumerable<ulong> ids, CancellationToken stop )
+	{
+		var wanted = ids.Distinct().ToList();
+
 		try
 		{
-			await GetDetails( id, stop );
-			return true;
+			foreach ( var group in wanted.Where( id => !known.TryGetValue( id, out var details ) || DateTime.UtcNow - details.Asked > KNOWN_FOR ).Chunk( MAX_ASKED ) )
+			{
+				await Ask( group, stop );
+			}
 		}
-		catch ( InvalidOperationException )
+		catch ( HttpRequestException error )
 		{
-			return false;
+			Console.WriteLine( $"steam does not say which addons are new: {error.Message}" );
 		}
-		catch ( HttpRequestException )
-		{
-			return true;
-		}
+
+		return wanted.Where( id => known.TryGetValue( id, out var details ) && details.IsPublic ).ToDictionary( id => id, id => known[id].Version );
 	}
 
 	// returns an addon's size and when it was last changed, throwing if it is not a public one of gmod's
 	private static async Task<(ulong Size, uint Version)> GetDetails( ulong id, CancellationToken stop )
 	{
-		var question = new FormUrlEncodedContent( new Dictionary<string, string> { ["itemcount"] = "1", ["publishedfileids[0]"] = $"{id}" } );
-		using var response = await client.PostAsync( DETAILS, question, stop );
+		await Ask( [id], stop );
+		return known.TryGetValue( id, out var details ) && details.IsPublic ? (details.Size, details.Version) : throw new InvalidOperationException( $"{id} is not a public addon of gmod's workshop" );
+	}
+
+	// asks steam about addons
+	private static async Task Ask( ulong[] ids, CancellationToken stop )
+	{
+		var question = ids.Select( ( id, i ) => KeyValuePair.Create( $"publishedfileids[{i}]", $"{id}" ) ).Prepend( KeyValuePair.Create( "itemcount", $"{ids.Length}" ) );
+		using var response = await client.PostAsync( DETAILS, new FormUrlEncodedContent( question ), stop );
 		response.EnsureSuccessStatusCode();
-
 		using var answer = JsonDocument.Parse( await response.Content.ReadAsStringAsync( stop ) );
-		var details = answer.RootElement.GetProperty( "response" ).GetProperty( "publishedfiledetails" )[0];
 
-		if ( details.GetProperty( "result" ).GetInt32() != FOUND || details.GetProperty( "consumer_app_id" ).GetInt32() != GMOD_APP )
-			throw new InvalidOperationException( $"{id} is not a public addon of gmod's workshop" );
-
-		return (ulong.Parse( details.GetProperty( "file_size" ).ToString() ), details.GetProperty( "time_updated" ).GetUInt32());
+		foreach ( var details in answer.RootElement.GetProperty( "response" ).GetProperty( "publishedfiledetails" ).EnumerateArray() )
+		{
+			var is_public = details.GetProperty( "result" ).GetInt32() == FOUND && details.GetProperty( "consumer_app_id" ).GetInt32() == GMOD_APP;
+			known[ulong.Parse( details.GetProperty( "publishedfileid" ).GetString() )] = is_public
+				? new ItemDetails( true, ulong.Parse( details.GetProperty( "file_size" ).ToString() ), details.GetProperty( "time_updated" ).GetUInt32(), DateTime.UtcNow )
+				: new ItemDetails( false, 0, 0, DateTime.UtcNow );
+		}
 	}
 
 	// gets steamcmd if it is not here yet

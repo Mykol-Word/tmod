@@ -10,24 +10,27 @@ public sealed class Transfer : IDisposable
 	private const string INSTALLED = "installed/";
 	private const string OWN = "gmod/";
 
-	private readonly FileStream file;
+	private readonly Stream file;
+	private readonly Action discard;
 
 	public uint Version { get; private init; }
 	public long Size => file.Length;
 
-	private Transfer( FileStream file )
+	private Transfer( Stream file, Action discard = null )
 	{
 		this.file = file;
+		this.discard = discard;
 	}
 
-	// fetches workshop/ and an addon's number with those of the next ones after it, installed/ and a map or package of the server or gmod installed here, gmod/ and a package or list of phrases of the installed gmod, or a web address, throwing if it cannot be had
+	// fetches workshop/ and an addon's number and version with those of the next ones after it, which is empty if the game has the newest, installed/ and a map or package of the server or gmod installed here, gmod/ and a package or list of phrases of the installed gmod, or a web address, throwing if it cannot be had
 	public static async Task<Transfer> Start( string source, Func<SteamUser> steam, IPAddress server, Action<ulong, ulong> on_progress, CancellationToken stop )
 	{
 		if ( source.StartsWith( WORKSHOP ) )
 		{
-			var ids = source[WORKSHOP.Length..].Split( ',' ).Select( ulong.Parse ).ToArray();
-			var (path, version) = await Workshop.Download( ids[0], ids[1..], steam, on_progress, stop );
-			return new Transfer( new FileStream( path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete ) ) { Version = version };
+			var wanted = source[WORKSHOP.Length..].Split( ',' ).Select( ReadAddon ).ToList();
+			var (path, version, discard) = await Workshop.Download( wanted, steam, on_progress, stop );
+			var contents = path is null ? Stream.Null : new FileStream( path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete );
+			return new Transfer( contents, discard ) { Version = version };
 		}
 
 		if ( source.StartsWith( INSTALLED ) )
@@ -62,8 +65,22 @@ public sealed class Transfer : IDisposable
 		return chunk;
 	}
 
+	// deletes the file if it was only here for the game, which has all of it now
+	public void Discard()
+	{
+		file.Dispose();
+		discard?.Invoke();
+	}
+
 	public void Dispose()
 	{
 		file.Dispose();
+	}
+
+	// reads an addon's number and the version of it the game has, or 0
+	private static (ulong Id, uint Version) ReadAddon( string text )
+	{
+		var parts = text.Split( ':' );
+		return (ulong.Parse( parts[0] ), uint.Parse( parts[1] ));
 	}
 }
