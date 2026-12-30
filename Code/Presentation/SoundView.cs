@@ -234,11 +234,13 @@ public sealed class SoundView : Component
 		return StandInSounds.Play( path );
 	}
 
-	// sets how far a sound carries, where a level of 0 is heard everywhere
+	// sets how far a sound carries, where a level of 0 is heard everywhere and walls make no difference
 	public static void SetReach( SoundHandle handle, int level )
 	{
 		level %= COMPATIBLE;
 		handle.ListenLocal = false;
+		handle.OcclusionEnabled = false;
+		handle.ReverbEnabled = false;
 		handle.DistanceAttenuation = level > 0;
 		handle.SpacialBlend = level > 0 ? 1 : 0;
 
