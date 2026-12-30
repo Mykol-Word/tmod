@@ -88,13 +88,6 @@ public sealed class EntityList
 
 			seen = new BitArray( old );
 		}
-		else
-		{
-			for ( var i = 0; i < MAX_ENTITIES; i++ )
-			{
-				Remove( i );
-			}
-		}
 
 		if ( updates_baseline )
 		{
@@ -109,6 +102,13 @@ public sealed class EntityList
 		}
 
 		ReadUpdates( body, count, seen, baseline, is_delta, updates_baseline, class_table );
+
+		// what a complete snapshot tells of again stays the same entity, as scripts may have kept it
+		for ( var i = 0; !is_delta && i < MAX_ENTITIES; i++ )
+		{
+			if ( !seen[i] )
+				Remove( i );
+		}
 
 		while ( is_delta && body.ReadBit() )
 		{
