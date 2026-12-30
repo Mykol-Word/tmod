@@ -1,8 +1,12 @@
 using System;
+using System.Collections.Concurrent;
 
 // turns source engine materials into s&box ones, keeping each for as long as the game runs
 public sealed class ContentMaterials
 {
+	// a texture as its file has it, not yet on the graphics card
+	public sealed record Picture( string Name, int Width, int Height, ImageFormat Format, int Mips, byte[] Pixels );
+
 	private const string LENS_SHADER = "shaders/source_lens.shader";
 	private const string SCROLL = "texturescroll";
 	private const string FLAT = "materials/default/default_normal.tga";
@@ -14,13 +18,16 @@ public sealed class ContentMaterials
 	private const float USUAL_WATER_DEPTH = 384;
 	private const float USUAL_ALPHA_REFERENCE = 0.5f;
 
+	// the settings of a material that name its textures
+	private static readonly string[] TEXTURES = ["$basetexture", "$bumpmap", "$normalmap", "$envmapmask", "$basetexture2", "$bumpmap2", "$blendmodulatetexture", "$detail"];
+
 	// which alpha s&box's version of a material takes its shine mask from
 	private const int BASE_MASK = 1;
 	private const int NORMAL_MASK = 2;
 
 	private readonly ContentFiles files;
 	private readonly Dictionary<string, Material> materials = new();
-	private readonly Dictionary<string, Texture> textures = new();
+	private readonly ConcurrentDictionary<string, Texture> textures = new();
 	private readonly HashSet<string> coloured = new();
 	private readonly HashSet<string> logged = new();
 
@@ -52,7 +59,7 @@ public sealed class ContentMaterials
 			return null;
 
 		if ( !textures.TryGetValue( name, out var texture ) )
-			textures[name] = texture = Try( name, () => MakeTexture( name ) ?? InstalledGmod.FindTexture( name ) );
+			textures[name] = texture = Try( name, () => ReadPicture( name ) is { } picture ? MakeTexture( picture ) : InstalledGmod.FindTexture( name ) );
 
 		return texture;
 	}
@@ -334,7 +341,22 @@ public sealed class ContentMaterials
 		return value is > 0 and < 1 ? MathF.Pow( value, GAMMA ) : value;
 	}
 
-	private Texture MakeTexture( string name )
+	// returns the pictures of a material that are not in use yet, which any thread may read
+	public List<Picture> ReadPictures( string name )
+	{
+		return Try( name, () => VmtFile.Load( name, files ) is { } source
+			? TEXTURES.Select( source.GetTexture ).Where( texture => texture is not null && !textures.ContainsKey( texture ) ).Distinct().Select( ReadPicture ).Where( picture => picture is not null ).ToList()
+			: null ) ?? new();
+	}
+
+	// makes a picture that was read earlier ready for the materials that use it
+	public void Add( Picture picture )
+	{
+		if ( !textures.ContainsKey( picture.Name ) )
+			textures[picture.Name] = MakeTexture( picture );
+	}
+
+	private Picture ReadPicture( string name )
 	{
 		if ( files.Read( $"materials/{name}.vtf" ) is not { } contents )
 			return null;
@@ -348,11 +370,16 @@ public sealed class ContentMaterials
 			_ => ImageFormat.RGBA8888
 		};
 
-		return Texture.Create( source.Width, source.Height, format )
-			.WithName( $"gmod/{name}" )
+		return new Picture( name, source.Width, source.Height, format, source.Mips, source.GetPixels() );
+	}
+
+	private static Texture MakeTexture( Picture picture )
+	{
+		return Texture.Create( picture.Width, picture.Height, picture.Format )
+			.WithName( $"gmod/{picture.Name}" )
 			.WithStaticUsage()
-			.WithMips( source.Mips )
-			.WithData( source.GetPixels() )
+			.WithMips( picture.Mips )
+			.WithData( picture.Pixels )
 			.Finish();
 	}
 

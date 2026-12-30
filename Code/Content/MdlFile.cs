@@ -50,6 +50,9 @@ public sealed class MdlFile
 	private const int STRIP_LOD_SIZE = 12;
 	private const int STRIP_MESH_SIZE = 9;
 	private const int STRIP_GROUP_SIZE = 25;
+
+	// newer compilers write two numbers more
+	private const int LONG_STRIP_GROUP_SIZE = 33;
 	private const int STRIP_VERTEX_SIZE = 9;
 
 	private readonly ByteView file;
@@ -157,9 +160,15 @@ public sealed class MdlFile
 	// adds the triangles of a mesh with the vertices they use
 	private static void AddTriangles( ByteView strips, int source, MdlVertex[] vertices, int first, MdlMesh mesh )
 	{
-		for ( var i = 0; i < strips.Count( source, STRIP_GROUP_SIZE ); i++ )
+		var groups = source + strips.Int( source + 4 );
+		var count = strips.Count( source, STRIP_GROUP_SIZE );
+
+		// a group is never empty, so one that seems to be is still part of the one before
+		var size = count > 1 && strips.Int( groups + STRIP_GROUP_SIZE ) == 0 ? LONG_STRIP_GROUP_SIZE : STRIP_GROUP_SIZE;
+
+		for ( var i = 0; i < count; i++ )
 		{
-			var group = source + strips.Int( source + 4 ) + i * STRIP_GROUP_SIZE;
+			var group = groups + i * size;
 			var start = mesh.Vertices.Count;
 			var vertex_count = strips.Count( group, STRIP_VERTEX_SIZE );
 			var index_count = strips.Count( group + 8, 2 );

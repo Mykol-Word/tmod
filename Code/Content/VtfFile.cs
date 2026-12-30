@@ -91,20 +91,27 @@ public sealed class VtfFile
 	// returns the pixels of a frame with every mip, smallest first, as blocks or as 8 bit rgba
 	public byte[] GetPixels( int frame = 0 )
 	{
-		var result = new List<byte[]>();
+		var sizes = Enumerable.Range( 0, Mips ).Select( mip => (Width: Math.Max( 1, Width >> mip ), Height: Math.Max( 1, Height >> mip )) ).Reverse().ToList();
+		var result = new byte[sizes.Sum( mip => GetSpace( mip.Width, mip.Height ) )];
 		var at = start;
+		var end = 0;
 
-		for ( var mip = Mips - 1; mip >= 0; mip-- )
+		foreach ( var (width, height) in sizes )
 		{
-			var width = Math.Max( 1, Width >> mip );
-			var height = Math.Max( 1, Height >> mip );
 			var size = GetSize( width, height );
 			var pixels = file.Slice( at + size * faces * frame, size );
-			result.Add( IsCompressed ? pixels.ToArray() : Unpack( pixels, width * height ) );
+			(IsCompressed ? pixels : Unpack( pixels, width * height )).CopyTo( result.AsSpan( end ) );
 			at += size * faces * Frames;
+			end += GetSpace( width, height );
 		}
 
-		return result.SelectMany( mip => mip ).ToArray();
+		return result;
+	}
+
+	// returns how many bytes a picture has once it is as blocks or as 8 bit rgba
+	private int GetSpace( int width, int height )
+	{
+		return IsCompressed ? GetSize( width, height ) : width * height * 4;
 	}
 
 	// returns where a part starts according to the list of them newer files have, or null if it is not there

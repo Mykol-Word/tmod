@@ -10,14 +10,24 @@ public sealed class ContentModels
 	// how long models of an installed gmod may hold up one frame
 	private const double INSTALLED_SECONDS = 0.004;
 
+	// how long handing over models that were read may hold up one frame
+	private const double BUILD_SECONDS = 0.001;
+
 	// everything read from a model's files, ready to hand to the engine
-	private sealed record Parts( MdlFile File, List<MdlMesh> Meshes, PhyFile Collision, List<(MdlSequence Sequence, List<Transform[]> Frames)> Animations, MdlDetails Details );
+	private sealed record Parts( MdlFile File, List<Shape> Shapes, List<Joint> Joints, PhyFile Collision, List<(MdlSequence Sequence, List<Transform[]> Frames)> Animations, MdlDetails Details, List<ContentMaterials.Picture> Pictures );
+
+	private sealed record Shape( int BodyGroup, int Choice, int Material, SkinVertex[] Vertices, int[] Indices, BBox Bounds );
+
+	// where a bone is in the pose the model was made in, and the box around what it moves
+	private readonly record struct Joint( Transform Rest, BBox Box );
 
 	private readonly ContentFiles files;
 	private readonly ContentMaterials materials;
 	private readonly HashSet<string> loading = new( StringComparer.OrdinalIgnoreCase );
 	private readonly Dictionary<string, ContentModel> models = new( StringComparer.OrdinalIgnoreCase );
 	private readonly Queue<string> installed = new();
+	private Task last_build = Task.CompletedTask;
+	private double build_start;
 
 	// the ends of the names of the files a model is in
 	private static readonly string[] FILES = [".mdl", ".vvd", ".dx90.vtx", ".phy", ".ani"];
@@ -114,7 +124,7 @@ public sealed class ContentModels
 		{
 			var from = await open();
 			var parts = await GameTask.RunInThreadAsync( () => Read( path, from ) );
-			models[path] = Build( path, parts );
+			models[path] = await BuildInTurn( path, parts );
 		}
 		catch ( Exception error )
 		{
@@ -160,7 +170,24 @@ public sealed class ContentModels
 		var meshes = file.ReadMeshes( path, from );
 		var collision = from.Read( $"{start}.phy" ) is { } shapes ? new PhyFile( shapes ) : null;
 		var details = MdlDetails.Read( file, collision, name => files.Contains( $"materials/{name}.vmt" ) || InstalledPackages.Has( $"materials/{name}.vmt" ) );
-		return new Parts( file, meshes, collision, ReadAnimations( file, from.Read( $"{start}.ani" ) ), details );
+		return new Parts( file, meshes.Select( MakeShape ).ToList(), ReadJoints( file, meshes ), collision, ReadAnimations( file, from.Read( $"{start}.ani" ) ), details, meshes.Count == 0 ? new() : ReadPictures( file ) );
+	}
+
+	// returns the pictures of every material the model has, as the first folder with one is where it comes from
+	private List<ContentMaterials.Picture> ReadPictures( MdlFile file )
+	{
+		return Enumerable.Range( 0, file.Textures.Count )
+			.Select( texture => GetNames( file, texture ).FirstOrDefault( name => files.Contains( $"materials/{name}.vmt" ) ) )
+			.Where( name => name is not null )
+			.SelectMany( materials.ReadPictures )
+			.DistinctBy( picture => picture.Name )
+			.ToList();
+	}
+
+	// returns where the material of a texture may be
+	private static IEnumerable<string> GetNames( MdlFile file, int texture )
+	{
+		return file.TextureFolders.Append( "" ).Select( folder => $"{folder}/{file.Textures[texture]}".TrimStart( '/' ) );
 	}
 
 	// returns every animation's poses, or none if the model never leaves the pose it was made in
@@ -193,33 +220,70 @@ public sealed class ContentModels
 		return pose.Zip( file.Bones ).All( pair => pair.First.Position.Distance( pair.Second.Position ) < SAME_PLACE && pair.First.Rotation.Distance( pair.Second.Rotation ) < 1 );
 	}
 
-	private ContentModel Build( string path, Parts parts )
+	// builds a model once those before it are done
+	private async Task<ContentModel> BuildInTurn( string path, Parts parts )
 	{
-		var (file, meshes, collision, animations, details) = parts;
+		var before = last_build;
+		var done = new TaskCompletionSource();
+		last_build = done.Task;
 
-		if ( meshes.Count == 0 )
+		try
+		{
+			await before;
+			return await Build( path, parts );
+		}
+		finally
+		{
+			done.SetResult();
+		}
+	}
+
+	// waits for the next frame if this one was held up for long enough
+	private async Task Pause()
+	{
+		if ( RealTime.NowDouble - build_start < BUILD_SECONDS )
+			return;
+
+		await GameTask.Delay( 1 );
+		build_start = RealTime.NowDouble;
+	}
+
+	private async Task<ContentModel> Build( string path, Parts parts )
+	{
+		var (file, shapes, joints, collision, animations, details, pictures) = parts;
+
+		if ( shapes.Count == 0 )
 			return null;
 
 		var builder = Model.Builder.WithName( path );
 		var is_moving = animations.Count > 0 || file.Bones.Count > 1;
 
-		foreach ( var mesh in meshes )
+		foreach ( var picture in pictures )
 		{
-			builder.AddMesh( MakeMesh( file, mesh ), file.BodyGroups[mesh.BodyGroup], mesh.Choice );
+			await Pause();
+			materials.Add( picture );
+		}
+
+		foreach ( var shape in shapes )
+		{
+			await Pause();
+			builder.AddMesh( MakeMesh( file, shape ), file.BodyGroups[shape.BodyGroup], shape.Choice );
 		}
 
 		foreach ( var skin in file.Skins.Skip( 1 ) )
 		{
 			var group = builder.AddMaterialGroup( $"skin{file.Skins.ToList().IndexOf( skin )}" );
 
-			foreach ( var mesh in meshes )
+			foreach ( var shape in shapes )
 			{
-				group.AddMaterial( FindMaterial( file, skin, mesh.Material ) );
+				group.AddMaterial( FindMaterial( file, skin, shape.Material ) );
 			}
 		}
 
+		await Pause();
+
 		if ( is_moving )
-			AddSkeleton( builder, file, meshes, animations );
+			AddSkeleton( builder, file, joints, animations );
 
 		if ( is_moving && collision is { Solids.Count: > 1 } )
 			ModelBodies.Add( builder, file, collision, details );
@@ -232,9 +296,9 @@ public sealed class ContentModels
 		}
 
 		var sequences = animations.ToDictionary( animation => animation.Sequence.Index, animation => Describe( animation.Sequence ) );
-		var groups = file.BodyGroups.Select( ( name, i ) => (name, meshes.Where( mesh => mesh.BodyGroup == i ).Select( mesh => mesh.Choice + 1 ).DefaultIfEmpty( 1 ).Max()) ).ToList();
+		var groups = file.BodyGroups.Select( ( name, i ) => (name, shapes.Where( shape => shape.BodyGroup == i ).Select( shape => shape.Choice + 1 ).DefaultIfEmpty( 1 ).Max()) ).ToList();
 		var model = builder.Create();
-		var textures = model.Materials.Select( material => FindTexture( file, meshes.Find( mesh => FindMaterial( file, file.Skins.FirstOrDefault(), mesh.Material ) == material )?.Material ?? 0 ) ).ToList();
+		var textures = model.Materials.Select( material => FindTexture( file, shapes.Find( shape => FindMaterial( file, file.Skins.FirstOrDefault(), shape.Material ) == material )?.Material ?? 0 ) ).ToList();
 		return new ContentModel( model, sequences, groups, hulls, details, textures, details.Materials.Where( materials.IsColoured ).ToList() );
 	}
 
@@ -243,18 +307,22 @@ public sealed class ContentModels
 		return new SequenceInfo( sequence.Name, sequence.Activity, sequence.Weight, (sequence.FrameCount - 1) / sequence.FrameRate, sequence.IsLooping, sequence.Events );
 	}
 
-	private Mesh MakeMesh( MdlFile file, MdlMesh source )
+	private static Shape MakeShape( MdlMesh source )
 	{
-		var vertices = source.Vertices.Select( vertex => new SkinVertex( vertex ) ).ToList();
-		var mesh = new Mesh( FindMaterial( file, file.Skins.FirstOrDefault(), source.Material ) );
-		mesh.CreateVertexBuffer( vertices.Count, vertices );
-		mesh.CreateIndexBuffer( source.Indices.Count, source.Indices );
-		mesh.Bounds = BBox.FromPoints( vertices.Select( vertex => vertex.position ) );
+		var vertices = source.Vertices.Select( vertex => new SkinVertex( vertex ) ).ToArray();
+		return new Shape( source.BodyGroup, source.Choice, source.Material, vertices, source.Indices.ToArray(), BBox.FromPoints( vertices.Select( vertex => vertex.position ) ) );
+	}
+
+	private Mesh MakeMesh( MdlFile file, Shape shape )
+	{
+		var mesh = new Mesh( FindMaterial( file, file.Skins.FirstOrDefault(), shape.Material ) );
+		mesh.CreateVertexBuffer<SkinVertex>( shape.Vertices.Length, shape.Vertices );
+		mesh.CreateIndexBuffer( shape.Indices.Length, shape.Indices );
+		mesh.Bounds = shape.Bounds;
 		return mesh;
 	}
 
-	// adds the bones where the vertices expect them, and what they can do
-	private static void AddSkeleton( ModelBuilder builder, MdlFile file, List<MdlMesh> meshes, List<(MdlSequence Sequence, List<Transform[]> Frames)> animations )
+	private static List<Joint> ReadJoints( MdlFile file, List<MdlMesh> meshes )
 	{
 		var rests = new List<Transform>();
 
@@ -264,12 +332,16 @@ public sealed class ContentModels
 			rests.Add( bone.Parent < 0 ? rest : rests[bone.Parent].ToWorld( rest ) );
 		}
 
-		var boxes = MeasureBones( meshes, rests );
+		return rests.Zip( MeasureBones( meshes, rests ), ( rest, box ) => new Joint( rest, box ) ).ToList();
+	}
 
-		for ( var i = 0; i < rests.Count; i++ )
+	// adds the bones where the vertices expect them, and what they can do
+	private static void AddSkeleton( ModelBuilder builder, MdlFile file, List<Joint> joints, List<(MdlSequence Sequence, List<Transform[]> Frames)> animations )
+	{
+		for ( var i = 0; i < joints.Count; i++ )
 		{
 			var bone = file.Bones[i];
-			builder.AddBone( bone.Name, rests[i].Position, rests[i].Rotation, boxes[i], bone.Parent < 0 ? null : file.Bones[bone.Parent].Name );
+			builder.AddBone( bone.Name, joints[i].Rest.Position, joints[i].Rest.Rotation, joints[i].Box, bone.Parent < 0 ? null : file.Bones[bone.Parent].Name );
 		}
 
 		foreach ( var attachment in file.Attachments )
@@ -326,9 +398,9 @@ public sealed class ContentModels
 
 		if ( texture >= 0 && texture < file.Textures.Count )
 		{
-			foreach ( var folder in file.TextureFolders.Append( "" ) )
+			foreach ( var name in GetNames( file, texture ) )
 			{
-				if ( materials.Find( $"{folder}/{file.Textures[texture]}".TrimStart( '/' ) ) is { } material )
+				if ( materials.Find( name ) is { } material )
 					return material;
 			}
 		}
