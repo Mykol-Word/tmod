@@ -27,6 +27,9 @@ public sealed class LuaEntities
 	private IReadOnlyList<Entity> listed_from;
 	private Entity scores;
 
+	// the last snapshot and command the server's entities were looked through after
+	private (int Snapshot, int Command) seen;
+
 	// what holds the scoreboard's numbers, or null while the server sent none
 	public Entity Scores => scores ??= lua.Client.Entities.All.FirstOrDefault( entity => entity.Class.FindSlot( SCORE_PROPERTY ) >= 0 );
 
@@ -138,6 +141,8 @@ public sealed class LuaEntities
 			}
 		}
 
+		var is_changed = created.Count > 0;
+
 		while ( created.TryDequeue( out var entity ) )
 		{
 			if ( !entity.IsValid )
@@ -150,21 +155,12 @@ public sealed class LuaEntities
 			lua.RunHook( "NetworkEntityCreated", entity );
 		}
 
-		changed.Clear();
-		thinkers.Clear();
+		var now = (lua.Client.Entities.Tick, lua.Client.ProcessedCommand);
 
-		foreach ( var entity in known.Values )
-		{
-			entity.Settle( lua.Client.ProcessedCommand );
+		if ( is_changed || now != seen )
+			Look();
 
-			if ( entity.SeenVersion != entity.Source.Version )
-				changed.Add( entity );
-
-			if ( Thinks( entity ) )
-				thinkers.Add( entity );
-		}
-
-		thinkers.AddRange( client_only.Where( Thinks ) );
+		seen = now;
 
 		// scripts that are told may add or remove others
 		foreach ( var entity in changed )
@@ -173,7 +169,9 @@ public sealed class LuaEntities
 			NetworkVarApi.TellChanges( lua, entity );
 		}
 
-		foreach ( var entity in thinkers )
+		changed.Clear();
+
+		foreach ( var entity in thinkers.Concat( client_only.Where( Thinks ) ).ToList() )
 		{
 			if ( !entity.IsValid || entity.NextThink > lua.Time )
 				continue;
@@ -188,6 +186,23 @@ public sealed class LuaEntities
 		foreach ( var entity in client_only.Where( entity => entity.Physics is not null ).ToList() )
 		{
 			entity.Physics.Update( (float)lua.FrameTime, gravity );
+		}
+	}
+
+	// finds which of the server's entities changed since they were last looked at, and which have scripts that think
+	private void Look()
+	{
+		thinkers.Clear();
+
+		foreach ( var entity in known.Values )
+		{
+			entity.Settle( lua.Client.ProcessedCommand );
+
+			if ( entity.SeenVersion != entity.Source.Version )
+				changed.Add( entity );
+
+			if ( Thinks( entity ) )
+				thinkers.Add( entity );
 		}
 	}
 

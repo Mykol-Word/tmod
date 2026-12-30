@@ -6,7 +6,7 @@ public sealed class LuaString : IEquatable<LuaString>
 	private const int KEPT = 4096;
 
 	// strings the game's own code used lately, most of which are names it uses again and again
-	private static readonly LuaString[] recent = new LuaString[KEPT];
+	private static readonly (string Text, LuaString Known)[] recent = new (string, LuaString)[KEPT];
 	private static readonly LuaString EMPTY = new( "" );
 
 	// strings in scripts are the same object wherever they are, so that most keys are found without reading them
@@ -30,10 +30,10 @@ public sealed class LuaString : IEquatable<LuaString>
 		// a few of the letters tell names apart well enough, and the whole hash is only worked out for new ones
 		ref var known = ref recent[(text.Length * 31 + text[0] * 7 + text[text.Length / 2] * 131 + text[^1] * 1031) & (KEPT - 1)];
 
-		if ( known is null || known.Text != text )
-			known = shared.GetValueOrDefault( text ) ?? new LuaString( text );
+		if ( known.Text != text )
+			known = (text, shared.GetValueOrDefault( text ) ?? new LuaString( text ));
 
-		return known;
+		return known.Known;
 	}
 
 	// returns the string that stands for all in scripts with the same text

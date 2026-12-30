@@ -15,13 +15,12 @@ public sealed partial class LuaThread
 	enter:
 		var frame = frames[frame_count - 1];
 		var closure = frame.Closure;
-		var prototype = closure.Prototype;
-		var code = prototype.Code;
-		var constants = prototype.Constants;
+		var code = closure.Code;
+		var constants = closure.Constants;
 		var first = frame.First;
 		var position = frame.Position;
 		var registers = GetRegisters( frame );
-		top = first + prototype.RegisterCount;
+		top = first + closure.RegisterCount;
 
 		while ( true )
 		{
@@ -585,7 +584,7 @@ public sealed partial class LuaThread
 				}
 
 				case LuaOp.Closure:
-					registers[step.A] = Close( prototype.Inner[step.C], closure, registers );
+					registers[step.A] = Close( closure.Prototype.Inner[step.C], closure, registers );
 					break;
 
 				case LuaOp.Vararg:
@@ -601,8 +600,8 @@ public sealed partial class LuaThread
 					if ( stack[slot].Reference is LuaNative { Kind: LuaNativeKind.Plain } native )
 					{
 						CallNative( native, slot, count, step.D - 1 );
-						top = first + prototype.RegisterCount;
-						registers = stack.AsSpan( first, prototype.RegisterCount );
+						top = first + closure.RegisterCount;
+						registers = stack.AsSpan( first, closure.RegisterCount );
 						break;
 					}
 
@@ -702,7 +701,7 @@ public sealed partial class LuaThread
 					// going over a table needs no call
 					if ( registers[step.A + 1].Reference is LuaTable table && (ReferenceEquals( function, runtime.NextPair ) || ReferenceEquals( function, runtime.NextItem )) )
 					{
-						GoOn( table, registers[step.A..], step.D, ReferenceEquals( function, runtime.NextPair ) );
+						GoOn( table, registers[step.A..], step.D, ReferenceEquals( function, runtime.NextPair ), ref step.C );
 						break;
 					}
 
@@ -815,15 +814,15 @@ public sealed partial class LuaThread
 		stack[place] = result;
 	}
 
-	// gives a loop the next key and value of a table, from its place in the list or from any key
-	private static void GoOn( LuaTable table, Span<LuaValue> loop, int wanted, bool is_any )
+	// gives a loop the next key and value of a table, from its place in the list or from any key, remembering where that was
+	private static void GoOn( LuaTable table, Span<LuaValue> loop, int wanted, bool is_any, ref int place )
 	{
 		var key = loop[2];
 		LuaValue value;
 
 		if ( is_any )
 		{
-			table.Next( ref key, out value );
+			table.Next( ref key, out value, ref place );
 		}
 		else
 		{
@@ -852,7 +851,7 @@ public sealed partial class LuaThread
 	// returns a function's registers, which move when the stack grows
 	private Span<LuaValue> GetRegisters( LuaFrame frame )
 	{
-		return stack.AsSpan( frame.First, frame.Prototype.RegisterCount );
+		return stack.AsSpan( frame.First, frame.Closure.RegisterCount );
 	}
 
 	// makes a function value that shares the variables it uses with the function around it
@@ -866,7 +865,7 @@ public sealed partial class LuaThread
 			captures[i] = is_register ? registers[index] : outer.Captures[index];
 		}
 
-		return new LuaClosure { Prototype = prototype, Captures = captures, Environment = outer.Environment };
+		return new LuaClosure( prototype, captures, outer.Environment );
 	}
 
 	// checks that a loop counts with numbers

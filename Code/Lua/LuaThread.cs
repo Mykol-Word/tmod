@@ -298,17 +298,16 @@ public sealed partial class LuaThread
 	// makes a lua function the one that runs next
 	private void Push( LuaClosure closure, int slot, int count, int wanted )
 	{
-		var prototype = closure.Prototype;
-		var parameters = prototype.ParameterCount;
+		var parameters = closure.ParameterCount;
 		var first = slot + 1;
 		Runtime.Spend();
 
-		if ( prototype.IsVararg )
+		if ( closure.IsVararg )
 			first += count;
 
-		Reserve( first + prototype.RegisterCount );
+		Reserve( first + closure.RegisterCount );
 
-		if ( prototype.IsVararg )
+		if ( closure.IsVararg )
 			stack.AsSpan( slot + 1, Math.Min( count, parameters ) ).CopyTo( stack.AsSpan( first ) );
 
 		for ( var i = count; i < parameters; i++ )
@@ -320,7 +319,7 @@ public sealed partial class LuaThread
 		frame.First = first;
 		frame.Position = 0;
 		frame.ExtraFirst = slot + 1 + parameters;
-		frame.ExtraCount = prototype.IsVararg ? Math.Max( 0, count - parameters ) : 0;
+		frame.ExtraCount = closure.IsVararg ? Math.Max( 0, count - parameters ) : 0;
 	}
 
 	private LuaFrame AddFrame( LuaClosure closure, int slot, int wanted )
@@ -409,7 +408,7 @@ public sealed partial class LuaThread
 	private int GetTop()
 	{
 		var frame = frames[frame_count - 1];
-		return Math.Max( top, frame.IsProtected ? frame.Slot + 2 : frame.First + frame.Prototype.RegisterCount );
+		return Math.Max( top, frame.IsProtected ? frame.Slot + 2 : frame.First + frame.Closure.RegisterCount );
 	}
 
 	private void Yield( int slot, int count, int wanted )

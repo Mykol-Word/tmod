@@ -5,7 +5,7 @@ public sealed class EntityClass
 {
 	private const int KEPT = 1024;
 
-	private sealed record KnownSlot( string Name, int Slot );
+	private readonly record struct KnownSlot( string Name, int Slot );
 
 	private readonly Dictionary<string, int> slots = new();
 	private readonly int[] property_slots;
@@ -54,7 +54,7 @@ public sealed class EntityClass
 	{
 		ref var known = ref recent[(name.Length * 31 + name[^1] * 7 + name[name.Length / 2] * 131 + name[name.Length / 3] * 17) & (recent.Length - 1)];
 
-		if ( known is null || known.Name != name )
+		if ( known.Name != name )
 			known = new KnownSlot( name, slots.GetValueOrDefault( name, -1 ) );
 
 		return known.Slot;

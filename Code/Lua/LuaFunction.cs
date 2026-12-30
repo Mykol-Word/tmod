@@ -8,10 +8,29 @@ public abstract class LuaFunction
 // a function written in lua, with the outer variables it uses
 public sealed class LuaClosure : LuaFunction
 {
-	public LuaPrototype Prototype { get; init; }
+	public LuaPrototype Prototype { get; }
 
 	// the values of outer variables, or the cells of those that change
-	public LuaValue[] Captures { get; init; }
+	public LuaValue[] Captures { get; }
+
+	// what a call needs of the prototype, kept here since that is seldom in the processor's cache
+	public LuaInstruction[] Code { get; }
+	public LuaValue[] Constants { get; }
+	public int ParameterCount { get; }
+	public int RegisterCount { get; }
+	public bool IsVararg { get; }
+
+	public LuaClosure( LuaPrototype prototype, LuaValue[] captures, LuaTable environment )
+	{
+		Prototype = prototype;
+		Captures = captures;
+		Environment = environment;
+		Code = prototype.Code;
+		Constants = prototype.Constants;
+		ParameterCount = prototype.ParameterCount;
+		RegisterCount = prototype.RegisterCount;
+		IsVararg = prototype.IsVararg;
+	}
 }
 
 // does the work of a native function, returning how many values it gave

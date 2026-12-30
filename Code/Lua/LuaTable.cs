@@ -232,7 +232,14 @@ public sealed class LuaTable
 	// moves to the key after the given one, returning false after the last and throwing if the key is unknown
 	public bool Next( ref LuaValue key, out LuaValue value )
 	{
-		var at = FindPosition( key );
+		var place = 0;
+		return Next( ref key, out value, ref place );
+	}
+
+	// does the same, sooner if the key is where the last one was found
+	public bool Next( ref LuaValue key, out LuaValue value, ref int place )
+	{
+		var at = FindPosition( key, place );
 
 		for ( ; at < count; at++ )
 		{
@@ -249,6 +256,7 @@ public sealed class LuaTable
 			if ( nodes[i].Value.IsNil )
 				continue;
 
+			place = i;
 			key = nodes[i].Key;
 			value = nodes[i].Value;
 			return true;
@@ -259,8 +267,8 @@ public sealed class LuaTable
 		return false;
 	}
 
-	// returns where to look for what comes after a key, counting the list first
-	private int FindPosition( in LuaValue key )
+	// returns where to look for what comes after a key, counting the list first, given where in the hash it may be
+	private int FindPosition( in LuaValue key, int likely )
 	{
 		if ( key.IsNil )
 			return 0;
@@ -270,7 +278,7 @@ public sealed class LuaTable
 		if ( index > 0 && index <= count )
 			return index;
 
-		var node = Find( key );
+		var node = (uint)likely < (uint)used && nodes[likely].Key.Equals( key ) ? likely : Find( key );
 
 		if ( node != NONE )
 			return count + node + 1;
