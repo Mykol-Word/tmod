@@ -124,7 +124,7 @@ public sealed partial class LuaThread
 						}
 					}
 
-					if ( !IndexTo( first + step.A, registers[step.B], constants[step.C]  ) )
+					if ( !FieldTo( first + step.A, registers[step.B], constants[step.C], ref step.D ) )
 						goto enter;
 
 					registers = GetRegisters( frame );
@@ -160,7 +160,7 @@ public sealed partial class LuaThread
 				case LuaOp.GetMethod:
 				{
 					registers[step.A + 1] = registers[step.B];
-					if ( !IndexTo( first + step.A, registers[step.A + 1], constants[step.C]  ) )
+					if ( !FieldTo( first + step.A, registers[step.A + 1], constants[step.C], ref step.D ) )
 						goto enter;
 
 					registers = GetRegisters( frame );
@@ -606,6 +606,12 @@ public sealed partial class LuaThread
 						break;
 					}
 
+					if ( stack[slot].Reference is LuaClosure called )
+					{
+						Push( called, slot, count, step.D - 1 );
+						goto enter;
+					}
+
 					Begin( slot, count, step.D - 1 );
 
 					if ( is_yielding )
@@ -729,6 +735,36 @@ public sealed partial class LuaThread
 	{
 		var result = Calculate( op, a, b );
 		stack[place] = result;
+	}
+
+	// does the same as below for a name, given where it was found last
+	private bool FieldTo( int place, in LuaValue target, in LuaValue name, ref ushort known )
+	{
+		var key = name.String;
+		var holder = target.Reference as LuaTable;
+
+		for ( var i = 0; i < MAX_CHAIN && holder is not null; i++ )
+		{
+			var found = holder.Get( key, ref known );
+
+			if ( !found.IsNil || holder.Meta is null )
+			{
+				stack[place] = found;
+				return true;
+			}
+
+			ref readonly var handler = ref holder.Meta.GetIndexHandler();
+
+			if ( handler.IsNil )
+			{
+				stack[place] = default;
+				return true;
+			}
+
+			holder = handler.Table;
+		}
+
+		return IndexTo( place, target, name );
 	}
 
 	// returns false if a lua function was started that puts the value there once it is done

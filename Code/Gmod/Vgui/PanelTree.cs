@@ -378,7 +378,7 @@ public sealed class PanelTree
 	public void CallMethod( LuaPanel panel, string name, params ReadOnlySpan<LuaValue> arguments )
 	{
 		var own = panel.Table[name];
-		var function = own.IsNil ? LuaApi.Find( panel.Meta, name ) : own;
+		var function = own.IsNil ? lua.Api.Find( panel.Meta, name ) : own;
 
 		if ( !function.IsNil )
 			lua.Call( function, [panel, .. arguments] );
@@ -396,7 +396,7 @@ public sealed class PanelTree
 	public LuaValue FindHook( LuaPanel panel, string name )
 	{
 		var own = panel.IsHookReady( name ) ? panel.Table[name] : default;
-		return own.IsNil ? LuaApi.Find( panel.Meta, name ) : own;
+		return own.IsNil ? lua.Api.Find( panel.Meta, name ) : own;
 	}
 
 	// returns the front popup that takes the keyboard, or null

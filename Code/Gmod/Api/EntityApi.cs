@@ -50,7 +50,7 @@ public static class EntityApi
 		}
 
 		// gmod's scripts look up what these keep only for entities, players and weapons
-		var call_reader = api.Runtime.MakeGetter( ReadKey );
+		var call_reader = api.Runtime.MakeGetter( ( thread, in target, in key ) => ReadKey( api, thread, target, key ) );
 
 		foreach ( var type in new[] { "NPC", "NextBot", "Vehicle", "CSEnt" } )
 		{
@@ -533,7 +533,7 @@ public static class EntityApi
 	{
 		var getter = lua.Runtime.MakeGetter( ( thread, in target, in key ) =>
 		{
-			var value = ReadKey( thread, target, key );
+			var value = ReadKey( lua.Api, thread, target, key );
 			return value.IsNil && key.Equals( OWNER ) && target.Reference is LuaEntity entity && entity.Kind != "Player" ? GetOwner( lua, entity ) : value;
 		} );
 
@@ -544,12 +544,12 @@ public static class EntityApi
 	}
 
 	// returns what an entity's class or its own table has under a key
-	private static LuaValue ReadKey( LuaThread thread, in LuaValue target, in LuaValue key )
+	private static LuaValue ReadKey( LuaApi api, LuaThread thread, in LuaValue target, in LuaValue key )
 	{
 		if ( target.Reference is not LuaEntity entity )
 			throw new LuaException( $"attempt to index a {target.TypeName} value as an entity" );
 
-		var member = LuaApi.Find( entity.Meta, key );
+		var member = api.Find( entity.Meta, key );
 
 		if ( !member.IsNil || !entity.IsValid )
 			return member;

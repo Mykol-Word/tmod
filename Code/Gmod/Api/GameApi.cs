@@ -93,7 +93,20 @@ public static class GameApi
 			var (start, end) = (call.Vector( 1 ), call.Vector( 2 ));
 			var low = call[3].IsNil ? Vector.Zero : call.Vector( 3 );
 			var high = call[4].IsNil ? Vector.Zero : call.Vector( 4 );
-			return call.Return( PlayerApi.ToList( entities.All.Where( entity => entity.Index != 0 && EntityApi.GetWorldBox( lua, entity ) is var box && HitBox( start, end - start, box.Mins - high, box.Maxs - low ) is not null ) ) );
+			var found = new LuaTable();
+
+			foreach ( var entity in entities.All )
+			{
+				if ( entity.Index == 0 )
+					continue;
+
+				var (mins, maxs) = EntityApi.GetWorldBox( lua, entity );
+
+				if ( HitBox( start, end - start, mins - high, maxs - low ) is not null )
+					found.Add( entity );
+			}
+
+			return call.Return( found );
 		} );
 
 		api.Add( "ents.CreateClientside", call => call.Return( entities.Create( call.String( 1 ) ) ) );

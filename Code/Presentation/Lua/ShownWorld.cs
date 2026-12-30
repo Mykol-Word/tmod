@@ -117,15 +117,8 @@ public sealed class ShownWorld : IGameWorld
 		if ( World.FindIndex( entity.Index ) is not { } view )
 			return (entity.GetVector( "m_vecOrigin" ), entity.GetVector( "m_angRotation" ));
 
-		if ( view.IsAtRest )
-			return view.RestPlace ??= Describe( view.GetTransform( World.ShownTime ) ).Value;
-
-		var place = view.GetTransform( World.ShownTime );
-
-		if ( view.IsLocal && player.Prediction.IsActive )
-			place.Position = player.Prediction.Origin;
-
-		return (place.Position, ToVector( place.Rotation ));
+		var place = view.ShownPlace ??= Describe( view.GetTransform( World.ShownTime ) ).Value;
+		return view.IsLocal && player.Prediction.IsActive ? (player.Prediction.Origin, place.Angles) : place;
 	}
 
 	public Vector GetVelocity( Entity entity )

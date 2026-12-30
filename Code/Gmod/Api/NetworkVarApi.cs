@@ -6,6 +6,7 @@ public static class NetworkVarApi
 {
 	private const string NUMBERED_TABLE = "m_GMOD_DataTable";
 	private const int STRING_COUNT = 4;
+	private const int SLOT_COUNT = 32;
 
 	private static (string Name, LuaValue Default)[] TYPES =>
 	[
@@ -94,7 +95,7 @@ public static class NetworkVarApi
 		LuaValue Get( LuaCall call, LuaEntity entity, int first )
 		{
 			var name = call.String( first );
-			var value = entity.Variables.TryGetValue( "2" + name, out var changed ) ? changed : FindNew( lua, entity.Source, name );
+			var value = entity.Variables.Count > 0 && entity.Variables.TryGetValue( "2" + name, out var changed ) ? changed : FindNew( lua, entity.Source, name );
 			return value.IsNil ? GetFallback( lua, call, first + 1, type, standard ) : value;
 		}
 
@@ -121,6 +122,7 @@ public static class NetworkVarApi
 			"Entity" => "m_GMOD_EHANDLE",
 			_ => "m_GMOD_String"
 		};
+		var slots = Enumerable.Range( 0, SLOT_COUNT ).Select( index => GetSlot( property, index ) ).ToArray();
 
 		lua.Api.Add( $"Entity:GetDT{type}", call =>
 		{
@@ -130,10 +132,12 @@ public static class NetworkVarApi
 			if ( type == "String" && index is < 0 or >= STRING_COUNT )
 				throw call.Fail( 2, "slot out of range" );
 
-			if ( entity.Variables.TryGetValue( GetSlot( property, index ), out var changed ) )
+			var slot = index >= 0 && index < slots.Length ? slots[index] : GetSlot( property, index );
+
+			if ( entity.Variables.TryGetValue( slot, out var changed ) )
 				return call.Return( changed );
 
-			var value = entity.Source?.Get( GetSlot( property, index ) ) ?? default;
+			var value = entity.Source?.Get( slot ) ?? default;
 			return call.Return( type switch
 			{
 				"Bool" => value.Int != 0,

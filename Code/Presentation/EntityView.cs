@@ -133,8 +133,8 @@ public sealed class EntityView : Component
 	// true since nothing about it could look different in the last frame than in the one before
 	public bool IsAtRest { get; private set; }
 
-	// where it is while it is at rest, once someone asked, with its pitch, yaw and roll
-	public (System.Numerics.Vector3 Position, System.Numerics.Vector3 Angles)? RestPlace { get; set; }
+	// where it is shown until it is next refreshed, once someone asked, with its pitch, yaw and roll
+	public (System.Numerics.Vector3 Position, System.Numerics.Vector3 Angles)? ShownPlace { get; set; }
 
 	// true if this moves and looks like a person
 	public bool IsPlayer { get; private set; }
@@ -353,7 +353,7 @@ public sealed class EntityView : Component
 			return;
 
 		shown_version = Entity.Version;
-		RestPlace = null;
+		ShownPlace = null;
 		can_rest = Show( time ) && CanRest();
 	}
 

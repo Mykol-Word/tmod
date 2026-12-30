@@ -223,7 +223,7 @@ public sealed class LuaEntities
 
 	private void CallMethod( LuaEntity entity, string name )
 	{
-		if ( LuaApi.Find( entity.Meta, name ) is { IsNil: false } method )
+		if ( lua.Api.Find( entity.Meta, name ) is { IsNil: false } method )
 			lua.Call( method, entity );
 	}
 

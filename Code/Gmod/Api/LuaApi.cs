@@ -4,7 +4,15 @@ using System;
 public sealed class LuaApi
 {
 	private const string GLOBAL = "Global";
-	private static readonly LuaString BASE_CLASS = new( "MetaBaseClass" );
+	private const int KEPT = 4096;
+	private const int SPREAD = 0x61c9;
+	private static readonly LuaString BASE_CLASS = LuaString.Share( new LuaString( "MetaBaseClass" ) );
+
+	// what a class or its bases had under a key, and how much had changed about classes by then
+	private record struct Member( LuaTable Meta, LuaString Key, int Changes, LuaValue Value );
+
+	// what was looked up lately, as scripts ask for the same all the time
+	private readonly Member[] members = new Member[KEPT];
 
 	private readonly HashSet<string> reported = new();
 	private readonly Dictionary<string, LuaValue> missing = new();
@@ -55,7 +63,10 @@ public sealed class LuaApi
 	public LuaTable GetClass( string name )
 	{
 		if ( !classes.TryGetValue( name, out var meta ) )
+		{
 			classes[name] = meta = new LuaTable();
+			meta.BecomeClass();
+		}
 
 		return meta;
 	}
@@ -70,6 +81,7 @@ public sealed class LuaApi
 	public void Register( string name, LuaTable meta )
 	{
 		classes[name] = meta;
+		meta.BecomeClass();
 
 		if ( !meta["MetaName"].IsNil )
 			return;
@@ -79,10 +91,32 @@ public sealed class LuaApi
 	}
 
 	// returns what a class or one of its bases has under a key
-	public static LuaValue Find( LuaTable meta, in LuaValue key )
+	public LuaValue Find( LuaTable meta, in LuaValue key )
 	{
+		if ( meta is not { ClassId: > 0 } || key.String is not { } name )
+			return Search( meta, key, out _ );
+
+		ref var known = ref members[(name.GetHashCode() + meta.ClassId * SPREAD) & (KEPT - 1)];
+
+		if ( ReferenceEquals( known.Key, name ) && ReferenceEquals( known.Meta, meta ) && known.Changes == LuaTable.ClassChanges )
+			return known.Value;
+
+		var value = Search( meta, key, out var is_lasting );
+
+		if ( is_lasting )
+			known = new Member( meta, name, LuaTable.ClassChanges, value );
+
+		return value;
+	}
+
+	// returns what a class or one of its bases has under a key, and whether that stays so until a class changes
+	private static LuaValue Search( LuaTable meta, in LuaValue key, out bool is_lasting )
+	{
+		is_lasting = true;
+
 		for ( ; meta is not null; meta = meta.Get( BASE_CLASS ).Table )
 		{
+			is_lasting &= meta.ClassId > 0;
 			var value = meta.Get( key );
 
 			if ( !value.IsNil )

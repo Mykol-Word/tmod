@@ -8,6 +8,9 @@ public sealed class LuaTable
 	private const int NONE = -1;
 	private const int MOST_BITS = 26;
 
+	// set among the known events while the handler for missing keys is known
+	private const uint INDEX_KNOWN = 1u << 31;
+
 	private struct Node
 	{
 		public LuaValue Key;
@@ -22,9 +25,16 @@ public sealed class LuaTable
 	private int count;
 	private Node[] nodes = Array.Empty<Node>();
 	private int used;
-	private uint missing_events;
+	private uint known_events;
+	private LuaValue index_handler;
 
 	public LuaTable Meta { get; set; }
+
+	// goes up whenever what a class has may have changed
+	public static int ClassChanges { get; private set; }
+
+	// tells the tables that are classes apart, or 0 for one that is not
+	public int ClassId { get; private set; }
 
 	// a key after which there may be none, as lua's # finds it
 	public int Length => count;
@@ -61,16 +71,7 @@ public sealed class LuaTable
 	// returns the value of a string key without asking the metatable
 	public LuaValue Get( LuaString key )
 	{
-		if ( nodes.Length == 0 )
-			return default;
-
-		for ( var i = nodes[key.GetHashCode() & (nodes.Length - 1)].Bucket - 1; i >= 0; i = nodes[i].Next )
-		{
-			if ( ReferenceEquals( nodes[i].Key.Reference, key ) || (nodes[i].Key.Reference is LuaString text && text.Equals( key )) )
-				return nodes[i].Value;
-		}
-
-		return default;
+		return Read( Find( key ) );
 	}
 
 	// returns the value of a string key like the above, given where it was found last, which saves looking for it if it still is there
@@ -109,7 +110,7 @@ public sealed class LuaTable
 		}
 
 		known[place].Value = value;
-		missing_events = 0;
+		NoteChange();
 	}
 
 	// returns the value of a number key without asking the metatable
@@ -286,15 +287,43 @@ public sealed class LuaTable
 	{
 		var bit = 1u << (int)name;
 
-		if ( (missing_events & bit) != 0 )
+		if ( (known_events & bit) != 0 )
 			return default;
 
 		var handler = Get( LuaEvents.GetName( name ) );
 
 		if ( handler.IsNil )
-			missing_events |= bit;
+			known_events |= bit;
 
 		return handler;
+	}
+
+	// returns what a metatable does for keys that are missing, or nil, remembering the answer
+	public ref readonly LuaValue GetIndexHandler()
+	{
+		if ( (known_events & INDEX_KNOWN) == 0 )
+		{
+			index_handler = Get( LuaEvents.GetName( LuaEvent.Index ) );
+			known_events |= INDEX_KNOWN;
+		}
+
+		return ref index_handler;
+	}
+
+	// makes this one of the tables whose changes are counted
+	public void BecomeClass()
+	{
+		if ( ClassId == 0 )
+			ClassId = ++ClassChanges;
+	}
+
+	// forgets what was known about the string keys
+	private void NoteChange()
+	{
+		known_events = 0;
+
+		if ( ClassId != 0 )
+			ClassChanges++;
 	}
 
 	// changes the value of a key that is not in the list
@@ -305,14 +334,14 @@ public sealed class LuaTable
 		if ( node != NONE )
 		{
 			nodes[node].Value = value;
-			missing_events = 0;
+			NoteChange();
 			return;
 		}
 
 		if ( value.IsNil )
 			return;
 
-		missing_events = 0;
+		NoteChange();
 
 		if ( used == nodes.Length )
 		{
@@ -348,6 +377,24 @@ public sealed class LuaTable
 		for ( var i = nodes[key.GetHashCode() & (nodes.Length - 1)].Bucket - 1; i >= 0; i = nodes[i].Next )
 		{
 			if ( nodes[i].Key.Equals( key ) )
+				return i;
+		}
+
+		return NONE;
+	}
+
+	private int Find( LuaString key )
+	{
+		var known = nodes;
+
+		if ( known.Length == 0 )
+			return NONE;
+
+		for ( var i = known[key.GetHashCode() & (known.Length - 1)].Bucket - 1; (uint)i < (uint)known.Length; i = known[i].Next )
+		{
+			var other = known[i].Key.Reference;
+
+			if ( ReferenceEquals( other, key ) || (other is LuaString text && text.Equals( key )) )
 				return i;
 		}
 

@@ -37,7 +37,7 @@ public sealed partial class LuaThread
 				if ( !value.IsNil || table.Meta is null )
 					return value;
 
-				handler = table.Meta.GetEvent( LuaEvent.Index );
+				handler = table.Meta.GetIndexHandler();
 
 				if ( handler.IsNil )
 					return default;
@@ -47,7 +47,7 @@ public sealed partial class LuaThread
 				if ( target.Reference is LuaUserdata userdata && userdata.TryGet( key, out var known ) )
 					return known;
 
-				handler = Runtime.GetEvent( target, LuaEvent.Index );
+				handler = Runtime.GetMeta( target )?.GetIndexHandler() ?? default;
 
 				if ( handler.IsNil )
 					throw Complain( "index", target, i == 0 ? operand : UNNAMED );
