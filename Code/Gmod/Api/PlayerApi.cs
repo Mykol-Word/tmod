@@ -292,7 +292,11 @@ public static class PlayerApi
 
 	public static IEnumerable<LuaEntity> GetAll( ClientLua lua )
 	{
-		return Enumerable.Range( 1, Math.Max( lua.Client.MaxPlayers, 0 ) ).Select( lua.Entities.FindIndex ).Where( entity => entity.IsValid && entity.Kind == "Player" );
+		for ( var i = 1; i <= lua.Client.MaxPlayers; i++ )
+		{
+			if ( lua.Entities.FindIndex( i ) is { IsValid: true, Kind: "Player" } player )
+				yield return player;
+		}
 	}
 
 	// returns the values as a lua list

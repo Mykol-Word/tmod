@@ -21,9 +21,12 @@ public sealed class BoxGrid<T>
 		public bool IsGone { get; set; }
 	}
 
-	private readonly Dictionary<(int, int), List<Entry>> cells = new();
-	private readonly List<Entry> all = new();
-	private readonly List<Entry> wide = new();
+	// an entry with its box beside it, as most are only looked at to find they are somewhere else
+	private readonly record struct Spot( Vector Low, Vector High, Entry Entry );
+
+	private readonly Dictionary<(int, int), List<Spot>> cells = new();
+	private readonly List<Spot> all = new();
+	private readonly List<Spot> wide = new();
 	private readonly Dictionary<T, Entry> movers = new();
 	private int gone;
 	private int search;
@@ -69,23 +72,24 @@ public sealed class BoxGrid<T>
 	private void Tidy()
 	{
 		gone = 0;
-		all.RemoveAll( entry => entry.IsGone );
-		wide.RemoveAll( entry => entry.IsGone );
+		all.RemoveAll( spot => spot.Entry.IsGone );
+		wide.RemoveAll( spot => spot.Entry.IsGone );
 
 		foreach ( var entries in cells.Values )
 		{
-			entries.RemoveAll( entry => entry.IsGone );
+			entries.RemoveAll( spot => spot.Entry.IsGone );
 		}
 	}
 
 	private void Put( Entry entry )
 	{
 		var (_, low, high) = entry;
-		all.Add( entry );
+		var spot = new Spot( low, high, entry );
+		all.Add( spot );
 
 		if ( IsWide( low, high ) )
 		{
-			wide.Add( entry );
+			wide.Add( spot );
 			return;
 		}
 
@@ -94,7 +98,7 @@ public sealed class BoxGrid<T>
 			if ( !cells.TryGetValue( cell, out var entries ) )
 				cells[cell] = entries = new();
 
-			entries.Add( entry );
+			entries.Add( spot );
 		}
 	}
 
@@ -151,26 +155,22 @@ public sealed class BoxGrid<T>
 	}
 
 	// adds what a moving box touches and was not found in another cell already
-	private void CollectAlong( List<Entry> entries, Vector start, Vector way, Vector half, List<T> found )
+	private void CollectAlong( List<Spot> entries, Vector start, Vector way, Vector half, List<T> found )
 	{
 		var (least, most) = (Vector.Min( start, start + way ) - half, Vector.Max( start, start + way ) + half);
 
-		foreach ( var entry in entries )
+		foreach ( var spot in entries )
 		{
-			if ( entry.IsGone || entry.Search == search )
-				continue;
-
-			entry.Search = search;
-
 			// most are nowhere near, which is quicker to find out than where the line is
-			if ( !Touches( entry, least, most ) )
+			if ( !Touches( spot, least, most ) || spot.Entry.IsGone || spot.Entry.Search == search )
 				continue;
 
-			var (low, high) = (entry.Low - half, entry.High + half);
+			spot.Entry.Search = search;
+			var (low, high) = (spot.Low - half, spot.High + half);
 			var (x, y, z) = (ClipLine( start.X, way.X, low.X, high.X ), ClipLine( start.Y, way.Y, low.Y, high.Y ), ClipLine( start.Z, way.Z, low.Z, high.Z ));
 
 			if ( MathF.Max( x.From, MathF.Max( y.From, z.From ) ) <= MathF.Min( x.To, MathF.Min( y.To, z.To ) ) )
-				found.Add( entry.Item );
+				found.Add( spot.Entry.Item );
 		}
 	}
 
@@ -185,21 +185,21 @@ public sealed class BoxGrid<T>
 	}
 
 	// adds what touches a box and was not found in another cell already
-	private void Collect( List<Entry> entries, Vector low, Vector high, List<T> found )
+	private void Collect( List<Spot> entries, Vector low, Vector high, List<T> found )
 	{
-		foreach ( var entry in entries )
+		foreach ( var spot in entries )
 		{
-			if ( entry.IsGone || entry.Search == search || !Touches( entry, low, high ) )
+			if ( !Touches( spot, low, high ) || spot.Entry.IsGone || spot.Entry.Search == search )
 				continue;
 
-			entry.Search = search;
-			found.Add( entry.Item );
+			spot.Entry.Search = search;
+			found.Add( spot.Entry.Item );
 		}
 	}
 
-	private static bool Touches( Entry entry, Vector low, Vector high )
+	private static bool Touches( in Spot spot, Vector low, Vector high )
 	{
-		return entry.Low.X <= high.X && entry.High.X >= low.X && entry.Low.Y <= high.Y && entry.High.Y >= low.Y && entry.Low.Z <= high.Z && entry.High.Z >= low.Z;
+		return spot.Low.X <= high.X && spot.High.X >= low.X && spot.Low.Y <= high.Y && spot.High.Y >= low.Y && spot.Low.Z <= high.Z && spot.High.Z >= low.Z;
 	}
 
 	// returns true for boxes over many cells, and for those of scripts whose numbers are not real
