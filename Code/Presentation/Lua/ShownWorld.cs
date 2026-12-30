@@ -15,7 +15,7 @@ public sealed class ShownWorld : IGameWorld
 
 
 	// what the map's materials are made of
-	private readonly Dictionary<string, string> kinds = new();
+	private readonly Dictionary<string, (string Kind, string Texture)> kinds = new();
 	private readonly PlayerControl player;
 	private readonly SoundView sounds;
 	private readonly EffectView effects;
@@ -228,10 +228,10 @@ public sealed class ShownWorld : IGameWorld
 
 		var cover = World.Map.Collision.Covers[trace.Surface];
 
-		if ( !kinds.TryGetValue( cover.Material, out var kind ) )
-			kinds[cover.Material] = kind = GroundKind.GetGmodName( cover.Material, World.Content.Files, World.Lua.Surfaces );
+		if ( !kinds.TryGetValue( cover.Material, out var known ) )
+			kinds[cover.Material] = known = (GroundKind.GetGmodName( cover.Material, World.Content.Files, World.Lua.Surfaces ), cover.Material.ToUpperInvariant());
 
-		return hit with { Texture = trace.IsTerrain ? TraceHit.TERRAIN : cover.Material.ToUpperInvariant(), SurfaceFlags = cover.Flags, Surface = kind };
+		return hit with { Texture = trace.IsTerrain ? TraceHit.TERRAIN : known.Texture, SurfaceFlags = cover.Flags, Surface = known.Kind };
 	}
 
 	// returns what an entity is made of, as far as its model says

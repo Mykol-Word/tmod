@@ -7,6 +7,7 @@ public static class NetworkVarApi
 	private const string NUMBERED_TABLE = "m_GMOD_DataTable";
 	private const int STRING_COUNT = 4;
 	private const int SLOT_COUNT = 32;
+	private const int MOST_NAMES = 4096;
 
 	private static (string Name, LuaValue Default)[] TYPES =>
 	[
@@ -16,13 +17,14 @@ public static class NetworkVarApi
 	public static void Add( ClientLua lua )
 	{
 		var api = lua.Api;
+		var names = new Dictionary<LuaString, SharedName>();
 
 		foreach ( var (type, standard) in TYPES )
 		{
 			AddOld( lua, type, standard, "NW", "Global" );
 			AddOld( lua, type, standard, "Networked", null );
-			AddNew( lua, type, standard, "NW2", "Global2" );
-			AddNew( lua, type, standard, "Networked2", null );
+			AddNew( lua, names, type, standard, "NW2", "Global2" );
+			AddNew( lua, names, type, standard, "Networked2", null );
 
 			if ( type != "Var" )
 				AddNumbered( lua, type, standard );
@@ -90,12 +92,22 @@ public static class NetworkVarApi
 	}
 
 	// adds the kind that is part of the entity and kept by the number of its name
-	private static void AddNew( ClientLua lua, string type, LuaValue standard, string prefix, string global_prefix )
+	private static void AddNew( ClientLua lua, Dictionary<LuaString, SharedName> names, string type, LuaValue standard, string prefix, string global_prefix )
 	{
 		LuaValue Get( LuaCall call, LuaEntity entity, int first )
 		{
-			var name = call.String( first );
-			var value = entity.Variables.Count > 0 && entity.Variables.TryGetValue( "2" + name, out var changed ) ? changed : FindNew( lua, entity.Source, name );
+			var text = call[first].String ?? new LuaString( call.String( first ) );
+
+			if ( !names.TryGetValue( text, out var name ) )
+			{
+				// scripts may ask for names they never use again
+				if ( names.Count == MOST_NAMES )
+					names.Clear();
+
+				names[text] = name = new SharedName( text.Text );
+			}
+
+			var value = entity.Variables.Count > 0 && entity.Variables.TryGetValue( name.Marked, out var changed ) ? changed : FindNew( lua, entity.Source, name );
 			return value.IsNil ? GetFallback( lua, call, first + 1, type, standard ) : value;
 		}
 
@@ -213,9 +225,9 @@ public static class NetworkVarApi
 		};
 	}
 
-	private static LuaValue FindNew( ClientLua lua, Entity entity, string name )
+	private static LuaValue FindNew( ClientLua lua, Entity entity, SharedName name )
 	{
-		return entity?.Get( NUMBERED_TABLE ).Object is Dictionary<int, GmodValue> values && lua.Client.FindVariable( name ) is >= 0 and var id && values.TryGetValue( id, out var value ) ? ToLua( lua, value ) : default;
+		return entity?.Get( NUMBERED_TABLE ).Object is Dictionary<int, GmodValue> values && name.GetNumber( lua ) is >= 0 and var id && values.TryGetValue( id, out var value ) ? ToLua( lua, value ) : default;
 	}
 
 	private static LuaValue ToLua( ClientLua lua, GmodValue value )
@@ -258,5 +270,25 @@ public static class NetworkVarApi
 		}
 
 		return table;
+	}
+
+	// a name scripts ask for again and again
+	private sealed class SharedName( string text )
+	{
+		private int number = -1;
+		private int asked = -1;
+
+		// the name as what this side changed is kept by
+		public string Marked { get; } = "2" + text;
+
+		// returns the number the server gave the name, or -1 while it has none
+		public int GetNumber( ClientLua lua )
+		{
+			if ( number >= 0 || asked == lua.FrameNumber )
+				return number;
+
+			asked = lua.FrameNumber;
+			return number = lua.Client.FindVariable( text );
+		}
 	}
 }

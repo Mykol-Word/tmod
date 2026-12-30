@@ -70,19 +70,21 @@ public static class TraceApi
 		if ( filter.Table is not { } list )
 			return _ => true;
 
-		var skipped = new HashSet<Entity>();
-		var classes = new HashSet<string>();
+		return entity => IsListed( lua, list, entity ) == is_whitelist;
+	}
+
+	// returns true if a list of entities and classes has an entity in it
+	private static bool IsListed( ClientLua lua, LuaTable list, Entity entity )
+	{
 		var key = LuaValue.Nil;
 
 		while ( list.Next( ref key, out var value ) )
 		{
-			if ( value.Reference is LuaEntity { Source: { } source } )
-				skipped.Add( source );
-			else if ( value.String is { } name )
-				classes.Add( name.Text );
+			if ( value.Reference is LuaEntity listed ? listed.Source == entity : value.String?.Text == lua.Entities.Find( entity ).ClassName )
+				return true;
 		}
 
-		return entity => (skipped.Contains( entity ) || classes.Count > 0 && classes.Contains( lua.Entities.Find( entity ).ClassName )) == is_whitelist;
+		return false;
 	}
 
 	// returns gmod's number for the part of a person that is closest to a point, or 0 if that is not known

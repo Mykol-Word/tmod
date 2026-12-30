@@ -16,6 +16,7 @@ public sealed class LuaClosure : LuaFunction
 	// what a call needs of the prototype, kept here since that is seldom in the processor's cache
 	public LuaInstruction[] Code { get; }
 	public LuaValue[] Constants { get; }
+	public LuaString[] Texts { get; }
 	public int ParameterCount { get; }
 	public int RegisterCount { get; }
 	public bool IsVararg { get; }
@@ -27,6 +28,7 @@ public sealed class LuaClosure : LuaFunction
 		Environment = environment;
 		Code = prototype.Code;
 		Constants = prototype.Constants;
+		Texts = prototype.Texts;
 		ParameterCount = prototype.ParameterCount;
 		RegisterCount = prototype.RegisterCount;
 		IsVararg = prototype.IsVararg;

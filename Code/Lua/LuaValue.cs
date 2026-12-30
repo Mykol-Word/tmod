@@ -112,6 +112,27 @@ public struct LuaValue : IEquatable<LuaValue>
 		return IsNumber || (reference is LuaString text && LuaNumber.TryParse( text.Text, out value ));
 	}
 
+	// returns the same value for a table to keep as a key, with its hash where only numbers have something else
+	public readonly LuaValue ToKey()
+	{
+		return IsNumber ? this : new LuaValue( reference, GetHashCode() );
+	}
+
+	// returns true if a key a table keeps is the same as a value with the given hash, reading its text only if that is likely
+	public readonly bool IsKeyFor( in LuaValue value, int hash )
+	{
+		if ( ReferenceEquals( reference, value.reference ) )
+			return !IsNumber || number == value.number;
+
+		return number == hash && value.reference is LuaString text && IsText( text );
+	}
+
+	// returns true if this is a text that reads the same as another
+	public readonly bool IsText( LuaString text )
+	{
+		return reference is LuaString own && own.Text == text.Text;
+	}
+
 	// returns true if the values are the same without asking metatables
 	public readonly bool Equals( LuaValue other )
 	{

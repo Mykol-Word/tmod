@@ -13,7 +13,6 @@ public static class WeaponApi
 	private const string PREFIX = "weapon_";
 	private const string BASE = "weapon_base";
 	private const string HOLD_TYPE = "hold_type";
-	private const string TOLD_OWNER = "told_owner";
 	public const string SELECTION = "DrawWeaponSelection";
 
 	// how many numbered slots weapons are picked from
@@ -221,10 +220,10 @@ public static class WeaponApi
 			var weapon = lua.Entities.Weapons[i];
 			var owner = EntityApi.GetNumber( weapon, "m_hOwner" );
 
-			if ( owner == EntityApi.GetNumber( weapon, TOLD_OWNER ) || lua.StockWeapons.ContainsKey( weapon.ClassName ) )
+			if ( owner == weapon.ToldOwner || lua.StockWeapons.ContainsKey( weapon.ClassName ) )
 				continue;
 
-			weapon.Set( TOLD_OWNER, owner );
+			weapon.ToldOwner = owner;
 			lua.Entities.CallScript( weapon, "OwnerChanged" );
 		}
 	}

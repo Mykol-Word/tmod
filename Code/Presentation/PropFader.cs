@@ -4,6 +4,7 @@ public sealed class PropFader : Component
 	private readonly List<Shown> props = new();
 	private readonly List<Shown> fading = new();
 	private int seen_version = -1;
+	private (Vector3 Eyes, float Zoom, int Count) faded;
 
 	public MapSight Sight { get; set; }
 
@@ -23,9 +24,15 @@ public sealed class PropFader : Component
 		var eyes = Scene.Camera.WorldPosition;
 		var zoom = (ServerSession.Lua?.Lua.World.Eyes.FieldOfView ?? PlayerSettings.FieldOfView) / PlayerSettings.FieldOfView;
 
-		foreach ( var prop in fading )
+		// how far away they are only changes as the player moves
+		if ( faded != (eyes, zoom, fading.Count) )
 		{
-			prop.SetStrength( prop.Fade.Value.GetStrength( prop.Position.Distance( eyes ) * zoom ) );
+			faded = (eyes, zoom, fading.Count);
+
+			foreach ( var prop in fading )
+			{
+				prop.SetStrength( prop.Fade.Value.GetStrength( prop.Position.Distance( eyes ) * zoom ) );
+			}
 		}
 
 		if ( seen_version == Sight.Version )

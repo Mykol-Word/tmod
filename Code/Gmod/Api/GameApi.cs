@@ -93,6 +93,7 @@ public static class GameApi
 			var (start, end) = (call.Vector( 1 ), call.Vector( 2 ));
 			var low = call[3].IsNil ? Vector.Zero : call.Vector( 3 );
 			var high = call[4].IsNil ? Vector.Zero : call.Vector( 4 );
+			var reach = (Vector.Min( start, end ) + low, Vector.Max( start, end ) + high);
 			var found = new LuaTable();
 
 			foreach ( var entity in entities.All )
@@ -102,7 +103,7 @@ public static class GameApi
 
 				var (mins, maxs) = EntityApi.GetWorldBox( lua, entity );
 
-				if ( HitBox( start, end - start, mins - high, maxs - low ) is not null )
+				if ( Overlaps( (mins, maxs), reach ) && HitBox( start, end - start, mins - high, maxs - low ) is not null )
 					found.Add( entity );
 			}
 

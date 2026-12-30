@@ -165,6 +165,12 @@ public sealed class WorldView : Component
 	// passes an entity's latest state to its view, making one if it is new
 	private void AddSnapshot( Entity entity, double time )
 	{
+		if ( places[entity.Index] is { } known )
+		{
+			known.AddSnapshot( time );
+			return;
+		}
+
 		if ( entity.Class.FindSlot( "m_hStartPoint" ) >= 0 )
 		{
 			if ( !ropes.ContainsKey( entity.Index ) )
@@ -175,13 +181,10 @@ public sealed class WorldView : Component
 			return;
 		}
 
-		if ( !entities.TryGetValue( entity.Index, out var view ) )
-		{
-			entities[entity.Index] = places[entity.Index] = view = AddView<EntityView>( entity );
-			view.Entity = entity;
-			view.World = this;
-		}
-
+		var view = AddView<EntityView>( entity );
+		entities[entity.Index] = places[entity.Index] = view;
+		view.Entity = entity;
+		view.World = this;
 		view.AddSnapshot( time );
 	}
 

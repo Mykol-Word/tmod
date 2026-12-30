@@ -68,6 +68,10 @@ public sealed class LuaEntity : LuaUserdata
 	// when its script wants to think again
 	public double NextThink { get; set; }
 
+	// who had it and what class of player it was when its scripts were last told
+	public double ToldOwner { get; set; }
+	public double ToldClass { get; set; }
+
 	private string kind;
 
 	// the box around it, and what the server said and where it was when that was found

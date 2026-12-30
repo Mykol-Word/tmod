@@ -80,6 +80,7 @@ public sealed class LuaCompiler
 			Code = code.ToArray(),
 			Lines = lines.ToArray(),
 			Constants = constants.ToArray(),
+			Texts = constants.Select( constant => constant.String ).ToArray(),
 			Inner = inner.ToArray(),
 			Captures = source.Captures.Select( capture => (capture.Local is not null, capture.Local?.Register ?? capture.Outer) ).ToArray(),
 			CaptureNames = source.Captures.Select( capture => capture.Name ).ToArray(),

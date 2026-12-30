@@ -11,7 +11,6 @@ public static class PlayerActionApi
 	private const string ASKED = "asked_taunt";
 	private const string PLAYED = "played_taunt";
 	private const string CLASS = "m_PlayerClass";
-	private const string TOLD_CLASS = "told_class";
 
 	// what players can type after "act"
 	private static readonly Dictionary<string, string> TAUNTS = new()
@@ -134,10 +133,10 @@ public static class PlayerActionApi
 			var player = lua.Entities.Players[i];
 			var number = EntityApi.GetNumber( player, CLASS );
 
-			if ( number == EntityApi.GetNumber( player, TOLD_CLASS ) )
+			if ( number == player.ToldClass )
 				continue;
 
-			player.Set( TOLD_CLASS, number );
+			player.ToldClass = number;
 			lua.RunHook( "PlayerClassChanged", player, number );
 		}
 	}

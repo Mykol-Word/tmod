@@ -370,7 +370,7 @@ public sealed class LuaTable
 	{
 		ref var bucket = ref nodes[key.GetHashCode() & (nodes.Length - 1)].Bucket;
 		ref var node = ref nodes[used];
-		node.Key = key;
+		node.Key = key.ToKey();
 		node.Value = value;
 		node.Next = bucket - 1;
 		bucket = ++used;
@@ -382,9 +382,12 @@ public sealed class LuaTable
 		if ( nodes.Length == 0 )
 			return NONE;
 
-		for ( var i = nodes[key.GetHashCode() & (nodes.Length - 1)].Bucket - 1; i >= 0; i = nodes[i].Next )
+		var known = nodes;
+		var hash = key.GetHashCode();
+
+		for ( var i = known[hash & (known.Length - 1)].Bucket - 1; (uint)i < (uint)known.Length; i = known[i].Next )
 		{
-			if ( nodes[i].Key.Equals( key ) )
+			if ( known[i].Key.IsKeyFor( key, hash ) )
 				return i;
 		}
 
@@ -399,11 +402,14 @@ public sealed class LuaTable
 		if ( known.Length == 0 )
 			return NONE;
 
-		for ( var i = known[key.GetHashCode() & (known.Length - 1)].Bucket - 1; (uint)i < (uint)known.Length; i = known[i].Next )
-		{
-			var other = known[i].Key.Reference;
+		var hash = key.GetHashCode();
 
-			if ( ReferenceEquals( other, key ) || (other is LuaString text && text.Equals( key )) )
+		for ( var i = known[hash & (known.Length - 1)].Bucket - 1; (uint)i < (uint)known.Length; i = known[i].Next )
+		{
+			ref readonly var other = ref known[i].Key;
+
+			// what is not the same text is seldom read, as its hash is beside it
+			if ( ReferenceEquals( other.Reference, key ) || (other.Number == hash && other.IsText( key )) )
 				return i;
 		}
 

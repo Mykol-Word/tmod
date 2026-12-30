@@ -123,6 +123,9 @@ public sealed class LuaPrototype
 	public LuaInstruction[] Code { get; init; }
 	public int[] Lines { get; init; }
 	public LuaValue[] Constants { get; init; }
+
+	// the constants that are texts, so that names need not be read to know they are
+	public LuaString[] Texts { get; init; }
 	public LuaPrototype[] Inner { get; init; }
 
 	// where each captured variable is when a function is made: a register of the outer function, or one of its captures

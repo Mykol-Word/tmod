@@ -17,6 +17,7 @@ public sealed partial class LuaThread
 		var closure = frame.Closure;
 		var code = closure.Code;
 		var constants = closure.Constants;
+		var texts = closure.Texts;
 		var first = frame.First;
 		var position = frame.Position;
 		var registers = GetRegisters( frame );
@@ -67,7 +68,7 @@ public sealed partial class LuaThread
 
 				case LuaOp.GetGlobal:
 				{
-					registers[step.A] = closure.Environment.Get( constants[step.C].String, ref step.D );
+					registers[step.A] = closure.Environment.Get( texts[step.C], ref step.D );
 
 					if ( registers[step.A].IsNil && closure.Environment.Meta is not null )
 					{
@@ -82,7 +83,7 @@ public sealed partial class LuaThread
 				case LuaOp.SetGlobal:
 					if ( closure.Environment.Meta is null )
 					{
-						closure.Environment.Set( constants[step.C].String, registers[step.A], ref step.D );
+						closure.Environment.Set( texts[step.C], registers[step.A], ref step.D );
 						break;
 					}
 
@@ -114,7 +115,7 @@ public sealed partial class LuaThread
 				{
 					if ( registers[step.B].Reference is LuaTable table )
 					{
-						var found = table.Get( constants[step.C].String, ref step.D );
+						var found = table.Get( texts[step.C], ref step.D );
 
 						if ( !found.IsNil || table.Meta is null )
 						{
@@ -123,7 +124,7 @@ public sealed partial class LuaThread
 						}
 					}
 
-					if ( !FieldTo( first + step.A, registers[step.B], constants[step.C], ref step.D ) )
+					if ( !FieldTo( first + step.A, registers[step.B], texts[step.C], ref step.D ) )
 						goto enter;
 
 					registers = GetRegisters( frame );
@@ -147,7 +148,7 @@ public sealed partial class LuaThread
 				{
 					if ( registers[step.A].Reference is LuaTable { Meta: null } table )
 					{
-						table.Set( constants[step.C].String, registers[step.B], ref step.D );
+						table.Set( texts[step.C], registers[step.B], ref step.D );
 						break;
 					}
 
@@ -159,7 +160,7 @@ public sealed partial class LuaThread
 				case LuaOp.GetMethod:
 				{
 					registers[step.A + 1] = registers[step.B];
-					if ( !FieldTo( first + step.A, registers[step.A + 1], constants[step.C], ref step.D ) )
+					if ( !FieldTo( first + step.A, registers[step.A + 1], texts[step.C], ref step.D ) )
 						goto enter;
 
 					registers = GetRegisters( frame );
@@ -737,14 +738,13 @@ public sealed partial class LuaThread
 	}
 
 	// does the same as below for a name, given where it was found last
-	private bool FieldTo( int place, in LuaValue target, in LuaValue name, ref ushort known )
+	private bool FieldTo( int place, in LuaValue target, LuaString name, ref ushort known )
 	{
-		var key = name.String;
 		var holder = target.Reference as LuaTable;
 
 		for ( var i = 0; i < MAX_CHAIN && holder is not null; i++ )
 		{
-			var found = holder.Get( key, ref known );
+			var found = holder.Get( name, ref known );
 
 			if ( !found.IsNil || holder.Meta is null )
 			{

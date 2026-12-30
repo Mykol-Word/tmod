@@ -66,6 +66,7 @@ public sealed class EntityView : Component
 	private int shown_version = -1;
 	private int added_version = -1;
 	private int told_version = -1;
+	private bool is_told_attached;
 	private bool can_rest;
 
 	// where its sounds come from in its own space, which is the middle for parts of the map, as those often have no place of their own
@@ -266,10 +267,11 @@ public sealed class EntityView : Component
 	// keeps a grid up to date with where the entity can be hit, in a box it fits in however it is turned
 	public void TellReach( BoxGrid<EntityView> solids )
 	{
-		if ( told_version == Entity.Version && motion.IsStill && !IsAttached )
+		if ( told_version == Entity.Version && motion.IsStill && !is_told_attached )
 			return;
 
 		told_version = Entity.Version;
+		is_told_attached = IsAttached;
 
 		if ( !IsSolid )
 		{

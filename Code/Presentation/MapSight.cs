@@ -24,7 +24,19 @@ public sealed class MapSight : Component
 	// returns true if any of these parts can be in sight, or if there are none to tell by
 	public bool CanSee( IReadOnlyCollection<int> parts )
 	{
-		return sees_all || parts.Count == 0 || parts.Any( part => part >= 0 && seen.Any( from => part < from.Length && from[part] ) );
+		if ( sees_all || parts.Count == 0 )
+			return true;
+
+		foreach ( var part in parts )
+		{
+			foreach ( var from in seen )
+			{
+				if ( part >= 0 && part < from.Length && from[part] )
+					return true;
+			}
+		}
+
+		return false;
 	}
 
 	protected override void OnPreRender()
