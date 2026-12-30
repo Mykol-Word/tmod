@@ -383,6 +383,7 @@ public sealed class LuaTable
 		return NONE;
 	}
 
+	// returns where a text key is kept, or none
 	private int Find( LuaString key )
 	{
 		var known = nodes;

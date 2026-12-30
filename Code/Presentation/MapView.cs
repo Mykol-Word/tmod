@@ -11,7 +11,7 @@ public sealed class MapView
 	private const float LAMP_SCALE = 1f / 100f;
 
 	// how many layers of ever wider shadows the sun throws, each of which draws the world again
-	private const int SUN_LAYERS = 3;
+	private const int SUN_LAYERS = 2;
 	private const float LAMP_RADIUS_SCALE = 30f;
 
 	private readonly BspFile file;
