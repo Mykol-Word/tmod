@@ -108,13 +108,13 @@ public sealed class LuaStage : IStage
 
 	public bool DrawMesh( LuaMaterial material, LuaMesh mesh, in Matrix4x4 transform, bool ignores_depth )
 	{
-		if ( material is { IsLens: true } or { IsParticle: true } || meshes.Find( mesh, transform ) is not { } corners )
+		if ( material is { IsLens: true } or { IsParticle: true } || meshes.Find( mesh ) is not { } corners )
 			return false;
 
 		if ( ignores_depth && images.FindFrontShape( material ) is { } front )
-			front_shapes.Add( front.Material, corners, front.Attributes );
+			front_shapes.Add( front.Material, corners, transform, front.Attributes );
 		else if ( !ignores_depth && images.FindShape( material ) is { } shown )
-			shapes.Add( shown, corners );
+			shapes.Add( shown, corners, transform );
 
 		return true;
 	}

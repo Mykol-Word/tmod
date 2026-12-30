@@ -17,8 +17,15 @@ public struct LuaShape : ISurface
 
 	[Srgb] Texture2D Color;
 
+	// where a shape that was kept is put, as what is left of a matrix without its last column
+	[Attribute( "ShapeX" )] float4 g_vShapeX = float4( 1, 0, 0, 0 );
+	[Attribute( "ShapeY" )] float4 g_vShapeY = float4( 0, 1, 0, 0 );
+	[Attribute( "ShapeZ" )] float4 g_vShapeZ = float4( 0, 0, 1, 0 );
+
 	public void Vertex( inout WorldVertexInput v, inout Varyings values )
 	{
+		float4 place = float4( v.Position, 1 );
+		v.Position = float3( dot( g_vShapeX, place ), dot( g_vShapeY, place ), dot( g_vShapeZ, place ) );
 		values.Color.rgb = SrgbGammaToLinear( values.Color.rgb );
 	}
 

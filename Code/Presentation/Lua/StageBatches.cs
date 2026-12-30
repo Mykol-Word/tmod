@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 
 // triangles in the order they are drawn, where those that follow each other in one material are drawn at once
 public sealed class StageBatches
@@ -11,9 +12,13 @@ public sealed class StageBatches
 
 		// corners that are on the graphics card already, or null
 		public GpuBuffer<Vertex> Kept { get; set; }
+
+		// where they are put
+		public Matrix4x4 Place { get; set; }
 	}
 
 	private readonly List<Batch> batches = new();
+	private readonly RenderAttributes plain = new();
 	private int used;
 
 	public bool IsEmpty => used == 0;
@@ -37,10 +42,12 @@ public sealed class StageBatches
 		}
 	}
 
-	public void Add( Material material, GpuBuffer<Vertex> corners, RenderAttributes attributes = null )
+	// adds corners that are on the graphics card already and are put somewhere else from there
+	public void Add( Material material, GpuBuffer<Vertex> corners, in Matrix4x4 place, RenderAttributes attributes = null )
 	{
 		Begin( material, attributes );
 		batches[used - 1].Kept = corners;
+		batches[used - 1].Place = place;
 	}
 
 	// returns a corner the way the graphics card gets it
@@ -57,11 +64,16 @@ public sealed class StageBatches
 		for ( var i = 0; i < used; i++ )
 		{
 			var batch = batches[i];
+			var attributes = shared ?? batch.Attributes ?? plain;
+			var place = batch.Place;
+			attributes.Set( "ShapeX", new Vector4( place.M11, place.M21, place.M31, place.M41 ) );
+			attributes.Set( "ShapeY", new Vector4( place.M12, place.M22, place.M32, place.M42 ) );
+			attributes.Set( "ShapeZ", new Vector4( place.M13, place.M23, place.M33, place.M43 ) );
 
 			if ( batch.Kept is { } kept )
-				Graphics.Draw( kept, batch.Material, 0, 0, shared ?? batch.Attributes );
+				Graphics.Draw( kept, batch.Material, 0, 0, attributes );
 			else
-				Graphics.Draw( batch.Corners, batch.Corners.Count, batch.Material, shared ?? batch.Attributes );
+				Graphics.Draw( batch.Corners, batch.Corners.Count, batch.Material, attributes );
 		}
 	}
 
@@ -74,6 +86,7 @@ public sealed class StageBatches
 		batches[used].Material = material;
 		batches[used].Attributes = attributes;
 		batches[used].Kept = null;
+		batches[used].Place = Matrix4x4.Identity;
 		batches[used++].Corners.Clear();
 	}
 }

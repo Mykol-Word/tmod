@@ -1,6 +1,4 @@
-using System.Numerics;
-
-// keeps shapes lua draws in the same place all the time on the graphics card
+// keeps shapes lua draws again and again on the graphics card
 public sealed class StageMeshes
 {
 	// what has fewer corners is as quick to send each time
@@ -17,32 +15,28 @@ public sealed class StageMeshes
 		public int Frame { get; set; }
 	}
 
-	private readonly Dictionary<(LuaMesh Mesh, Matrix4x4 Transform), Kept> known = new();
+	private readonly Dictionary<LuaMesh, Kept> known = new();
 	private int frame;
 
-	// returns the corners of a shape where it is drawn, or null for one that was not there lately
-	public GpuBuffer<Vertex> Find( LuaMesh mesh, in Matrix4x4 transform )
+	// returns the corners of a shape before they are put anywhere, or null for one that was not drawn before
+	public GpuBuffer<Vertex> Find( LuaMesh mesh )
 	{
 		if ( mesh.Corners.Length < LEAST_CORNERS )
 			return null;
 
-		var key = (mesh, transform);
-
-		if ( !known.TryGetValue( key, out var kept ) || kept.Corners != mesh.Corners )
+		if ( !known.TryGetValue( mesh, out var kept ) || kept.Corners != mesh.Corners )
 		{
 			kept?.Buffer?.Dispose();
-			known.Remove( key );
+			known.Remove( mesh );
 
 			if ( known.Count < MOST_KEPT )
-				known[key] = new Kept { Corners = mesh.Corners, Frame = frame };
+				known[mesh] = new Kept { Corners = mesh.Corners, Frame = frame };
 
 			return null;
 		}
 
-		// what moves is somewhere else in every frame, so only what stays is worth keeping
-		if ( kept.Buffer is null && kept.Frame == frame - 1 )
-			kept.Buffer = Make( mesh.Corners, transform );
-
+		// scripts make some shapes anew for every frame, so only what is drawn twice is worth keeping
+		kept.Buffer ??= Make( mesh.Corners );
 		kept.Frame = frame;
 		return kept.Buffer;
 	}
@@ -52,13 +46,13 @@ public sealed class StageMeshes
 	{
 		frame++;
 
-		foreach ( var (key, kept) in known )
+		foreach ( var (mesh, kept) in known )
 		{
-			if ( frame - kept.Frame <= (kept.Buffer is null ? 1 : KEPT_FRAMES) )
+			if ( frame - kept.Frame <= KEPT_FRAMES )
 				continue;
 
 			kept.Buffer?.Dispose();
-			known.Remove( key );
+			known.Remove( mesh );
 		}
 	}
 
@@ -72,10 +66,10 @@ public sealed class StageMeshes
 		known.Clear();
 	}
 
-	private static GpuBuffer<Vertex> Make( StageCorner[] corners, Matrix4x4 transform )
+	private static GpuBuffer<Vertex> Make( StageCorner[] corners )
 	{
 		var buffer = new GpuBuffer<Vertex>( corners.Length, GpuBuffer.UsageFlags.Vertex );
-		buffer.SetData( corners.Select( corner => StageBatches.ToVertex( corner with { Position = System.Numerics.Vector3.Transform( corner.Position, transform ) } ) ).ToArray() );
+		buffer.SetData( corners.Select( corner => StageBatches.ToVertex( corner ) ).ToArray() );
 		return buffer;
 	}
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 
 // draws the triangles lua made in a frame
 public sealed class StageShapes : SceneCustomObject
@@ -23,9 +24,9 @@ public sealed class StageShapes : SceneCustomObject
 		batches.Add( material, corners, attributes );
 	}
 
-	public void Add( Material material, GpuBuffer<Vertex> corners, RenderAttributes attributes = null )
+	public void Add( Material material, GpuBuffer<Vertex> corners, in Matrix4x4 place, RenderAttributes attributes = null )
 	{
-		batches.Add( material, corners, attributes );
+		batches.Add( material, corners, place, attributes );
 	}
 
 	public override void RenderSceneObject()
