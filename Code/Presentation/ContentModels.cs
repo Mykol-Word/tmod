@@ -26,7 +26,11 @@ public sealed class ContentModels
 	private readonly HashSet<string> loading = new( StringComparer.OrdinalIgnoreCase );
 	private readonly Dictionary<string, ContentModel> models = new( StringComparer.OrdinalIgnoreCase );
 	private readonly Queue<string> installed = new();
-	private Task last_build = Task.CompletedTask;
+
+	// models wait in one of these, as everything read from them takes much memory until it is handed over
+	private readonly TaskQueue[] readers = [new(), new(), new()];
+	private readonly TaskQueue builds = new();
+	private int next_reader;
 	private double build_start;
 
 	// the ends of the names of the files a model is in
@@ -122,9 +126,12 @@ public sealed class ContentModels
 
 		try
 		{
-			var from = await open();
-			var parts = await GameTask.RunInThreadAsync( () => Read( path, from ) );
-			models[path] = await BuildInTurn( path, parts );
+			models[path] = await readers[next_reader++ % readers.Length].Run( async () =>
+			{
+				var from = await open();
+				var parts = await GameTask.RunInThreadAsync( () => Read( path, from ) );
+				return await builds.Run( () => Build( path, parts ) );
+			} );
 		}
 		catch ( Exception error )
 		{
@@ -218,24 +225,6 @@ public sealed class ContentModels
 	private static bool IsRest( MdlFile file, Transform[] pose )
 	{
 		return pose.Zip( file.Bones ).All( pair => pair.First.Position.Distance( pair.Second.Position ) < SAME_PLACE && pair.First.Rotation.Distance( pair.Second.Rotation ) < 1 );
-	}
-
-	// builds a model once those before it are done
-	private async Task<ContentModel> BuildInTurn( string path, Parts parts )
-	{
-		var before = last_build;
-		var done = new TaskCompletionSource();
-		last_build = done.Task;
-
-		try
-		{
-			await before;
-			return await Build( path, parts );
-		}
-		finally
-		{
-			done.SetResult();
-		}
 	}
 
 	// waits for the next frame if this one was held up for long enough

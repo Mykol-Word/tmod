@@ -19,7 +19,7 @@ public sealed class ServerDownloads
 	private readonly DownloadCache cache;
 	private readonly Action<string> on_status;
 	private readonly Dictionary<ulong, uint> stored = new();
-	private Task last = Task.CompletedTask;
+	private readonly TaskQueue queue = new();
 
 	public ServerDownloads( BridgeConnection bridge, DownloadCache cache, Action<string> on_status )
 	{
@@ -73,7 +73,7 @@ public sealed class ServerDownloads
 	// returns a workshop addon once those asked for before are here, since the bridge has one file ready at a time
 	public Task<GmaArchive> GetAddon( ulong id, params IReadOnlyList<ulong> next )
 	{
-		return InTurn( () => OpenAddon( id, next ) );
+		return queue.Run( () => OpenAddon( id, next ) );
 	}
 
 	// returns the addons on a server's list after one
@@ -111,29 +111,12 @@ public sealed class ServerDownloads
 
 	private Task<byte[]> ReadFromBridge( string source )
 	{
-		return InTurn( async () =>
+		return queue.Run( async () =>
 		{
 			var target = new MemoryStream();
 			await bridge.CopyTo( await bridge.Fetch( source, null ), target );
 			return target.ToArray();
 		} );
-	}
-
-	private async Task<T> InTurn<T>( Func<Task<T>> get )
-	{
-		var before = last;
-		var done = new TaskCompletionSource();
-		last = done.Task;
-
-		try
-		{
-			await before;
-			return await get();
-		}
-		finally
-		{
-			done.SetResult();
-		}
 	}
 
 	// returns a workshop addon, downloading it if the newest version is not here yet
