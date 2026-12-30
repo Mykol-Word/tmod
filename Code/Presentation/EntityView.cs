@@ -58,6 +58,9 @@ public sealed class EntityView : Component
 	// how many frames go by before what is out of sight is posed again
 	private const int UNSEEN_FRAMES = 4;
 
+	// how long the bones of a body nobody sees keep moving after a script asked where they are
+	private const float ASKED_SECONDS = 1;
+
 	private Entity entity;
 	private LuaEntity lua;
 	private int shown_version = -1;
@@ -144,6 +147,11 @@ public sealed class EntityView : Component
 
 	// true for the body the player looks out of, and for those of the dead, which lie elsewhere
 	private bool IsUnseen => IsLocal && !World.ShowsPlayer || World.Watched == this || IsPlayer && Entity.GetInt( "m_lifeState" ) != 0;
+
+	private RealTimeSince since_asked = ASKED_SECONDS;
+
+	// true while there is no use in moving the bones, as they are neither seen nor asked for
+	private bool IsIdle => IsUnseen && since_asked >= ASKED_SECONDS;
 
 	// what lua holds and changed of the entity
 	private LuaEntity Lua => lua ??= World.Lua.Entities.Find( Entity );
@@ -277,6 +285,8 @@ public sealed class EntityView : Component
 	// returns where one of the model's bones is in the world, or null if it has none by that name
 	public Transform? GetBone( string name )
 	{
+		since_asked = 0;
+
 		if ( Corpse is not null )
 			return Corpse.GetBone( name );
 
@@ -286,6 +296,8 @@ public sealed class EntityView : Component
 	// returns where one of the model's attachments is in the world, or null if it has none by that name
 	public Transform? GetAttachment( string name )
 	{
+		since_asked = 0;
+
 		if ( Corpse is not null )
 			return Corpse.GetAttachment( name );
 
@@ -338,7 +350,7 @@ public sealed class EntityView : Component
 	public void FinishLua()
 	{
 		if ( body.IsValid() )
-			body.Enabled = IsShown() && !is_kept_hidden;
+			body.Enabled = IsShown() && !is_kept_hidden && !IsIdle;
 
 		if ( renderer.IsValid() )
 			SetSurface( renderer );
@@ -382,7 +394,7 @@ public sealed class EntityView : Component
 			UpdateModel();
 
 		if ( body.IsValid() )
-			body.Enabled = is_shown && !IsKeptHidden;
+			body.Enabled = is_shown && !IsKeptHidden && !IsIdle;
 
 		if ( !is_shown )
 			return true;
@@ -402,7 +414,7 @@ public sealed class EntityView : Component
 		if ( Lua.Angles is { } angles )
 			WorldRotation = Rotation.From( angles.X, angles.Y, angles.Z );
 
-		if ( body == last_body && (World.Lua.FrameNumber + Entity.Index) % UNSEEN_FRAMES != 0 && !World.IsWatched( WorldPosition, shown_bounds.Size.Length ) )
+		if ( body == last_body && (World.Lua.FrameNumber + Entity.Index) % UNSEEN_FRAMES != 0 && (IsIdle || !World.IsWatched( WorldPosition, shown_bounds.Size.Length )) )
 			return false;
 
 		if ( real is not null )
@@ -415,7 +427,12 @@ public sealed class EntityView : Component
 		creature?.Update( WorldRotation.Inverse * Velocity, Time.Delta );
 
 		// what lua hides has nothing to animate
-		if ( !IsKeptHidden )
+		if ( IsKeptHidden )
+			return true;
+
+		if ( IsIdle )
+			Character?.UpdatePose( this );
+		else
 			Character?.Refresh( this );
 
 		return true;
@@ -551,7 +568,7 @@ public sealed class EntityView : Component
 		if ( Character is null && renderer is SkinnedModelRenderer { SceneModel: not null } skinned && real.Sequences.TryGetValue( Entity.GetInt( "m_nSequence" ), out var sequence ) )
 		{
 			Animate( skinned.Sequence, sequence.Name );
-			events.Follow( World.Lua, Lua, Lua, shown_sequence, sequence, skinned.Sequence.TimeNormalized );
+			events.Follow( World.Lua, Lua, Lua, shown_sequence, sequence, sequence.Events.Count > 0 ? skinned.Sequence.TimeNormalized : 0 );
 		}
 	}
 

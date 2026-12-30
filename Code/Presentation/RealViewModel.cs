@@ -139,7 +139,7 @@ public sealed class RealViewModel
 
 		if ( !starts )
 		{
-			events.Follow( Lua, view, weapon, wanted, found, renderer.Sequence.TimeNormalized );
+			events.Follow( Lua, view, weapon, wanted, found, found.Events.Count > 0 ? renderer.Sequence.TimeNormalized : 0 );
 			return;
 		}
 

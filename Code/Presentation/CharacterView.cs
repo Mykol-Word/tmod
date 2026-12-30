@@ -73,6 +73,15 @@ public sealed class CharacterView
 		return StandInPerson.FindAttachment( name, GetBone, body.WorldRotation );
 	}
 
+	// asks scripts how a player should stand
+	public void UpdatePose( EntityView view )
+	{
+		var lua = world.Lua.Entities.Find( view.Entity );
+
+		if ( lua.Kind == "Player" )
+			pose = PoseApi.Update( world.Lua, lua, view.Velocity );
+	}
+
 	// poses the character the way its entity is moving
 	public void Refresh( EntityView view )
 	{
@@ -82,8 +91,8 @@ public sealed class CharacterView
 		var velocity = view.WorldRotation.Inverse * view.Velocity;
 		var lua = world.Lua.Entities.Find( entity );
 
-		if ( lua.Kind == "Player" && (world.Lua.FrameNumber + entity.Index) % GetPause( view ) == 0 )
-			pose = PoseApi.Update( world.Lua, lua, view.Velocity );
+		if ( (world.Lua.FrameNumber + entity.Index) % GetPause( view ) == 0 )
+			UpdatePose( view );
 
 		var is_ducked = pose?.IsDucked ?? (flags & FLAG_DUCKING) != 0;
 		var moves = is_player ? (MoveType)entity.GetInt( "movetype" ) : MoveType.Walk;
