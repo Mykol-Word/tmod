@@ -28,14 +28,13 @@ public sealed class EyeAdaptation : Component
 
 	// what light is multiplied with, or 0 before the picture was looked at
 	private float exposure;
-	private float scene_bloom;
+	private PictureTones tones;
 
 	public WorldView World { get; set; }
 
 	protected override void OnStart()
 	{
-		Scene.Camera.GetComponent<Tonemapping>().CurveMaterial = Material.FromShader( "shaders/source_tones.shader" );
-		scene_bloom = Scene.Camera.GetComponent<Bloom>().Strength;
+		tones = new PictureTones( Scene.Camera );
 		counter = new ComputeShader( "shaders/brightness_count.shader" );
 		counts = new GpuBuffer<uint>( SourceExposure.STEPS );
 		Scene.Camera.AddCommandList( counting, Stage.Tonemapping, COUNT_ORDER );
@@ -44,12 +43,10 @@ public sealed class EyeAdaptation : Component
 	protected override void OnDestroy()
 	{
 		counts.Dispose();
+		tones.Delete();
 
-		if ( !Scene.Camera.IsValid() )
-			return;
-
-		Scene.Camera.RemoveCommandList( counting );
-		Show( STEADY, USUAL_BLOOM );
+		if ( Scene.Camera.IsValid() )
+			Scene.Camera.RemoveCommandList( counting );
 	}
 
 	protected override void OnUpdate()
@@ -57,7 +54,7 @@ public sealed class EyeAdaptation : Component
 		// source shows other maps just as they are
 		if ( !World.Map.HasHdrLight )
 		{
-			Show( STEADY, USUAL_BLOOM );
+			tones.Show( STEADY, USUAL_BLOOM );
 			return;
 		}
 
@@ -71,7 +68,7 @@ public sealed class EyeAdaptation : Component
 			exposure = exposure > 0 ? SourceExposure.Approach( exposure, target, Time.Delta ) : target;
 		}
 
-		Show( exposure > 0 ? exposure : System.Math.Clamp( STEADY, least, most ), Read( control, "BloomScale", USUAL_BLOOM ) );
+		tones.Show( exposure > 0 ? exposure : System.Math.Clamp( STEADY, least, most ), Read( control, "BloomScale", USUAL_BLOOM ) );
 	}
 
 	// has the picture looked at from time to time, and takes what was seen in it a little later
@@ -108,15 +105,6 @@ public sealed class EyeAdaptation : Component
 		counting.Attributes.Set( "StepsPerDoubling", SourceExposure.STEPS_PER_DOUBLING );
 		counting.Attributes.Set( "Steps", SourceExposure.STEPS );
 		counting.DispatchCompute( counter, (int)POINTS.x, (int)POINTS.y, 1 );
-	}
-
-	private void Show( float shown, float bloom )
-	{
-		var tones = Scene.Camera.GetComponent<Tonemapping>();
-		tones.MinimumExposure = shown;
-		tones.MaximumExposure = shown;
-		tones.Rate = 0;
-		Scene.Camera.GetComponent<Bloom>().Strength = scene_bloom * bloom;
 	}
 
 	// returns a setting of the map's, or the usual value if it leaves it alone
